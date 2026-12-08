@@ -5,8 +5,12 @@ Writes quiet sine-tone WAV files with ID3v2.3 tags (title, artist, album, track,
 disc, year, genre) and an embedded PNG cover, so Navidrome can index them.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
-    python3 scripts/gen-test-library.py ./dev/music
+    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums]
+
+The optional second argument adds that many synthetic albums (10 short
+tracks each) for load testing.
 """
+import functools
 import math
 import os
 import struct
@@ -76,9 +80,13 @@ def id3(meta, cover):
     return b"ID3\x03\x00\x00" + syncsafe(len(frames)) + frames
 
 
+@functools.lru_cache(maxsize=None)
+def tone(seconds, freq):
+    return bytes(int(128 + 6 * math.sin(2 * math.pi * freq * i / RATE)) for i in range(RATE * seconds))
+
+
 def wav(seconds, freq, tag):
-    n = RATE * seconds
-    pcm = bytes(int(128 + 6 * math.sin(2 * math.pi * freq * i / RATE)) for i in range(n))
+    pcm = tone(seconds, freq)
     fmt = struct.pack("<HHIIHH", 1, 1, RATE, RATE, 1, 8)
     body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(pcm)) + pcm
     if len(pcm) % 2:
@@ -88,9 +96,20 @@ def wav(seconds, freq, tag):
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
+def synthetic(n):
+    for i in range(n):
+        yield {
+            "album": f"Synthetic Album {i:04d}", "artist": f"Bench Artist {i % 40:02d}",
+            "year": 1970 + i % 55, "genre": ["Rock", "Jazz", "J-Pop", "Classical", "Electronic"][i % 5],
+            "color": ((i * 53) % 255, (i * 97) % 255, (i * 31) % 255),
+            "tracks": [(1 + t // 6, t % 6 + 1, f"Track {t + 1:02d}", 20 + (i + t) % 25) for t in range(10)],
+        }
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "dev/music"
-    for a in ALBUMS:
+    extra = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    for a in ALBUMS + list(synthetic(extra)):
         cover = png(240, 240, a["color"])
         d = os.path.join(out, a["artist"], a["album"])
         os.makedirs(d, exist_ok=True)
@@ -101,7 +120,8 @@ def main():
                 continue
             with open(path, "wb") as f:
                 f.write(wav(secs, 220 + 55 * i, id3(meta, cover)))
-            print("wrote", path)
+            if not a["album"].startswith("Synthetic"):
+                print("wrote", path)
 
 
 if __name__ == "__main__":

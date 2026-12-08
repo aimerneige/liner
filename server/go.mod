@@ -1,6 +1,6 @@
 module liner
 
-go 1.27.4
+go 1.26.0
 
 require (
 	github.com/gin-gonic/gin v1.12.0
