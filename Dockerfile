@@ -1,0 +1,30 @@
+# --- web client ---
+FROM node:24-alpine AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+# --- server ---
+FROM golang:1.27-alpine AS server
+WORKDIR /src/server
+COPY server/go.mod server/go.sum ./
+RUN go mod download
+COPY server/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/liner ./cmd/liner
+
+# --- runtime ---
+FROM alpine:3.22
+RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 1000 liner && mkdir /data && chown liner /data
+WORKDIR /app
+COPY --from=server /out/liner /app/liner
+COPY --from=web /src/web/dist /app/web
+ENV LINER_ADDR=:8080 \
+    LINER_WEB_DIR=/app/web \
+    LINER_DB_DRIVER=sqlite \
+    LINER_DB_DSN=/data/liner.db
+VOLUME /data
+EXPOSE 8080
+USER liner
+ENTRYPOINT ["/app/liner"]

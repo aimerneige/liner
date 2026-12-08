@@ -1,0 +1,8 @@
+web/node_modules
+web/dist
+web/e2e
+dev
+server/data
+server/liner
+.git
+*.db

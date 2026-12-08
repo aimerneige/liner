@@ -6,3 +6,7 @@ dist/
 .env
 *.db
 *.db-*
+
+# web
+web/shots/
+web/test-results/

@@ -1,0 +1,68 @@
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { engine } from '../audio/engine'
+import './disc.css'
+
+/**
+ * Rotates an element with physical-feeling inertia: it spins up and coasts to
+ * a stop instead of snapping. Driven by the shared engine ticker (one rAF).
+ */
+export function useSpin(ref: React.RefObject<HTMLElement | null>, spinning: boolean, rpm = 34) {
+  const target = useRef(0)
+  target.current = spinning ? (rpm * 360) / 60 : 0
+  useEffect(() => {
+    let angle = Math.random() * 360
+    let vel = 0
+    const unsub = engine.subscribe((f) => {
+      const el = ref.current
+      if (!el) return
+      const goal = target.current
+      // spin up quickly, coast down slowly (like a real platter)
+      const k = goal > vel ? 3.2 : 1.1
+      vel += (goal - vel) * (1 - Math.exp(-f.dt * k))
+      if (Math.abs(vel) < 0.5 && goal === 0) vel = 0
+      if (vel === 0) return
+      angle = (angle + vel * f.dt) % 360
+      el.style.transform = `rotate(${angle.toFixed(2)}deg)`
+    })
+    return unsub
+  }, [ref])
+}
+
+interface DiscProps {
+  art?: string
+  size?: number | string
+  spinning?: boolean
+  rpm?: number
+  className?: string
+  style?: CSSProperties
+  label?: string
+  onClick?: () => void
+}
+
+/**
+ * A compact disc: printed label (artwork) between the clear hub and the clear
+ * outer rim, with a fixed iridescent sheen that does not rotate with the disc.
+ * Proportions follow ECMA-130 (Ø120 mm, hole Ø15 mm, print Ø23–116 mm).
+ */
+export function Disc({ art, size = 240, spinning = false, rpm, className, style, label, onClick }: DiscProps) {
+  const rot = useRef<HTMLDivElement>(null)
+  useSpin(rot, spinning, rpm)
+  return (
+    <div
+      className={'cd ' + (className ?? '')}
+      style={{ '--cd': typeof size === 'number' ? `${size}px` : size, ...style } as CSSProperties}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={label}
+      onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}
+    >
+      <div className="cd-rot" ref={rot}>
+        {art ? <img className="cd-art" src={art} alt="" draggable={false} /> : <div className="cd-art cd-blank" />}
+        <div className="cd-ring" />
+      </div>
+      <div className="cd-sheen" />
+      <div className="cd-hub" />
+    </div>
+  )
+}

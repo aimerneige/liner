@@ -157,7 +157,9 @@ type Listener = () => void
 const unauthorizedListeners = new Set<Listener>()
 export const onUnauthorized = (fn: Listener) => {
   unauthorizedListeners.add(fn)
-  return () => unauthorizedListeners.delete(fn)
+  return () => {
+    unauthorizedListeners.delete(fn)
+  }
 }
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

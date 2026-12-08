@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { engine } from '../audio/engine'
 import { hexToRgb } from '../lib/color'
 import type { Palette } from '../lib/color'
@@ -71,22 +71,35 @@ export function AmbientBg({
   const props = useRef({ palette, intensity, speed, meshMix })
   props.current = { palette, intensity, speed, meshMix }
   const texRef = useRef<{ gl: WebGL2RenderingContext; tex: WebGLTexture; has: boolean } | null>(null)
+  // Without working WebGL2 (blocklisted GPU, lost context) fall back to CSS.
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    const cv = ref.current!
+    const cv = ref.current
+    if (!cv) return
     const gl = cv.getContext('webgl2', { antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' })
-    if (!gl) return
+    if (!gl || gl.isContextLost()) {
+      setFailed(true)
+      return
+    }
+    const onLost = () => setFailed(true)
+    cv.addEventListener('webglcontextlost', onLost)
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!
       gl.shaderSource(s, src)
       gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s))
       return s
     }
     const prog = gl.createProgram()!
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS))
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS))
     gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn('[ambient] WebGL unavailable, using CSS background:', gl.getProgramInfoLog(prog))
+      cv.removeEventListener('webglcontextlost', onLost)
+      setFailed(true)
+      return
+    }
     gl.useProgram(prog)
     const buf = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
@@ -145,6 +158,7 @@ export function AmbientBg({
     })
     return () => {
       unsub()
+      cv.removeEventListener('webglcontextlost', onLost)
       gl.deleteProgram(prog)
       gl.deleteBuffer(buf)
       gl.deleteTexture(tex)
@@ -179,6 +193,28 @@ export function AmbientBg({
     }
     img.src = cover
   }, [cover])
+
+  if (failed)
+    return (
+      <div
+        className={'ambient-bg ambient-fallback ' + (className ?? '')}
+        style={
+          {
+            '--c0': palette.dark,
+            '--c1': palette.vibrant,
+            '--c2': palette.dominant,
+            filter: `saturate(${saturate}) brightness(${brightness})`,
+          } as React.CSSProperties
+        }
+      >
+        {cover && (
+          <>
+            <img src={cover} alt="" className="af-a" />
+            <img src={cover} alt="" className="af-b" />
+          </>
+        )}
+      </div>
+    )
 
   return (
     <canvas

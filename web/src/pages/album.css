@@ -1,0 +1,241 @@
+.album-page {
+  position: relative;
+  padding-top: 24px;
+}
+.album-tint {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 620px;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 25% 20%, color-mix(in srgb, var(--al-a) 30%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 80% 0%, color-mix(in srgb, var(--al-b) 30%, transparent), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
+  transition: background 0.8s ease;
+}
+.album-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(340px, 1.15fr) minmax(320px, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.album-stage {
+  position: sticky;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 20px;
+}
+.case-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.disc-pick {
+  display: flex;
+  gap: 6px;
+}
+.disc-pick button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  transition: all 0.2s;
+}
+.disc-pick button.on {
+  background: var(--text);
+  color: #000;
+}
+.liner-inside {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.liner-inside img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.liner-print {
+  position: absolute;
+  inset: 0;
+  padding: 9% 10%;
+  text-align: left;
+  font-family: var(--serif);
+  color: #2a2724;
+  overflow: hidden;
+}
+.liner-print-title {
+  font-size: calc(var(--H) * 0.062);
+  line-height: 1.1;
+}
+.liner-print-artist {
+  font-family: var(--font);
+  font-size: calc(var(--H) * 0.034);
+  opacity: 0.6;
+  margin-top: 0.4em;
+}
+.liner-print ol {
+  margin: 1.2em 0 0;
+  padding-left: 1.4em;
+  font-size: calc(var(--H) * 0.033);
+  line-height: 1.7;
+}
+
+.album-info {
+  min-width: 0;
+  padding-top: 10px;
+}
+.album-kicker {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.album-title {
+  margin: 8px 0 6px;
+  font-size: clamp(30px, 3.4vw, 52px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+.album-artist {
+  font-size: 19px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--al-a) 40%, white);
+}
+.album-artist a:hover {
+  text-decoration: underline;
+}
+.album-stats {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.album-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 22px 0 18px;
+  flex-wrap: wrap;
+}
+.album-actions .btn.sm {
+  padding: 0 10px;
+}
+.album-notes {
+  margin-top: 24px;
+}
+.album-notes p {
+  white-space: pre-wrap;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* ---------- track list ---------- */
+.tracks {
+  display: flex;
+  flex-direction: column;
+}
+.disc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+  font-size: 13px;
+}
+.disc-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+.track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.track:hover {
+  background: var(--panel-2);
+}
+.track.current {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.track-no {
+  width: 22px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: flex-end;
+}
+.track-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.track-title {
+  font-size: 14.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.track.current .track-title {
+  color: color-mix(in srgb, var(--accent) 50%, white);
+}
+.track-artist {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.track-lyr {
+  color: var(--text-3);
+  display: grid;
+}
+.track-acts {
+  display: flex;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.track:hover .track-acts {
+  opacity: 1;
+}
+.track-dur {
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .album-layout {
+    grid-template-columns: 1fr;
+  }
+  .album-stage {
+    position: relative;
+  }
+}

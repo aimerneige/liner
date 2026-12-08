@@ -1,0 +1,86 @@
+/* Compact disc. Radii as % of radius (closest-side): hole 12.5%, clamp/hub
+   to 19.2%, printed label to 96.7%, clear rim to 100%. */
+.cd {
+  position: relative;
+  width: var(--cd);
+  height: var(--cd);
+  border-radius: 50%;
+  flex: none;
+  -webkit-mask: radial-gradient(closest-side, transparent 0 12.3%, #000 12.6%);
+  mask: radial-gradient(closest-side, transparent 0 12.3%, #000 12.6%);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+.cd[role='button'] {
+  cursor: pointer;
+}
+.cd-rot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  will-change: transform;
+  background: #cfd4d8;
+}
+.cd-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask: radial-gradient(closest-side, transparent 0 19%, #000 19.3% 96.5%, transparent 96.8%);
+  mask: radial-gradient(closest-side, transparent 0 19%, #000 19.3% 96.5%, transparent 96.8%);
+}
+.cd-blank {
+  background:
+    repeating-radial-gradient(closest-side, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, #2a2a35, #111118);
+}
+/* silver data side peeking through the clear rim + hub, and a printed text ring */
+.cd-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 0 12.5%,
+    rgba(235, 240, 245, 0.42) 12.6% 16.4%,
+    rgba(150, 160, 170, 0.55) 16.5% 17%,
+    rgba(225, 232, 238, 0.35) 17.1% 19.2%,
+    rgba(0, 0, 0, 0.18) 19.3% 19.8%,
+    transparent 20% 96.4%,
+    rgba(0, 0, 0, 0.25) 96.5% 96.8%,
+    rgba(220, 228, 235, 0.55) 96.9% 100%
+  );
+}
+/* light reflecting off the pits: fixed relative to the viewer, not the disc */
+.cd-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 200deg,
+      transparent 0deg,
+      rgba(255, 255, 255, 0.22) 20deg,
+      rgba(140, 220, 255, 0.18) 34deg,
+      rgba(255, 170, 240, 0.16) 48deg,
+      transparent 70deg,
+      transparent 180deg,
+      rgba(255, 255, 255, 0.16) 200deg,
+      rgba(255, 230, 150, 0.14) 214deg,
+      rgba(160, 255, 210, 0.12) 228deg,
+      transparent 250deg
+    ),
+    radial-gradient(120% 120% at 30% 20%, rgba(255, 255, 255, 0.16), transparent 50%);
+  mix-blend-mode: screen;
+  -webkit-mask: radial-gradient(closest-side, transparent 0 19%, #000 22%);
+  mask: radial-gradient(closest-side, transparent 0 19%, #000 22%);
+}
+.cd-hub {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, transparent 0 12.5%, rgba(255, 255, 255, 0.5) 12.7%, transparent 13.4%);
+}
