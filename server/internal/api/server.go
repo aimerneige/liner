@@ -30,7 +30,7 @@ func New(cfg config.Config, db *gorm.DB) *Server {
 	return &Server{
 		cfg:      cfg,
 		db:       db,
-		sub:      subsonic.New(cfg.NavidromeURL),
+		sub:      subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:   lyrics.NewService(cfg.EnableNetEase),
 		sessions: newSessionCache(),
 		limiter:  newFailLimiter(10),

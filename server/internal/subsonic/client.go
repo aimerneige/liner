@@ -42,9 +42,22 @@ type Client struct {
 	HTTP *http.Client
 	// Streaming has no overall timeout; only connection/header timeouts.
 	Stream *http.Client
+	// gate caps requests in flight to Navidrome. Its throughput peaks at a
+	// handful of concurrent requests and drops 4-5x beyond ~16 (SQLite lock
+	// contention), so queueing here is much faster than passing load through.
+	gate chan struct{}
 }
 
-func New(base string) *Client {
+// DefaultConcurrency is the in-flight cap measured to maximise Navidrome
+// throughput (see scripts/loadtest.sh).
+const DefaultConcurrency = 4
+
+// New creates a client allowing at most `concurrency` requests in flight
+// (<= 0 means DefaultConcurrency).
+func New(base string, concurrency int) *Client {
+	if concurrency <= 0 {
+		concurrency = DefaultConcurrency
+	}
 	tr := &http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
 		MaxIdleConnsPerHost:   32,
@@ -55,8 +68,20 @@ func New(base string) *Client {
 		Base:   base,
 		HTTP:   &http.Client{Transport: tr, Timeout: 30 * time.Second},
 		Stream: &http.Client{Transport: tr},
+		gate:   make(chan struct{}, concurrency),
 	}
 }
+
+func (c *Client) acquire(ctx context.Context) error {
+	select {
+	case c.gate <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (c *Client) release() { <-c.gate }
 
 // Error is a Subsonic-level error (wrong credentials, not found, ...).
 type Error struct {
@@ -99,6 +124,10 @@ func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url
 	if err != nil {
 		return err
 	}
+	if err := c.acquire(ctx); err != nil {
+		return err
+	}
+	defer c.release()
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return fmt.Errorf("navidrome unreachable: %w", err)
@@ -148,5 +177,12 @@ func (c *Client) Raw(ctx context.Context, cr Creds, endpoint string, params url.
 			req.Header.Add(k, v)
 		}
 	}
+	// Hold a slot only until the headers arrive: Navidrome's work (lookup,
+	// opening the file) is done by then, and a long download must not block
+	// API calls.
+	if err := c.acquire(ctx); err != nil {
+		return nil, err
+	}
+	defer c.release()
 	return c.Stream.Do(req)
 }

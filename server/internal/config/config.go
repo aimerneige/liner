@@ -21,6 +21,8 @@ type Config struct {
 	NavidromeURL string
 	// Navidrome URL as seen from browsers, used only for links; optional.
 	NavidromePublicURL string
+	// Max requests in flight to Navidrome (0 = subsonic.DefaultConcurrency).
+	NavidromeConcurrency int
 
 	// Who may edit metadata, artwork and lyrics: "admin" (Navidrome admins) or "all".
 	Editors string
@@ -36,18 +38,19 @@ type Config struct {
 func Load() Config {
 	loadDotEnv(".env")
 	return Config{
-		Addr:               env("LINER_ADDR", ":8080"),
-		DBDriver:           strings.ToLower(env("LINER_DB_DRIVER", "sqlite")),
-		DBDSN:              env("LINER_DB_DSN", "data/liner.db"),
-		NavidromeURL:       strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
-		NavidromePublicURL: strings.TrimRight(env("LINER_NAVIDROME_PUBLIC_URL", ""), "/"),
-		Editors:            strings.ToLower(env("LINER_EDITORS", "admin")),
-		SessionTTL:         time.Duration(envInt("LINER_SESSION_DAYS", 30)) * 24 * time.Hour,
-		CookieSecure:       envBool("LINER_COOKIE_SECURE", false),
-		MaxUploadMB:        int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
-		WebDir:             env("LINER_WEB_DIR", "../web/dist"),
-		EnableNetEase:      envBool("LINER_NETEASE", true),
-		TrustProxy:         envBool("LINER_TRUST_PROXY", false),
+		Addr:                 env("LINER_ADDR", ":8080"),
+		DBDriver:             strings.ToLower(env("LINER_DB_DRIVER", "sqlite")),
+		DBDSN:                env("LINER_DB_DSN", "data/liner.db"),
+		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
+		NavidromePublicURL:   strings.TrimRight(env("LINER_NAVIDROME_PUBLIC_URL", ""), "/"),
+		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),
+		Editors:              strings.ToLower(env("LINER_EDITORS", "admin")),
+		SessionTTL:           time.Duration(envInt("LINER_SESSION_DAYS", 30)) * 24 * time.Hour,
+		CookieSecure:         envBool("LINER_COOKIE_SECURE", false),
+		MaxUploadMB:          int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
+		WebDir:               env("LINER_WEB_DIR", "../web/dist"),
+		EnableNetEase:        envBool("LINER_NETEASE", true),
+		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
 	}
 }
 

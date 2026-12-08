@@ -179,7 +179,8 @@ var ops = []op{
 		return c.getJSON("/api/search?q="+pick([]string{"a", "the", "米", "love", "1"}), &r)
 	}},
 	{"stream.range", 16, func(c *client) error {
-		start := rand.IntN(1 << 20)
+		// stay inside the shortest test tracks (~160 KB) so the range is satisfiable
+		start := rand.IntN(96 << 10)
 		b, code, err := c.do("GET", "/api/stream/"+pick(lib.songs), nil, "", map[string]string{"Range": fmt.Sprintf("bytes=%d-%d", start, start+65535)})
 		if err != nil {
 			return err

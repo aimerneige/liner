@@ -77,6 +77,7 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | --- | --- | --- |
 | `LINER_ADDR` | `:8080` | 监听地址 |
 | `LINER_NAVIDROME_URL` | `http://localhost:4533` | Navidrome 地址 |
+| `LINER_NAVIDROME_CONCURRENCY` | `4` | 同时发往 Navidrome 的请求上限（实测 2–4 吞吐最高，超过 16 会下降 4–5 倍） |
 | `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
 | `LINER_EDITORS` | `admin` | 谁可以编辑：`admin` 或 `all` |
