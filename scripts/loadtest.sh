@@ -41,7 +41,10 @@ echo "$(find dev/music -name '*.wav' | wc -l) tracks, $(du -sh dev/music | cut -
 log "containers"
 cleanup
 rm -rf dev/navidrome-lt && mkdir -p dev/navidrome-lt
-docker run -d --name $TAG-navidrome --user "$(id -u):$(id -g)" -p 127.0.0.1:$ND_PORT:4533 \
+# rootless Docker already maps container root to us; rootful needs --user
+USER_ARG=(--user "$(id -u):$(id -g)")
+docker info --format '{{.SecurityOptions}}' | grep -q rootless && USER_ARG=()
+docker run -d --name $TAG-navidrome "${USER_ARG[@]}" -p 127.0.0.1:$ND_PORT:4533 \
   -v "$ROOT/dev/music:/music:ro,z" -v "$ROOT/dev/navidrome-lt:/data:z" \
   -e ND_SCANSCHEDULE=0 -e ND_LOGLEVEL=warn deluan/navidrome:latest >/dev/null
 docker run -d --name $TAG-pg -p 127.0.0.1:$PG_PORT:5432 -e POSTGRES_USER=liner -e POSTGRES_PASSWORD=liner \
@@ -49,6 +52,7 @@ docker run -d --name $TAG-pg -p 127.0.0.1:$PG_PORT:5432 -e POSTGRES_USER=liner -
 docker run -d --name $TAG-my -p 127.0.0.1:$MY_PORT:3306 -e MARIADB_USER=liner -e MARIADB_PASSWORD=liner \
   -e MARIADB_DATABASE=liner -e MARIADB_ROOT_PASSWORD=rootpw mariadb:11 --max-connections=500 >/dev/null
 for _ in $(seq 1 90); do curl -sf http://127.0.0.1:$ND_PORT/ping >/dev/null && break; sleep 1; done
+curl -sf http://127.0.0.1:$ND_PORT/ping >/dev/null || { echo "navidrome did not start:"; docker logs --tail 20 $TAG-navidrome; exit 1; }
 curl -sf -X POST http://127.0.0.1:$ND_PORT/auth/createAdmin -H 'Content-Type: application/json' \
   -d "{\"username\":\"admin\",\"password\":\"$PASS\"}" >/dev/null
 # wait for the initial scan to index every album
