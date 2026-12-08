@@ -21,8 +21,8 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	var dial gorm.Dialector
 	switch driver {
 	case "sqlite", "sqlite3", "":
-		if dir := filepath.Dir(dsn); dir != "." && !strings.HasPrefix(dsn, "file:") {
-			if err := os.MkdirAll(dir, 0o755); err != nil {
+		if !strings.HasPrefix(dsn, "file:") && !strings.HasPrefix(dsn, ":memory:") {
+			if err := checkWritableDir(filepath.Dir(strings.SplitN(dsn, "?", 2)[0])); err != nil {
 				return nil, err
 			}
 		}
@@ -65,4 +65,23 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	return db, nil
+}
+
+// checkWritableDir creates dir if needed and verifies we can create files in
+// it. SQLite needs that for the database and its -wal/-shm files, and its own
+// error for this case ("unable to open database file: out of memory (14)")
+// is misleading.
+func checkWritableDir(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("sqlite: cannot create data directory %s: %w", dir, err)
+	}
+	f, err := os.CreateTemp(dir, ".liner-write-test-*")
+	if err != nil {
+		return fmt.Errorf("sqlite: data directory %s is not writable by uid %d (%w); "+
+			"fix its ownership or permissions (in Docker: set PUID/PGID or chown the mounted folder)",
+			dir, os.Getuid(), err)
+	}
+	name := f.Name()
+	f.Close()
+	return os.Remove(name)
 }

@@ -17,6 +17,9 @@ services:
       - "8080:8080"
     environment:
       LINER_NAVIDROME_URL: http://navidrome:4533
+      # Owner of ./liner-data on the host (run `id` to see yours); default 1000
+      # PUID: 1000
+      # PGID: 1000
       # SQLite by default. For PostgreSQL, uncomment the postgres service and:
       # LINER_DB_DRIVER: postgres
       # LINER_DB_DSN: host=postgres user=liner password=liner dbname=liner sslmode=disable

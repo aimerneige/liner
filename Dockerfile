@@ -16,15 +16,16 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/liner ./cmd/liner
 
 # --- runtime ---
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 1000 liner && mkdir /data && chown liner /data
+RUN apk add --no-cache ca-certificates tzdata su-exec && adduser -D -H -u 1000 liner && mkdir /data && chown liner:liner /data
 WORKDIR /app
 COPY --from=server /out/liner /app/liner
 COPY --from=web /src/web/dist /app/web
+COPY docker/entrypoint.sh /app/entrypoint.sh
 ENV LINER_ADDR=:8080 \
     LINER_WEB_DIR=/app/web \
     LINER_DB_DRIVER=sqlite \
     LINER_DB_DSN=/data/liner.db
 VOLUME /data
 EXPOSE 8080
-USER liner
-ENTRYPOINT ["/app/liner"]
+# runs as root only long enough to fix /data ownership, then drops to PUID:PGID
+ENTRYPOINT ["/app/entrypoint.sh"]

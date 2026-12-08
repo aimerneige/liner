@@ -35,6 +35,8 @@ docker compose up -d --build
 1. 打开 http://localhost:4533 创建 Navidrome 管理员并等待扫描完成；
 2. 打开 http://localhost:8080 用同一账号登录。
 
+容器以 root 启动，只用来修正 `/data`（`./liner-data`）的所有者，随后降权为普通用户运行。默认 uid/gid 为 1000；想让数据目录属于宿主机上的其他用户，在 compose 里设置 `PUID` / `PGID`（用 `id` 查看）。
+
 切换数据库只需改环境变量（见 `docker-compose.yml` 中的注释）：
 
 ```bash
