@@ -1,0 +1,44 @@
+import type { LyricsPayload } from '../api/client'
+import { parseLyrics } from './parsers'
+import type { LyricLine, Lyrics } from './types'
+
+const EXT: Record<string, string> = { ttml: 'ttml', vtt: 'vtt', srt: 'srt', text: 'txt', yrc: 'lrc', lrc: 'lrc', elrc: 'lrc' }
+
+/** Attach a secondary line-synced lyric (translation / romaji) by nearest start time. */
+export function mergeSecondary(base: Lyrics, src: string, field: 'translation' | 'romanization'): Lyrics {
+  let extra: Lyrics
+  try {
+    extra = parseLyrics('x.lrc', src)
+  } catch {
+    return base
+  }
+  const pool = extra.lines.filter((l) => l.text.trim())
+  if (!pool.length) return base
+  let j = 0
+  const lines: LyricLine[] = base.lines.map((l) => {
+    while (j < pool.length - 1 && Math.abs(pool[j + 1].start - l.start) <= Math.abs(pool[j].start - l.start)) j++
+    const best = pool[j]
+    if (best && Math.abs(best.start - l.start) < 0.6 && !l[field]) return { ...l, [field]: best.text }
+    return l
+  })
+  return { ...base, lines, hasTranslation: base.hasTranslation || field === 'translation' }
+}
+
+export function buildLyrics(p: LyricsPayload | undefined, duration = 0): Lyrics | undefined {
+  if (!p?.found || !p.content?.trim()) return undefined
+  let ly: Lyrics
+  try {
+    ly = parseLyrics('lyric.' + (EXT[p.format ?? ''] ?? 'lrc'), p.content, duration)
+  } catch (e) {
+    console.warn('[lyrics] parse failed', e)
+    return undefined
+  }
+  if (p.translation) ly = mergeSecondary(ly, p.translation, 'translation')
+  if (p.romaji) ly = mergeSecondary(ly, p.romaji, 'romanization')
+  return ly.lines.length ? ly : undefined
+}
+
+/** Lyric-time offset in seconds: stored offset + the file's own [offset:] tag. */
+export function lyricOffset(p: LyricsPayload | undefined, ly: Lyrics | undefined) {
+  return (p?.offsetMs ?? 0) / 1000 + (ly?.meta.offset ?? 0)
+}

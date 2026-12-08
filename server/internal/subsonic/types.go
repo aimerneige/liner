@@ -1,0 +1,193 @@
+package subsonic
+
+import (
+	"context"
+	"net/url"
+	"strconv"
+)
+
+type Song struct {
+	ID           string `json:"id"`
+	Parent       string `json:"parent,omitempty"`
+	Title        string `json:"title"`
+	Album        string `json:"album,omitempty"`
+	AlbumID      string `json:"albumId,omitempty"`
+	Artist       string `json:"artist,omitempty"`
+	ArtistID     string `json:"artistId,omitempty"`
+	Track        int    `json:"track,omitempty"`
+	DiscNumber   int    `json:"discNumber,omitempty"`
+	Year         int    `json:"year,omitempty"`
+	Genre        string `json:"genre,omitempty"`
+	CoverArt     string `json:"coverArt,omitempty"`
+	Size         int64  `json:"size,omitempty"`
+	ContentType  string `json:"contentType,omitempty"`
+	Suffix       string `json:"suffix,omitempty"`
+	Duration     int    `json:"duration,omitempty"`
+	BitRate      int    `json:"bitRate,omitempty"`
+	SamplingRate int    `json:"samplingRate,omitempty"`
+	BitDepth     int    `json:"bitDepth,omitempty"`
+	Starred      string `json:"starred,omitempty"`
+	PlayCount    int    `json:"playCount,omitempty"`
+	ReplayGain   *struct {
+		TrackGain float64 `json:"trackGain"`
+		AlbumGain float64 `json:"albumGain"`
+	} `json:"replayGain,omitempty"`
+}
+
+type DiscTitle struct {
+	Disc  int    `json:"disc"`
+	Title string `json:"title"`
+}
+
+type Album struct {
+	ID         string      `json:"id"`
+	Name       string      `json:"name"`
+	Artist     string      `json:"artist,omitempty"`
+	ArtistID   string      `json:"artistId,omitempty"`
+	CoverArt   string      `json:"coverArt,omitempty"`
+	SongCount  int         `json:"songCount"`
+	Duration   int         `json:"duration"`
+	PlayCount  int         `json:"playCount,omitempty"`
+	Created    string      `json:"created,omitempty"`
+	Starred    string      `json:"starred,omitempty"`
+	Year       int         `json:"year,omitempty"`
+	Genre      string      `json:"genre,omitempty"`
+	DiscTitles []DiscTitle `json:"discTitles,omitempty"`
+	Song       []Song      `json:"song,omitempty"`
+}
+
+type Artist struct {
+	ID             string  `json:"id"`
+	Name           string  `json:"name"`
+	CoverArt       string  `json:"coverArt,omitempty"`
+	ArtistImageURL string  `json:"artistImageUrl,omitempty"`
+	AlbumCount     int     `json:"albumCount"`
+	Starred        string  `json:"starred,omitempty"`
+	Album          []Album `json:"album,omitempty"`
+}
+
+type User struct {
+	Username   string `json:"username"`
+	AdminRole  bool   `json:"adminRole"`
+	StreamRole bool   `json:"streamRole"`
+}
+
+// Structured lyrics (OpenSubsonic getLyricsBySongId).
+type LyricLine struct {
+	Start *int   `json:"start,omitempty"` // ms
+	Value string `json:"value"`
+}
+type StructuredLyrics struct {
+	Lang   string      `json:"lang"`
+	Synced bool        `json:"synced"`
+	Offset int         `json:"offset,omitempty"`
+	Line   []LyricLine `json:"line"`
+}
+
+func (c *Client) Ping(ctx context.Context, cr Creds) error {
+	return c.Call(ctx, cr, "ping", nil, nil)
+}
+
+func (c *Client) GetUser(ctx context.Context, cr Creds) (*User, error) {
+	var r struct {
+		User User `json:"user"`
+	}
+	err := c.Call(ctx, cr, "getUser", url.Values{"username": {cr.User}}, &r)
+	return &r.User, err
+}
+
+func (c *Client) AlbumList(ctx context.Context, cr Creds, typ string, size, offset int, extra url.Values) ([]Album, error) {
+	q := url.Values{"type": {typ}, "size": {strconv.Itoa(size)}, "offset": {strconv.Itoa(offset)}}
+	for k, v := range extra {
+		q[k] = v
+	}
+	var r struct {
+		List struct {
+			Album []Album `json:"album"`
+		} `json:"albumList2"`
+	}
+	err := c.Call(ctx, cr, "getAlbumList2", q, &r)
+	return r.List.Album, err
+}
+
+func (c *Client) Album(ctx context.Context, cr Creds, id string) (*Album, error) {
+	var r struct {
+		Album Album `json:"album"`
+	}
+	err := c.Call(ctx, cr, "getAlbum", url.Values{"id": {id}}, &r)
+	return &r.Album, err
+}
+
+func (c *Client) Song(ctx context.Context, cr Creds, id string) (*Song, error) {
+	var r struct {
+		Song Song `json:"song"`
+	}
+	err := c.Call(ctx, cr, "getSong", url.Values{"id": {id}}, &r)
+	return &r.Song, err
+}
+
+func (c *Client) Artists(ctx context.Context, cr Creds) ([]Artist, error) {
+	var r struct {
+		Artists struct {
+			Index []struct {
+				Name   string   `json:"name"`
+				Artist []Artist `json:"artist"`
+			} `json:"index"`
+		} `json:"artists"`
+	}
+	if err := c.Call(ctx, cr, "getArtists", nil, &r); err != nil {
+		return nil, err
+	}
+	var out []Artist
+	for _, idx := range r.Artists.Index {
+		out = append(out, idx.Artist...)
+	}
+	return out, nil
+}
+
+func (c *Client) Artist(ctx context.Context, cr Creds, id string) (*Artist, error) {
+	var r struct {
+		Artist Artist `json:"artist"`
+	}
+	err := c.Call(ctx, cr, "getArtist", url.Values{"id": {id}}, &r)
+	return &r.Artist, err
+}
+
+type SearchResult struct {
+	Artist []Artist `json:"artist"`
+	Album  []Album  `json:"album"`
+	Song   []Song   `json:"song"`
+}
+
+func (c *Client) Search(ctx context.Context, cr Creds, q string, n int) (*SearchResult, error) {
+	s := strconv.Itoa(n)
+	var r struct {
+		R SearchResult `json:"searchResult3"`
+	}
+	err := c.Call(ctx, cr, "search3", url.Values{"query": {q}, "artistCount": {s}, "albumCount": {s}, "songCount": {s}}, &r)
+	return &r.R, err
+}
+
+// LyricsBySongID returns embedded/sidecar lyrics known to Navidrome
+// (OpenSubsonic extension). Returns nil when unsupported or absent.
+func (c *Client) LyricsBySongID(ctx context.Context, cr Creds, id string) ([]StructuredLyrics, error) {
+	var r struct {
+		List struct {
+			Structured []StructuredLyrics `json:"structuredLyrics"`
+		} `json:"lyricsList"`
+	}
+	err := c.Call(ctx, cr, "getLyricsBySongId", url.Values{"id": {id}}, &r)
+	return r.List.Structured, err
+}
+
+func (c *Client) Star(ctx context.Context, cr Creds, id string, on bool) error {
+	ep := "unstar"
+	if on {
+		ep = "star"
+	}
+	return c.Call(ctx, cr, ep, url.Values{"id": {id}}, nil)
+}
+
+func (c *Client) Scrobble(ctx context.Context, cr Creds, id string, submission bool) error {
+	return c.Call(ctx, cr, "scrobble", url.Values{"id": {id}, "submission": {strconv.FormatBool(submission)}}, nil)
+}

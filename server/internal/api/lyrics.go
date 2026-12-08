@@ -1,0 +1,282 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm/clause"
+
+	"liner/internal/lyrics"
+	"liner/internal/store"
+	"liner/internal/subsonic"
+)
+
+type LyricsView struct {
+	Found        bool   `json:"found"`
+	Stored       bool   `json:"stored"`
+	Source       string `json:"source,omitempty"`
+	SourceID     string `json:"sourceId,omitempty"`
+	Format       string `json:"format,omitempty"`
+	Content      string `json:"content,omitempty"`
+	Translation  string `json:"translation,omitempty"`
+	Romaji       string `json:"romaji,omitempty"`
+	OffsetMs     int    `json:"offsetMs"`
+	Credits      string `json:"credits,omitempty"`
+	Instrumental bool   `json:"instrumental"`
+	UpdatedAt    string `json:"updatedAt,omitempty"`
+	UpdatedBy    string `json:"updatedBy,omitempty"`
+}
+
+func lyricView(l store.Lyric) LyricsView {
+	return LyricsView{
+		Found: true, Stored: true, Source: l.Source, SourceID: l.SourceID, Format: l.Format, Content: l.Content,
+		Translation: l.Translation, Romaji: l.Romaji, OffsetMs: l.OffsetMs, Credits: l.Credits,
+		Instrumental: l.Instrumental, UpdatedAt: l.UpdatedAt.Format(time.RFC3339), UpdatedBy: l.UpdatedBy,
+	}
+}
+
+var (
+	reYRC  = regexp.MustCompile(`(?m)^\[\d+,\d+\]`)
+	reELRC = regexp.MustCompile(`<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>`)
+	reLRC  = regexp.MustCompile(`\[\d{1,3}:\d{1,2}`)
+)
+
+// DetectFormat guesses a lyric format from its content.
+func DetectFormat(src string) string {
+	head := strings.TrimSpace(src)
+	if len(head) > 400 {
+		head = head[:400]
+	}
+	switch {
+	case strings.HasPrefix(head, "<?xml") || strings.HasPrefix(head, "<tt"):
+		return "ttml"
+	case strings.HasPrefix(head, "WEBVTT"):
+		return "vtt"
+	case regexp.MustCompile(`^\d+\s*\n\s*\d{1,2}:\d{2}:\d{2}[,.]\d+\s*-->`).MatchString(head):
+		return "srt"
+	case reYRC.MatchString(src):
+		return "yrc"
+	case reELRC.MatchString(src):
+		return "elrc"
+	case reLRC.MatchString(src):
+		return "lrc"
+	}
+	return "text"
+}
+
+func structuredToLRC(sl subsonic.StructuredLyrics) string {
+	var b strings.Builder
+	for _, l := range sl.Line {
+		if sl.Synced && l.Start != nil {
+			ms := *l.Start
+			fmt.Fprintf(&b, "[%02d:%02d.%02d]", ms/60000, (ms/1000)%60, (ms%1000)/10)
+		}
+		b.WriteString(l.Value)
+		b.WriteByte('\n')
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func (s *Server) getLyrics(c *gin.Context) {
+	id := c.Param("id")
+	var l store.Lyric
+	if err := s.db.First(&l, "song_id = ?", id).Error; err == nil {
+		c.JSON(200, lyricView(l))
+		return
+	}
+	// Fall back to lyrics Navidrome knows about (embedded tags / .lrc sidecars).
+	ctx, cancel := context.WithTimeout(c, 8*time.Second)
+	defer cancel()
+	if list, err := s.sub.LyricsBySongID(ctx, creds(c), id); err == nil && len(list) > 0 {
+		best := list[0]
+		for _, sl := range list {
+			if sl.Synced && !best.Synced {
+				best = sl
+			}
+		}
+		content := structuredToLRC(best)
+		if content != "" {
+			format := "text"
+			if best.Synced {
+				format = "lrc"
+			}
+			c.JSON(200, LyricsView{Found: true, Source: "navidrome", Format: format, Content: content, OffsetMs: best.Offset})
+			return
+		}
+	}
+	c.JSON(200, LyricsView{Found: false})
+}
+
+type lyricsInput struct {
+	Format       string `json:"format"`
+	Content      string `json:"content"`
+	Translation  string `json:"translation"`
+	Romaji       string `json:"romaji"`
+	OffsetMs     int    `json:"offsetMs"`
+	Source       string `json:"source"`
+	SourceID     string `json:"sourceId"`
+	Credits      string `json:"credits"`
+	Instrumental bool   `json:"instrumental"`
+}
+
+var lyricFormats = map[string]bool{"lrc": true, "elrc": true, "ttml": true, "yrc": true, "srt": true, "vtt": true, "text": true}
+
+func (s *Server) saveLyric(songID, user string, in lyricsInput) (store.Lyric, error) {
+	in.Content = strings.TrimSpace(in.Content)
+	if in.Format == "" || !lyricFormats[in.Format] {
+		in.Format = DetectFormat(in.Content)
+	}
+	if in.Source == "" {
+		in.Source = "manual"
+	}
+	l := store.Lyric{
+		SongID: songID, Format: in.Format, Content: in.Content, Translation: strings.TrimSpace(in.Translation),
+		Romaji: strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
+		Credits: in.Credits, Instrumental: in.Instrumental, UpdatedBy: user,
+	}
+	err := s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&l).Error
+	return l, err
+}
+
+func (s *Server) putLyrics(c *gin.Context) {
+	var in lyricsInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	if strings.TrimSpace(in.Content) == "" && !in.Instrumental {
+		bad(c, "content required (or mark as instrumental)")
+		return
+	}
+	if len(in.Content)+len(in.Translation)+len(in.Romaji) > 4<<20 {
+		bad(c, "lyrics too large")
+		return
+	}
+	l, err := s.saveLyric(c.Param("id"), session(c).Username, in)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, lyricView(l))
+}
+
+func (s *Server) deleteLyrics(c *gin.Context) {
+	if err := s.db.Delete(&store.Lyric{}, "song_id = ?", c.Param("id")).Error; err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(204)
+}
+
+func (s *Server) searchLyrics(c *gin.Context) {
+	var q lyrics.Query
+	if err := c.ShouldBindQuery(&q); err != nil || strings.TrimSpace(q.Title) == "" {
+		bad(c, "title required")
+		return
+	}
+	c.JSON(200, s.lyrics.Search(c, q))
+}
+
+// minAutoScore is the ranking score a candidate needs to be saved without a
+// human picking it (title, artist and duration must all match well).
+const minAutoScore = 75
+
+func candidateInput(cand lyrics.Candidate) lyricsInput {
+	content, format := cand.Synced, ""
+	if content == "" {
+		content, format = cand.Plain, "text"
+	}
+	return lyricsInput{
+		Format: format, Content: content, Translation: cand.Translation, Romaji: cand.Romaji,
+		Source: cand.Provider, SourceID: cand.ID, Credits: cand.Credits, Instrumental: cand.Instrumental,
+	}
+}
+
+type autoResult struct {
+	SongID string  `json:"songId"`
+	Title  string  `json:"title"`
+	Status string  `json:"status"` // saved | exists | nomatch | error
+	Source string  `json:"source,omitempty"`
+	Score  float64 `json:"score,omitempty"`
+	Error  string  `json:"error,omitempty"`
+}
+
+func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, overwrite bool) autoResult {
+	r := autoResult{SongID: so.ID, Title: so.Title}
+	if !overwrite {
+		var n int64
+		s.db.Model(&store.Lyric{}).Where("song_id = ?", so.ID).Count(&n)
+		if n > 0 {
+			r.Status = "exists"
+			return r
+		}
+	}
+	res := s.lyrics.Search(ctx, lyrics.Query{Title: so.Title, Artist: so.Artist, Album: so.Album, Duration: float64(so.Duration)})
+	for _, cand := range res.Candidates {
+		if cand.Score < minAutoScore {
+			break
+		}
+		if cand.Synced == "" && cand.Plain == "" && !cand.Instrumental {
+			continue
+		}
+		if _, err := s.saveLyric(so.ID, user, candidateInput(cand)); err != nil {
+			r.Status, r.Error = "error", err.Error()
+			return r
+		}
+		r.Status, r.Source, r.Score = "saved", cand.Provider, cand.Score
+		return r
+	}
+	r.Status = "nomatch"
+	if len(res.Candidates) == 0 && len(res.Errors) > 0 {
+		r.Status = "error"
+		for k, v := range res.Errors {
+			r.Error = k + ": " + v
+		}
+	}
+	return r
+}
+
+func (s *Server) autoLyrics(c *gin.Context) {
+	so, err := s.sub.Song(c, creds(c), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	r := s.autoOne(c, *so, session(c).Username, c.Query("overwrite") == "true")
+	if r.Status == "saved" {
+		var l store.Lyric
+		s.db.First(&l, "song_id = ?", so.ID)
+		c.JSON(200, gin.H{"result": r, "lyrics": lyricView(l)})
+		return
+	}
+	c.JSON(200, gin.H{"result": r})
+}
+
+func (s *Server) autoAlbumLyrics(c *gin.Context) {
+	a, err := s.sub.Album(c, creds(c), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	overwrite := c.Query("overwrite") == "true"
+	user := session(c).Username
+	results := make([]autoResult, len(a.Song))
+	sem := make(chan struct{}, 3) // be polite to upstream services
+	var wg sync.WaitGroup
+	for i, so := range a.Song {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			results[i] = s.autoOne(c, so, user, overwrite)
+		}()
+	}
+	wg.Wait()
+	c.JSON(200, gin.H{"results": results})
+}

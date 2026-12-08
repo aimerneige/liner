@@ -1,0 +1,48 @@
+export interface Word {
+  text: string
+  start: number // seconds
+  end: number
+}
+
+export type Agent = 'v1' | 'v2' | 'both'
+
+export interface VocalPart {
+  words: Word[]
+  text: string
+  start: number
+  end: number
+}
+
+export interface LyricLine {
+  id: number
+  start: number
+  end: number
+  text: string
+  words: Word[]
+  /** whether `words` came from real word-level timing or were synthesized */
+  wordTimed: boolean
+  translation?: string
+  romanization?: string
+  agent?: Agent
+  /** background / chorus vocals (伴唱) */
+  background?: VocalPart
+  lang: 'zh' | 'ja' | 'ko' | 'en' | 'mixed'
+}
+
+export interface LyricMeta {
+  title?: string
+  artist?: string
+  album?: string
+  by?: string
+  offset?: number // seconds, applied by file
+}
+
+export type LyricFormat = 'lrc' | 'elrc' | 'ttml' | 'srt' | 'vtt' | 'text'
+
+export interface Lyrics {
+  format: LyricFormat
+  lines: LyricLine[]
+  meta: LyricMeta
+  hasWordTiming: boolean
+  hasTranslation: boolean
+}

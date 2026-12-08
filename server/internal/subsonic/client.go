@@ -1,0 +1,152 @@
+// Package subsonic is a small client for the Subsonic / OpenSubsonic API as
+// implemented by Navidrome.
+package subsonic
+
+import (
+	"context"
+	"crypto/md5"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+const (
+	apiVersion = "1.16.1"
+	clientName = "liner"
+)
+
+// Creds authenticate one user with the token scheme.
+type Creds struct {
+	User  string
+	Token string // md5(password + salt)
+	Salt  string
+}
+
+// NewCreds derives token credentials from a plain password.
+func NewCreds(user, password string) Creds {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	salt := hex.EncodeToString(b)
+	sum := md5.Sum([]byte(password + salt))
+	return Creds{User: user, Token: hex.EncodeToString(sum[:]), Salt: salt}
+}
+
+type Client struct {
+	Base string
+	HTTP *http.Client
+	// Streaming has no overall timeout; only connection/header timeouts.
+	Stream *http.Client
+}
+
+func New(base string) *Client {
+	tr := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		MaxIdleConnsPerHost:   32,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+	}
+	return &Client{
+		Base:   base,
+		HTTP:   &http.Client{Transport: tr, Timeout: 30 * time.Second},
+		Stream: &http.Client{Transport: tr},
+	}
+}
+
+// Error is a Subsonic-level error (wrong credentials, not found, ...).
+type Error struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *Error) Error() string { return fmt.Sprintf("subsonic error %d: %s", e.Code, e.Message) }
+
+// Subsonic error codes that matter to callers.
+const (
+	ErrCodeWrongCreds = 40
+	ErrCodeNotFound   = 70
+)
+
+func IsCode(err error, code int) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Code == code
+}
+
+// URL builds an authenticated endpoint URL.
+func (c *Client) URL(cr Creds, endpoint string, params url.Values) string {
+	q := url.Values{}
+	for k, v := range params {
+		q[k] = v
+	}
+	q.Set("u", cr.User)
+	q.Set("t", cr.Token)
+	q.Set("s", cr.Salt)
+	q.Set("v", apiVersion)
+	q.Set("c", clientName)
+	q.Set("f", "json")
+	return c.Base + "/rest/" + endpoint + "?" + q.Encode()
+}
+
+// Call performs a JSON request and decodes the "subsonic-response" payload
+// into out (which receives the whole response object).
+func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url.Values, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL(cr, endpoint, params), nil)
+	if err != nil {
+		return err
+	}
+	res, err := c.HTTP.Do(req)
+	if err != nil {
+		return fmt.Errorf("navidrome unreachable: %w", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("navidrome HTTP %d", res.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
+	if err != nil {
+		return err
+	}
+	var env struct {
+		R json.RawMessage `json:"subsonic-response"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return fmt.Errorf("navidrome: bad response: %w", err)
+	}
+	var head struct {
+		Status string `json:"status"`
+		Error  *Error `json:"error"`
+	}
+	if err := json.Unmarshal(env.R, &head); err != nil {
+		return err
+	}
+	if head.Status != "ok" {
+		if head.Error != nil {
+			return head.Error
+		}
+		return errors.New("navidrome: request failed")
+	}
+	if out != nil {
+		return json.Unmarshal(env.R, out)
+	}
+	return nil
+}
+
+// Raw opens a binary endpoint (stream, getCoverArt, download), forwarding the
+// given request headers (Range, If-None-Match, ...). Caller closes the body.
+func (c *Client) Raw(ctx context.Context, cr Creds, endpoint string, params url.Values, hdr http.Header) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL(cr, endpoint, params), nil)
+	if err != nil {
+		return nil, err
+	}
+	for k, vs := range hdr {
+		for _, v := range vs {
+			req.Header.Add(k, v)
+		}
+	}
+	return c.Stream.Do(req)
+}

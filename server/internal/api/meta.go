@@ -1,0 +1,309 @@
+package api
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	_ "golang.org/x/image/webp"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"liner/internal/store"
+)
+
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+func (s *Server) putAlbumMeta(c *gin.Context) {
+	var body struct {
+		Title   string `json:"title"`
+		Artist  string `json:"artist"`
+		Year    int    `json:"year"`
+		Genre   string `json:"genre"`
+		Color   string `json:"color"`
+		Ink     string `json:"ink"`
+		Notes   string `json:"notes"`
+		ObiText string `json:"obiText"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	for _, col := range []string{body.Color, body.Ink} {
+		if col != "" && !hexColor.MatchString(col) {
+			bad(c, "colours must be #rrggbb")
+			return
+		}
+	}
+	m := store.AlbumMeta{
+		AlbumID: c.Param("id"), Title: strings.TrimSpace(body.Title), Artist: strings.TrimSpace(body.Artist),
+		Year: body.Year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
+		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText), UpdatedBy: session(c).Username,
+	}
+	err := s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&m).Error
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, m)
+}
+
+// readImage validates an uploaded image and returns its bytes and metadata.
+func (s *Server) readImage(fh *multipart.FileHeader) (*store.Asset, []byte, error) {
+	limit := s.cfg.MaxUploadMB << 20
+	if fh.Size > limit {
+		return nil, nil, fmt.Errorf("image exceeds %d MB", s.cfg.MaxUploadMB)
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, nil, fmt.Errorf("image exceeds %d MB", s.cfg.MaxUploadMB)
+	}
+	mime := http.DetectContentType(data)
+	switch mime {
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
+	default:
+		return nil, nil, fmt.Errorf("unsupported image type %s (use JPG, PNG, WebP or GIF)", mime)
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, nil, fmt.Errorf("could not read image: %w", err)
+	}
+	sum := sha256.Sum256(data)
+	return &store.Asset{Mime: mime, Size: int64(len(data)), Width: cfg.Width, Height: cfg.Height, SHA256: hex.EncodeToString(sum[:])}, data, nil
+}
+
+func createAsset(tx *gorm.DB, a *store.Asset, data []byte) error {
+	if err := tx.Omit("Blob").Create(a).Error; err != nil {
+		return err
+	}
+	return tx.Create(&store.AssetBlob{AssetID: a.ID, Data: data}).Error
+}
+
+func deleteAssets(tx *gorm.DB, ids []uint) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	if err := tx.Where("asset_id IN ?", ids).Delete(&store.AssetBlob{}).Error; err != nil {
+		return err
+	}
+	return tx.Where("id IN ?", ids).Delete(&store.Asset{}).Error
+}
+
+// uploadAsset stores cover/back/spine/disc/obi artwork, replacing any
+// previous image of the same kind (and disc number).
+func (s *Server) uploadAsset(c *gin.Context) {
+	albumID := c.Param("id")
+	kind := c.PostForm("kind")
+	if !store.AlbumAssetKinds[kind] {
+		bad(c, "kind must be one of cover, back, spine, disc, obi")
+		return
+	}
+	disc := 0
+	if kind == store.KindDisc {
+		disc, _ = strconv.Atoi(c.PostForm("disc"))
+		if disc < 1 {
+			bad(c, "disc number required")
+			return
+		}
+	}
+	fh, err := c.FormFile("file")
+	if err != nil {
+		bad(c, "file required")
+		return
+	}
+	a, data, err := s.readImage(fh)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	a.AlbumID, a.Kind, a.DiscNo = albumID, kind, disc
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		var old []uint
+		tx.Model(&store.Asset{}).Where("album_id = ? AND kind = ? AND disc_no = ?", albumID, kind, disc).Pluck("id", &old)
+		if err := deleteAssets(tx, old); err != nil {
+			return err
+		}
+		return createAsset(tx, a, data)
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(201, AssetView{ID: a.ID, Kind: a.Kind, DiscNo: a.DiscNo, URL: assetURL(a.ID), Width: a.Width, Height: a.Height})
+}
+
+func (s *Server) deleteAsset(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		bad(c, "bad id")
+		return
+	}
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		// Detach from booklet pages that use it.
+		if err := tx.Model(&store.BookletPage{}).Where("asset_id = ?", id).Update("asset_id", nil).Error; err != nil {
+			return err
+		}
+		return deleteAssets(tx, []uint{uint(id)})
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(204)
+}
+
+// --- booklet ---------------------------------------------------------------
+
+func (s *Server) createBookletPage(c *gin.Context) {
+	albumID := c.Param("id")
+	page := store.BookletPage{AlbumID: albumID, Title: c.PostForm("title"), Text: c.PostForm("text")}
+	var asset *store.Asset
+	var data []byte
+	if fh, err := c.FormFile("file"); err == nil {
+		if asset, data, err = s.readImage(fh); err != nil {
+			bad(c, err.Error())
+			return
+		}
+		asset.AlbumID, asset.Kind = albumID, store.KindBooklet
+	} else if strings.TrimSpace(page.Text) == "" && strings.TrimSpace(page.Title) == "" {
+		bad(c, "a page needs an image or text")
+		return
+	}
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		var maxPos *int
+		tx.Model(&store.BookletPage{}).Where("album_id = ?", albumID).Select("MAX(position)").Scan(&maxPos)
+		page.Position = 0
+		if maxPos != nil {
+			page.Position = *maxPos + 1
+		}
+		if p, err := strconv.Atoi(c.PostForm("position")); err == nil && p >= 0 {
+			// Insert at position: shift later pages.
+			if err := tx.Model(&store.BookletPage{}).Where("album_id = ? AND position >= ?", albumID, p).
+				Update("position", gorm.Expr("position + 1")).Error; err != nil {
+				return err
+			}
+			page.Position = p
+		}
+		if asset != nil {
+			if err := createAsset(tx, asset, data); err != nil {
+				return err
+			}
+			page.AssetID = &asset.ID
+		}
+		return tx.Create(&page).Error
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(201, gin.H{"booklet": s.bookletViews(albumID)})
+}
+
+func (s *Server) updateBookletPage(c *gin.Context) {
+	var page store.BookletPage
+	if err := s.db.First(&page, c.Param("pageId")).Error; err != nil {
+		fail(c, err)
+		return
+	}
+	if v, ok := c.GetPostForm("title"); ok {
+		page.Title = v
+	}
+	if v, ok := c.GetPostForm("text"); ok {
+		page.Text = v
+	}
+	var asset *store.Asset
+	var data []byte
+	if fh, err := c.FormFile("file"); err == nil {
+		if asset, data, err = s.readImage(fh); err != nil {
+			bad(c, err.Error())
+			return
+		}
+		asset.AlbumID, asset.Kind = page.AlbumID, store.KindBooklet
+	}
+	removeImage := c.PostForm("removeImage") == "true"
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if (asset != nil || removeImage) && page.AssetID != nil {
+			if err := deleteAssets(tx, []uint{*page.AssetID}); err != nil {
+				return err
+			}
+			page.AssetID = nil
+		}
+		if asset != nil {
+			if err := createAsset(tx, asset, data); err != nil {
+				return err
+			}
+			page.AssetID = &asset.ID
+		}
+		return tx.Save(&page).Error
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"booklet": s.bookletViews(page.AlbumID)})
+}
+
+func (s *Server) deleteBookletPage(c *gin.Context) {
+	var page store.BookletPage
+	if err := s.db.First(&page, c.Param("pageId")).Error; err != nil {
+		fail(c, err)
+		return
+	}
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if page.AssetID != nil {
+			if err := deleteAssets(tx, []uint{*page.AssetID}); err != nil {
+				return err
+			}
+		}
+		return tx.Delete(&page).Error
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"booklet": s.bookletViews(page.AlbumID)})
+}
+
+func (s *Server) reorderBooklet(c *gin.Context) {
+	albumID := c.Param("id")
+	var body struct {
+		IDs []uint `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		for i, id := range body.IDs {
+			if err := tx.Model(&store.BookletPage{}).Where("id = ? AND album_id = ?", id, albumID).Update("position", i).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"booklet": s.bookletViews(albumID)})
+}

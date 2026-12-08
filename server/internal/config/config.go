@@ -1,0 +1,102 @@
+// Package config loads Liner's settings from environment variables
+// (optionally pre-populated from a .env file).
+package config
+
+import (
+	"bufio"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Addr string
+
+	// Database: sqlite | postgres | mysql
+	DBDriver string
+	DBDSN    string
+
+	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533
+	NavidromeURL string
+	// Navidrome URL as seen from browsers, used only for links; optional.
+	NavidromePublicURL string
+
+	// Who may edit metadata, artwork and lyrics: "admin" (Navidrome admins) or "all".
+	Editors string
+
+	SessionTTL    time.Duration
+	CookieSecure  bool
+	MaxUploadMB   int64
+	WebDir        string
+	EnableNetEase bool
+	TrustProxy    bool
+}
+
+func Load() Config {
+	loadDotEnv(".env")
+	return Config{
+		Addr:               env("LINER_ADDR", ":8080"),
+		DBDriver:           strings.ToLower(env("LINER_DB_DRIVER", "sqlite")),
+		DBDSN:              env("LINER_DB_DSN", "data/liner.db"),
+		NavidromeURL:       strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
+		NavidromePublicURL: strings.TrimRight(env("LINER_NAVIDROME_PUBLIC_URL", ""), "/"),
+		Editors:            strings.ToLower(env("LINER_EDITORS", "admin")),
+		SessionTTL:         time.Duration(envInt("LINER_SESSION_DAYS", 30)) * 24 * time.Hour,
+		CookieSecure:       envBool("LINER_COOKIE_SECURE", false),
+		MaxUploadMB:        int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
+		WebDir:             env("LINER_WEB_DIR", "../web/dist"),
+		EnableNetEase:      envBool("LINER_NETEASE", true),
+		TrustProxy:         envBool("LINER_TRUST_PROXY", false),
+	}
+}
+
+func env(k, def string) string {
+	if v, ok := os.LookupEnv(k); ok && strings.TrimSpace(v) != "" {
+		return strings.TrimSpace(v)
+	}
+	return def
+}
+
+func envInt(k string, def int) int {
+	if n, err := strconv.Atoi(env(k, "")); err == nil {
+		return n
+	}
+	return def
+}
+
+func envBool(k string, def bool) bool {
+	switch strings.ToLower(env(k, "")) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return def
+}
+
+// loadDotEnv sets variables from a KEY=VALUE file without overriding the
+// real environment. Missing file is not an error.
+func loadDotEnv(path string) {
+	f, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(strings.TrimPrefix(k, "export "))
+		v = strings.Trim(strings.TrimSpace(v), `"'`)
+		if _, exists := os.LookupEnv(k); !exists {
+			os.Setenv(k, v)
+		}
+	}
+}

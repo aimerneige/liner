@@ -1,0 +1,62 @@
+package lyrics
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestNormalizeAndSimilarity(t *testing.T) {
+	if got := Normalize("Lemon (feat. Someone) [Remastered]"); got != "lemon" {
+		t.Fatalf("Normalize = %q", got)
+	}
+	if s := Similarity("夜に駆ける", "夜に駆ける"); s != 1 {
+		t.Fatalf("identical similarity = %v", s)
+	}
+	if s := Similarity("Lemon", "Orange"); s > 0.3 {
+		t.Fatalf("unrelated similarity too high: %v", s)
+	}
+}
+
+func TestRankPrefersMatchingDuration(t *testing.T) {
+	cs := []Candidate{
+		{ID: "far", Title: "Lemon", Artist: "米津玄師", Duration: 300, Synced: "[00:01.00]x"},
+		{ID: "near", Title: "Lemon", Artist: "米津玄師", Duration: 256, Synced: "[00:01.00]x"},
+	}
+	r := Rank(cs, Query{Title: "Lemon", Artist: "米津玄師", Duration: 255})
+	if r[0].ID != "near" {
+		t.Fatalf("expected near first, got %s", r[0].ID)
+	}
+	if r[0].DurationDiff == nil || *r[0].DurationDiff != 1 {
+		t.Fatalf("duration diff = %v", r[0].DurationDiff)
+	}
+}
+
+func TestLyricsfileToELRC(t *testing.T) {
+	src := `
+lines:
+  - start_ms: 1000
+    end_ms: 2500
+    text: hello world
+    words:
+      - start_ms: 1000
+        text: "hello "
+      - start_ms: 1600
+        text: world
+  - start_ms: 3000
+    text: plain line
+`
+	out, multi := lyricsfileToELRC(src)
+	if !multi {
+		t.Fatal("expected multi-word timing")
+	}
+	want := "[00:01.00]<00:01.00>hello <00:01.60>world<00:02.50>\n[00:03.00]plain line"
+	if out != want {
+		t.Fatalf("got\n%s\nwant\n%s", out, want)
+	}
+	if _, m := lyricsfileToELRC("lines:\n  - start_ms: 0\n    words:\n      - start_ms: 0\n        text: whole line\n"); m {
+		t.Fatal("single word per line is not karaoke timing")
+	}
+	if o, _ := lyricsfileToELRC("not: [yaml"); o != "" || strings.Contains(o, "[") {
+		t.Fatal("invalid yaml should yield empty")
+	}
+}

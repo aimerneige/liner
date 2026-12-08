@@ -1,0 +1,334 @@
+import { create } from 'zustand'
+import { api, sized, streamUrl, type LyricsPayload, type Song } from '../api/client'
+import { engine } from '../audio/engine'
+import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
+import { shuffled } from '../lib/format'
+import { buildLyrics, lyricOffset } from '../lyrics/load'
+import type { Lyrics } from '../lyrics/types'
+import { toast } from './ui'
+
+export type Repeat = 'off' | 'all' | 'one'
+export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
+
+interface PlayerState {
+  queue: Song[]
+  /** original order when shuffle is on */
+  unshuffled: Song[] | null
+  index: number
+  playing: boolean
+  duration: number
+  repeat: Repeat
+  volume: number
+  nowPlayingOpen: boolean
+  palette: Palette
+  lyrics?: Lyrics
+  lyricsPayload?: LyricsPayload
+  lyricsStatus: LyricsStatus
+  /** lyrics shown temporarily (preview of a search candidate), not saved */
+  previewing: boolean
+
+  current: () => Song | undefined
+  playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean }) => void
+  playNext: (songs: Song[]) => void
+  enqueue: (songs: Song[]) => void
+  jump: (i: number) => void
+  next: (auto?: boolean) => void
+  prev: () => void
+  toggle: () => void
+  seek: (t: number) => void
+  setVolume: (v: number) => void
+  toggleShuffle: () => void
+  cycleRepeat: () => void
+  removeAt: (i: number) => void
+  clear: () => void
+  setNowPlaying: (open: boolean) => void
+  setLyricsPayload: (p: LyricsPayload | undefined, preview?: boolean) => void
+  reloadLyrics: () => Promise<void>
+  patchSong: (id: string, patch: Partial<Song>) => void
+}
+
+const PERSIST_KEY = 'liner.player'
+
+function persisted(): Partial<PlayerState> {
+  try {
+    const p = JSON.parse(localStorage.getItem(PERSIST_KEY) ?? '{}')
+    return {
+      queue: Array.isArray(p.queue) ? p.queue : [],
+      index: typeof p.index === 'number' ? p.index : -1,
+      volume: typeof p.volume === 'number' ? p.volume : 1,
+      repeat: p.repeat ?? 'off',
+    }
+  } catch {
+    return {}
+  }
+}
+
+const paletteCache = new Map<string, Palette>()
+let lyricAbort: AbortController | null = null
+let scrobbled = false
+let listened = 0
+let resumeAt = 0
+
+export const usePlayer = create<PlayerState>((set, get) => {
+  const init = persisted()
+
+  /** Load the current queue entry into the audio element. */
+  const load = (autoplay: boolean) => {
+    const s = get().current()
+    if (!s) {
+      engine.audio.removeAttribute('src')
+      engine.audio.load()
+      set({ playing: false, lyrics: undefined, lyricsPayload: undefined, lyricsStatus: 'idle' })
+      return
+    }
+    engine.audio.src = streamUrl(s.id)
+    set({ duration: s.duration })
+    scrobbled = false
+    listened = 0
+    if (autoplay) {
+      void engine.play()
+      api.scrobble(s.id, false).catch(() => {})
+    }
+    loadLyrics(s)
+    loadPalette(s)
+    updateMediaSession(s)
+  }
+
+  const loadLyrics = async (s: Song) => {
+    lyricAbort?.abort()
+    const ctrl = new AbortController()
+    lyricAbort = ctrl
+    set({ lyrics: undefined, lyricsPayload: undefined, lyricsStatus: 'loading', previewing: false })
+    engine.offset = 0
+    try {
+      const p = await api.lyrics(s.id, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      applyLyrics(p, false)
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+      set({ lyricsStatus: 'error' })
+    }
+  }
+
+  const applyLyrics = (p: LyricsPayload | undefined, preview: boolean) => {
+    const ly = buildLyrics(p, get().duration)
+    engine.offset = lyricOffset(p, ly)
+    set({ lyricsPayload: p, lyrics: ly, lyricsStatus: ly ? 'ready' : 'none', previewing: preview })
+  }
+
+  const loadPalette = async (s: Song) => {
+    const url = sized(s.coverUrl, 200)
+    if (!url) return set({ palette: DEFAULT_PALETTE })
+    const hit = paletteCache.get(url)
+    if (hit) return set({ palette: hit })
+    try {
+      const p = await extractPalette(url)
+      paletteCache.set(url, p)
+      if (get().current()?.id === s.id) set({ palette: p })
+    } catch {
+      set({ palette: DEFAULT_PALETTE })
+    }
+  }
+
+  return {
+    queue: init.queue ?? [],
+    unshuffled: null,
+    index: init.index ?? -1,
+    playing: false,
+    duration: 0,
+    repeat: init.repeat ?? 'off',
+    volume: init.volume ?? 1,
+    nowPlayingOpen: false,
+    palette: DEFAULT_PALETTE,
+    lyricsStatus: 'idle',
+    previewing: false,
+
+    current: () => get().queue[get().index],
+
+    playList(songs, start = 0, opts) {
+      if (!songs.length) return
+      let queue = songs
+      let index = start
+      let unshuffled: Song[] | null = null
+      if (opts?.shuffle) {
+        unshuffled = songs
+        const first = opts.shuffle && start === 0 ? songs[Math.floor(Math.random() * songs.length)] : songs[start]
+        queue = [first, ...shuffled(songs.filter((s) => s !== first))]
+        index = 0
+      }
+      set({ queue, index, unshuffled })
+      load(true)
+    },
+    playNext(songs) {
+      const { queue, index } = get()
+      if (index < 0) return get().playList(songs)
+      set({ queue: [...queue.slice(0, index + 1), ...songs, ...queue.slice(index + 1)] })
+      toast(`已插播 ${songs.length} 首`)
+    },
+    enqueue(songs) {
+      if (get().index < 0) return get().playList(songs)
+      set({ queue: [...get().queue, ...songs] })
+      toast(`已加入队列 ${songs.length} 首`)
+    },
+    jump(i) {
+      if (i < 0 || i >= get().queue.length) return
+      set({ index: i })
+      load(true)
+    },
+    next(auto = false) {
+      const { queue, index, repeat } = get()
+      if (!queue.length) return
+      if (auto && repeat === 'one') {
+        engine.seek(0)
+        void engine.play()
+        return
+      }
+      if (index + 1 < queue.length) set({ index: index + 1 })
+      else if (repeat === 'all' || !auto) set({ index: 0 })
+      else {
+        set({ playing: false })
+        return
+      }
+      load(true)
+    },
+    prev() {
+      if (engine.audio.currentTime > 3) return engine.seek(0)
+      const { index, queue } = get()
+      if (!queue.length) return
+      set({ index: index > 0 ? index - 1 : queue.length - 1 })
+      load(true)
+    },
+    toggle() {
+      const s = get().current()
+      if (!s) return
+      if (!engine.audio.src) {
+        load(true)
+        if (resumeAt > 0) {
+          const t = resumeAt
+          engine.audio.addEventListener('loadedmetadata', () => engine.seek(t), { once: true })
+          resumeAt = 0
+        }
+        return
+      }
+      engine.toggle()
+    },
+    seek: (t) => engine.seek(t),
+    setVolume(v) {
+      v = Math.max(0, Math.min(1, v))
+      engine.setVolume(v)
+      set({ volume: v })
+    },
+    toggleShuffle() {
+      const { queue, index, unshuffled } = get()
+      const cur = queue[index]
+      if (unshuffled) {
+        const i = unshuffled.indexOf(cur)
+        set({ queue: unshuffled, unshuffled: null, index: Math.max(0, i) })
+      } else {
+        if (!cur) return
+        const rest = shuffled(queue.filter((_, i) => i !== index))
+        set({ unshuffled: queue, queue: [cur, ...rest], index: 0 })
+      }
+    },
+    cycleRepeat() {
+      const order: Repeat[] = ['off', 'all', 'one']
+      set({ repeat: order[(order.indexOf(get().repeat) + 1) % 3] })
+    },
+    removeAt(i) {
+      const { queue, index } = get()
+      if (i === index) {
+        const q = queue.filter((_, j) => j !== i)
+        set({ queue: q, index: Math.min(index, q.length - 1) })
+        load(get().playing)
+        return
+      }
+      set({ queue: queue.filter((_, j) => j !== i), index: i < index ? index - 1 : index })
+    },
+    clear() {
+      engine.pause()
+      set({ queue: [], unshuffled: null, index: -1 })
+      load(false)
+    },
+    setNowPlaying: (open) => set({ nowPlayingOpen: open }),
+    setLyricsPayload: (p, preview = false) => applyLyrics(p, preview),
+    async reloadLyrics() {
+      const s = get().current()
+      if (s) await loadLyrics(s)
+    },
+    patchSong(id, patch) {
+      const fix = (q: Song[]) => q.map((s) => (s.id === id ? { ...s, ...patch } : s))
+      set({ queue: fix(get().queue), unshuffled: get().unshuffled && fix(get().unshuffled!) })
+    },
+  }
+})
+
+/* ---- wire audio element events ---------------------------------------- */
+
+const a = engine.audio
+a.addEventListener('play', () => usePlayer.setState({ playing: true }))
+a.addEventListener('pause', () => usePlayer.setState({ playing: false }))
+a.addEventListener('durationchange', () => {
+  if (isFinite(a.duration) && a.duration > 0) usePlayer.setState({ duration: a.duration })
+})
+a.addEventListener('ended', () => usePlayer.getState().next(true))
+a.addEventListener('error', () => {
+  if (!a.getAttribute('src')) return
+  const s = usePlayer.getState().current()
+  toast(`无法播放「${s?.title ?? ''}」`, 'error')
+  usePlayer.setState({ playing: false })
+})
+let lastT = 0
+a.addEventListener('timeupdate', () => {
+  const t = a.currentTime
+  const d = t - lastT
+  lastT = t
+  if (d > 0 && d < 2) listened += d
+  const s = usePlayer.getState().current()
+  if (!s || scrobbled) return
+  const need = Math.min(240, (s.duration || a.duration || 0) / 2)
+  if (need > 0 && listened >= need) {
+    scrobbled = true
+    api.scrobble(s.id, true).catch(() => {})
+  }
+  // remember position for resume after reload
+  if (Math.floor(t) % 5 === 0) localStorage.setItem('liner.pos', String(t))
+})
+
+// Restore volume & last position (without autoplay).
+engine.setVolume(usePlayer.getState().volume)
+resumeAt = Number(localStorage.getItem('liner.pos')) || 0
+
+usePlayer.subscribe((s, prev) => {
+  if (s.queue !== prev.queue || s.index !== prev.index || s.volume !== prev.volume || s.repeat !== prev.repeat) {
+    const queue = s.queue.length > 500 ? s.queue.slice(Math.max(0, s.index - 100), s.index + 400) : s.queue
+    const index = s.queue.length > 500 ? s.index - Math.max(0, s.index - 100) : s.index
+    localStorage.setItem(PERSIST_KEY, JSON.stringify({ queue, index, volume: s.volume, repeat: s.repeat }))
+  }
+  if (s.palette !== prev.palette) {
+    document.documentElement.style.setProperty('--accent', s.palette.vibrant)
+    document.documentElement.style.setProperty('--accent-dark', s.palette.dark)
+  }
+  if (s.index !== prev.index) localStorage.setItem('liner.pos', '0')
+})
+
+/* ---- OS media controls ------------------------------------------------- */
+
+function updateMediaSession(s: Song) {
+  if (!('mediaSession' in navigator)) return
+  const art = sized(s.coverUrl, 512)
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: s.title,
+    artist: s.artist,
+    album: s.album,
+    artwork: art ? [{ src: new URL(art, location.href).href, sizes: '512x512' }] : [],
+  })
+}
+if ('mediaSession' in navigator) {
+  const P = () => usePlayer.getState()
+  const ms = navigator.mediaSession
+  ms.setActionHandler('play', () => P().toggle())
+  ms.setActionHandler('pause', () => engine.pause())
+  ms.setActionHandler('nexttrack', () => P().next())
+  ms.setActionHandler('previoustrack', () => P().prev())
+  ms.setActionHandler('seekto', (d) => d.seekTime !== undefined && engine.seek(d.seekTime))
+}

@@ -1,0 +1,268 @@
+export interface Me {
+  username: string
+  isAdmin: boolean
+  canEdit: boolean
+  netease: boolean
+  navidrome?: string
+}
+
+export interface Song {
+  id: string
+  title: string
+  album: string
+  albumId: string
+  artist: string
+  artistId?: string
+  track: number
+  discNumber: number
+  year?: number
+  duration: number
+  coverUrl: string
+  suffix?: string
+  bitRate?: number
+  sampleRate?: number
+  bitDepth?: number
+  contentType?: string
+  starred: boolean
+  hasLyrics: boolean
+}
+
+export interface Album {
+  id: string
+  name: string
+  artist: string
+  artistId?: string
+  year?: number
+  genre?: string
+  songCount: number
+  duration: number
+  created?: string
+  starred: boolean
+  coverUrl: string
+  spineUrl?: string
+  color?: string
+  ink?: string
+}
+
+export interface Asset {
+  id: number
+  kind: 'cover' | 'back' | 'spine' | 'disc' | 'obi'
+  discNo?: number
+  url: string
+  width: number
+  height: number
+}
+
+export interface BookletPage {
+  id: number
+  position: number
+  title: string
+  text: string
+  imageUrl?: string
+  width?: number
+  height?: number
+}
+
+export interface Disc {
+  no: number
+  title?: string
+  artUrl?: string
+  tracks: Song[]
+}
+
+export interface AlbumDetail extends Album {
+  original: { name: string; artist: string; year?: number; genre?: string }
+  notes: string
+  obiText: string
+  backUrl?: string
+  obiUrl?: string
+  discs: Disc[]
+  assets: Asset[]
+  booklet: BookletPage[]
+  canEdit: boolean
+}
+
+export interface Artist {
+  id: string
+  name: string
+  albumCount: number
+  coverUrl?: string
+  imageUrl?: string
+  starred: boolean
+}
+
+export interface LyricsPayload {
+  found: boolean
+  stored: boolean
+  source?: string
+  sourceId?: string
+  format?: string
+  content?: string
+  translation?: string
+  romaji?: string
+  offsetMs: number
+  credits?: string
+  instrumental: boolean
+  updatedAt?: string
+  updatedBy?: string
+}
+
+export interface LyricsCandidate {
+  key: string
+  provider: 'lrclib' | 'netease'
+  id: string
+  title: string
+  artist: string
+  album: string
+  duration: number
+  instrumental: boolean
+  synced?: string
+  plain?: string
+  wordSynced: boolean
+  translation?: string
+  romaji?: string
+  credits?: string
+  score: number
+  durationDiff?: number
+}
+
+export interface AutoResult {
+  songId: string
+  title: string
+  status: 'saved' | 'exists' | 'nomatch' | 'error'
+  source?: string
+  score?: number
+  error?: string
+}
+
+export type AlbumListType =
+  | 'newest'
+  | 'recent'
+  | 'frequent'
+  | 'random'
+  | 'alphabeticalByName'
+  | 'alphabeticalByArtist'
+  | 'starred'
+  | 'byYear'
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Listener = () => void
+const unauthorizedListeners = new Set<Listener>()
+export const onUnauthorized = (fn: Listener) => {
+  unauthorizedListeners.add(fn)
+  return () => unauthorizedListeners.delete(fn)
+}
+
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', signal }
+  if (body instanceof FormData) init.body = body
+  else if (body !== undefined) {
+    init.body = JSON.stringify(body)
+    init.headers = { 'Content-Type': 'application/json' }
+  }
+  const res = await fetch('/api' + path, init)
+  if (res.status === 401 && path !== '/auth/login') unauthorizedListeners.forEach((f) => f())
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`
+    try {
+      const j = await res.json()
+      if (j?.error) msg = j.error
+    } catch {
+      /* not json */
+    }
+    throw new ApiError(res.status, msg)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
+}
+
+const q = (params: Record<string, string | number | boolean | undefined>) => {
+  const u = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') u.set(k, String(v))
+  const s = u.toString()
+  return s ? '?' + s : ''
+}
+
+export const api = {
+  login: (username: string, password: string) => request<Me>('POST', '/auth/login', { username, password }),
+  logout: () => request<void>('POST', '/auth/logout'),
+  me: () => request<Me>('GET', '/auth/me'),
+
+  albums: (type: AlbumListType, size = 60, offset = 0, signal?: AbortSignal) =>
+    request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),
+  album: (id: string, signal?: AbortSignal) =>
+    request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal),
+  artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
+  artist: (id: string) => request<{ artist: Artist; albums: Album[] }>('GET', `/artists/${encodeURIComponent(id)}`),
+  search: (query: string, signal?: AbortSignal) =>
+    request<{ artists: Artist[]; albums: Album[]; songs: Song[] }>('GET', '/search' + q({ q: query }), undefined, signal),
+  star: (id: string, on: boolean) => request<void>('POST', '/star', { id, on }),
+  scrobble: (id: string, submission: boolean) =>
+    request<void>('POST', `/songs/${encodeURIComponent(id)}/scrobble` + q({ submission })),
+
+  lyrics: (songId: string, signal?: AbortSignal) =>
+    request<LyricsPayload>('GET', `/songs/${encodeURIComponent(songId)}/lyrics`, undefined, signal),
+  saveLyrics: (songId: string, body: Partial<LyricsPayload>) =>
+    request<LyricsPayload>('PUT', `/songs/${encodeURIComponent(songId)}/lyrics`, body),
+  deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),
+  searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
+    request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(
+      'GET',
+      '/lyrics/search' + q(p),
+      undefined,
+      signal,
+    ),
+  autoLyrics: (songId: string, overwrite = false) =>
+    request<{ result: AutoResult; lyrics?: LyricsPayload }>(
+      'POST',
+      `/songs/${encodeURIComponent(songId)}/lyrics/auto` + q({ overwrite }),
+    ),
+  autoAlbumLyrics: (albumId: string, overwrite = false) =>
+    request<{ results: AutoResult[] }>('POST', `/albums/${encodeURIComponent(albumId)}/lyrics/auto` + q({ overwrite })),
+
+  saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
+    request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),
+  uploadAsset: (albumId: string, kind: Asset['kind'], file: Blob, disc?: number) => {
+    const f = new FormData()
+    f.set('kind', kind)
+    if (disc) f.set('disc', String(disc))
+    f.set('file', file)
+    return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
+  },
+  deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
+  addBookletPage: (albumId: string, p: { title?: string; text?: string; file?: Blob; position?: number }) => {
+    const f = new FormData()
+    if (p.title) f.set('title', p.title)
+    if (p.text) f.set('text', p.text)
+    if (p.file) f.set('file', p.file)
+    if (p.position !== undefined) f.set('position', String(p.position))
+    return request<{ booklet: BookletPage[] }>('POST', `/albums/${encodeURIComponent(albumId)}/booklet`, f)
+  },
+  updateBookletPage: (pageId: number, p: { title?: string; text?: string; file?: Blob; removeImage?: boolean }) => {
+    const f = new FormData()
+    if (p.title !== undefined) f.set('title', p.title)
+    if (p.text !== undefined) f.set('text', p.text)
+    if (p.file) f.set('file', p.file)
+    if (p.removeImage) f.set('removeImage', 'true')
+    return request<{ booklet: BookletPage[] }>('PATCH', `/booklet/${pageId}`, f)
+  },
+  deleteBookletPage: (pageId: number) => request<{ booklet: BookletPage[] }>('DELETE', `/booklet/${pageId}`),
+  reorderBooklet: (albumId: string, ids: number[]) =>
+    request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
+}
+
+export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(songId)}`
+
+/** Navidrome covers accept a size; Liner-uploaded assets are served as-is. */
+export function sized(url: string | undefined, size: number): string | undefined {
+  if (!url) return undefined
+  if (url.startsWith('/api/cover/')) return `${url}${url.includes('?') ? '&' : '?'}size=${size}`
+  return url
+}

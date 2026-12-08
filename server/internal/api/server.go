@@ -1,0 +1,153 @@
+// Package api exposes Liner's HTTP API and serves the web client.
+package api
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
+	"liner/internal/config"
+	"liner/internal/lyrics"
+	"liner/internal/subsonic"
+)
+
+type Server struct {
+	cfg      config.Config
+	db       *gorm.DB
+	sub      *subsonic.Client
+	lyrics   *lyrics.Service
+	sessions *sessionCache
+	limiter  *failLimiter
+}
+
+func New(cfg config.Config, db *gorm.DB) *Server {
+	return &Server{
+		cfg:      cfg,
+		db:       db,
+		sub:      subsonic.New(cfg.NavidromeURL),
+		lyrics:   lyrics.NewService(cfg.EnableNetEase),
+		sessions: newSessionCache(),
+		limiter:  newFailLimiter(10),
+	}
+}
+
+func (s *Server) Router() *gin.Engine {
+	r := gin.New()
+	r.Use(gin.Recovery(), requestLogger())
+	if s.cfg.TrustProxy {
+		_ = r.SetTrustedProxies([]string{"0.0.0.0/0", "::/0"})
+	} else {
+		_ = r.SetTrustedProxies(nil)
+	}
+	r.MaxMultipartMemory = 8 << 20
+
+	api := r.Group("/api")
+	api.Use(securityHeaders())
+	api.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
+	api.POST("/auth/login", s.login)
+	api.POST("/auth/logout", s.logout)
+
+	a := api.Group("", s.requireAuth)
+	a.GET("/auth/me", s.me)
+
+	a.GET("/albums", s.listAlbums)
+	a.GET("/albums/:id", s.getAlbum)
+	a.GET("/artists", s.listArtists)
+	a.GET("/artists/:id", s.getArtist)
+	a.GET("/search", s.search)
+	a.GET("/songs/:id", s.getSong)
+	a.POST("/star", s.star)
+	a.POST("/songs/:id/scrobble", s.scrobble)
+
+	a.GET("/cover/:id", s.coverArt)
+	a.GET("/stream/:id", s.stream)
+	a.GET("/assets/:id", s.serveAsset)
+
+	a.GET("/songs/:id/lyrics", s.getLyrics)
+	a.GET("/lyrics/search", s.searchLyrics)
+
+	e := a.Group("", s.requireEditor)
+	e.PUT("/albums/:id/meta", s.putAlbumMeta)
+	e.POST("/albums/:id/assets", s.uploadAsset)
+	e.DELETE("/assets/:id", s.deleteAsset)
+	e.POST("/albums/:id/booklet", s.createBookletPage)
+	e.PATCH("/booklet/:pageId", s.updateBookletPage)
+	e.DELETE("/booklet/:pageId", s.deleteBookletPage)
+	e.PUT("/albums/:id/booklet/order", s.reorderBooklet)
+	e.PUT("/songs/:id/lyrics", s.putLyrics)
+	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
+	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)
+	e.POST("/albums/:id/lyrics/auto", s.autoAlbumLyrics)
+
+	s.mountWeb(r)
+	return r
+}
+
+// mountWeb serves the built SPA (if present) with an index.html fallback.
+func (s *Server) mountWeb(r *gin.Engine) {
+	dir := s.cfg.WebDir
+	index := filepath.Join(dir, "index.html")
+	if _, err := os.Stat(index); err != nil {
+		log.Printf("web client not found at %s (API only; run the Vite dev server or build web/)", dir)
+		r.NoRoute(func(c *gin.Context) { c.JSON(404, gin.H{"error": "not found"}) })
+		return
+	}
+	abs, _ := filepath.Abs(dir)
+	r.NoRoute(func(c *gin.Context) {
+		p := c.Request.URL.Path
+		if strings.HasPrefix(p, "/api/") || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead) {
+			c.JSON(404, gin.H{"error": "not found"})
+			return
+		}
+		f := filepath.Join(abs, filepath.Clean("/"+p))
+		if st, err := os.Stat(f); err == nil && !st.IsDir() && strings.HasPrefix(f, abs) {
+			if strings.HasPrefix(p, "/assets/") {
+				c.Header("Cache-Control", "public, max-age=31536000, immutable")
+			}
+			c.File(f)
+			return
+		}
+		c.Header("Cache-Control", "no-cache")
+		c.File(index)
+	})
+}
+
+func requestLogger() gin.HandlerFunc {
+	return gin.LoggerWithConfig(gin.LoggerConfig{
+		SkipPaths: []string{"/api/health"},
+		Skip: func(c *gin.Context) bool {
+			// Media requests are numerous; only log failures.
+			p := c.Request.URL.Path
+			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/")) && c.Writer.Status() < 400
+		},
+	})
+}
+
+func securityHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Next()
+	}
+}
+
+// fail writes a JSON error; upstream Subsonic errors are mapped to HTTP codes.
+func fail(c *gin.Context, err error) {
+	status := http.StatusBadGateway
+	switch {
+	case subsonic.IsCode(err, subsonic.ErrCodeNotFound), errors.Is(err, gorm.ErrRecordNotFound):
+		status = http.StatusNotFound
+	case subsonic.IsCode(err, subsonic.ErrCodeWrongCreds):
+		status = http.StatusUnauthorized
+	}
+	c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
+}
+
+func bad(c *gin.Context, msg string) {
+	c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": msg})
+}

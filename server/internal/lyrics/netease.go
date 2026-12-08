@@ -1,0 +1,187 @@
+package lyrics
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// NetEase reads lyrics, human translations and romaji from NetEase Cloud
+// Music's public web endpoints. Only search and lyric endpoints are used.
+type NetEase struct {
+	HTTP *http.Client
+}
+
+func NewNetEase() *NetEase { return &NetEase{HTTP: &http.Client{Timeout: 10 * time.Second}} }
+
+func (*NetEase) Name() string { return "netease" }
+
+const neBase = "https://music.163.com"
+
+func (p *NetEase) get(ctx context.Context, path string, params url.Values, out any) error {
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, neBase+path+"?"+params.Encode(), nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36")
+	req.Header.Set("Referer", "https://music.163.com/")
+	req.Header.Set("Accept", "application/json")
+	res, err := p.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("netease HTTP %d", res.StatusCode)
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
+type neSong struct {
+	ID       int64
+	Title    string
+	Artist   string
+	Album    string
+	Duration float64
+}
+
+func (p *NetEase) search(ctx context.Context, q string, limit int) ([]neSong, error) {
+	var d struct {
+		Code   int `json:"code"`
+		Result struct {
+			Songs []struct {
+				ID   int64  `json:"id"`
+				Name string `json:"name"`
+				Dt   int64  `json:"dt"`
+				Ar   []struct {
+					Name string `json:"name"`
+				} `json:"ar"`
+				Al struct {
+					Name string `json:"name"`
+				} `json:"al"`
+			} `json:"songs"`
+		} `json:"result"`
+	}
+	err := p.get(ctx, "/api/cloudsearch/pc", url.Values{"s": {q}, "type": {"1"}, "limit": {strconv.Itoa(limit)}, "offset": {"0"}}, &d)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]neSong, 0, len(d.Result.Songs))
+	for _, s := range d.Result.Songs {
+		var ar []string
+		for _, a := range s.Ar {
+			if a.Name != "" {
+				ar = append(ar, a.Name)
+			}
+		}
+		out = append(out, neSong{ID: s.ID, Title: s.Name, Artist: strings.Join(ar, ", "), Album: s.Al.Name, Duration: float64(s.Dt) / 1000})
+	}
+	return out, nil
+}
+
+type neLyric struct {
+	lrc, tlyric, romalrc string
+	instrumental         bool
+	credits              []string
+}
+
+func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
+	type part struct {
+		Lyric string `json:"lyric"`
+	}
+	type user struct {
+		Nickname string `json:"nickname"`
+	}
+	var d struct {
+		Code      int   `json:"code"`
+		Lrc       *part `json:"lrc"`
+		Tlyric    *part `json:"tlyric"`
+		Romalrc   *part `json:"romalrc"`
+		PureMusic bool  `json:"pureMusic"`
+		Nolyric   bool  `json:"nolyric"`
+		LyricUser *user `json:"lyricUser"`
+		TransUser *user `json:"transUser"`
+		RomeUser  *user `json:"romeUser"`
+	}
+	err := p.get(ctx, "/api/song/lyric", url.Values{"id": {strconv.FormatInt(id, 10)}, "lv": {"1"}, "tv": {"-1"}, "rv": {"-1"}}, &d)
+	if err != nil {
+		return nil, err
+	}
+	txt := func(x *part) string {
+		if x == nil {
+			return ""
+		}
+		return cleanText(x.Lyric)
+	}
+	l := &neLyric{lrc: txt(d.Lrc), tlyric: txt(d.Tlyric), romalrc: txt(d.Romalrc), instrumental: d.PureMusic || d.Nolyric}
+	if d.LyricUser != nil && d.LyricUser.Nickname != "" {
+		l.credits = append(l.credits, "歌词: "+d.LyricUser.Nickname)
+	}
+	if d.TransUser != nil && d.TransUser.Nickname != "" && l.tlyric != "" {
+		l.credits = append(l.credits, "翻译: "+d.TransUser.Nickname)
+	}
+	if d.RomeUser != nil && d.RomeUser.Nickname != "" && l.romalrc != "" {
+		l.credits = append(l.credits, "罗马音: "+d.RomeUser.Nickname)
+	}
+	return l, nil
+}
+
+// Search queries "title artist" and "title" in parallel (NetEase hides some
+// versions from the combined query) then fetches lyrics for the top hits.
+func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
+	const limit = 8
+	var precise, loose []neSong
+	var errLoose error
+	var wg sync.WaitGroup
+	if q.Artist != "" {
+		wg.Add(1)
+		go func() { defer wg.Done(); precise, _ = p.search(ctx, q.Title+" "+q.Artist, limit) }()
+	}
+	wg.Add(1)
+	go func() { defer wg.Done(); loose, errLoose = p.search(ctx, q.Title, limit) }()
+	wg.Wait()
+	if len(precise) == 0 && errLoose != nil {
+		return nil, errLoose
+	}
+	if q.Artist != "" && len(loose) > 4 {
+		loose = loose[:4]
+	}
+	seen := map[int64]bool{}
+	var picked []neSong
+	for _, s := range append(precise, loose...) {
+		if !seen[s.ID] {
+			seen[s.ID] = true
+			picked = append(picked, s)
+		}
+	}
+
+	out := make([]*Candidate, len(picked))
+	for i, s := range picked {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			l, err := p.lyric(ctx, s.ID)
+			if err != nil || (l.lrc == "" && !l.instrumental) {
+				return
+			}
+			id := strconv.FormatInt(s.ID, 10)
+			out[i] = &Candidate{
+				Key: "netease:" + id, Provider: "netease", ID: id,
+				Title: s.Title, Artist: s.Artist, Album: s.Album, Duration: s.Duration,
+				Instrumental: l.instrumental, Synced: l.lrc,
+				Translation: l.tlyric, Romaji: l.romalrc, Credits: strings.Join(l.credits, " · "),
+			}
+		}()
+	}
+	wg.Wait()
+	var res []Candidate
+	for _, c := range out {
+		if c != nil {
+			res = append(res, *c)
+		}
+	}
+	return res, nil
+}

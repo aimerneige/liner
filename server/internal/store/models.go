@@ -1,0 +1,96 @@
+package store
+
+import "time"
+
+// Session is a logged-in browser. Navidrome is authenticated with the
+// Subsonic token scheme (md5(password+salt)), so the plain password is never
+// stored; the token/salt pair is only valid against that Navidrome server.
+type Session struct {
+	ID        string `gorm:"primaryKey;size:64"`
+	Username  string `gorm:"size:191;index"`
+	SubToken  string `gorm:"size:64"`
+	SubSalt   string `gorm:"size:64"`
+	IsAdmin   bool
+	CreatedAt time.Time
+	ExpiresAt time.Time `gorm:"index"`
+}
+
+// AlbumMeta holds Liner-side metadata for a Navidrome album. Empty override
+// fields mean "use Navidrome's value".
+type AlbumMeta struct {
+	AlbumID   string    `gorm:"primaryKey;size:64" json:"albumId"`
+	Title     string    `gorm:"size:512" json:"title"`
+	Artist    string    `gorm:"size:512" json:"artist"`
+	Year      int       `json:"year"`
+	Genre     string    `gorm:"size:191" json:"genre"`
+	Color     string    `gorm:"size:16" json:"color"` // case / spine background
+	Ink       string    `gorm:"size:16" json:"ink"`   // spine text colour
+	Notes     string    `json:"notes"`                // liner notes (markdown / plain text)
+	ObiText   string    `gorm:"size:512" json:"obiText"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy string    `gorm:"size:191" json:"updatedBy"`
+}
+
+// Asset kinds. Disc artwork uses DiscNo (1-based).
+const (
+	KindCover   = "cover"
+	KindBack    = "back"
+	KindSpine   = "spine"
+	KindDisc    = "disc"
+	KindObi     = "obi"
+	KindBooklet = "booklet" // booklet page image, referenced by BookletPage
+)
+
+var AlbumAssetKinds = map[string]bool{KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true}
+
+// Asset is an uploaded image. Bytes live in AssetBlob so listing assets never
+// loads image data.
+type Asset struct {
+	ID        uint   `gorm:"primaryKey"`
+	AlbumID   string `gorm:"size:64;index"`
+	Kind      string `gorm:"size:32;index"`
+	DiscNo    int
+	Mime      string `gorm:"size:64"`
+	Size      int64
+	Width     int
+	Height    int
+	SHA256    string `gorm:"size:64"`
+	CreatedAt time.Time
+	Blob      *AssetBlob `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+}
+
+type AssetBlob struct {
+	AssetID uint `gorm:"primaryKey"`
+	Data    []byte
+}
+
+// BookletPage is one page of an album's booklet (歌词本): an image, text
+// (e.g. lyrics or credits), or both.
+type BookletPage struct {
+	ID        uint   `gorm:"primaryKey"`
+	AlbumID   string `gorm:"size:64;index"`
+	Position  int
+	Title     string `gorm:"size:512"`
+	Text      string
+	AssetID   *uint
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// Lyric is the saved lyric for a Navidrome song. Content is the main lyric
+// (LRC / enhanced LRC / TTML / YRC / SRT / plain); Translation and Romaji are
+// optional line-synced LRC aligned by timestamp in the client.
+type Lyric struct {
+	SongID       string `gorm:"primaryKey;size:64"`
+	Format       string `gorm:"size:16"`
+	Content      string
+	Translation  string
+	Romaji       string
+	OffsetMs     int
+	Source       string `gorm:"size:32"` // lrclib | netease | upload | manual | navidrome
+	SourceID     string `gorm:"size:64"`
+	Credits      string `gorm:"size:512"`
+	Instrumental bool
+	UpdatedAt    time.Time
+	UpdatedBy    string `gorm:"size:191"`
+}

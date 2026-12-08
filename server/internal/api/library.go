@@ -1,0 +1,425 @@
+package api
+
+import (
+	"net/url"
+	"sort"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"liner/internal/store"
+	"liner/internal/subsonic"
+)
+
+type SongView struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Album       string `json:"album"`
+	AlbumID     string `json:"albumId"`
+	Artist      string `json:"artist"`
+	ArtistID    string `json:"artistId,omitempty"`
+	Track       int    `json:"track"`
+	DiscNumber  int    `json:"discNumber"`
+	Year        int    `json:"year,omitempty"`
+	Duration    int    `json:"duration"`
+	CoverURL    string `json:"coverUrl"`
+	Suffix      string `json:"suffix,omitempty"`
+	BitRate     int    `json:"bitRate,omitempty"`
+	SampleRate  int    `json:"sampleRate,omitempty"`
+	BitDepth    int    `json:"bitDepth,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Starred     bool   `json:"starred"`
+	HasLyrics   bool   `json:"hasLyrics"`
+}
+
+type AlbumView struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Artist    string `json:"artist"`
+	ArtistID  string `json:"artistId,omitempty"`
+	Year      int    `json:"year,omitempty"`
+	Genre     string `json:"genre,omitempty"`
+	SongCount int    `json:"songCount"`
+	Duration  int    `json:"duration"`
+	Created   string `json:"created,omitempty"`
+	Starred   bool   `json:"starred"`
+	CoverURL  string `json:"coverUrl"`
+	SpineURL  string `json:"spineUrl,omitempty"`
+	Color     string `json:"color,omitempty"`
+	Ink       string `json:"ink,omitempty"`
+}
+
+type AssetView struct {
+	ID     uint   `json:"id"`
+	Kind   string `json:"kind"`
+	DiscNo int    `json:"discNo,omitempty"`
+	URL    string `json:"url"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+}
+
+type BookletPageView struct {
+	ID       uint   `json:"id"`
+	Position int    `json:"position"`
+	Title    string `json:"title"`
+	Text     string `json:"text"`
+	ImageURL string `json:"imageUrl,omitempty"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
+}
+
+type DiscView struct {
+	No     int        `json:"no"`
+	Title  string     `json:"title,omitempty"`
+	ArtURL string     `json:"artUrl,omitempty"`
+	Tracks []SongView `json:"tracks"`
+}
+
+type AlbumDetail struct {
+	AlbumView
+	Original struct {
+		Name   string `json:"name"`
+		Artist string `json:"artist"`
+		Year   int    `json:"year,omitempty"`
+		Genre  string `json:"genre,omitempty"`
+	} `json:"original"`
+	Notes   string            `json:"notes"`
+	ObiText string            `json:"obiText"`
+	BackURL string            `json:"backUrl,omitempty"`
+	ObiURL  string            `json:"obiUrl,omitempty"`
+	Discs   []DiscView        `json:"discs"`
+	Assets  []AssetView       `json:"assets"`
+	Booklet []BookletPageView `json:"booklet"`
+	CanEdit bool              `json:"canEdit"`
+}
+
+func coverURL(id string) string {
+	if id == "" {
+		return ""
+	}
+	return "/api/cover/" + url.PathEscape(id)
+}
+
+func assetURL(id uint) string { return "/api/assets/" + strconv.FormatUint(uint64(id), 10) }
+
+func songView(s subsonic.Song) SongView {
+	return SongView{
+		ID: s.ID, Title: s.Title, Album: s.Album, AlbumID: s.AlbumID, Artist: s.Artist, ArtistID: s.ArtistID,
+		Track: s.Track, DiscNumber: max(1, s.DiscNumber), Year: s.Year, Duration: s.Duration,
+		CoverURL: coverURL(s.CoverArt), Suffix: s.Suffix, BitRate: s.BitRate, SampleRate: s.SamplingRate,
+		BitDepth: s.BitDepth, ContentType: s.ContentType, Starred: s.Starred != "",
+	}
+}
+
+// albumExtras is the Liner-side data needed to decorate a list of albums.
+type albumExtras struct {
+	meta   map[string]store.AlbumMeta
+	covers map[string]uint
+	spines map[string]uint
+}
+
+func (s *Server) loadExtras(ids []string) albumExtras {
+	x := albumExtras{meta: map[string]store.AlbumMeta{}, covers: map[string]uint{}, spines: map[string]uint{}}
+	if len(ids) == 0 {
+		return x
+	}
+	var metas []store.AlbumMeta
+	s.db.Where("album_id IN ?", ids).Find(&metas)
+	for _, m := range metas {
+		x.meta[m.AlbumID] = m
+	}
+	var assets []store.Asset
+	s.db.Select("id", "album_id", "kind").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindSpine}).Find(&assets)
+	for _, a := range assets {
+		if a.Kind == store.KindCover {
+			x.covers[a.AlbumID] = a.ID
+		} else {
+			x.spines[a.AlbumID] = a.ID
+		}
+	}
+	return x
+}
+
+func (x albumExtras) view(a subsonic.Album) AlbumView {
+	v := AlbumView{
+		ID: a.ID, Name: a.Name, Artist: a.Artist, ArtistID: a.ArtistID, Year: a.Year, Genre: a.Genre,
+		SongCount: a.SongCount, Duration: a.Duration, Created: a.Created, Starred: a.Starred != "",
+		CoverURL: coverURL(a.CoverArt),
+	}
+	if m, ok := x.meta[a.ID]; ok {
+		if m.Title != "" {
+			v.Name = m.Title
+		}
+		if m.Artist != "" {
+			v.Artist = m.Artist
+		}
+		if m.Year != 0 {
+			v.Year = m.Year
+		}
+		if m.Genre != "" {
+			v.Genre = m.Genre
+		}
+		v.Color, v.Ink = m.Color, m.Ink
+	}
+	if id, ok := x.covers[a.ID]; ok {
+		v.CoverURL = assetURL(id)
+	}
+	if id, ok := x.spines[a.ID]; ok {
+		v.SpineURL = assetURL(id)
+	}
+	return v
+}
+
+var listTypes = map[string]bool{
+	"newest": true, "recent": true, "frequent": true, "random": true, "highest": true,
+	"alphabeticalByName": true, "alphabeticalByArtist": true, "starred": true, "byYear": true, "byGenre": true,
+}
+
+func (s *Server) listAlbums(c *gin.Context) {
+	typ := c.DefaultQuery("type", "alphabeticalByName")
+	if !listTypes[typ] {
+		bad(c, "unknown list type")
+		return
+	}
+	size, _ := strconv.Atoi(c.DefaultQuery("size", "60"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	size = min(max(size, 1), 500)
+	extra := url.Values{}
+	for _, k := range []string{"fromYear", "toYear", "genre"} {
+		if v := c.Query(k); v != "" {
+			extra.Set(k, v)
+		}
+	}
+	if typ == "byYear" && extra.Get("fromYear") == "" {
+		extra.Set("fromYear", "0")
+		extra.Set("toYear", "3000")
+	}
+	albums, err := s.sub.AlbumList(c, creds(c), typ, size, max(offset, 0), extra)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	ids := make([]string, len(albums))
+	for i, a := range albums {
+		ids[i] = a.ID
+	}
+	x := s.loadExtras(ids)
+	out := make([]AlbumView, len(albums))
+	for i, a := range albums {
+		out[i] = x.view(a)
+	}
+	c.JSON(200, gin.H{"albums": out, "hasMore": len(albums) == size})
+}
+
+func (s *Server) getAlbum(c *gin.Context) {
+	id := c.Param("id")
+	a, err := s.sub.Album(c, creds(c), id)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	x := s.loadExtras([]string{id})
+	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
+	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
+	if m, ok := x.meta[id]; ok {
+		d.Notes, d.ObiText = m.Notes, m.ObiText
+	}
+
+	var assets []store.Asset
+	s.db.Where("album_id = ? AND kind <> ?", id, store.KindBooklet).Order("kind, disc_no").Find(&assets)
+	discArt := map[int]string{}
+	d.Assets = make([]AssetView, 0, len(assets))
+	for _, as := range assets {
+		v := AssetView{ID: as.ID, Kind: as.Kind, DiscNo: as.DiscNo, URL: assetURL(as.ID), Width: as.Width, Height: as.Height}
+		d.Assets = append(d.Assets, v)
+		switch as.Kind {
+		case store.KindBack:
+			d.BackURL = v.URL
+		case store.KindObi:
+			d.ObiURL = v.URL
+		case store.KindDisc:
+			discArt[as.DiscNo] = v.URL
+		}
+	}
+	d.Booklet = s.bookletViews(id)
+
+	// Lyrics availability for every song in one query.
+	songIDs := make([]string, len(a.Song))
+	for i, so := range a.Song {
+		songIDs[i] = so.ID
+	}
+	has := map[string]bool{}
+	if len(songIDs) > 0 {
+		var rows []string
+		s.db.Model(&store.Lyric{}).Where("song_id IN ?", songIDs).Pluck("song_id", &rows)
+		for _, r := range rows {
+			has[r] = true
+		}
+	}
+
+	titles := map[int]string{}
+	for _, t := range a.DiscTitles {
+		titles[t.Disc] = t.Title
+	}
+	byDisc := map[int][]SongView{}
+	for _, so := range a.Song {
+		v := songView(so)
+		v.HasLyrics = has[so.ID]
+		if d.CoverURL != "" && x.covers[id] != 0 {
+			v.CoverURL = d.CoverURL
+		}
+		byDisc[v.DiscNumber] = append(byDisc[v.DiscNumber], v)
+	}
+	nos := make([]int, 0, len(byDisc))
+	for n := range byDisc {
+		nos = append(nos, n)
+	}
+	sort.Ints(nos)
+	for _, n := range nos {
+		tr := byDisc[n]
+		sort.SliceStable(tr, func(i, j int) bool { return tr[i].Track < tr[j].Track })
+		d.Discs = append(d.Discs, DiscView{No: n, Title: titles[n], ArtURL: discArt[n], Tracks: tr})
+	}
+	if d.Discs == nil {
+		d.Discs = []DiscView{}
+	}
+	c.JSON(200, d)
+}
+
+func (s *Server) bookletViews(albumID string) []BookletPageView {
+	var pages []store.BookletPage
+	s.db.Where("album_id = ?", albumID).Order("position, id").Find(&pages)
+	ids := []uint{}
+	for _, p := range pages {
+		if p.AssetID != nil {
+			ids = append(ids, *p.AssetID)
+		}
+	}
+	dims := map[uint]store.Asset{}
+	if len(ids) > 0 {
+		var as []store.Asset
+		s.db.Select("id", "width", "height").Where("id IN ?", ids).Find(&as)
+		for _, a := range as {
+			dims[a.ID] = a
+		}
+	}
+	out := make([]BookletPageView, len(pages))
+	for i, p := range pages {
+		out[i] = BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text}
+		if p.AssetID != nil {
+			out[i].ImageURL = assetURL(*p.AssetID)
+			out[i].Width, out[i].Height = dims[*p.AssetID].Width, dims[*p.AssetID].Height
+		}
+	}
+	return out
+}
+
+type ArtistView struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	AlbumCount int    `json:"albumCount"`
+	CoverURL   string `json:"coverUrl,omitempty"`
+	ImageURL   string `json:"imageUrl,omitempty"`
+	Starred    bool   `json:"starred"`
+}
+
+func artistView(a subsonic.Artist) ArtistView {
+	return ArtistView{ID: a.ID, Name: a.Name, AlbumCount: a.AlbumCount, CoverURL: coverURL(a.CoverArt), ImageURL: a.ArtistImageURL, Starred: a.Starred != ""}
+}
+
+func (s *Server) listArtists(c *gin.Context) {
+	as, err := s.sub.Artists(c, creds(c))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	out := make([]ArtistView, len(as))
+	for i, a := range as {
+		out[i] = artistView(a)
+	}
+	c.JSON(200, gin.H{"artists": out})
+}
+
+func (s *Server) getArtist(c *gin.Context) {
+	a, err := s.sub.Artist(c, creds(c), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	ids := make([]string, len(a.Album))
+	for i, al := range a.Album {
+		ids[i] = al.ID
+	}
+	x := s.loadExtras(ids)
+	albums := make([]AlbumView, len(a.Album))
+	for i, al := range a.Album {
+		albums[i] = x.view(al)
+	}
+	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
+	c.JSON(200, gin.H{"artist": artistView(*a), "albums": albums})
+}
+
+func (s *Server) search(c *gin.Context) {
+	q := c.Query("q")
+	if q == "" {
+		c.JSON(200, gin.H{"artists": []any{}, "albums": []any{}, "songs": []any{}})
+		return
+	}
+	r, err := s.sub.Search(c, creds(c), q, 20)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	artists := make([]ArtistView, len(r.Artist))
+	for i, a := range r.Artist {
+		artists[i] = artistView(a)
+	}
+	ids := make([]string, len(r.Album))
+	for i, a := range r.Album {
+		ids[i] = a.ID
+	}
+	x := s.loadExtras(ids)
+	albums := make([]AlbumView, len(r.Album))
+	for i, a := range r.Album {
+		albums[i] = x.view(a)
+	}
+	songs := make([]SongView, len(r.Song))
+	for i, so := range r.Song {
+		songs[i] = songView(so)
+	}
+	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
+}
+
+func (s *Server) getSong(c *gin.Context) {
+	so, err := s.sub.Song(c, creds(c), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, songView(*so))
+}
+
+func (s *Server) star(c *gin.Context) {
+	var body struct {
+		ID string `json:"id"`
+		On bool   `json:"on"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.ID == "" {
+		bad(c, "id required")
+		return
+	}
+	if err := s.sub.Star(c, creds(c), body.ID, body.On); err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(204)
+}
+
+func (s *Server) scrobble(c *gin.Context) {
+	submission := c.DefaultQuery("submission", "true") == "true"
+	if err := s.sub.Scrobble(c, creds(c), c.Param("id"), submission); err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(204)
+}
