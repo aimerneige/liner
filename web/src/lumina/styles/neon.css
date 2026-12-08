@@ -1,0 +1,401 @@
+.st-neon {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #04010b;
+  color: #e9fbff;
+  font-family: var(--font);
+  --rgb: 1;
+  --speed: 1;
+  --beat: 0;
+  --cy: #00f0ff;
+  --mg: #ff00c8;
+}
+.nn-sky {
+  position: absolute;
+  inset: 0 0 45% 0;
+  background: linear-gradient(180deg, #04010b 0%, #12002a 55%, #3a0050 100%);
+}
+.nn-sun {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 34vmin;
+  height: 34vmin;
+  transform: translate(-50%, -78%) scale(calc(1 + var(--beat) * 0.04));
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe46b 0%, #ff4fa0 55%, #8a00ff 100%);
+  mask-image: repeating-linear-gradient(180deg, #000 0 9%, transparent 9% 11.5%);
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 45%, transparent 45%), repeating-linear-gradient(180deg, #000 0 7px, transparent 7px 11px);
+  box-shadow: 0 0 120px rgba(255, 79, 160, 0.45);
+  opacity: 0.75;
+}
+.nn-city {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 45%;
+  height: 22vh;
+  width: 100%;
+  opacity: 0.85;
+}
+.nn-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  height: 2px;
+  background: var(--mg);
+  box-shadow:
+    0 0 20px 4px var(--mg),
+    0 0 80px 10px rgba(255, 0, 200, 0.4);
+}
+.nn-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  bottom: 0;
+  perspective: 300px;
+  perspective-origin: 50% 0%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1a0030, #04010b 80%);
+}
+.nn-grid {
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  top: 0;
+  height: 300%;
+  transform-origin: 50% 0;
+  transform: rotateX(72deg);
+  background-image:
+    linear-gradient(90deg, rgba(0, 240, 255, 0.55) 1.5px, transparent 1.5px),
+    linear-gradient(0deg, rgba(255, 0, 200, 0.55) 1.5px, transparent 1.5px);
+  background-size: 60px 60px;
+  animation: nn-grid calc(1.2s / var(--speed)) linear infinite;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 60%);
+}
+@keyframes nn-grid {
+  to {
+    background-position: 0 60px;
+  }
+}
+.nn-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+.nn-noise {
+  opacity: 0.12;
+}
+.nn-frame i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--cy);
+  filter: drop-shadow(0 0 6px var(--cy));
+  opacity: 0.8;
+}
+.nn-frame .tl {
+  top: 18px;
+  left: 18px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.nn-frame .tr {
+  top: 18px;
+  right: 18px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.nn-frame .bl {
+  bottom: 18px;
+  left: 18px;
+  border-right: 0;
+  border-top: 0;
+}
+.nn-frame .br {
+  bottom: 18px;
+  right: 18px;
+  border-left: 0;
+  border-top: 0;
+}
+.nn-hud {
+  position: absolute;
+  top: 34px;
+  font-family: 'Orbitron', 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  line-height: 1.9;
+  color: rgba(0, 240, 255, 0.75);
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+  z-index: 3;
+  max-width: 34vw;
+}
+.nn-hud b {
+  color: #fff;
+  font-weight: 600;
+}
+.nn-hud.left {
+  left: 44px;
+}
+.nn-hud.right {
+  right: 70px;
+  text-align: right;
+}
+.nn-brand {
+  color: var(--mg);
+  text-shadow: 0 0 8px var(--mg);
+  font-weight: 800;
+}
+.nn-sig span {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.nn-sig i {
+  width: 4px;
+  height: 10px;
+  background: var(--cy);
+  opacity: 0.25;
+}
+.nn-sig i:nth-child(1) {
+  opacity: calc(0.25 + min(1, var(--sig) * 8) * 0.75);
+}
+.nn-sig i:nth-child(2) {
+  opacity: calc(0.25 + min(1, var(--sig) * 5) * 0.75);
+}
+.nn-sig i:nth-child(3) {
+  opacity: calc(0.25 + min(1, var(--sig) * 3.4) * 0.75);
+}
+.nn-sig i:nth-child(4) {
+  opacity: calc(0.25 + min(1, var(--sig) * 2.5) * 0.75);
+}
+.nn-sig i:nth-child(5) {
+  opacity: calc(0.25 + min(1, var(--sig) * 2) * 0.75);
+}
+.nn-hex {
+  position: absolute;
+  left: 44px;
+  bottom: 120px;
+  margin: 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.62rem;
+  line-height: 1.6;
+  color: rgba(255, 0, 200, 0.55);
+  z-index: 3;
+}
+
+.nn-stage {
+  position: absolute;
+  left: 7vw;
+  right: 7vw;
+  top: 16vh;
+  height: 44vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4vh;
+  z-index: 2;
+  text-align: center;
+}
+.nn-prev,
+.nn-next {
+  font-size: calc(clamp(14px, 1.3vw, 20px) * var(--scale));
+  color: rgba(0, 240, 255, 0.45);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 80%;
+}
+.nn-prev {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 0, 200, 0.5);
+  animation: nn-up 0.4s ease both;
+}
+@keyframes nn-up {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.nn-next {
+  font-family: 'JetBrains Mono', var(--font);
+  animation: nn-type 0.6s steps(18) both;
+}
+@keyframes nn-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.nn-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-left: 4px;
+  background: rgba(0, 240, 255, 0.6);
+  animation: nn-blink 1s steps(2) infinite;
+}
+.nn-line {
+  position: relative;
+  cursor: pointer;
+  animation: nn-glitch-in 0.55s steps(1) both;
+}
+.nn-main {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: calc(clamp(30px, 4.6vw, 80px) * var(--scale));
+  font-weight: calc(800 + var(--wadj));
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+}
+.nn-main .w {
+  color: transparent;
+  -webkit-text-stroke: 1.2px color-mix(in srgb, var(--neon) 70%, transparent);
+  background-image: linear-gradient(90deg, #fff calc(var(--p) * 100%), transparent calc(var(--p) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: filter 0.2s;
+}
+.nn-main .w[data-s='1'],
+.nn-main .w[data-s='2'] {
+  -webkit-text-stroke: 1.2px var(--neon);
+  filter: drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 18px var(--neon));
+}
+.nn-main .w.gap {
+  margin-left: 0.25em;
+}
+.nn-ghost {
+  position: absolute;
+  inset: 0;
+  font-size: calc(clamp(30px, 4.6vw, 80px) * var(--scale));
+  font-weight: calc(800 + var(--wadj));
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  text-wrap: balance;
+  height: fit-content;
+}
+.nn-ghost.a {
+  color: var(--mg);
+  transform: translate(calc(var(--rgb) * -1px), calc(var(--rgb) * 0.3px));
+}
+.nn-ghost.b {
+  color: var(--cy);
+  transform: translate(calc(var(--rgb) * 1px), calc(var(--rgb) * -0.3px));
+}
+.nn-line.done .nn-main .w {
+  filter: drop-shadow(0 0 4px var(--neon));
+  opacity: 0.6;
+}
+.st-neon.glitching .nn-line {
+  animation: nn-glitch 0.18s steps(1) both;
+}
+.st-neon.glitching .nn-ghost {
+  opacity: 0.9;
+}
+@keyframes nn-glitch-in {
+  0% {
+    clip-path: inset(40% 0 45% 0);
+    transform: translateX(-20px);
+    opacity: 1;
+  }
+  15% {
+    clip-path: inset(10% 0 70% 0);
+    transform: translateX(14px) skewX(12deg);
+  }
+  30% {
+    clip-path: inset(70% 0 5% 0);
+    transform: translateX(-8px);
+  }
+  45% {
+    clip-path: inset(0 0 0 0);
+    transform: translateX(5px) skewX(-6deg);
+  }
+  60% {
+    clip-path: inset(30% 0 30% 0);
+    transform: none;
+  }
+  75%,
+  100% {
+    clip-path: inset(-20% -10% -20% -10%);
+    transform: none;
+  }
+}
+@keyframes nn-glitch {
+  0% {
+    clip-path: inset(20% 0 50% 0);
+    transform: translateX(10px);
+  }
+  33% {
+    clip-path: inset(60% 0 10% 0);
+    transform: translateX(-12px);
+  }
+  66% {
+    clip-path: inset(0 0 80% 0);
+    transform: translateX(6px);
+  }
+  100% {
+    clip-path: inset(-20% -10% -20% -10%);
+    transform: none;
+  }
+}
+.nn-bgv {
+  display: block;
+  margin-top: 0.4em;
+  font-size: calc(clamp(15px, 1.5vw, 24px) * var(--scale));
+  color: var(--mg);
+  font-style: italic;
+}
+.nn-bgv .w {
+  opacity: calc(0.35 + var(--p) * 0.65);
+}
+.nn-prog {
+  height: 2px;
+  margin: 14px auto 0;
+  width: min(420px, 60%);
+  background: rgba(0, 240, 255, 0.15);
+}
+.nn-prog i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--mg), var(--cy));
+  transform-origin: left;
+  transform: scaleX(0);
+  box-shadow: 0 0 10px var(--cy);
+}
+.nn-tr {
+  margin-top: 12px;
+  font-family: 'JetBrains Mono', var(--font);
+  font-size: calc(clamp(13px, 1.15vw, 18px) * var(--scale));
+  color: rgba(233, 251, 255, 0.75);
+  letter-spacing: 0.06em;
+}
+.nn-inter {
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 0.3em;
+  color: var(--mg);
+  text-shadow: 0 0 10px var(--mg);
+  animation: nn-blink 1.2s steps(2) infinite;
+}
+@keyframes nn-blink {
+  50% {
+    opacity: 0;
+  }
+}

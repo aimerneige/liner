@@ -1,3 +1,4 @@
+import { useStore as useLumina } from '../lumina/core/store'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, Eye, FileUp, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -405,10 +406,13 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    engine.offset = lyricOffset({ ...(payload as LyricsPayload), offsetMs: ms }, lyrics)
+    useLumina.setState({ baseOffset: lyricOffset({ ...(payload as LyricsPayload), offsetMs: ms }, lyrics) })
   }, [ms, payload, lyrics])
   // restore on unmount if not saved
-  useEffect(() => () => void (engine.offset = lyricOffset(usePlayer.getState().lyricsPayload, usePlayer.getState().lyrics)), [])
+  useEffect(
+    () => () => void useLumina.setState({ baseOffset: lyricOffset(usePlayer.getState().lyricsPayload, usePlayer.getState().lyrics) }),
+    [],
+  )
 
   if (!payload?.found) return <div className="empty">先搜索或导入歌词，再校准时间</div>
 

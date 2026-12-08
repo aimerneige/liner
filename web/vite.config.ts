@@ -1,11 +1,26 @@
 import react from '@vitejs/plugin-react'
+import prefixer from 'postcss-prefix-selector'
 import { defineConfig } from 'vitest/config'
+
+// lumina's stylesheets (src/lumina) are copied unchanged from lumina-lyrics,
+// whose page they owned. Scope them under .lumina so their class names and
+// element rules cannot leak into the rest of Liner.
+const scopeLumina = prefixer({
+  prefix: '.lumina',
+  includeFiles: [/[\\/]src[\\/]lumina[\\/].*\.css$/],
+  transform(prefix, selector, prefixed) {
+    if (/^(:root|html|body|#root)$/.test(selector)) return prefix
+    if (selector === '.np') return prefix + selector
+    return prefixed
+  },
+})
 
 // The Go server (default :8080) serves /api; in development Vite proxies to it.
 const API = process.env.LINER_API ?? 'http://127.0.0.1:8080'
 
 export default defineConfig({
   plugins: [react()],
+  css: { postcss: { plugins: [scopeLumina] } },
   server: {
     proxy: { '/api': { target: API, changeOrigin: false } },
   },

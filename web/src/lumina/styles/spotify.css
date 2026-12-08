@@ -1,0 +1,199 @@
+.st-spotify {
+  position: absolute;
+  inset: 0;
+  background: #121212;
+  color: #fff;
+  font-family: var(--font);
+  overflow: hidden;
+}
+.sp-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 70% at 20% 0%, color-mix(in srgb, var(--card) 70%, transparent), transparent 70%),
+    linear-gradient(180deg, #1a1a1a, #0b0b0b);
+  transition: background 1s;
+}
+.sp-layout {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  padding: 20px 20px 120px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.sp-card {
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+.sp-lyrics-card {
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  transition: background-color 1.2s ease;
+  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.6);
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 28px 6px;
+}
+.sp-head-left {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.sp-head img {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.sp-t {
+  font-weight: 800;
+  font-size: 0.98rem;
+}
+.sp-a {
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+.sp-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.sp-box {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 82%, transparent 100%);
+}
+.sp-list {
+  padding: 22vh 28px 0;
+  transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.sp-line {
+  font-size: calc(clamp(24px, 2.6vw, 40px) * var(--scale));
+  font-weight: calc(800 + var(--wadj));
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  margin-bottom: 0.42em;
+  color: rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition:
+    color 0.35s ease,
+    transform 0.35s ease,
+    opacity 0.35s;
+  text-wrap: pretty;
+  line-break: strict;
+  max-width: 24em;
+}
+.sp-line:hover .sp-text {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+.sp-line.past {
+  color: rgba(255, 255, 255, 0.72);
+}
+.sp-line.active {
+  color: #fff;
+}
+.sp-line.active .sp-text {
+  animation: sp-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+  display: inline-block;
+}
+@keyframes sp-pop {
+  from {
+    transform: scale(0.985);
+    opacity: 0.7;
+  }
+}
+.sp-tr {
+  display: block;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-top: 0.2em;
+  opacity: 0.85;
+}
+.sp-foot {
+  padding: 12px 28px 16px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sp-spec {
+  width: 120px;
+  height: 22px;
+}
+.sp-now {
+  background: #181818;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-now-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  opacity: 0.7;
+  margin-bottom: 8px;
+}
+.sp-now-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.sp-now-cover.ph {
+  background: linear-gradient(135deg, var(--card), #000);
+}
+.sp-now-title {
+  font-weight: 800;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+.sp-now-artist {
+  opacity: 0.7;
+  font-weight: 600;
+}
+.sp-now-album {
+  opacity: 0.45;
+  font-size: 0.85rem;
+}
+.sp-now-next {
+  margin-top: auto;
+  background: #242424;
+  border-radius: 8px;
+  padding: 14px;
+}
+.sp-next-text {
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+@media (max-width: 960px) {
+  .sp-layout {
+    grid-template-columns: 1fr;
+    padding: 10px 10px 130px;
+  }
+  .sp-now {
+    display: none;
+  }
+}

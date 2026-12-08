@@ -1,0 +1,283 @@
+.st-apple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  display: grid;
+  grid-template-columns: minmax(320px, 40%) 1fr;
+  font-family: var(--font);
+}
+.st-apple .ambient-bg {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+}
+.ap-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 70% 50%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.75));
+  pointer-events: none;
+}
+.ap-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 6vh 3vw 14vh 6vw;
+  gap: 28px;
+}
+.ap-cover-wrap {
+  width: min(28vw, 52vh);
+  aspect-ratio: 1;
+  position: relative;
+  animation: ap-float 9s ease-in-out infinite;
+}
+.ap-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow:
+    0 40px 80px -20px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.ap-cover.ph {
+  background: linear-gradient(135deg, var(--pal-vibrant), var(--pal-dark));
+}
+@keyframes ap-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0.001deg);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.ap-meta {
+  width: min(28vw, 52vh);
+}
+.ap-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ap-artist {
+  opacity: 0.6;
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.ap-view {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  height: 100%;
+  mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 70%, transparent 100%);
+  padding: 0 6vw 0 2vw;
+}
+.ap-list {
+  padding-top: 40vh;
+}
+.ap-line {
+  --fs: calc(clamp(26px, 3.1vw, 50px) * var(--scale));
+  font-size: var(--fs);
+  font-weight: calc(800 + var(--wadj));
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  padding: 0.32em 0.45em;
+  margin: 0 -0.45em 0.18em;
+  border-radius: 0.35em;
+  cursor: pointer;
+  transform-origin: left center;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1),
+    opacity 0.6s ease,
+    filter 0.6s ease,
+    background-color 0.3s;
+  opacity: 0.32;
+  text-wrap: balance;
+  will-change: transform;
+}
+.ap-view.manual .ap-line {
+  transition:
+    transform 0.25s ease-out,
+    opacity 0.4s,
+    filter 0.4s;
+  opacity: 0.55;
+}
+.ap-line:hover {
+  background: rgba(255, 255, 255, 0.07);
+  opacity: 0.7;
+}
+.ap-line.active {
+  opacity: 1;
+}
+.ap-line.v2 {
+  text-align: right;
+  transform-origin: right center;
+}
+.ap-line .w {
+  --hi: rgba(255, 255, 255, 1);
+  --lo: rgba(255, 255, 255, 0.38);
+  display: inline-block;
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    var(--hi) 0%,
+    var(--hi) calc(var(--p) * 130% - 30%),
+    var(--lo) calc(var(--p) * 130%),
+    var(--lo) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  transform: translateY(calc(var(--p) * -0.055em * var(--int)));
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.ap-line:not(.active) .w {
+  --p: 0 !important;
+  transition: --p 0.7s ease;
+  --lo: rgba(255, 255, 255, 1);
+  --hi: rgba(255, 255, 255, 1);
+}
+.ap-line .w.gap {
+  margin-left: 0.22em;
+}
+/* emphasis on long sustained words: glow peaks mid-word */
+.ap-line.active .w.long {
+  text-shadow: none;
+  filter: drop-shadow(0 0 calc(var(--p) * (1 - var(--p)) * 4 * 14px * var(--int)) rgba(255, 255, 255, 0.55));
+  transform: translateY(calc(var(--p) * -0.055em * var(--int))) scale(calc(1 + var(--p) * (1 - var(--p)) * 0.18 * var(--int)));
+}
+.ap-bgv-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.ap-line.active .ap-bgv-wrap {
+  grid-template-rows: 1fr;
+}
+.ap-bgv {
+  overflow: hidden;
+  display: block;
+  font-size: 0.62em;
+  font-weight: 700;
+  min-height: 0;
+  padding-top: 0.1em;
+}
+.ap-roman {
+  font-size: 0.42em;
+  font-weight: 600;
+  opacity: 0.6;
+  margin-top: 0.2em;
+  letter-spacing: 0.02em;
+}
+.ap-tr {
+  font-size: 0.5em;
+  font-weight: 600;
+  opacity: 0.62;
+  margin-top: 0.28em;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+.ap-line.active .ap-tr {
+  opacity: 0.85;
+}
+.ap-dots {
+  height: 1.2em;
+  font-size: calc(clamp(26px, 3.1vw, 50px) * var(--scale));
+  margin: 0.2em 0 0.4em;
+  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.ap-tail {
+  height: 70vh;
+}
+
+.interlude {
+  display: flex;
+  gap: 0.28em;
+  align-items: center;
+  animation: il-in 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.interlude i {
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: calc(0.25 + var(--dp, 0) * 0.75);
+  transform: scale(calc((0.78 + var(--dp, 0) * 0.25) * (1 - var(--end, 0))));
+  animation: il-breathe 2.6s ease-in-out infinite;
+}
+@keyframes il-breathe {
+  50% {
+    translate: 0 -0.04em;
+    scale: 1.12;
+  }
+}
+@keyframes il-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (max-width: 860px) {
+  .st-apple {
+    grid-template-columns: 1fr;
+  }
+  .ap-side {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 18px 20px;
+    gap: 14px;
+    z-index: 2;
+  }
+  .ap-cover-wrap,
+  .ap-meta {
+    width: auto;
+  }
+  .ap-cover-wrap {
+    width: 56px;
+    animation: none;
+  }
+  .ap-cover {
+    border-radius: 8px;
+  }
+  .ap-title {
+    font-size: 1rem;
+  }
+  .ap-artist {
+    font-size: 0.85rem;
+  }
+  .ap-view {
+    padding: 0 22px;
+  }
+  .ap-line {
+    --fs: calc(clamp(24px, 7vw, 34px) * var(--scale));
+  }
+}
+
+.ap-solid {
+  position: absolute;
+  inset: 0;
+}
+.ap-spec {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 18px;
+  opacity: 0.8;
+}
+@media (max-width: 860px) {
+  .ap-spec {
+    display: none;
+  }
+}

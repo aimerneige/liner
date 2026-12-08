@@ -1,0 +1,183 @@
+.st-zen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #efe9dc;
+  color: #1d1b19;
+  font-family: var(--font);
+}
+.zn-paper {
+  position: absolute;
+  inset: 0;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.6' numOctaves='3' seed='8'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    radial-gradient(120% 90% at 50% 40%, #f6f2e9, #e4dccb);
+}
+.zn-wash {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.18;
+  background: radial-gradient(circle, #6f6a63, transparent 65%);
+  animation: zn-drift 40s ease-in-out infinite alternate;
+}
+.zn-wash.a {
+  width: 60vmax;
+  height: 40vmax;
+  left: -15vmax;
+  bottom: -18vmax;
+}
+.zn-wash.b {
+  width: 40vmax;
+  height: 30vmax;
+  right: -10vmax;
+  top: -12vmax;
+  opacity: 0.12;
+  animation-duration: 55s;
+}
+@keyframes zn-drift {
+  to {
+    transform: translate(6vw, -4vh) scale(1.15);
+  }
+}
+.zn-enso {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(62vh, 56vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.zn-enso svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.zn-enso path {
+  fill: none;
+  stroke: #1d1b19;
+  stroke-width: 15;
+  stroke-linecap: round;
+  opacity: 0.13;
+  transition: stroke-dashoffset 0.25s linear;
+}
+.zn-seal {
+  position: absolute;
+  right: 7vw;
+  bottom: 18vh;
+  width: 54px;
+  padding: 6px 4px;
+  background: var(--seal);
+  color: #f6efe2;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Shippori Mincho', 'Noto Serif SC', serif;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.15;
+  transform: rotate(-3deg);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.28),
+    inset 0 0 6px rgba(80, 0, 0, 0.5);
+  opacity: 0.88;
+  animation: zn-stamp 0.8s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes zn-stamp {
+  from {
+    transform: rotate(-3deg) scale(1.8);
+    opacity: 0;
+  }
+}
+.zn-meta {
+  position: absolute;
+  left: 6vw;
+  top: 7vh;
+  writing-mode: vertical-rl;
+  font-size: 0.82rem;
+  letter-spacing: 0.4em;
+  color: rgba(29, 27, 25, 0.55);
+  display: flex;
+  gap: 1em;
+}
+.zn-stage {
+  position: absolute;
+  inset: 8vh 10vw 22vh;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 4vw;
+}
+.zn-line {
+  cursor: pointer;
+  animation: zn-in 2.2s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+.zn-line.v {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  max-height: 100%;
+}
+.zn-line.h {
+  max-width: 60vw;
+  text-align: center;
+}
+.zn-main {
+  display: block;
+  font-size: calc(clamp(26px, 3.4vw, 54px) * var(--scale));
+  font-weight: calc(400 + var(--wadj));
+  letter-spacing: 0.32em;
+  line-height: 1.9;
+}
+.zn-line.h .zn-main {
+  letter-spacing: 0.12em;
+}
+.zn-line.cur .w {
+  opacity: calc(0.14 + var(--p) * 0.86);
+  filter: blur(calc((1 - var(--p)) * 2.4px));
+}
+.zn-line.prev {
+  opacity: 0.22;
+  animation: zn-recede 1.6s ease both;
+}
+.zn-line.prev .zn-main {
+  font-size: calc(clamp(18px, 2.2vw, 34px) * var(--scale));
+}
+@keyframes zn-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    letter-spacing: 0.6em;
+  }
+}
+@keyframes zn-recede {
+  from {
+    opacity: 0.9;
+  }
+}
+.zn-line .w.gap {
+  margin-inline-start: 0.3em;
+}
+.zn-bgv {
+  font-size: calc(clamp(13px, 1.2vw, 18px) * var(--scale));
+  letter-spacing: 0.3em;
+  opacity: 0.45;
+  margin-inline-start: 1em;
+}
+.zn-tr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 15vh;
+  text-align: center;
+  font-size: calc(clamp(13px, 1.05vw, 17px) * var(--scale));
+  letter-spacing: 0.3em;
+  color: rgba(29, 27, 25, 0.5);
+  animation: zn-in 2.6s 0.4s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  padding: 0 10vw;
+}
+.st-zen .no-lyrics {
+  color: #1d1b19;
+}

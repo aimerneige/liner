@@ -1,0 +1,98 @@
+/* Liner host for lumina: overlay container, extra chrome, WebGL fallback.
+   Prefixed with .lumina at build time like the other lumina stylesheets. */
+.np {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+/* lumina's .app is position:fixed; inside the transformed overlay it fills it */
+.dock-collapse {
+  flex: none;
+  margin-right: -6px;
+  opacity: 0.7;
+}
+.dock-collapse:hover {
+  opacity: 1;
+}
+.np-badges {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.np-badge {
+  pointer-events: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  background: var(--glass);
+  border: 1px solid var(--glass-b);
+  backdrop-filter: blur(16px);
+  color: rgba(255, 255, 255, 0.85);
+}
+.np-badge.warn {
+  color: #ffd27a;
+}
+.np-badge.action {
+  cursor: pointer;
+}
+.np-badge.action:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.np-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* CSS fallback for the WebGL ambient background */
+.ambient-fallback {
+  overflow: hidden;
+  background:
+    radial-gradient(60% 60% at 25% 30%, var(--c1), transparent 70%),
+    radial-gradient(60% 60% at 80% 70%, var(--c2), transparent 70%),
+    var(--c0);
+}
+.ambient-fallback img {
+  position: absolute;
+  width: 90%;
+  height: 90%;
+  object-fit: cover;
+  filter: blur(70px);
+  opacity: 0.85;
+  will-change: transform;
+}
+.ambient-fallback .af-a {
+  left: -10%;
+  top: -10%;
+  animation: af-drift 38s linear infinite;
+}
+.ambient-fallback .af-b {
+  right: -15%;
+  bottom: -15%;
+  animation: af-drift 52s linear infinite reverse;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+}
+@keyframes af-drift {
+  0% {
+    transform: rotate(0deg) scale(1.1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.35);
+  }
+  100% {
+    transform: rotate(360deg) scale(1.1);
+  }
+}

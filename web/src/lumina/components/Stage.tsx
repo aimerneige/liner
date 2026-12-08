@@ -1,0 +1,128 @@
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import gsap from 'gsap'
+import { useStore, type StyleId } from '../core/store'
+import { styleById } from '../styles/registry'
+import type { StyleProps } from '../styles/common'
+
+/** Catches lazy-chunk load failures (e.g. dev server stopped) instead of leaving a black screen. */
+class StyleBoundary extends Component<{ children: ReactNode; name: string }, { error: Error | null }> {
+  state = { error: null as Error | null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="stage-error">
+        <div className="se-title">「{this.props.name}」风格加载失败</div>
+        <div className="se-msg">{this.state.error.message}</div>
+        <div className="se-hint">若是开发服务器已停止，请重新运行 npm run dev 后刷新页面。</div>
+        <button className="wl-btn" onClick={() => location.reload()}>
+          刷新重试
+        </button>
+      </div>
+    )
+  }
+}
+
+/**
+ * Hosts the active visual style and performs a cinematic "iris" transition
+ * between styles: the next style's swatch expands from the centre with its
+ * name, the old scene unmounts behind it (freeing GPU resources), then the
+ * curtain dissolves to reveal the new scene.
+ */
+export function Stage(props: Omit<StyleProps, 'settings'>) {
+  const settings = useStore((s) => s.settings)
+  const [shown, setShown] = useState<StyleId>(settings.style)
+  const curtain = useRef<HTMLDivElement>(null)
+  const busy = useRef<gsap.core.Timeline | null>(null)
+  const target = useRef(settings.style)
+
+  useEffect(() => {
+    if (settings.style === shown && !busy.current) return
+    target.current = settings.style
+    const el = curtain.current
+    if (!el) {
+      setShown(settings.style)
+      return
+    }
+    busy.current?.kill()
+    const def = styleById(settings.style)
+    el.style.background = def.swatch
+    el.querySelector('.cu-name')!.textContent = def.name
+    el.querySelector('.cu-en')!.textContent = def.en
+    el.querySelector('.cu-desc')!.textContent = def.desc
+    // start downloading the style chunk right away; the curtain waits for it
+    let ready = false
+    const loading = def.load().then(
+      () => (ready = true),
+      () => (ready = true), // error panel will be shown by StyleBoundary
+    )
+    const tl = gsap.timeline()
+    busy.current = tl
+    tl.set(el, { display: 'flex' })
+      .fromTo(
+        el,
+        { clipPath: 'circle(0% at 50% 50%)' },
+        { clipPath: 'circle(75% at 50% 50%)', duration: 0.55, ease: 'power3.inOut' },
+      )
+      .fromTo(
+        el.querySelectorAll('.cu-txt > *'),
+        { y: 30, opacity: 0, filter: 'blur(8px)' },
+        { y: 0, opacity: 1, filter: 'blur(0px)', stagger: 0.06, duration: 0.45, ease: 'power3.out' },
+        0.15,
+      )
+      .add(() => setShown(target.current))
+      .to({}, { duration: 0.35 })
+      .addPause('+=0', () => {
+        if (!ready) el.classList.add('waiting')
+        void loading.then(() =>
+          // give React a couple of frames to mount the new scene behind the curtain
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              el.classList.remove('waiting')
+              if (busy.current === tl) tl.resume()
+            }),
+          ),
+        )
+      })
+      .to(el.querySelectorAll('.cu-txt > *'), { y: -20, opacity: 0, stagger: 0.04, duration: 0.3, ease: 'power2.in' })
+      .to(el, { opacity: 0, scale: 1.08, duration: 0.55, ease: 'power2.out' }, '-=0.1')
+      .set(el, { display: 'none', opacity: 1, scale: 1 })
+      .add(() => {
+        busy.current = null
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.style])
+
+  const def = styleById(shown)
+  const Comp = def.comp
+  return (
+    <div className="stage">
+      <StyleBoundary key={shown} name={def.name}>
+        <Suspense
+          fallback={
+            <div className="stage-loading">
+              <div className="ld-orb" />
+              <span>正在载入「{def.name}」…</span>
+            </div>
+          }
+        >
+          <div className="stage-layer" key={shown + props.track.id}>
+            <Comp {...props} settings={settings} />
+          </div>
+        </Suspense>
+      </StyleBoundary>
+      <div className="curtain" ref={curtain}>
+        <div className="cu-txt">
+          <div className="cu-en" />
+          <div className="cu-name" />
+          <div className="cu-desc" />
+          <div className="cu-wait">
+            <i />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -4,6 +4,7 @@ import { engine } from '../audio/engine'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shuffled } from '../lib/format'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
+import { useStore as useLumina } from '../lumina/core/store'
 import type { Lyrics } from '../lyrics/types'
 import { toast } from './ui'
 
@@ -99,7 +100,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const ctrl = new AbortController()
     lyricAbort = ctrl
     set({ lyrics: undefined, lyricsPayload: undefined, lyricsStatus: 'loading', previewing: false })
-    engine.offset = 0
+    useLumina.getState().setTrackOffset(s.id, 0)
     try {
       const p = await api.lyrics(s.id, ctrl.signal)
       if (ctrl.signal.aborted) return
@@ -112,7 +113,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const applyLyrics = (p: LyricsPayload | undefined, preview: boolean) => {
     const ly = buildLyrics(p, get().duration)
-    engine.offset = lyricOffset(p, ly)
+    useLumina.getState().setTrackOffset(get().current()?.id ?? null, lyricOffset(p, ly))
     set({ lyricsPayload: p, lyrics: ly, lyricsStatus: ly ? 'ready' : 'none', previewing: preview })
   }
 

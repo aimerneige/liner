@@ -1,0 +1,136 @@
+/**
+ * Liner adapter for lumina's store.
+ *
+ * lumina's own store also owned the track list and audio loading; in Liner the
+ * player store does that, so this keeps only what the lumina styles and
+ * chrome use: display settings (same shape, defaults and persistence as
+ * lumina), the open panel, toasts (forwarded to Liner) and the lyric offset.
+ *
+ * Offset = the song's shared offset (saved on the server by editors, plus any
+ * [offset:] tag) + this listener's personal per-song offset, which lumina's
+ * dock buttons and [ ] keys adjust and which stays in this browser.
+ */
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { Lyrics } from './types'
+import { engine } from './engine'
+import { useUI } from '../../store/ui'
+
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'neon' | 'vinyl' | 'zen' | 'lab'
+
+export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
+
+export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
+
+export interface Settings {
+  style: StyleId
+  font: FontId
+  fontScale: number
+  weight: number
+  accent: string | null
+  intensity: number
+  bgMode: BgMode
+  bgDim: number
+  showTranslation: boolean
+  showRoman: boolean
+  showSpectrum: boolean
+  pangu: boolean
+  latencyComp: boolean
+  /** personal offsets (ms) by song id */
+  offsets: Record<string, number>
+  perf: 'high' | 'balanced' | 'eco'
+  labMode: 'particles' | 'liquid' | 'kinetic'
+  /** unused in Liner (the player owns volume); kept so lumina code type-checks */
+  volume: number
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  style: 'apple',
+  font: 'auto',
+  fontScale: 1,
+  weight: 0,
+  accent: null,
+  intensity: 1,
+  bgMode: 'auto',
+  bgDim: 0.35,
+  showTranslation: true,
+  showRoman: true,
+  showSpectrum: true,
+  pangu: true,
+  latencyComp: true,
+  offsets: {},
+  perf: 'high',
+  labMode: 'particles',
+  volume: 0.9,
+}
+
+export type Panel = null | 'settings' | 'queue' | 'lyrics' | 'help'
+
+interface State {
+  panel: Panel
+  settings: Settings
+  /** song the offsets apply to, and its shared (server + tag) offset in seconds */
+  currentKey: string | null
+  baseOffset: number
+  set: (p: Partial<Pick<State, 'panel' | 'settings'>>) => void
+  setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => void
+  toast: (text: string) => void
+  setOffset: (ms: number) => void
+  /** called by the player whenever the song or its lyrics change */
+  setTrackOffset: (key: string | null, baseSeconds: number) => void
+}
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      panel: null,
+      settings: DEFAULT_SETTINGS,
+      currentKey: null,
+      baseOffset: 0,
+      set: (p) => set(p),
+      setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),
+      toast: (text) => useUI.getState().toast(text),
+      setOffset: (ms) => {
+        const key = get().currentKey
+        if (!key) return
+        set((s) => {
+          const offsets = { ...s.settings.offsets }
+          if (Math.round(ms) === 0) delete offsets[key]
+          else offsets[key] = Math.round(ms)
+          return { settings: { ...s.settings, offsets } }
+        })
+      },
+      setTrackOffset: (key, baseSeconds) => set({ currentKey: key, baseOffset: baseSeconds }),
+    }),
+    {
+      name: 'lumina-settings',
+      partialize: (s) => ({ settings: s.settings }) as Partial<State>,
+      merge: (persisted, current) => ({
+        ...current,
+        settings: { ...DEFAULT_SETTINGS, ...((persisted as Partial<State>)?.settings ?? {}) },
+      }),
+    },
+  ),
+)
+
+export function formatLabel(l: Lyrics) {
+  const f = { lrc: 'LRC', elrc: '增强 LRC', ttml: 'TTML', srt: 'SRT', vtt: 'WebVTT', text: '纯文本' }[l.format]
+  return `${f}${l.hasWordTiming ? ' · 逐字' : ' · 逐行'}${l.hasTranslation ? ' · 双语' : ''}`
+}
+
+/** this listener's personal offset (ms) for the current song */
+export function currentOffsetMs() {
+  const s = useStore.getState()
+  return s.currentKey ? (s.settings.offsets[s.currentKey] ?? 0) : 0
+}
+
+export function applyOffset() {
+  const s = useStore.getState()
+  engine.offset = s.baseOffset + currentOffsetMs() / 1000
+  engine.compensateLatency = s.settings.latencyComp
+}
+
+useStore.subscribe((s, prev) => {
+  if (s.settings !== prev.settings || s.baseOffset !== prev.baseOffset || s.currentKey !== prev.currentKey) applyOffset()
+})
+applyOffset()

@@ -1,0 +1,434 @@
+.st-vinyl {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #120a05;
+  color: #2a1d12;
+  font-family: var(--font);
+}
+.vn-room {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 70% at 32% 45%, rgba(255, 190, 120, 0.22), transparent 70%),
+    radial-gradient(50% 60% at 75% 50%, rgba(255, 220, 170, 0.12), transparent 70%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 7px), linear-gradient(180deg, #2b1a0e, #120a05);
+}
+.vn-leak {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  left: -20vmax;
+  top: -30vmax;
+  background: radial-gradient(circle, rgba(255, 120, 40, 0.28), transparent 60%);
+  mix-blend-mode: screen;
+  animation: vn-leak 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes vn-leak {
+  to {
+    transform: translate(30vw, 20vh) scale(1.2);
+    opacity: 0.5;
+  }
+}
+.vn-dust i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 230, 190, 0.55);
+  animation: vn-dust var(--d) linear infinite;
+  animation-delay: var(--dl);
+  filter: blur(0.5px);
+}
+@keyframes vn-dust {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(60px, -120px);
+    opacity: 0;
+  }
+}
+.vn-layout {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 4vw;
+  padding: 4vh 5vw 14vh;
+}
+.vn-deck {
+  display: grid;
+  place-items: center;
+}
+.vn-plinth {
+  position: relative;
+  width: min(44vw, 72vh);
+  aspect-ratio: 1.18;
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 40%),
+    repeating-linear-gradient(88deg, #6b4222 0 3px, #5a361b 3px 5px, #73492a 5px 9px), #5a361b;
+  box-shadow:
+    0 50px 80px -20px rgba(0, 0, 0, 0.8),
+    inset 0 2px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.4);
+}
+.vn-platter {
+  position: absolute;
+  left: 5%;
+  top: 7%;
+  height: 86%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #bbb 0 30%, #8a8a8a 60%, #555 70%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 3px #999;
+}
+.vn-strobe {
+  position: absolute;
+  inset: -1.5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ccc 0 2deg, #333 2deg 4deg);
+  mask: radial-gradient(circle, transparent 66%, #000 67%);
+  opacity: 0.6;
+}
+.vn-record {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: #0c0c0c;
+  will-change: transform;
+}
+.vn-grooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #121212 0 1px, #1c1c1c 1px 2.4px, #0f0f0f 2.4px 3px), #111;
+  mask: radial-gradient(circle, transparent 33%, #000 33.5%, #000 96%, transparent 96.5%);
+}
+.vn-grooves::after {
+  /* a gap between tracks */
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 2px solid #050505;
+}
+.vn-label {
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--label);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
+}
+.vn-label img,
+.vn-label-ph {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.25) saturate(0.9);
+}
+.vn-label-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12% 0;
+  font-family: var(--ui-font);
+  font-size: clamp(6px, 0.6vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.vn-sheen {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 30deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.13) 20deg,
+    transparent 50deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.1) 200deg,
+    transparent 230deg
+  );
+  mask: radial-gradient(circle, transparent 33%, #000 34%);
+  pointer-events: none;
+}
+.vn-spindle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.2%;
+  height: 3.2%;
+  margin: -1.6% 0 0 -1.6%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #888 60%, #444);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.vn-arm-base {
+  position: absolute;
+  right: 7%;
+  top: 10%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #eee, #9a9a9a 45%, #555);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+.vn-arm {
+  position: absolute;
+  right: 13.5%;
+  top: 16%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transition: filter 0.4s;
+  filter: drop-shadow(6px 10px 6px rgba(0, 0, 0, 0.5));
+}
+.vn-arm.lifted {
+  filter: drop-shadow(12px 20px 10px rgba(0, 0, 0, 0.45));
+}
+.vn-arm-rod {
+  position: absolute;
+  left: -0.45vmin;
+  top: 0;
+  width: 0.9vmin;
+  height: min(30vw, 48vh);
+  border-radius: 1vmin;
+  background: linear-gradient(90deg, #888, #f2f2f2 45%, #999);
+  transform-origin: 50% 0;
+  transform: rotate(14deg);
+}
+.vn-arm-head {
+  position: absolute;
+  left: 50%;
+  bottom: -3.6vmin;
+  margin-left: -1.6vmin;
+  width: 3.2vmin;
+  height: 5vmin;
+  border-radius: 0.6vmin;
+  background: linear-gradient(180deg, #2a2a2a, #111);
+  transform: rotate(-18deg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.vn-arm-weight {
+  position: absolute;
+  left: -1.8vmin;
+  top: -6vmin;
+  width: 3.6vmin;
+  height: 4.6vmin;
+  border-radius: 0.8vmin;
+  background: linear-gradient(90deg, #555, #ccc 50%, #666);
+}
+.vn-vu {
+  position: absolute;
+  right: 4.5%;
+  bottom: 7%;
+  width: 22%;
+  aspect-ratio: 1.6;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f6e7b8, #e4cf8e);
+  box-shadow:
+    inset 0 0 0 3px #2b1a0e,
+    inset 0 0 20px rgba(160, 100, 20, 0.5),
+    0 0 18px rgba(255, 190, 90, 0.35);
+  overflow: hidden;
+}
+.vn-vu-scale {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 14%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--ui-font);
+  font-size: clamp(6px, 0.55vw, 9px);
+  font-weight: 700;
+  color: #3a2a12;
+}
+.vn-vu-scale .red {
+  color: #b42318;
+}
+.vn-vu-needle {
+  position: absolute;
+  left: 50%;
+  bottom: -18%;
+  width: 1.5px;
+  height: 92%;
+  background: #1b1209;
+  transform-origin: 50% 100%;
+  transform: rotate(-48deg);
+}
+.vn-vu-label {
+  position: absolute;
+  bottom: 10%;
+  width: 100%;
+  text-align: center;
+  font-family: var(--ui-font);
+  font-weight: 800;
+  font-size: clamp(7px, 0.7vw, 11px);
+  color: #3a2a12;
+}
+.vn-badge {
+  position: absolute;
+  left: 4%;
+  bottom: 3%;
+  font-family: var(--ui-font);
+  font-size: clamp(7px, 0.65vw, 10px);
+  letter-spacing: 0.35em;
+  color: rgba(255, 230, 190, 0.7);
+}
+
+.vn-sheet {
+  position: relative;
+  height: min(74vh, 720px);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.5), transparent 50%), linear-gradient(180deg, #f1e7d0, #e6d8b8);
+  border-radius: 4px;
+  box-shadow:
+    0 30px 60px -10px rgba(0, 0, 0, 0.7),
+    inset 0 0 60px rgba(150, 110, 50, 0.35);
+  transform: rotate(1.2deg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vn-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0 0.1  0 0 0 0.25 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.vn-sheet-head {
+  padding: 5% 7% 3%;
+  border-bottom: 1px solid rgba(60, 40, 20, 0.25);
+}
+.vn-side {
+  font-family: var(--ui-font);
+  font-size: 0.66rem;
+  letter-spacing: 0.4em;
+  color: #9a3b1e;
+  font-weight: 700;
+}
+.vn-title {
+  font-size: calc(clamp(24px, 2.4vw, 40px) * var(--scale));
+  font-weight: 800;
+  font-style: italic;
+  margin-top: 6px;
+  line-height: 1.15;
+}
+.vn-artist {
+  opacity: 0.65;
+  margin-top: 4px;
+}
+.vn-scroll {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 80%, transparent);
+}
+.vn-list {
+  padding: 18% 7% 0;
+  transition: transform 1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.vn-line {
+  display: grid;
+  grid-template-columns: 2.6em 1fr;
+  gap: 0.4em;
+  padding: 0.5em 0;
+  cursor: pointer;
+  color: rgba(42, 29, 18, 0.32);
+  transition:
+    color 0.6s,
+    transform 0.6s;
+}
+.vn-line:hover {
+  color: rgba(42, 29, 18, 0.6);
+}
+.vn-line.past {
+  color: rgba(42, 29, 18, 0.45);
+}
+.vn-no {
+  font-family: 'Cormorant Garamond', var(--font), serif;
+  font-style: italic;
+  font-size: 0.9em;
+  text-align: right;
+  padding-top: 0.3em;
+  color: rgba(154, 59, 30, 0.6);
+}
+.vn-main {
+  display: block;
+  font-size: calc(clamp(18px, 1.7vw, 28px) * var(--scale));
+  font-weight: calc(600 + var(--wadj));
+  line-height: 1.5;
+  transition: font-size 0.5s;
+}
+.vn-line.on {
+  color: #2a1d12;
+}
+.vn-line.on .vn-main {
+  font-size: calc(clamp(22px, 2.2vw, 36px) * var(--scale));
+}
+.vn-line.on .w {
+  color: rgb(42 29 18 / calc(0.3 + var(--p) * 0.7));
+  text-shadow: 0 0 calc((1 - var(--p)) * 4px) rgba(42, 29, 18, 0.4);
+}
+.vn-line .w.gap {
+  margin-left: 0.22em;
+}
+.vn-tr {
+  font-size: calc(clamp(13px, 1vw, 16px) * var(--scale));
+  font-style: italic;
+  margin-top: 0.2em;
+  opacity: 0.8;
+}
+.vn-grain {
+  opacity: 0.35;
+  z-index: 2;
+}
+.vn-flicker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(255, 200, 140, 0.05);
+  animation: vn-flicker 0.15s steps(2) infinite;
+  z-index: 2;
+  mix-blend-mode: overlay;
+}
+@keyframes vn-flicker {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (max-width: 860px) {
+  .vn-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    padding: 4vh 5vw 150px;
+    gap: 3vh;
+  }
+  .vn-plinth {
+    width: min(78vw, 36vh);
+  }
+  .vn-sheet {
+    height: 100%;
+    transform: none;
+  }
+}

@@ -1,0 +1,217 @@
+// Ported from lumina-lyrics/src/components/Controls.tsx; playback, volume and
+// the queue come from Liner's player store.
+import { useRef, useState, type CSSProperties } from 'react'
+import { engine } from '../core/engine'
+import { useFrame, findLineIndex } from '../core/hooks'
+import { currentOffsetMs, useStore } from '../core/store'
+import { fmtTime } from '../core/text'
+import { STYLES, styleById } from '../styles/registry'
+import { usePlayer } from '../../store/player'
+import { sized } from '../../api/client'
+import { IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume } from './Icons'
+
+export function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen?.().catch(() => {})
+}
+
+function Timeline() {
+  const duration = usePlayer((s) => s.duration)
+  const lyrics = usePlayer((s) => s.lyrics)
+  const bar = useRef<HTMLDivElement>(null)
+  const fill = useRef<HTMLDivElement>(null)
+  const cur = useRef<HTMLSpanElement>(null)
+  const [hover, setHover] = useState<{ x: number; t: number } | null>(null)
+  const dragging = useRef(false)
+  const lines = lyrics?.lines ?? []
+
+  useFrame(() => {
+    const d = engine.audio.duration || duration || 1
+    const p = Math.min(1, engine.mediaTime / d)
+    if (fill.current) fill.current.style.transform = `scaleX(${p})`
+    if (bar.current) bar.current.style.setProperty('--prog', String(p))
+    if (cur.current) {
+      const s = fmtTime(engine.mediaTime)
+      if (cur.current.textContent !== s) cur.current.textContent = s
+    }
+  })
+
+  const tAt = (clientX: number) => {
+    const r = bar.current!.getBoundingClientRect()
+    const x = Math.max(0, Math.min(r.width, clientX - r.left))
+    return { x, t: (x / r.width) * (engine.audio.duration || 0) }
+  }
+
+  const hoverLine = hover ? lines[findLineIndex(lines, hover.t + engine.offset)] : undefined
+
+  return (
+    <div className="tl">
+      <span className="tl-time" ref={cur}>
+        0:00
+      </span>
+      <div
+        className="tl-bar"
+        ref={bar}
+        onPointerDown={(e) => {
+          dragging.current = true
+          ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+          engine.seek(tAt(e.clientX).t)
+        }}
+        onPointerMove={(e) => {
+          const h = tAt(e.clientX)
+          setHover(h)
+          if (dragging.current) engine.seek(h.t)
+        }}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerLeave={() => setHover(null)}
+      >
+        <div className="tl-track">
+          <div className="tl-fill" ref={fill} />
+        </div>
+        {duration > 0 &&
+          lines.map((l) => (
+            <i key={l.id} className="tl-mark" style={{ left: `${(Math.max(0, l.start - engine.offset) / duration) * 100}%` }} />
+          ))}
+        <div className="tl-knob" />
+        {hover && (
+          <div className="tl-tip" style={{ left: hover.x }}>
+            <b>{fmtTime(hover.t)}</b>
+            {hoverLine && <span>{hoverLine.text}</span>}
+          </div>
+        )}
+      </div>
+      <span className="tl-time dim">{fmtTime(duration)}</span>
+    </div>
+  )
+}
+
+export function Controls({ canEdit, onCollapse }: { canEdit: boolean; onCollapse: () => void }) {
+  const song = usePlayer((s) => s.queue[s.index])
+  const playing = usePlayer((s) => s.playing)
+  const volume = usePlayer((s) => s.volume)
+  const P = usePlayer.getState()
+  const settings = useStore((s) => s.settings)
+  const set = useStore((s) => s.set)
+  const setSetting = useStore((s) => s.setSetting)
+  const panel = useStore((s) => s.panel)
+  const setOffset = useStore((s) => s.setOffset)
+  const toast = useStore((s) => s.toast)
+  useStore((s) => s.currentKey)
+  const [picker, setPicker] = useState(false)
+  const [fs, setFs] = useState(!!document.fullscreenElement)
+  const offset = currentOffsetMs()
+  document.onfullscreenchange = () => setFs(!!document.fullscreenElement)
+
+  const togglePanel = (p: typeof panel) => set({ panel: panel === p ? null : p })
+  const cur = styleById(settings.style)
+  const cover = sized(song?.coverUrl, 120)
+
+  return (
+    <div className="dock-wrap">
+      {picker && (
+        <div className="style-picker" onMouseLeave={() => setPicker(false)}>
+          {STYLES.map((s) => (
+            <button
+              key={s.id}
+              className={'sp-chip' + (s.id === settings.style ? ' on' : '')}
+              onClick={() => {
+                setSetting('style', s.id)
+              }}
+              style={{ '--sw': s.swatch } as CSSProperties}
+            >
+              <span className="sw" />
+              <span className="nm">{s.name}</span>
+              <span className="en">{s.en}</span>
+              <kbd>{s.key}</kbd>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="dock">
+        <div className="dock-track" onClick={() => togglePanel('queue')}>
+          <button className="ib dock-collapse" onClick={(e) => {
+              e.stopPropagation()
+              onCollapse()
+            }} title="收起 (Esc)" aria-label="收起">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {cover ? <img src={cover} alt="" /> : <div className="ph" />}
+          <div className="dt-meta">
+            <div className="dt-title">{song?.title ?? '没有正在播放的歌曲'}</div>
+            <div className="dt-artist">{song ? `${song.artist} — ${song.album}` : ''}</div>
+          </div>
+        </div>
+        <div className="dock-center">
+          <div className="dock-btns">
+            <button className="ib" onClick={P.prev} title="上一首">
+              <IPrev />
+            </button>
+            <button className="ib play" onClick={P.toggle} title="播放 / 暂停 (Space)">
+              {playing ? <IPause /> : <IPlay />}
+            </button>
+            <button className="ib" onClick={() => P.next()} title="下一首">
+              <INext />
+            </button>
+          </div>
+          <Timeline />
+        </div>
+        <div className="dock-right">
+          <div className="offset" title="个人歌词偏移 ([ / ] 调整，Shift 精调)">
+            <button onClick={() => setOffset(offset - 100)}>−</button>
+            <span
+              onClick={() => {
+                setOffset(0)
+                toast('偏移已归零')
+              }}
+            >
+              {offset > 0 ? '+' : ''}
+              {(offset / 1000).toFixed(2)}s
+            </span>
+            <button onClick={() => setOffset(offset + 100)}>+</button>
+          </div>
+          <div className="vol">
+            <button className="ib" onClick={() => P.setVolume(volume > 0 ? 0 : 0.9)}>
+              <IVolume muted={volume === 0} />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={volume}
+              onChange={(e) => P.setVolume(+e.target.value)}
+              style={{ '--v': volume } as CSSProperties}
+            />
+          </div>
+          <button
+            className={'ib' + (settings.showTranslation ? ' on' : '')}
+            onClick={() => setSetting('showTranslation', !settings.showTranslation)}
+            title="翻译 (T)"
+          >
+            <ITrans />
+          </button>
+          <button className={'ib style-btn' + (picker ? ' on' : '')} onClick={() => setPicker((p) => !p)} title="视觉风格 (1-0)">
+            <span className="sw" style={{ background: cur.swatch }} />
+            <span className="lbl">{cur.name}</span>
+          </button>
+          {canEdit && song && (
+            <button className={'ib' + (panel === 'lyrics' ? ' on' : '')} onClick={() => togglePanel('lyrics')} title="编辑歌词 (L)">
+              <ILyrics />
+            </button>
+          )}
+          <button className={'ib' + (panel === 'queue' ? ' on' : '')} onClick={() => togglePanel('queue')} title="播放队列 (P)">
+            <IList />
+          </button>
+          <button className={'ib' + (panel === 'settings' ? ' on' : '')} onClick={() => togglePanel('settings')} title="设置 (S)">
+            <ISettings />
+          </button>
+          <button className="ib" onClick={toggleFullscreen} title="全屏 (F)">
+            {fs ? <IExitFull /> : <IFull />}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

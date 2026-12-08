@@ -1,231 +1,217 @@
+// Full-screen player hosting lumina's ten visual styles. The shell follows
+// lumina-lyrics/src/App.tsx (stage, idle-hiding chrome, dock, drawers and
+// shortcuts); tracks, lyrics and playback come from Liner's player store.
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  AArrowDown,
-  AArrowUp,
-  ChevronDown,
-  Disc3,
-  Image as ImageIcon,
-  Languages,
-  Music2,
-  Pause,
-  PencilLine,
-  Play,
-  SkipBack,
-  SkipForward,
-} from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { sized } from '../api/client'
-import { engine } from '../audio/engine'
-import { qualityLabel } from '../lib/format'
+import { Music2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { sized, streamUrl } from '../api/client'
+import { engine } from '../lumina/core/engine'
+import { resolveFont } from '../lumina/core/fonts'
+import { DEFAULT_PALETTE } from '../lumina/core/color'
+import { findLineIndex } from '../lumina/core/hooks'
+import { currentOffsetMs, useStore } from '../lumina/core/store'
+import type { Track } from '../lumina/core/types'
+import { Stage } from '../lumina/components/Stage'
+import { Controls, toggleFullscreen } from '../lumina/components/Controls'
+import { HelpPanel, SettingsPanel } from '../lumina/components/Panels'
+import { IHelp } from '../lumina/components/Icons'
+import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { usePlayer } from '../store/player'
 import { useUI } from '../store/ui'
-import { AmbientBg } from './AmbientBg'
-import { Disc } from './Disc'
 import { LyricsPanel } from './LyricsPanel'
-import { LyricsView, type LyricsSettings } from './LyricsView'
-import { Progress } from './PlayerBar'
-import './nowplaying.css'
-
-const SETTINGS_KEY = 'liner.lyrics'
-
-function loadSettings(): LyricsSettings {
-  try {
-    return { translation: true, romaji: false, scale: 1, blur: true, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }
-  } catch {
-    return { translation: true, romaji: false, scale: 1, blur: true }
-  }
-}
+import { QueuePanel } from './QueuePanel'
+import '../lumina/index.css'
+import '../lumina/app.css'
+import '../lumina/liner.css'
 
 export function NowPlaying() {
   const song = usePlayer((s) => s.queue[s.index])
   const playing = usePlayer((s) => s.playing)
-  const palette = usePlayer((s) => s.palette)
+  const palette = usePlayer((s) => s.palette) ?? DEFAULT_PALETTE
   const lyrics = usePlayer((s) => s.lyrics)
   const status = usePlayer((s) => s.lyricsStatus)
   const payload = usePlayer((s) => s.lyricsPayload)
   const previewing = usePlayer((s) => s.previewing)
   const canEdit = useUI((s) => s.me?.canEdit ?? false)
-  const P = usePlayer.getState()
-  const navigate = useNavigate()
-  const [settings, setSettings] = useState(loadSettings)
-  const [discMode, setDiscMode] = useState(() => localStorage.getItem('liner.discMode') === '1')
-  const [panel, setPanel] = useState(false)
+  const settings = useStore((s) => s.settings)
+  const panel = useStore((s) => s.panel)
+  const set = useStore((s) => s.set)
+  const [idle, setIdle] = useState(false)
+  const idleTimer = useRef(0)
 
-  const upd = (p: Partial<LyricsSettings>) =>
-    setSettings((s) => {
-      const n = { ...s, ...p }
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(n))
-      return n
-    })
+  const accent = settings.accent ?? palette.vibrant
+  const font = resolveFont(settings.font, settings.style)
+  const cover = sized(song?.coverUrl, 800)
 
+  const track: Track | undefined = useMemo(
+    () =>
+      song && {
+        id: song.id,
+        url: streamUrl(song.id),
+        fileName: song.id,
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        cover,
+        palette,
+        lyrics,
+      },
+    [song, cover, palette, lyrics],
+  )
+
+  // warm up every style chunk in the background so switching is instant
+  useEffect(() => prefetchStyles(), [])
+  // panels are per visit
+  useEffect(() => () => useStore.getState().set({ panel: null }), [])
+
+  // idle → hide chrome (only while playing and no panel open)
+  useEffect(() => {
+    const wake = () => {
+      setIdle(false)
+      clearTimeout(idleTimer.current)
+      idleTimer.current = window.setTimeout(() => setIdle(true), 2800)
+    }
+    wake()
+    window.addEventListener('pointermove', wake)
+    window.addEventListener('pointerdown', wake)
+    window.addEventListener('keydown', wake)
+    return () => {
+      clearTimeout(idleTimer.current)
+      window.removeEventListener('pointermove', wake)
+      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('keydown', wake)
+    }
+  }, [])
+
+  // lumina's shortcuts; Space and Shift+←/→ are handled globally by the app
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea, select')) return
-      if (e.key === 'Escape' && !panel) P.setNowPlaying(false)
-      else if (e.key === 'ArrowRight' && !e.shiftKey) engine.seek(engine.audio.currentTime + 5)
-      else if (e.key === 'ArrowLeft' && !e.shiftKey) engine.seek(engine.audio.currentTime - 5)
-      else if (e.key === 't' || e.key === 'T') upd({ translation: !settings.translation })
+      const t = e.target as HTMLElement
+      if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return
+      const st = useStore.getState()
+      const P = usePlayer.getState()
+      const lines = P.lyrics?.lines ?? []
+      const k = e.key
+      if (k === ' ' || ((k === 'ArrowLeft' || k === 'ArrowRight') && e.shiftKey)) return
+      if (k === 'ArrowLeft') engine.seek(engine.mediaTime - 5)
+      else if (k === 'ArrowRight') engine.seek(engine.mediaTime + 5)
+      else if (k === 'ArrowUp' || k === 'ArrowDown') {
+        e.preventDefault()
+        if (!lines.length) return
+        const i = findLineIndex(lines, engine.time + 0.05)
+        const ni = Math.max(
+          0,
+          Math.min(lines.length - 1, i + (k === 'ArrowUp' ? (engine.time - (lines[i]?.start ?? 0) > 1.5 ? 0 : -1) : 1)),
+        )
+        engine.seekLyric(lines[ni].start - 0.05)
+      } else if (k === '[' || k === '{') st.setOffset(currentOffsetMs() - (e.shiftKey ? 10 : 100))
+      else if (k === ']' || k === '}') st.setOffset(currentOffsetMs() + (e.shiftKey ? 10 : 100))
+      else if (/^[0-9]$/.test(k)) {
+        const s = STYLES.find((x) => x.key === k)
+        if (s) st.setSetting('style', s.id)
+      } else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
+      else if (k === 'f' || k === 'F') toggleFullscreen()
+      else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
+      else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit)
+        st.set({ panel: st.panel === 'lyrics' ? null : 'lyrics' })
+      else if (k === 'p' || k === 'P') st.set({ panel: st.panel === 'queue' ? null : 'queue' })
+      else if (k === 'h' || k === '?') st.set({ panel: st.panel === 'help' ? null : 'help' })
+      else if (k === 'm' || k === 'M') P.setVolume(P.volume > 0 ? 0 : 0.9)
+      else if (k === 'y' || k === 'Y') {
+        const now = engine.time
+        let best = -1
+        let bd = 4
+        lines.forEach((l, i) => {
+          if (Math.abs(l.start - now) < bd) {
+            bd = Math.abs(l.start - now)
+            best = i
+          }
+        })
+        if (best >= 0) {
+          const nv = currentOffsetMs() - (lines[best].start - now) * 1000
+          st.setOffset(nv)
+          st.toast(`敲击对齐第 ${best + 1} 行 · 偏移 ${(nv / 1000).toFixed(2)}s`)
+        }
+      } else if (k === 'Escape') {
+        if (st.panel) st.set({ panel: null })
+        else P.setNowPlaying(false)
+      } else return
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [])
 
-  const cover = sized(song?.coverUrl, 800)
-  const hasTr = lyrics?.lines.some((l) => l.translation)
-  const hasRoman = lyrics?.lines.some((l) => l.romanization)
+  const def = styleById(settings.style)
+  const hideChrome = idle && playing && !panel
+  const closePanel = () => set({ panel: null })
 
   return (
     <motion.div
-      className="np"
+      className="np lumina"
       initial={{ y: '100%', borderRadius: 28 }}
       animate={{ y: 0, borderRadius: 0 }}
       exit={{ y: '100%', borderRadius: 28 }}
       transition={{ type: 'spring', stiffness: 220, damping: 30, mass: 0.9 }}
-      style={{ '--np-accent': palette.vibrant } as React.CSSProperties}
     >
-      <AmbientBg cover={cover} palette={palette} intensity={0.9} brightness={palette.isDark ? 0.7 : 0.58} meshMix={0.22} />
-      <div className="np-shade" />
+      <div
+        className={'app' + (hideChrome ? ' idle' : '') + (def.light ? ' light-ui' : '')}
+        style={
+          {
+            '--font': font,
+            '--scale': settings.fontScale,
+            '--wadj': settings.weight * 100,
+            '--accent': accent,
+            '--int': settings.intensity,
+            '--pal-vibrant': palette.vibrant,
+            '--pal-dark': palette.dark,
+            '--pal-dominant': palette.dominant,
+            '--pal-light': palette.light,
+          } as CSSProperties
+        }
+      >
+        {track ? (
+          // remount when saved lyrics change so styles re-measure
+          <Stage
+            key={(payload?.updatedAt ?? '') + (previewing ? 'p' : '')}
+            track={track}
+            lyrics={status === 'ready' ? lyrics : undefined}
+            palette={palette}
+            accent={accent}
+          />
+        ) : (
+          <div className="np-empty">
+            <Music2 size={40} strokeWidth={1.4} />
+            <div>没有正在播放的歌曲</div>
+          </div>
+        )}
 
-      <header className="np-top">
-        <button className="icon-btn" onClick={() => P.setNowPlaying(false)} aria-label="收起">
-          <ChevronDown size={22} />
-        </button>
-        <span className="spacer" />
-        {hasTr && (
-          <button className={'icon-btn' + (settings.translation ? ' on' : '')} onClick={() => upd({ translation: !settings.translation })} aria-label="翻译">
-            <Languages size={18} />
-          </button>
-        )}
-        {hasRoman && (
-          <button className={'np-txtbtn' + (settings.romaji ? ' on' : '')} onClick={() => upd({ romaji: !settings.romaji })}>
-            Rō
-          </button>
-        )}
-        <button className="icon-btn" onClick={() => upd({ scale: Math.max(0.7, +(settings.scale - 0.1).toFixed(2)) })} aria-label="缩小歌词">
-          <AArrowDown size={18} />
-        </button>
-        <button className="icon-btn" onClick={() => upd({ scale: Math.min(1.6, +(settings.scale + 0.1).toFixed(2)) })} aria-label="放大歌词">
-          <AArrowUp size={18} />
-        </button>
-        <button
-          className="icon-btn"
-          onClick={() => {
-            setDiscMode((v) => {
-              localStorage.setItem('liner.discMode', v ? '0' : '1')
-              return !v
-            })
-          }}
-          aria-label="封面 / 光盘"
-        >
-          {discMode ? <ImageIcon size={18} /> : <Disc3 size={18} />}
-        </button>
-        {canEdit && song && (
-          <button className={'icon-btn' + (panel ? ' on' : '')} onClick={() => setPanel(true)} aria-label="编辑歌词">
-            <PencilLine size={18} />
-          </button>
-        )}
-      </header>
-
-      {song ? (
-        <div className="np-body">
-          <section className="np-side">
-            <div className="np-art">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {discMode ? (
-                  <motion.div
-                    key="disc"
-                    className="np-disc-wrap"
-                    initial={{ opacity: 0, rotate: -40, scale: 0.85 }}
-                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                    exit={{ opacity: 0, rotate: 40, scale: 0.85 }}
-                    transition={{ type: 'spring', stiffness: 160, damping: 20 }}
-                  >
-                    <Disc art={cover} size="100%" spinning={playing} rpm={30} onClick={P.toggle} label="播放 / 暂停" />
-                  </motion.div>
-                ) : (
-                  <motion.img
-                    key={'cover' + song.id}
-                    layoutId="np-cover"
-                    className="np-cover"
-                    src={cover}
-                    alt=""
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: playing ? 1 : 0.9 }}
-                    exit={{ opacity: 0, scale: 0.92 }}
-                    transition={{ type: 'spring', stiffness: 180, damping: 22 }}
-                  />
-                )}
-              </AnimatePresence>
-            </div>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={song.id}
-                className="np-meta"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3 }}
-              >
-                <div className="np-title">{song.title}</div>
-                <button
-                  className="np-artist"
-                  onClick={() => {
-                    P.setNowPlaying(false)
-                    navigate(`/album/${song.albumId}`)
-                  }}
-                >
-                  {song.artist} — {song.album}
-                </button>
-                <div className="np-quality">{qualityLabel(song)}</div>
-              </motion.div>
-            </AnimatePresence>
-            <Progress className="np-progress" />
-            <div className="np-controls">
-              <button className="icon-btn" onClick={P.prev} aria-label="上一首">
-                <SkipBack size={26} fill="currentColor" />
+        <div className="chrome">
+          <div className="np-badges">
+            {previewing && <span className="np-badge warn">预览中 · 未保存</span>}
+            {status === 'loading' && <span className="np-badge">正在载入歌词…</span>}
+            {status === 'error' && <span className="np-badge warn">歌词加载失败</span>}
+            {status === 'none' && payload?.instrumental && <span className="np-badge">纯音乐，请欣赏</span>}
+            {status === 'none' && !payload?.instrumental && canEdit && song && (
+              <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
+                暂无歌词 · 搜索歌词
               </button>
-              <motion.button className="np-play" onClick={P.toggle} whileTap={{ scale: 0.9 }} aria-label="播放 / 暂停">
-                {playing ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" style={{ marginLeft: 3 }} />}
-              </motion.button>
-              <button className="icon-btn" onClick={() => P.next()} aria-label="下一首">
-                <SkipForward size={26} fill="currentColor" />
-              </button>
-            </div>
-          </section>
-
-          <section className="np-lyrics">
-            {previewing && <div className="np-preview-badge">预览中 · 未保存</div>}
-            {status === 'loading' && (
-              <div className="np-state">
-                <div className="spinner" />
-              </div>
             )}
-            {status === 'ready' && lyrics && (
-              <LyricsView key={song.id + (payload?.updatedAt ?? '') + (previewing ? 'p' : '')} lyrics={lyrics} settings={settings} plain={lyrics.format === 'text'} />
-            )}
-            {(status === 'none' || status === 'error') && (
-              <motion.div className="np-state" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-                <Music2 size={40} strokeWidth={1.4} />
-                <div className="np-state-title">{payload?.instrumental ? '纯音乐，请欣赏' : status === 'error' ? '歌词加载失败' : '暂无歌词'}</div>
-                {canEdit && !payload?.instrumental && (
-                  <button className="btn" onClick={() => setPanel(true)}>
-                    搜索歌词
-                  </button>
-                )}
-              </motion.div>
-            )}
-            {status === 'ready' && payload?.credits && settings.translation && <div className="np-credits">{payload.credits}</div>}
-          </section>
+          </div>
+          <button className="ib help-btn" onClick={() => set({ panel: panel === 'help' ? null : 'help' })} title="快捷键 (H)">
+            <IHelp />
+          </button>
+          <Controls canEdit={canEdit} onCollapse={() => usePlayer.getState().setNowPlaying(false)} />
         </div>
-      ) : (
-        <div className="np-state" style={{ height: '70%' }}>
-          <Music2 size={40} strokeWidth={1.4} />
-          <div className="np-state-title">没有正在播放的歌曲</div>
-        </div>
-      )}
 
-      <AnimatePresence>{panel && song && <LyricsPanel song={song} onClose={() => setPanel(false)} />}</AnimatePresence>
+        <div className={'panel-host' + (panel === 'settings' || panel === 'help' ? ' open' : '')}>
+          {panel === 'settings' && <SettingsPanel />}
+          {panel === 'help' && <HelpPanel />}
+        </div>
+        {(panel === 'settings' || panel === 'help') && <div className="panel-scrim" onClick={closePanel} />}
+      </div>
+
+      <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>
+      <AnimatePresence>{panel === 'lyrics' && song && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
     </motion.div>
   )
 }
