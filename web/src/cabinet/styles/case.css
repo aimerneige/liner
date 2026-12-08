@@ -1,0 +1,254 @@
+/* 侧封在动画起点匹配实测宽度，转至正面时再收回标准盒厚。 */
+.active-layer {
+  perspective: none;
+}
+.cd-case {
+  perspective: 1600px;
+}
+.case-body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.case-rear {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg) translateZ(calc(var(--case-depth) / 2 + 1px));
+  backface-visibility: hidden;
+  border: 5px solid #d4d7ccbb;
+  overflow: hidden;
+}
+.case-back {
+  transform: translateZ(calc(var(--case-depth) / -2));
+}
+.case-rear > img,
+.case-back > img {
+  object-fit: contain;
+  position: absolute;
+  width: var(--back-cover-width);
+  height: var(--paper-height);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.case-spine-right { overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.case-spine-right > span { writing-mode: vertical-rl; white-space: nowrap; font-size: 9px; }
+.edge-top,
+.edge-bottom {
+  height: var(--case-depth);
+}
+.edge-top {
+  top: calc(var(--case-depth) / -2);
+}
+.edge-bottom {
+  bottom: calc(var(--case-depth) / -2);
+}
+.edge-right {
+  width: var(--case-depth);
+  right: calc(var(--case-depth) / -2);
+}
+.case-spine {
+  left: calc(var(--case-depth) / -2);
+  width: var(--case-depth);
+}
+.case-hinge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--case-width) - var(--case-height));
+  transform: translateZ(calc(var(--case-depth) / 2 + 1px));
+  backface-visibility: hidden;
+  border: 5px solid;
+  border-color: #f0f5ea73 #8fa4a14d #82999552 #e3ecde66;
+  background: linear-gradient(120deg, #ffffff0f, transparent 45% 80%, #e9f1ea0a);
+  box-shadow:
+    inset 1px 0 0 #ffffff55,
+    inset -1px 0 0 #62766b26;
+  pointer-events: none;
+}
+.lid-front,
+.lid-inside {
+  /* 左侧铰链条固定在盒体上，只有右侧方形盒盖参与开合。 */
+  left: calc(var(--case-width) - var(--case-height));
+}
+.case-lid {
+  transform: translateZ(calc(var(--case-depth) / 2));
+  pointer-events: none;
+}
+.case-lid.is-open {
+  /* 翻开的托盘叠在盒盖上，优先将点击交给托盘和光盘。 */
+  z-index: -1;
+}
+.case-lid::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--case-width) - var(--case-height));
+  background:
+    linear-gradient(#f0f5ea73, #8fa4a14d) top / 100% 4px no-repeat,
+    linear-gradient(#e3ecde66, #82999552) bottom / 100% 4px no-repeat;
+}
+.lid-front,
+.lid-inside {
+  pointer-events: auto;
+}
+.case-lid[aria-disabled='false'] {
+  cursor: pointer;
+}
+.case-lid:focus-visible .lid-front,
+.case-lid:focus-visible .lid-inside {
+  outline: 2px solid #668064;
+  outline-offset: -5px;
+}
+.booklet-tabs,
+.case-recesses {
+  --tab-width: calc(var(--case-height) * 8 / 125);
+  --tab-height: calc(var(--case-height) * 4 / 125);
+  position: absolute;
+  pointer-events: none;
+}
+.booklet-tabs {
+  inset: -5px;
+}
+.case-recesses {
+  inset: 0 0 0 auto;
+  width: var(--case-height);
+  transform: translateZ(calc(var(--case-depth) / 2 + 0.5px));
+  backface-visibility: hidden;
+}
+.booklet-tab,
+.booklet-recess {
+  position: absolute;
+  top: 3px;
+  width: var(--tab-width);
+  height: var(--tab-height);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  transform: translateX(-50%);
+}
+.booklet-top-left,
+.booklet-bottom-left {
+  left: 22%;
+}
+.booklet-top-right,
+.booklet-bottom-right {
+  left: 78%;
+}
+.booklet-bottom-left,
+.booklet-bottom-right {
+  top: auto;
+  bottom: 3px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.booklet-tab {
+  border: 1px solid #e5efe7aa;
+  background: linear-gradient(#edf4ee44, #b6c7c133);
+  box-shadow: inset 0 -1px 1px #ffffff99, 0 2px 2px #1d352c45;
+}
+.booklet-recess {
+  width: calc(var(--tab-width) + 2px);
+  height: calc(var(--tab-height) + 1px);
+  border: 1px solid #728c7e80;
+  background: #203d2f17;
+  box-shadow: inset 0 2px 3px #182e274d, 0 1px 0 #ffffff99;
+}
+.booklet-recess.booklet-bottom-left,
+.booklet-recess.booklet-bottom-right {
+  box-shadow: inset 0 -2px 3px #182e274d, 0 -1px 0 #ffffff99;
+}
+.tray-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(3px);
+}
+.tray-front,
+.tray-back {
+  backface-visibility: hidden;
+}
+.tray-front {
+  transform: translateZ(2px);
+}
+.tray-back {
+  --disc-center-x: calc(50% - (var(--case-width) - var(--case-height)) / 2);
+  transform: rotateY(180deg) translateZ(2px);
+}
+.tray-hub {
+  pointer-events: none;
+}
+.selected-disc-label {
+  backface-visibility: hidden;
+  position: absolute;
+  right: 8px;
+  bottom: -18px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: #626d56;
+}
+.disc-selector button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.spine-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.shelf-cd .spine-artwork {
+  left: 50%;
+  top: 50%;
+  width: var(--spine-paper-width);
+  height: 94.4%;
+  transform: translate(-50%, -50%);
+}
+.case-spine .spine-artwork,
+.case-spine-right .spine-artwork {
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  width: var(--spine-paper-width);
+  height: var(--paper-height);
+  transform: translate(-50%, -50%);
+}
+/* 托盘外侧的角是看不见的点击区：像翻书一样点角翻页（正面右侧向后，背面左侧向前），不加任何提示效果。 */
+.tray-corner {
+  position: absolute;
+  width: calc(var(--case-height) * 0.16);
+  height: calc(var(--case-height) * 0.16);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tray-front .tray-corner { right: 0; }
+.tray-back .tray-corner { left: 0; }
+.tray-corner-top { top: 0; }
+.tray-corner-bottom { bottom: 0; }
+.disc-format-tag { font-size: 8px; letter-spacing: .5px; opacity: .8; }
+.disc-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 16px 0 10px;
+}
+.disc-selector button {
+  border: 1px solid #a9af9d;
+  background: transparent;
+  padding: 6px 10px;
+  color: #626d56;
+  font-size: 10px;
+}
+.disc-selector button[aria-pressed='true'] {
+  background: #66745c;
+  color: #fff;
+}
+.album-heading .disc-title {
+  font-size: 10px;
+  color: #737c67;
+  margin: 8px 0;
+}
+@media (max-width: 700px) {
+  .disc-selector {
+    justify-content: center;
+  }
+}

@@ -80,6 +80,7 @@ func (s *Server) Router() *gin.Engine {
 	e.PATCH("/booklet/:pageId", s.updateBookletPage)
 	e.DELETE("/booklet/:pageId", s.deleteBookletPage)
 	e.PUT("/albums/:id/booklet/order", s.reorderBooklet)
+	e.PUT("/shelf/order", s.putShelfOrder)
 	e.PUT("/songs/:id/lyrics", s.putLyrics)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
 	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)

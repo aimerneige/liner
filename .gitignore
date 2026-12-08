@@ -10,3 +10,4 @@ dist/
 # web
 web/shots/
 web/test-results/
+web/.shots/

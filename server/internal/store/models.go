@@ -18,30 +18,41 @@ type Session struct {
 // AlbumMeta holds Liner-side metadata for a Navidrome album. Empty override
 // fields mean "use Navidrome's value".
 type AlbumMeta struct {
-	AlbumID   string    `gorm:"primaryKey;size:64" json:"albumId"`
-	Title     string    `gorm:"size:512" json:"title"`
-	Artist    string    `gorm:"size:512" json:"artist"`
-	Year      int       `json:"year"`
-	Genre     string    `gorm:"size:191" json:"genre"`
-	Color     string    `gorm:"size:16" json:"color"` // case / spine background
-	Ink       string    `gorm:"size:16" json:"ink"`   // spine text colour
-	Notes     string    `json:"notes"`                // liner notes (markdown / plain text)
-	ObiText   string    `gorm:"size:512" json:"obiText"`
-	UpdatedAt time.Time `json:"updatedAt"`
-	UpdatedBy string    `gorm:"size:191" json:"updatedBy"`
+	AlbumID string `gorm:"primaryKey;size:64" json:"albumId"`
+	Title   string `gorm:"size:512" json:"title"`
+	Artist  string `gorm:"size:512" json:"artist"`
+	Year    int    `json:"year"`
+	Genre   string `gorm:"size:191" json:"genre"`
+	Color   string `gorm:"size:16" json:"color"` // case / spine background
+	Ink     string `gorm:"size:16" json:"ink"`   // spine text colour
+	Notes   string `json:"notes"`                // liner notes (markdown / plain text)
+	ObiText string `gorm:"size:512" json:"obiText"`
+	// Packaging holds the cd-cabinet packaging settings as a JSON object
+	// (booklet format, spine width, OBI, generated artwork style, disc formats).
+	Packaging string `gorm:"type:text" json:"packaging"`
+	// ShelfOrder is the album's position in the cabinet; nil = not arranged.
+	ShelfOrder *int      `json:"shelfOrder"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+	UpdatedBy  string    `gorm:"size:191" json:"updatedBy"`
 }
 
 // Asset kinds. Disc artwork uses DiscNo (1-based).
 const (
-	KindCover   = "cover"
-	KindBack    = "back"
-	KindSpine   = "spine"
-	KindDisc    = "disc"
-	KindObi     = "obi"
-	KindBooklet = "booklet" // booklet page image, referenced by BookletPage
+	KindCover       = "cover"
+	KindBack        = "back"
+	KindSpine       = "spine"
+	KindDisc        = "disc"
+	KindObi         = "obi"
+	KindBooklet     = "booklet"      // booklet page image, referenced by BookletPage
+	KindBookletBack = "booklet_back" // back of the booklet, seen inside the lid
+	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
+	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
 )
 
-var AlbumAssetKinds = map[string]bool{KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true}
+var AlbumAssetKinds = map[string]bool{
+	KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true,
+	KindBookletBack: true, KindBackInside: true, KindSpineRight: true,
+}
 
 // Asset is an uploaded image. Bytes live in AssetBlob so listing assets never
 // loads image data.

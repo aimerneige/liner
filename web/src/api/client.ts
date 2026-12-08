@@ -39,14 +39,34 @@ export interface Album {
   created?: string
   starred: boolean
   coverUrl: string
+  /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
+  sourceCoverUrl: string
   spineUrl?: string
   color?: string
   ink?: string
+  /** cd-cabinet packaging settings saved by editors */
+  packaging?: Packaging
+  /** position in the cabinet, when arranged */
+  shelfOrder?: number
+}
+
+export interface Packaging {
+  bookletFormat?: 'booklet' | 'sheet'
+  spineWidthMm?: number
+  obiEnabled?: boolean
+  obiDimensions?: { frontWidthMm?: number; backWidthMm?: number }
+  artworkTheme?: string
+  artworkPalette?: string
+  coverSwatches?: string[]
+  /** generated cover chosen instead of the Navidrome/uploaded one */
+  coverStyle?: { id: string; color: string; ink: string; accent: string }
+  /** disc number → 'dvd' | 'bd' (absent = CD) */
+  discFormats?: Record<string, string>
 }
 
 export interface Asset {
   id: number
-  kind: 'cover' | 'back' | 'spine' | 'disc' | 'obi'
+  kind: 'cover' | 'back' | 'spine' | 'spine_right' | 'back_inside' | 'booklet_back' | 'disc' | 'obi'
   discNo?: number
   url: string
   width: number
@@ -256,6 +276,7 @@ export const api = {
     return request<{ booklet: BookletPage[] }>('PATCH', `/booklet/${pageId}`, f)
   },
   deleteBookletPage: (pageId: number) => request<{ booklet: BookletPage[] }>('DELETE', `/booklet/${pageId}`),
+  saveShelfOrder: (ids: string[]) => request<void>('PUT', '/shelf/order', { ids }),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
 }

@@ -1,0 +1,41 @@
+.artwork-cropper {
+  width: min(740px, calc(100vw - 28px));
+  height: min(740px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: 1px solid #b6bbac;
+  background: #eeece5;
+  color: #384033;
+  pointer-events: auto;
+}
+.artwork-cropper[open] { display: flex; flex-direction: column; gap: 14px; }
+.artwork-cropper.has-obi-controls { gap: 10px; }
+.artwork-cropper .obi-size-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding-top: 8px; border-top: 1px solid #c5cab9; }
+.obi-size-controls p { grid-column: 1 / -1; margin: 0; font-size: 10px; color: #78836b; }
+.obi-size-controls legend { font-size: 12px; }
+.obi-size-field { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-width: 0; font-size: 10px; }
+.obi-size-controls .obi-size-fixed { display: flex; align-items: center; height: 26px; padding: 0 6px; border: 1px solid #d3d7c8; color: #78836b; white-space: nowrap; font-size: 12px; }
+.obi-size-field > input[type='range'] { width: 100%; margin: 2px 0 0; accent-color: #66745c; }
+.artwork-cropper .obi-size-controls .obi-size-reset { grid-column: 1 / -1; justify-self: start; padding: 6px 9px; font-size: 10px; }
+.artwork-cropper::backdrop { background: #302e2788; backdrop-filter: blur(5px); }
+.artwork-cropper header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.artwork-cropper header > div { min-width: 0; }
+.artwork-cropper h2 { font: 32px/1.1 'Libre Caslon Display', serif; margin: 0; }
+.artwork-cropper header p { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #78836b; }
+.artwork-cropper button { border: 1px solid #aab49b; padding: 8px 12px; background: transparent; color: inherit; font-size: 12px; }
+.artwork-cropper header button { border: 0; font-size: 26px; }
+.crop-information { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: #78836b; }
+.crop-stage { position: relative; flex: 1; min-height: 120px; background: #272c27; }
+.crop-disc-hole { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid #fff9; background: #202720b0; pointer-events: none; }
+.crop-disc-rim { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px dashed #fffc; box-shadow: 0 0 0 1px #0004; pointer-events: none; }
+.crop-obi-folds { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.crop-obi-folds span { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #fff; box-shadow: 1px 0 #30352e66; }
+.crop-obi-panel { position: absolute; top: 4px; overflow: hidden; text-align: center; font-size: 10px; color: white; text-shadow: 0 1px 3px #000; }
+.crop-guidance { margin: 0; font-size: 11px; line-height: 1.6; color: #78836b; }
+.crop-control { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.crop-control > span { flex-shrink: 0; width: 104px; }
+@media (max-width: 420px) { .crop-control { gap: 6px; font-size: 11px; } .crop-control > span { width: 56px; } .artwork-cropper .crop-rotation .crop-rotate { width: 26px; height: 26px; font-size: 16px; } }
+.artwork-cropper .crop-rotation .crop-rotate { width: 30px; height: 30px; padding: 2px; flex-shrink: 0; font-size: 18px; line-height: 1; }
+.crop-actions, .crop-actions > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.crop-actions .crop-apply { background: #66745c; color: white; }
+@media (max-width: 700px) { .artwork-cropper { padding: 14px; } .artwork-cropper button { padding: 8px; font-size: 11px; } .artwork-cropper.has-obi-controls { gap: 8px; } }

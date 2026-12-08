@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/url"
 	"sort"
 	"strconv"
@@ -44,9 +45,14 @@ type AlbumView struct {
 	Created   string `json:"created,omitempty"`
 	Starred   bool   `json:"starred"`
 	CoverURL  string `json:"coverUrl"`
-	SpineURL  string `json:"spineUrl,omitempty"`
-	Color     string `json:"color,omitempty"`
-	Ink       string `json:"ink,omitempty"`
+	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
+	SourceCoverURL string `json:"sourceCoverUrl"`
+	SpineURL       string `json:"spineUrl,omitempty"`
+	Color          string `json:"color,omitempty"`
+	Ink            string `json:"ink,omitempty"`
+	// cd-cabinet packaging settings (JSON object) and cabinet position
+	Packaging  json.RawMessage `json:"packaging,omitempty"`
+	ShelfOrder *int            `json:"shelfOrder,omitempty"`
 }
 
 type AssetView struct {
@@ -144,7 +150,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 	v := AlbumView{
 		ID: a.ID, Name: a.Name, Artist: a.Artist, ArtistID: a.ArtistID, Year: a.Year, Genre: a.Genre,
 		SongCount: a.SongCount, Duration: a.Duration, Created: a.Created, Starred: a.Starred != "",
-		CoverURL: coverURL(a.CoverArt),
+		CoverURL: coverURL(a.CoverArt), SourceCoverURL: coverURL(a.CoverArt),
 	}
 	if m, ok := x.meta[a.ID]; ok {
 		if m.Title != "" {
@@ -160,6 +166,10 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 			v.Genre = m.Genre
 		}
 		v.Color, v.Ink = m.Color, m.Ink
+		if m.Packaging != "" {
+			v.Packaging = json.RawMessage(m.Packaging)
+		}
+		v.ShelfOrder = m.ShelfOrder
 	}
 	if id, ok := x.covers[a.ID]; ok {
 		v.CoverURL = assetURL(id)

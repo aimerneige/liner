@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/gif"
@@ -15,6 +17,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	_ "golang.org/x/image/webp"
@@ -28,14 +31,15 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func (s *Server) putAlbumMeta(c *gin.Context) {
 	var body struct {
-		Title   string `json:"title"`
-		Artist  string `json:"artist"`
-		Year    int    `json:"year"`
-		Genre   string `json:"genre"`
-		Color   string `json:"color"`
-		Ink     string `json:"ink"`
-		Notes   string `json:"notes"`
-		ObiText string `json:"obiText"`
+		Title     string          `json:"title"`
+		Artist    string          `json:"artist"`
+		Year      int             `json:"year"`
+		Genre     string          `json:"genre"`
+		Color     string          `json:"color"`
+		Ink       string          `json:"ink"`
+		Notes     string          `json:"notes"`
+		ObiText   string          `json:"obiText"`
+		Packaging json.RawMessage `json:"packaging"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		bad(c, err.Error())
@@ -47,17 +51,87 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 			return
 		}
 	}
+	packaging, err := normalizePackaging(body.Packaging)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
 	m := store.AlbumMeta{
 		AlbumID: c.Param("id"), Title: strings.TrimSpace(body.Title), Artist: strings.TrimSpace(body.Artist),
 		Year: body.Year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
-		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText), UpdatedBy: session(c).Username,
+		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText), Packaging: packaging,
+		UpdatedBy: session(c).Username, UpdatedAt: time.Now(),
 	}
-	err := s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&m).Error
+	// shelf_order is owned by PUT /shelf/order and must survive metadata edits
+	err = s.db.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "album_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "packaging", "updated_at", "updated_by",
+		}),
+	}).Create(&m).Error
 	if err != nil {
 		fail(c, err)
 		return
 	}
+	s.db.First(&m, "album_id = ?", m.AlbumID)
 	c.JSON(200, m)
+}
+
+const maxPackagingBytes = 32 << 10
+
+// normalizePackaging accepts null/empty or a JSON object of bounded size.
+func normalizePackaging(raw json.RawMessage) (string, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return "", nil
+	}
+	if len(raw) > maxPackagingBytes {
+		return "", errors.New("packaging is too large")
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return "", errors.New("packaging must be a JSON object")
+	}
+	b, _ := json.Marshal(obj)
+	return string(b), nil
+}
+
+// putShelfOrder arranges the cabinet: ids in order get positions 0..n-1;
+// albums not listed keep their position.
+func (s *Server) putShelfOrder(c *gin.Context) {
+	var body struct {
+		IDs []string `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || len(body.IDs) == 0 || len(body.IDs) > 100000 {
+		bad(c, "ids must be a non-empty list")
+		return
+	}
+	seen := map[string]bool{}
+	for _, id := range body.IDs {
+		if id == "" || len(id) > 64 || seen[id] {
+			bad(c, "ids must be unique album ids")
+			return
+		}
+		seen[id] = true
+	}
+	user := session(c).Username
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		for i, id := range body.IDs {
+			pos := i
+			row := store.AlbumMeta{AlbumID: id, ShelfOrder: &pos, UpdatedBy: user, UpdatedAt: time.Now()}
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "album_id"}},
+				DoUpdates: clause.AssignmentColumns([]string{"shelf_order"}),
+			}).Create(&row).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"ok": true})
 }
 
 // readImage validates an uploaded image and returns its bytes and metadata.
@@ -115,7 +189,7 @@ func (s *Server) uploadAsset(c *gin.Context) {
 	albumID := c.Param("id")
 	kind := c.PostForm("kind")
 	if !store.AlbumAssetKinds[kind] {
-		bad(c, "kind must be one of cover, back, spine, disc, obi")
+		bad(c, "kind must be one of cover, back, spine, spine_right, back_inside, booklet_back, disc, obi")
 		return
 	}
 	disc := 0

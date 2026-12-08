@@ -1,11 +1,12 @@
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Disc3, LogOut, Mic2, Search as SearchIcon, Users } from 'lucide-react'
+import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { onUnauthorized } from './api/client'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
+import CabinetPage from './cabinet/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
 import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
@@ -16,7 +17,8 @@ import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
 const NAV = [
-  { to: '/', label: '唱片架', icon: Disc3, end: true },
+  { to: '/', label: '唱片柜', icon: Archive, end: true },
+  { to: '/albums', label: '专辑', icon: Disc3 },
   { to: '/artists', label: '艺术家', icon: Users },
   { to: '/search', label: '搜索', icon: SearchIcon },
 ]
@@ -105,7 +107,8 @@ function Shell() {
         </nav>
         <main className="main" id="main-scroll">
           <Routes location={location}>
-            <Route path="/" element={<LibraryPage />} />
+            <Route path="/" element={<CabinetPage />} />
+            <Route path="/albums" element={<LibraryPage />} />
             <Route path="/album/:id" element={<AlbumPage />} />
             <Route path="/artists" element={<ArtistsPage />} />
             <Route path="/artist/:id" element={<ArtistPage />} />
