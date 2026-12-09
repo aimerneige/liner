@@ -89,9 +89,23 @@ await step('two-discs', async () => {
   await page.waitForSelector('.cv .disc-pick', { timeout: 10000 })
   await page.waitForTimeout(2200)
   await shot('d1-disc1')
+  const discOn = () => page.evaluate(() => document.querySelector('.cv .disc-pick button.on')?.textContent)
+  const clickBox = async (sel) => {
+    const b = await page.locator(sel).boundingBox()
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+  }
+  // turn the page by the tray's corner, like a book
+  await clickBox('.jc-corner.right.top')
+  await page.waitForTimeout(350)
+  await shot('d2-turning')
+  await page.waitForTimeout(1300)
+  if ((await discOn()) !== 'DISC 2') throw new Error('corner did not turn to disc 2: ' + (await discOn()))
+  await shot('d3-disc2')
+  await clickBox('.jc-corner.left.bottom')
+  await page.waitForTimeout(1600)
+  if ((await discOn()) !== 'DISC 1') throw new Error('corner did not turn back: ' + (await discOn()))
   await page.click('.cv .disc-pick button:has-text("DISC 2")')
   await page.waitForTimeout(1600)
-  await shot('d2-disc2')
   // the disc on the turned tray plays
   // (by position: the disc's hover easing keeps Playwright's stability check waiting)
   const r = await page.locator('.jc-leaf-face.back .jc-disc').boundingBox()
@@ -99,6 +113,10 @@ await step('two-discs', async () => {
   await page.waitForTimeout(800)
   const playing = await page.evaluate(() => document.querySelector('.cv-actions .btn.primary')?.textContent)
   if (!playing?.includes('暂停')) throw new Error('disc 2 did not play: ' + playing)
+  // front ↔ back: the case lifts while it turns
+  await page.click('.cv-views button:has-text("背面")')
+  await page.waitForTimeout(380)
+  await shot('d4-flip-lift')
   await page.keyboard.press('Escape')
 })
 

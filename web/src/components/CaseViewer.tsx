@@ -149,6 +149,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
             title={base.name}
             discIndex={discIndex}
+            onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
             playing={discPlaying}
             onDisc={(i) => {
               const no = detail?.discs[i]?.no

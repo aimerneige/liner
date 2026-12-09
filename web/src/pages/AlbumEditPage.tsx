@@ -103,6 +103,7 @@ export default function AlbumEditPage() {
                 discIndex={discIndex}
                 playing={false}
                 onDisc={(i) => album.discs[i] && setDiscNo(album.discs[i].no)}
+                onTurn={(i) => album.discs[i] && setDiscNo(album.discs[i].no)}
                 onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
                 inside={<img className="edit-inside" src={art.bookletBack} alt="" />}
               />

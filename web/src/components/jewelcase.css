@@ -14,11 +14,13 @@
   pointer-events: none;
 }
 .jc .jc-disc[role='button'],
+.jc .jc-corner,
 .jc .jc-lid-front[role='button'],
 .jc .jc-lid-in button,
 .jc .jc-lid-in button * {
   pointer-events: auto;
 }
+.jc-lift,
 .jc {
   position: relative;
   transform-style: preserve-3d;
@@ -50,7 +52,11 @@
 }
 
 /* ---------- OBI strip ---------- */
+/* slid off before the case opens, back on when it closes */
 .jc-obi {
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s var(--ease);
   position: absolute;
   top: 50%;
   translate: 0 -50%;
@@ -58,6 +64,10 @@
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.25),
     2px 0 6px rgba(0, 0, 0, 0.25);
+}
+.jc.obi-off .jc-obi {
+  opacity: 0;
+  transform: translateX(-18%);
 }
 .jc-obi-front {
   left: 0;
@@ -268,6 +278,26 @@
   background:
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px calc(var(--mm) * 2.2)) right / calc(var(--hinge) / 2) 100% no-repeat,
     linear-gradient(225deg, rgba(34, 35, 42, 0.96), rgba(14, 14, 19, 0.97));
+}
+
+/* corners of a flip tray: click to turn the page */
+.jc-corner {
+  position: absolute;
+  width: calc(var(--H) * 0.16);
+  height: calc(var(--H) * 0.16);
+  cursor: pointer;
+}
+.jc-corner.right {
+  right: 0;
+}
+.jc-corner.left {
+  left: 0;
+}
+.jc-corner.top {
+  top: 0;
+}
+.jc-corner.bottom {
+  bottom: 0;
 }
 
 /* ---------- hinge ---------- */
