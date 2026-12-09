@@ -82,6 +82,8 @@
 }
 .ed-slot-foot {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
   align-items: center;
   gap: 6px;
   margin-top: 6px;
@@ -162,4 +164,124 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* ---------- packaging ---------- */
+.ed-slot-art.tall {
+  width: auto;
+  height: 150px;
+}
+.ed-slot-up {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px;
+  font-size: 11.5px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  opacity: 0;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+}
+.ed-slot-art:hover .ed-slot-up {
+  opacity: 1;
+}
+.ed-slot-art.tall .ed-slot-up,
+.ed-slot-art.round .ed-slot-up {
+  display: none;
+}
+.ed-pack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+.ed-pack > .field:first-child {
+  grid-column: 1 / -1;
+}
+.ed-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ed-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.ed-swatch span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+.ed-swatch:hover {
+  background: var(--panel-2);
+}
+.ed-swatch.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.ed-mini {
+  font-size: 12px;
+  font-weight: 400;
+}
+.ed-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+}
+.ed-range input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.ed-range span {
+  width: 64px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ed-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.ed-check input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+.ed-check small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.ed-obi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ed-slot-foot > span:first-child {
+  white-space: nowrap;
+}
+.ed-slot-foot .chip {
+  white-space: nowrap;
 }

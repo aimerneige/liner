@@ -40,30 +40,33 @@
   overflow: hidden;
   box-shadow: inset 0 0 0 4px rgba(210, 220, 225, 0.25);
 }
-.jc-rear img {
-  width: 100%;
-  height: 100%;
+.jc-rear .jc-insert {
+  position: absolute;
+  /* the 138 × 118 mm insert sits inside the 142 × 125 mm case */
+  inset: 2.8% 1.4%;
+  width: 97.2%;
+  height: 94.4%;
   object-fit: cover;
 }
-.jc-rear-gen {
+
+/* ---------- OBI strip ---------- */
+.jc-obi {
   position: absolute;
-  inset: 0;
-  padding: 10%;
-  background: linear-gradient(160deg, var(--case-bg), color-mix(in srgb, var(--case-bg) 40%, #000));
-  color: var(--case-ink);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  top: 50%;
+  translate: 0 -50%;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.25),
+    2px 0 6px rgba(0, 0, 0, 0.25);
 }
-.jc-rear-title {
-  font-family: var(--serif);
-  font-size: calc(var(--H) * 0.08);
-  line-height: 1.1;
+.jc-obi-front {
+  left: 0;
 }
-.jc-rear-artist {
-  opacity: 0.7;
-  font-size: calc(var(--H) * 0.045);
-  margin-top: 0.4em;
+.jc-obi-back {
+  right: 0;
+}
+.jc-obi-spine {
+  left: 0;
 }
 
 /* ---------- edges ---------- */
@@ -83,22 +86,15 @@
   justify-content: center;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
-.jc-left img {
+.jc-left img,
+.jc-right img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-}
-.jc-left span {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  font-size: calc(var(--D) * 0.5);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  overflow: hidden;
-  max-height: 92%;
-  text-overflow: ellipsis;
+  object-fit: fill;
 }
 .jc-right {
+  overflow: hidden;
+  background: var(--case-bg);
   width: var(--D);
   height: 100%;
   left: calc(var(--W) - var(--D) / 2);
@@ -129,7 +125,17 @@
     inset 0 0 40px rgba(0, 0, 0, 0.6);
   display: flex;
 }
+.jc-tray-insert {
+  position: absolute;
+  inset: 2.8% 1.4%;
+  width: 97.2%;
+  height: 94.4%;
+  object-fit: cover;
+  /* seen through the smoky tray */
+  filter: brightness(0.82) saturate(0.95);
+}
 .jc-tray-hinge {
+  position: relative;
   width: var(--hinge);
   height: 100%;
   background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 7px);
@@ -137,6 +143,7 @@
 }
 .jc-tray-well {
   position: relative;
+  z-index: 1;
   flex: 1;
   display: grid;
   place-items: center;

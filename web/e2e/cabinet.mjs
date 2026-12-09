@@ -1,8 +1,9 @@
-// Walks the cd-cabinet port: shelf, pulling a case out, the case views, the
-// CDP-01 player, the editor and the cropper. Fails on page errors.
+// Walks the cabinet: shelf, pulling a case out (mid-flight, front, open,
+// back), putting it back, the album page, and the editor's cropper.
+// Fails on page errors.
 //   LINER_URL=http://127.0.0.1:5173 LINER_PASS=... node e2e/cabinet.mjs out/
 import { chromium } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 
 const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
 const out = process.argv[2] ?? 'shots'
@@ -30,72 +31,128 @@ await page.goto(base)
 await page.fill('input[autocomplete=username]', process.env.LINER_USER ?? 'admin')
 await page.fill('input[type=password]', process.env.LINER_PASS ?? '')
 await page.click('button:has-text("登录")')
-await page.waitForSelector('.cdc .shelf-cd', { timeout: 20000 })
+await page.waitForSelector('.acard', { timeout: 20000 })
+await page.waitForTimeout(1200)
+await shot('01-albums')
+
+await page.click('.nav-link:has-text("唱片柜")')
+await page.waitForSelector('.spine', { timeout: 20000 })
 await page.waitForTimeout(1500)
-await shot('01-shelf')
+await shot('02-cabinet')
 
-await step('open', async () => {
-  await page.click('.cdc .shelf-cd >> nth=0')
-  await page.waitForSelector('.cdc .active-layer', { timeout: 10000 })
-  await page.waitForTimeout(2500)
-  await shot('02-case')
-})
-for (const [i, label] of [['03', '内页'], ['04', '背面']]) {
-  await step('view-' + label, async () => {
-    const b = page.locator(`.cdc .active-layer button:has-text("${label}")`).first()
-    if (await b.count()) {
-      await b.click()
-      await page.waitForTimeout(1800)
-      await shot(`${i}-${label}`)
-    }
-  })
-}
-writeFileSync(`${out}/buttons.txt`, (await page.locator('.cdc .active-layer button').allInnerTexts()).join('\n'))
-
-await step('play', async () => {
-  const b = page.locator('.cdc .active-layer .track-list button, .cdc .active-layer li button').first()
-  await b.click()
-  await page.waitForTimeout(3500)
-  await shot('05-player')
-})
-await step('close', async () => {
-  await page.click('.cdc .active-layer button:has-text("放回")')
-  await page.waitForTimeout(2500)
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(2500)
-  await shot('06-closed')
-})
-
-await step('editor', async () => {
-  await page.click('.cdc .shelf-cd >> nth=0')
-  await page.waitForSelector('.cdc .active-layer', { timeout: 10000 })
+await step('pull-out', async () => {
+  await page.click('.spine >> nth=0')
+  await page.waitForTimeout(200)
+  await shot('03-flying')
+  await page.waitForTimeout(800)
+  await shot('04-front')
   await page.waitForTimeout(2000)
-  await page.click('.cdc .active-layer button:has-text("编辑唱片")')
-  await page.waitForSelector('.cdc .album-editor', { timeout: 10000 })
-  await page.waitForTimeout(800)
-  await shot('07-editor')
-})
-await step('cropper', async () => {
-  const png = await page.screenshot()
-  await page.locator('.cdc .album-editor input[type=file]').first().setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: png })
-  await page.waitForSelector('.cdc .artwork-cropper, .cdc [class*=cropper]', { timeout: 10000 })
-  await page.waitForTimeout(1000)
-  await shot('08-cropper')
-})
-await step('save', async () => {
-  await page.click('.cdc button:has-text("使用裁剪结果")')
-  await page.waitForTimeout(800)
-  await page.click('.cdc .album-editor button[type=submit]')
-  await page.waitForSelector('.cdc .album-editor', { state: 'detached', timeout: 20000 })
+  await shot('05-open')
+  await page.click('.cv-views button:has-text("背面")')
   await page.waitForTimeout(1500)
-  await shot('09-saved')
-  const id = await page.evaluate(async () => {
-    const r = await fetch('/api/albums?type=alphabeticalByName&size=50').then((r) => r.json())
-    return r.albums.find((a) => a.coverUrl.startsWith('/api/assets/'))?.id ?? null
-  })
-  if (!id) throw new Error('uploaded cover not on the server')
-  const d = await page.evaluate((id) => fetch('/api/albums/' + encodeURIComponent(id)).then((r) => r.json()), id)
-  console.log('saved album', d.name, 'packaging', JSON.stringify(d.packaging), 'assets', d.assets.map((a) => a.kind).join(','))
+  await shot('06-back')
+})
+await step('play', async () => {
+  await page.click('.cv-actions .btn.primary')
+  await page.waitForTimeout(2500)
+  await shot('07-playing')
+})
+await step('put-back', async () => {
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(600)
+  await shot('08-returning')
+  await page.waitForSelector('.cv', { state: 'detached', timeout: 5000 })
+  await page.waitForTimeout(400)
+  await shot('09-returned')
+})
+await step('arrange', async () => {
+  const order = () => page.$$eval('.spine', (els) => els.map((e) => e.dataset.spine))
+  const before = await order()
+  const drag = async (from, to) => {
+    const a = await page.locator('.spine').nth(from).boundingBox()
+    const b = await page.locator('.spine').nth(to).boundingBox()
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(a.x + a.width / 2 + 8, a.y + a.height / 2, { steps: 4 })
+    await page.mouse.move(b.x + b.width / 2 + 2, b.y + b.height / 2, { steps: 12 })
+    await page.waitForTimeout(250)
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+  }
+  await page.click('button:has-text("整理唱片柜")')
+  await page.waitForTimeout(400)
+  await drag(0, before.length - 1)
+  await shot('09b-arranged')
+  const after = await order()
+  if (after[after.length - 1] !== before[0]) throw new Error('drag did not move the spine: ' + after.join(','))
+  const saved = await page.evaluate(() => fetch('/api/albums?type=alphabeticalByName&size=50').then((r) => r.json()))
+  const pos = Object.fromEntries(saved.albums.map((a) => [a.id, a.shelfOrder ?? -1]))
+  if (pos[before[0]] !== before.length - 1) throw new Error('order not saved: ' + JSON.stringify(pos))
+  await drag(before.length - 1, 0)
+  if ((await order()).join() !== before.join()) throw new Error('could not restore order')
+  await page.click('button:has-text("完成整理")')
+})
+await step('album-page', async () => {
+  await page.click('.spine >> nth=1')
+  await page.waitForTimeout(1500)
+  await page.click('.cv-actions button:has-text("专辑页")')
+  await page.waitForSelector('.album-page', { timeout: 10000 })
+  await page.waitForTimeout(2500)
+  await shot('10-album-page')
+})
+await step('editor', async () => {
+  const edit = page.locator('.album-actions button:has-text("编辑")')
+  if (!(await edit.count())) return
+  await edit.click()
+  await page.waitForSelector('.editor', { timeout: 10000 })
+  await page.waitForTimeout(900)
+  await shot('11-editor')
+  const png = await page.screenshot()
+  await page.locator('.editor .ed-slot input[type=file]').first().setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: png })
+  await page.waitForSelector('.cropper', { timeout: 10000 })
+  await page.waitForTimeout(900)
+  await shot('12-cropper')
+  await page.click('.cropper button:has-text("取消")')
+  await page.waitForSelector('.cropper', { state: 'detached' })
+
+  // back insert: crop 138:118 and upload
+  const back = page.locator('.ed-slot', { has: page.locator('.ed-slot-foot span:text-is("背面")') })
+  await back.locator('input[type=file]').setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: png })
+  await page.waitForSelector('.cropper')
+  await page.waitForTimeout(600)
+  await shot('13-cropper-back')
+  await page.click('.cropper button:has-text("使用裁剪结果")')
+  await back.locator('.chip:has-text("已上传")').waitFor({ timeout: 15000 })
+
+  // OBI on, wider front flap
+  await page.click('.ed-check:has-text("OBI")')
+  await page.waitForSelector('.ed-slot-foot span:text-is("OBI")')
+  await page.waitForTimeout(800)
+  await page.locator('.editor .drawer-body').evaluate((el) => el.scrollTo(0, 400))
+  await shot('14-editor-packaging')
+  await page.click('.editor .drawer-head button[aria-label="关闭"]')
+  await page.waitForTimeout(600)
+  await page.click('.case-controls button:has-text("合上")')
+  await page.waitForTimeout(1600)
+  await shot('15-case-obi')
+  await page.click('.case-controls button:has-text("背面")')
+  await page.waitForTimeout(1600)
+  await shot('16-case-back-upload')
+
+  // persisted on the server?
+  const id = page.url().split('/album/')[1]
+  const d = await page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
+  if (!d.packaging?.obiEnabled) throw new Error('OBI setting not saved: ' + JSON.stringify(d.packaging))
+  if (!d.assets.some((a) => a.kind === 'back')) throw new Error('back insert not saved')
+
+  // restore the dev album
+  await page.click('.album-actions button:has-text("编辑")')
+  await page.waitForSelector('.editor')
+  await page.waitForTimeout(600)
+  await back.locator('button[aria-label^="删除上传"]').click()
+  await back.locator('.chip:has-text("自动生成")').waitFor({ timeout: 15000 })
+  await page.click('.ed-check:has-text("OBI")')
+  await page.waitForTimeout(800)
 })
 
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no errors')

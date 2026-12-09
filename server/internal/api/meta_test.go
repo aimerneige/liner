@@ -26,6 +26,7 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	r.Use(func(c *gin.Context) { c.Set("session", &store.Session{Username: "admin", IsAdmin: true}) })
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)
 	r.PUT("/shelf/order", s.putShelfOrder)
+	r.PUT("/albums/:id/packaging", s.putPackaging)
 	return s, r
 }
 
@@ -37,13 +38,16 @@ func do(r http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	return w
 }
 
-func TestMetaKeepsShelfOrderAndValidatesPackaging(t *testing.T) {
+func TestMetaPackagingAndShelfOrderAreIndependent(t *testing.T) {
 	s, r := testServer(t)
 
 	if w := do(r, "PUT", "/shelf/order", `{"ids":["b","a"]}`); w.Code != 200 {
 		t.Fatalf("shelf order: %d %s", w.Code, w.Body)
 	}
-	if w := do(r, "PUT", "/albums/a/meta", `{"color":"#112233","packaging":{"obiEnabled":true,"spineWidthMm":7.5}}`); w.Code != 200 {
+	if w := do(r, "PUT", "/albums/a/packaging", `{"obiEnabled":true,"spineWidthMm":7.5}`); w.Code != 200 {
+		t.Fatalf("packaging: %d %s", w.Code, w.Body)
+	}
+	if w := do(r, "PUT", "/albums/a/meta", `{"color":"#112233"}`); w.Code != 200 {
 		t.Fatalf("meta: %d %s", w.Code, w.Body)
 	}
 	var m store.AlbumMeta
@@ -52,7 +56,7 @@ func TestMetaKeepsShelfOrderAndValidatesPackaging(t *testing.T) {
 		t.Fatalf("shelf order lost by meta save: %v", m.ShelfOrder)
 	}
 	if m.Color != "#112233" || !strings.Contains(m.Packaging, `"obiEnabled":true`) {
-		t.Fatalf("meta not saved: %+v", m)
+		t.Fatalf("meta save lost packaging or colour: %+v", m)
 	}
 
 	// re-arranging keeps the metadata
@@ -63,11 +67,11 @@ func TestMetaKeepsShelfOrderAndValidatesPackaging(t *testing.T) {
 	}
 
 	for _, body := range []string{
-		`{"packaging":[1,2]}`,
-		`{"packaging":"x"}`,
-		`{"packaging":{"x":"` + strings.Repeat("a", maxPackagingBytes) + `"}}`,
+		`[1,2]`,
+		`"x"`,
+		`{"x":"` + strings.Repeat("a", maxPackagingBytes) + `"}`,
 	} {
-		if w := do(r, "PUT", "/albums/a/meta", body); w.Code != 400 {
+		if w := do(r, "PUT", "/albums/a/packaging", body); w.Code != 400 {
 			t.Errorf("packaging %.30s…: want 400, got %d", body, w.Code)
 		}
 	}

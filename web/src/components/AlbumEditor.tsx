@@ -1,9 +1,19 @@
 import { motion, Reorder } from 'motion/react'
-import { Check, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Check, Crop, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { api, type AlbumDetail, type Asset, type BookletPage } from '../api/client'
-import { prepareImage } from '../lib/image'
+import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
+import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
+import { caseArt } from '../packaging/caseArt'
+import { readCoverPalette } from '../packaging/coverPalette'
+import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
+import { DISC_FORMATS } from '../packaging/disc'
+import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
+import { DISC_FORMAT_LABELS, PALETTE_LABELS, THEME_LABELS } from '../packaging/labels'
+import { packAlbum } from '../packaging/liner'
+import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
+import { readArtwork } from '../packaging/readArtwork'
+import { ArtworkCropper, type CropRequest } from './ArtworkCropper'
 import { toast } from '../store/ui'
 import './editor.css'
 
@@ -38,6 +48,8 @@ export function AlbumEditor({ album, onClose, onChanged }: Props) {
           <MetaForm album={album} onSaved={refresh} />
           <div className="section-title">封面与包装</div>
           <ArtworkSlots album={album} onChanged={refresh} />
+          <div className="section-title">包装</div>
+          <PackagingForm album={album} onChanged={onChanged} />
           <div className="section-title">歌词本</div>
           <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />
           <div className="section-title">歌词</div>
@@ -135,62 +147,137 @@ function ColorInput({ value, onChange }: { value: string; onChange: (v: string) 
   )
 }
 
-const SLOTS: { kind: Asset['kind']; label: string; ratio: string }[] = [
-  { kind: 'cover', label: '封面', ratio: '1' },
-  { kind: 'back', label: '背面', ratio: '151 / 118' },
-  { kind: 'spine', label: '侧脊', ratio: '0.18' },
-  { kind: 'obi', label: 'OBI', ratio: '2.2' },
-]
+/** Ask for a crop; resolves null when cancelled. */
+function useCropper() {
+  const [req, setReq] = useState<(CropRequest & { resolve: (r: ArtworkCropResult | null) => void }) | null>(null)
+  const crop = useCallback((r: CropRequest) => new Promise<ArtworkCropResult | null>((resolve) => setReq({ ...r, resolve })), [])
+  const el = req && (
+    <ArtworkCropper
+      key={`${req.name}-${req.current ?? 0}`}
+      {...req}
+      onComplete={(res) => {
+        req.resolve(res)
+        setReq(null)
+      }}
+    />
+  )
+  return [crop, el] as const
+}
+
+const dataBlob = async (url: string) => (await fetch(url)).blob()
+
+interface SlotDef {
+  key: string
+  kind: Asset['kind']
+  crop: ArtworkKind
+  label: string
+  ratio: string
+  preview: string
+  disc?: number
+  round?: boolean
+  asset?: Asset
+}
 
 function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null)
+  const [crop, cropper] = useCropper()
+  const pack = useMemo(() => packAlbum(album), [album])
+  const art = useMemo(() => caseArt(pack), [pack])
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
+  const spineRatio = `${getSpineWidthMm(pack)} / ${SPINE_HEIGHT_MM}`
+  const obi = art.obi
 
-  const upload = async (kind: Asset['kind'], file: File, disc?: number) => {
-    const key = kind + (disc ?? '')
-    setBusy(key)
-    try {
-      await api.uploadAsset(album.id, kind, await prepareImage(file), disc)
-      await onChanged()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-  const remove = async (a: Asset) => {
-    setBusy(a.kind + (a.discNo ?? ''))
-    try {
-      await api.deleteAsset(a.id)
-      await onChanged()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const slots = [
-    ...SLOTS.map((s) => ({ ...s, disc: undefined as number | undefined, asset: find(s.kind) })),
-    ...album.discs.map((d) => ({ kind: 'disc' as const, label: `碟面 ${d.no}`, ratio: '1', disc: d.no, asset: find('disc', d.no) })),
+  const defs: Omit<SlotDef, 'asset'>[] = [
+    { key: 'cover', kind: 'cover', crop: 'cover', label: '封面', ratio: '1', preview: sized(album.coverUrl, 400) ?? '' },
+    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: '歌词本背面', ratio: '1', preview: art.bookletBack },
+    { key: 'back', kind: 'back', crop: 'back', label: '背面', ratio: '138 / 118', preview: art.back },
+    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: '盒内', ratio: '138 / 118', preview: art.backInside },
+    { key: 'spine', kind: 'spine', crop: 'spine', label: '左侧脊', ratio: spineRatio, preview: art.spine },
+    { key: 'spine_right', kind: 'spine_right', crop: 'rightSpine', label: '右侧脊', ratio: spineRatio, preview: art.spineRight },
+    ...(obi
+      ? [{ key: 'obi', kind: 'obi' as const, crop: 'obi' as const, label: 'OBI', ratio: `${obi.backMm + obi.depthMm + obi.frontMm} / ${obi.heightMm}`, preview: obi.url }]
+      : []),
+    ...(pack.discs ?? []).map((d, i) => {
+      const no = album.discs[i]?.no ?? i + 1
+      return {
+        key: 'disc' + no,
+        kind: 'disc' as const,
+        crop: 'disc' as const,
+        label: album.discs.length > 1 ? `碟面 ${no}` : '碟面',
+        ratio: '1',
+        round: true,
+        disc: no,
+        preview: getDiscArtwork(pack, d),
+      }
+    }),
   ]
+  const slots: SlotDef[] = defs.map((s) => ({ ...s, asset: find(s.kind, s.disc) }))
+
+  const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
+
+  const upload = async (s: SlotDef, file: File) => {
+    setBusy(s.key)
+    try {
+      const source = await readArtwork(file)
+      setBusy(null)
+      const res = await crop({
+        source,
+        name: file.name,
+        profile: getArtworkCrop(s.crop, pack),
+        resizeWidth: s.kind === 'spine' || s.kind === 'spine_right',
+        obi: s.kind === 'obi' ? pack : undefined,
+      })
+      if (!res) return
+      setBusy(s.key)
+      await api.uploadAsset(album.id, s.kind, await dataBlob(res.source), s.disc)
+      if (res.spineWidthMm) await savePack({ spineWidthMm: res.spineWidthMm })
+      if (res.obiDimensions) await savePack({ obiDimensions: res.obiDimensions })
+      if (s.kind === 'cover') {
+        // the cover's colours feed the 封面浅色 / 封面深色 palettes
+        const p = await readCoverPalette(res.source).catch(() => null)
+        if (p) await savePack({ coverSwatches: p.swatches })
+      }
+      await onChanged()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const remove = async (s: SlotDef) => {
+    if (!s.asset) return
+    setBusy(s.key)
+    try {
+      await api.deleteAsset(s.asset.id)
+      await onChanged()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
 
   return (
-    <div className="ed-slots">
-      {slots.map((s) => (
-        <Slot
-          key={s.kind + (s.disc ?? '')}
-          label={s.label}
-          ratio={s.ratio}
-          round={s.kind === 'disc'}
-          url={s.asset?.url ?? (s.kind === 'cover' ? album.coverUrl : undefined)}
-          custom={!!s.asset}
-          busy={busy === s.kind + (s.disc ?? '')}
-          onFile={(f) => void upload(s.kind, f, s.disc)}
-          onRemove={s.asset ? () => void remove(s.asset!) : undefined}
-        />
-      ))}
-    </div>
+    <>
+      <p className="faint ed-hint">没有上传的部分会按专辑配色自动生成。上传后按实物尺寸裁剪：封面 1:1、背面 138 × 118 mm、侧脊可调宽度、碟面只印在 Ø23–116 mm 之间。</p>
+      <div className="ed-slots">
+        {slots.map((s) => (
+          <Slot
+            key={s.key}
+            label={s.label}
+            ratio={s.ratio}
+            round={s.round}
+            url={s.preview}
+            custom={!!s.asset}
+            generated={!s.asset && s.kind !== 'cover'}
+            busy={busy === s.key}
+            onFile={(f) => void upload(s, f)}
+            onRemove={s.asset ? () => void remove(s) : undefined}
+          />
+        ))}
+      </div>
+      {cropper}
+    </>
   )
 }
 
@@ -200,6 +287,7 @@ function Slot(p: {
   round?: boolean
   url?: string
   custom: boolean
+  generated: boolean
   busy: boolean
   onFile: (f: File) => void
   onRemove?: () => void
@@ -209,9 +297,10 @@ function Slot(p: {
   return (
     <div className="ed-slot">
       <div
-        className={'ed-slot-art' + (p.round ? ' round' : '') + (over ? ' over' : '')}
+        className={'ed-slot-art' + (p.round ? ' round' : '') + (over ? ' over' : '') + (eval1(p.ratio) < 0.6 ? ' tall' : '')}
         style={{ aspectRatio: p.ratio }}
         onClick={() => input.current?.click()}
+        title="点击或拖入图片上传并裁剪"
         onDragOver={(e) => {
           e.preventDefault()
           setOver(true)
@@ -225,6 +314,9 @@ function Slot(p: {
         }}
       >
         {p.url ? <img src={p.url} alt="" /> : <Upload size={18} />}
+        <span className="ed-slot-up">
+          <Crop size={15} /> 上传并裁剪
+        </span>
         {p.busy && (
           <div className="ed-slot-busy">
             <span className="spinner" />
@@ -233,9 +325,10 @@ function Slot(p: {
       </div>
       <div className="ed-slot-foot">
         <span>{p.label}</span>
-        {p.custom && <span className="chip accent">自定义</span>}
+        {p.custom && <span className="chip accent">已上传</span>}
+        {p.generated && <span className="chip">自动生成</span>}
         {p.onRemove && (
-          <button className="icon-btn sm" onClick={p.onRemove} aria-label="恢复默认">
+          <button className="icon-btn sm" onClick={p.onRemove} aria-label="删除上传，恢复自动生成" title="删除上传，恢复自动生成">
             <Trash2 size={13} />
           </button>
         )}
@@ -243,7 +336,7 @@ function Slot(p: {
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
@@ -255,9 +348,144 @@ function Slot(p: {
   )
 }
 
+/** "a / b" → a/b */
+const eval1 = (ratio: string) => {
+  const [a, b = '1'] = ratio.split('/')
+  return Number(a) / Number(b)
+}
+
+/** OBI, spine width, disc types and the style of the generated artwork. */
+function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a: AlbumDetail) => void }) {
+  const p = album.packaging ?? {}
+  const timer = useRef(0)
+  const pack = useMemo(() => packAlbum(album), [album])
+  const swatches = p.coverSwatches
+  const hasObiScan = album.assets.some((a) => a.kind === 'obi')
+  const hasSpineScan = album.assets.some((a) => a.kind === 'spine' || a.kind === 'spine_right')
+  const dims = getObiDimensions(pack)
+
+  // update the case at once, save a moment later (sliders send many changes)
+  const set = (patch: Packaging) => {
+    const next = { ...p, ...patch }
+    onChanged({ ...album, packaging: next })
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(
+      () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error')),
+      350,
+    )
+  }
+  const palettes = [...getCoverPalettes(swatches), ...artworkPalettes]
+
+  return (
+    <div className="ed-pack">
+      <div className="field">
+        配色
+        <div className="ed-swatches">
+          <button className={'ed-swatch' + (!p.artworkPalette ? ' on' : '')} onClick={() => set({ artworkPalette: undefined })} title="使用盒身颜色（或封面取色）">
+            <span style={{ background: `linear-gradient(135deg, ${pack.color} 55%, ${pack.ink} 55%)` }} />
+            自动
+          </button>
+          {palettes.map((x) => (
+            <button key={x.id} className={'ed-swatch' + (p.artworkPalette === x.id ? ' on' : '')} onClick={() => set({ artworkPalette: x.id })}>
+              <span style={{ background: `linear-gradient(135deg, ${x.color} 55%, ${x.ink} 55% 75%, ${x.accent} 75%)` }} />
+              {PALETTE_LABELS[x.id]}
+            </button>
+          ))}
+          {!swatches?.length && <span className="faint ed-mini">上传封面后可用封面浅色 / 深色</span>}
+        </div>
+      </div>
+      <label className="field">
+        生成图案
+        <select className="select" value={p.artworkTheme ?? ''} onChange={(e) => set({ artworkTheme: e.target.value || undefined })}>
+          <option value="">自动匹配</option>
+          {artworkThemes.map((t) => (
+            <option key={t} value={t}>
+              {THEME_LABELS[t]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="field">
+        侧脊宽度
+        {hasSpineScan ? (
+          <span className="faint ed-mini">{getSpineWidthMm(pack).toFixed(1)} mm，由上传的侧脊裁剪决定</span>
+        ) : (
+          <MmRange value={getSpineWidthMm(pack)} min={MIN_SPINE_WIDTH_MM} max={MAX_SPINE_WIDTH_MM} onChange={(v) => set({ spineWidthMm: v })} />
+        )}
+      </div>
+      {album.discs.map((d) => (
+        <label className="field" key={d.no}>
+          {album.discs.length > 1 ? `DISC ${d.no} 类型` : '光盘类型'}
+          <select
+            className="select"
+            value={p.discFormats?.[d.no] ?? 'cd'}
+            onChange={(e) => {
+              const f = { ...p.discFormats }
+              if (e.target.value === 'cd') delete f[d.no]
+              else f[d.no] = e.target.value
+              set({ discFormats: Object.keys(f).length ? f : undefined })
+            }}
+          >
+            {DISC_FORMATS.map((f) => (
+              <option key={f} value={f}>
+                {DISC_FORMAT_LABELS[f]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <label className="ed-check span2">
+        <input type="checkbox" checked={!!p.obiEnabled} onChange={(e) => set({ obiEnabled: e.target.checked })} />
+        <span>
+          OBI 侧封纸带
+          <small className="faint">日版唱片包在盒子左侧的纸带。没有扫描图时自动生成。</small>
+        </span>
+      </label>
+      {p.obiEnabled && (
+        <div className="span2 ed-obi">
+          {hasObiScan ? (
+            <span className="faint ed-mini">
+              正面 {dims.frontWidthMm} mm · 背面 {dims.backWidthMm} mm，由上传的 OBI 裁剪决定；重新上传可调整。
+            </span>
+          ) : (
+            <>
+              <div className="field">
+                正面折页
+                <MmRange
+                  value={dims.frontWidthMm}
+                  {...OBI_DIMENSION_LIMITS.frontWidthMm}
+                  onChange={(v) => set({ obiDimensions: { ...dims, frontWidthMm: v } })}
+                />
+              </div>
+              <div className="field">
+                背面折页
+                <MmRange
+                  value={dims.backWidthMm}
+                  {...OBI_DIMENSION_LIMITS.backWidthMm}
+                  onChange={(v) => set({ obiDimensions: { ...dims, backWidthMm: v } })}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MmRange({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <div className="ed-range">
+      <input type="range" min={min} max={max} step={0.5} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <span>{value.toFixed(1)} mm</span>
+    </div>
+  )
+}
+
 function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b: BookletPage[]) => void }) {
   const [pages, setPages] = useState(album.booklet)
   const [busy, setBusy] = useState(false)
+  const [crop, cropper] = useCropper()
   const [editing, setEditing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const orderTimer = useRef(0)
@@ -277,13 +505,20 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
     }
   }
 
-  const addImages = async (files: FileList) => {
+  const addImages = async (list: FileList) => {
+    const files = Array.from(list)
     setBusy(true)
     try {
       let last: BookletPage[] = pages
-      for (const f of Array.from(files)) last = (await api.addBookletPage(album.id, { file: await prepareImage(f) })).booklet
-      apply(last)
-      toast(`已添加 ${files.length} 页`, 'success')
+      let added = 0
+      for (const [i, f] of files.entries()) {
+        const res = await crop({ source: await readArtwork(f), name: f.name, profile: getArtworkCrop('page', {}), current: i + 1, total: files.length })
+        if (!res) continue
+        last = (await api.addBookletPage(album.id, { file: await dataBlob(res.source) })).booklet
+        apply(last)
+        added++
+      }
+      if (added) toast(`已添加 ${added} 页`, 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -329,7 +564,8 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
           }}
         />
       </div>
-      {!pages.length && <p className="faint ed-hint">扫描的歌词本按顺序上传即可，可拖动调整页序。</p>}
+      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪成方形页面；之后可拖动调整页序。</p>}
+      {cropper}
       <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
         {pages.map((p, i) => (
           <Reorder.Item key={p.id} value={p} className="ed-page" whileDrag={{ scale: 1.02, boxShadow: '0 16px 40px -10px rgba(0,0,0,.6)' }}>

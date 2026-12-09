@@ -1,0 +1,88 @@
+// Liner album → the input of the packaging artwork generators.
+//
+// Not every album has a back insert, spine, disc label or OBI scan (most have
+// only a cover from Navidrome). The generators draw the missing parts in the
+// album's colours, so every case in the cabinet looks complete.
+import { sized, type Album, type AlbumDetail } from '../api/client'
+import { getSpineColor } from '../lib/cache'
+import { fmtTime } from '../lib/format'
+import { getArtworkPalette } from './generatedCover'
+import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkTheme } from './types'
+
+export type { PackAlbum }
+
+const isDetail = (a: Album | AlbumDetail): a is AlbumDetail => 'discs' in a
+
+/** a stable, muted colour per album, as #rrggbb (the generators need hex) */
+export function hashHex(id: string): string {
+  let h = 2166136261
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
+  const hue = (h >>> 0) % 360
+  const [s, l] = [0.38, 0.34]
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12
+    const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(c * 255)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${f(0)}${f(8)}${f(4)}`
+}
+
+/** case colour and ink: chosen palette > editor's colours > sampled from cover > hash */
+export function caseColors(a: Album): { color: string; ink: string } {
+  const p = a.packaging
+  const palette = getArtworkPalette(p?.artworkPalette as ArtworkPalette | undefined, p?.coverSwatches)
+  if (palette) return { color: palette.color, ink: palette.ink }
+  const sampled = getSpineColor(a.id)
+  return {
+    color: a.color || sampled?.[0] || hashHex(a.id),
+    ink: a.ink || sampled?.[1] || '#f5f3ee',
+  }
+}
+
+export function discFormat(a: Album, no: number): AlbumDisc['format'] {
+  const f = a.packaging?.discFormats?.[String(no)]
+  return f === 'dvd' || f === 'bd' ? f : undefined
+}
+
+export function packAlbum(a: Album | AlbumDetail): PackAlbum {
+  const p = a.packaging
+  const find = (kind: string, disc?: number) =>
+    isDetail(a) ? a.assets.find((x) => x.kind === kind && (disc === undefined || x.discNo === disc))?.url : undefined
+  const discs: AlbumDisc[] = isDetail(a)
+    ? (a.discs.length ? a.discs : [{ no: 1, tracks: [] }]).map((d) => ({
+        id: `${a.id}-${d.no}`,
+        title: d.title,
+        format: discFormat(a, d.no),
+        labelUrl: find('disc', d.no),
+        tracks: d.tracks.map((t) => ({ id: t.id, title: t.title, duration: fmtTime(t.duration) })),
+      }))
+    : [{ id: `${a.id}-1`, format: discFormat(a, 1), tracks: [] }]
+  return {
+    id: a.id,
+    title: a.name,
+    artist: a.artist,
+    year: a.year ?? 0,
+    genre: a.genre ?? '',
+    coverUrl: sized(a.coverUrl, 600) ?? '',
+    ...caseColors(a),
+    backCoverUrl: find('back'),
+    backInsideUrl: find('back_inside'),
+    bookletBackUrl: find('booklet_back'),
+    spineUrl: a.spineUrl,
+    rightSpineUrl: find('spine_right'),
+    obiUrl: find('obi'),
+    obiEnabled: p?.obiEnabled,
+    obiDimensions: p?.obiDimensions,
+    spineWidthMm: p?.spineWidthMm,
+    artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
+    artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
+    coverSwatches: p?.coverSwatches,
+    bookletFormat: p?.bookletFormat,
+    shelfId: '',
+    order: 0,
+    discs,
+    tracks: discs.flatMap((d) => d.tracks),
+  }
+}

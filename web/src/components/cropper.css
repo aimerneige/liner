@@ -1,0 +1,141 @@
+/* ArtworkCropper: crop an image to the shape of the part it is printed on. */
+.cropper-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+}
+.cropper-wrap .scrim {
+  z-index: 0;
+}
+.cropper {
+  position: relative;
+  z-index: 1;
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(18, 18, 26, 0.97);
+  border: 1px solid var(--line);
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.85);
+}
+.cr-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cr-titles {
+  flex: 1;
+  min-width: 0;
+}
+.cr-titles h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.cr-titles span {
+  display: block;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-stage {
+  position: relative;
+  height: min(52vh, 420px);
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    repeating-conic-gradient(rgba(255, 255, 255, 0.04) 0 25%, transparent 0 50%) 0 0 / 18px 18px,
+    #08080c;
+}
+.cr-stage .reactEasyCrop_CropArea {
+  color: rgba(5, 5, 9, 0.66);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.cr-disc,
+.cr-obi {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.cr-disc {
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.75);
+}
+.cr-hole {
+  background: rgba(5, 5, 9, 0.6);
+}
+.cr-obi span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 8px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  border-right: 1px dashed rgba(255, 255, 255, 0.85);
+}
+.cr-obi span:last-child {
+  border-right: 0;
+}
+.cr-guide {
+  margin: 0;
+  font-size: 12.5px;
+}
+.cr-controls {
+  display: grid;
+  gap: 10px;
+}
+.cr-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cr-row .cr-range {
+  flex: 1;
+}
+.cr-range {
+  display: grid;
+  grid-template-columns: 72px 1fr 72px 20px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.cr-range input[type='range'] {
+  accent-color: var(--accent);
+}
+.cr-num {
+  padding: 5px 8px;
+  font-size: 12.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cr-range em {
+  font-style: normal;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.cr-note {
+  margin: 0;
+  font-size: 12px;
+}
+.cr-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+.cr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

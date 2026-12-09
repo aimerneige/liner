@@ -276,6 +276,8 @@ export const api = {
     return request<{ booklet: BookletPage[] }>('PATCH', `/booklet/${pageId}`, f)
   },
   deleteBookletPage: (pageId: number) => request<{ booklet: BookletPage[] }>('DELETE', `/booklet/${pageId}`),
+  savePackaging: (albumId: string, p: Packaging) =>
+    request<{ packaging: Packaging | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/packaging`, p),
   saveShelfOrder: (ids: string[]) => request<void>('PUT', '/shelf/order', { ids }),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),

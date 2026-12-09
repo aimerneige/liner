@@ -6,7 +6,7 @@ import { onUnauthorized } from './api/client'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
-import CabinetPage from './cabinet/CabinetPage'
+import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
 import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
@@ -17,8 +17,8 @@ import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
 const NAV = [
-  { to: '/', label: '唱片柜', icon: Archive, end: true },
-  { to: '/albums', label: '专辑', icon: Disc3 },
+  { to: '/', label: '专辑', icon: Disc3, end: true },
+  { to: '/cabinet', label: '唱片柜', icon: Archive },
   { to: '/artists', label: '艺术家', icon: Users },
   { to: '/search', label: '搜索', icon: SearchIcon },
 ]
@@ -107,8 +107,8 @@ function Shell() {
         </nav>
         <main className="main" id="main-scroll">
           <Routes location={location}>
-            <Route path="/" element={<CabinetPage />} />
-            <Route path="/albums" element={<LibraryPage />} />
+            <Route path="/" element={<LibraryPage />} />
+            <Route path="/cabinet" element={<CabinetPage />} />
             <Route path="/album/:id" element={<AlbumPage />} />
             <Route path="/artists" element={<ArtistsPage />} />
             <Route path="/artist/:id" element={<ArtistPage />} />

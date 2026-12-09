@@ -68,30 +68,16 @@
   height: 100%;
   object-fit: cover;
 }
-.liner-print {
+.liner-inside-count {
   position: absolute;
-  inset: 0;
-  padding: 9% 10%;
-  text-align: left;
-  font-family: var(--serif);
-  color: #2a2724;
-  overflow: hidden;
-}
-.liner-print-title {
-  font-size: calc(var(--H) * 0.062);
-  line-height: 1.1;
-}
-.liner-print-artist {
-  font-family: var(--font);
+  right: 6%;
+  bottom: 5%;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
   font-size: calc(var(--H) * 0.034);
-  opacity: 0.6;
-  margin-top: 0.4em;
-}
-.liner-print ol {
-  margin: 1.2em 0 0;
-  padding-left: 1.4em;
-  font-size: calc(var(--H) * 0.033);
-  line-height: 1.7;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  backdrop-filter: blur(6px);
 }
 
 .album-info {

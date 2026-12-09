@@ -15,26 +15,12 @@ const scopeLumina = prefixer({
   },
 })
 
-// cd-cabinet's stylesheets (src/cabinet) are likewise copied from the
-// original site; scope them under .cdc, the cabinet page's root.
-const scopeCabinet = prefixer({
-  prefix: '.cdc',
-  includeFiles: [/[\\/]src[\\/]cabinet[\\/].*\.css$/, /react-easy-crop\.css$/],
-  transform(prefix, selector, prefixed) {
-    if (/^(:root|html|body|#root)$/.test(selector)) return prefix
-    return prefixed
-  },
-})
-
 // The Go server (default :8080) serves /api; in development Vite proxies to it.
 const API = process.env.LINER_API ?? 'http://127.0.0.1:8080'
 
 export default defineConfig({
   plugins: [react()],
-  define: {
-    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear().toString()),
-  },
-  css: { postcss: { plugins: [scopeLumina, scopeCabinet] } },
+  css: { postcss: { plugins: [scopeLumina] } },
   server: {
     proxy: { '/api': { target: API, changeOrigin: false } },
   },

@@ -1,10 +1,9 @@
 import { motion } from 'motion/react'
-import { Disc3, LayoutGrid, Library } from 'lucide-react'
+import { Library } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Album, type AlbumListType } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
-import { Shelf } from '../components/Shelf'
-import { toast, useUI } from '../store/ui'
+import { toast } from '../store/ui'
 
 const SORTS: { value: AlbumListType; label: string }[] = [
   { value: 'newest', label: '最近添加' },
@@ -23,8 +22,6 @@ const PAGE = 80
 const memo: { type?: AlbumListType; albums: Album[]; hasMore: boolean; scroll: number } = { albums: [], hasMore: true, scroll: 0 }
 
 export default function LibraryPage() {
-  const view = useUI((s) => s.libraryView)
-  const setView = useUI((s) => s.setLibraryView)
   const [type, setType] = useState<AlbumListType>(() => memo.type ?? ((localStorage.getItem('liner.sort') as AlbumListType) || 'newest'))
   const [albums, setAlbums] = useState<Album[]>(() => (memo.type === type ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.type === type ? memo.hasMore : true)
@@ -89,7 +86,7 @@ export default function LibraryPage() {
           <div className="page-sub">
             <Library size={13} style={{ verticalAlign: -2 }} /> 资料库
           </div>
-          <h1 className="page-title">唱片架</h1>
+          <h1 className="page-title">专辑</h1>
         </div>
         <span className="spacer" />
         <select className="select" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value as AlbumListType)}>
@@ -99,23 +96,9 @@ export default function LibraryPage() {
             </option>
           ))}
         </select>
-        <div className="seg">
-          {(
-            [
-              ['grid', '封面', LayoutGrid],
-              ['shelf', 'CD 架', Disc3],
-            ] as const
-          ).map(([k, label, Icon]) => (
-            <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>
-              {view === k && <motion.span layoutId="view-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
-              <Icon size={14} /> {label}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {view === 'grid' ? (
-        <div className="agrid">
+      <div className="agrid">
           {albums.map((a, i) => (
             <AlbumCard key={a.id} album={a} index={i} />
           ))}
@@ -126,10 +109,7 @@ export default function LibraryPage() {
                 <div className="skel" style={{ height: 14, marginTop: 12, width: '70%' }} />
               </div>
             ))}
-        </div>
-      ) : (
-        <Shelf albums={albums} />
-      )}
+      </div>
       {!loading && !albums.length && <div className="empty">还没有唱片。在 Navidrome 中添加音乐后会出现在这里。</div>}
       <div ref={sentinel} style={{ height: 1 }} />
     </motion.div>

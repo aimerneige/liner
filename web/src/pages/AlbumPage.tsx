@@ -8,6 +8,8 @@ import { BookletReader } from '../components/BookletReader'
 import { JewelCase, type CaseView } from '../components/JewelCase'
 import { TrackList } from '../components/TrackList'
 import { albumCache } from '../lib/cache'
+import { caseArt } from '../packaging/caseArt'
+import { packAlbum } from '../packaging/liner'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { fmtLong } from '../lib/format'
 import { usePlayer } from '../store/player'
@@ -121,8 +123,8 @@ export default function AlbumPage() {
     }
   }
 
-  const disc = album?.discs.find((d) => d.no === discNo)
-  const firstPage = album?.booklet[0]
+  const discIndex = Math.max(0, album?.discs.findIndex((d) => d.no === discNo) ?? 0)
+  const art = useMemo(() => (base ? caseArt(packAlbum(base), discIndex) : undefined), [base, discIndex])
 
   return (
     <motion.div
@@ -138,38 +140,21 @@ export default function AlbumPage() {
       ) : (
         <div className="album-layout">
           <section className="album-stage" ref={stageRef}>
-            {base && (
+            {base && art && (
               <JewelCase
                 height={caseH}
                 view={view}
                 entering={entering}
                 albumId={id}
-                cover={cover}
-                back={album?.backUrl}
-                spine={album?.spineUrl}
-                discArt={disc?.artUrl}
+                art={{ ...art, cover: cover ?? art.cover }}
                 title={base.name}
-                artist={base.artist}
-                color={base.color}
-                ink={base.ink}
                 spinning={playingAlbum && isPlaying && currentDisc === discNo}
                 onDisc={playDisc}
                 onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
                 inside={
                   <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">
-                    {firstPage?.imageUrl ? (
-                      <img src={firstPage.imageUrl} alt="" />
-                    ) : (
-                      <div className="liner-print">
-                        <div className="liner-print-title">{base.name}</div>
-                        <div className="liner-print-artist">{base.artist}</div>
-                        <ol>
-                          {songs.slice(0, 14).map((s) => (
-                            <li key={s.id}>{s.title}</li>
-                          ))}
-                        </ol>
-                      </div>
-                    )}
+                    <img src={art.bookletBack} alt="" />
+                    {!!album?.booklet.length && <span className="liner-inside-count">歌词本 · {album.booklet.length} 页</span>}
                   </button>
                 }
               />

@@ -31,15 +31,14 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func (s *Server) putAlbumMeta(c *gin.Context) {
 	var body struct {
-		Title     string          `json:"title"`
-		Artist    string          `json:"artist"`
-		Year      int             `json:"year"`
-		Genre     string          `json:"genre"`
-		Color     string          `json:"color"`
-		Ink       string          `json:"ink"`
-		Notes     string          `json:"notes"`
-		ObiText   string          `json:"obiText"`
-		Packaging json.RawMessage `json:"packaging"`
+		Title   string `json:"title"`
+		Artist  string `json:"artist"`
+		Year    int    `json:"year"`
+		Genre   string `json:"genre"`
+		Color   string `json:"color"`
+		Ink     string `json:"ink"`
+		Notes   string `json:"notes"`
+		ObiText string `json:"obiText"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		bad(c, err.Error())
@@ -51,22 +50,18 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 			return
 		}
 	}
-	packaging, err := normalizePackaging(body.Packaging)
-	if err != nil {
-		bad(c, err.Error())
-		return
-	}
 	m := store.AlbumMeta{
 		AlbumID: c.Param("id"), Title: strings.TrimSpace(body.Title), Artist: strings.TrimSpace(body.Artist),
 		Year: body.Year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
-		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText), Packaging: packaging,
+		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText),
 		UpdatedBy: session(c).Username, UpdatedAt: time.Now(),
 	}
-	// shelf_order is owned by PUT /shelf/order and must survive metadata edits
-	err = s.db.Clauses(clause.OnConflict{
+	// packaging (PUT /packaging) and shelf_order (PUT /shelf/order) have their
+	// own endpoints and must survive metadata edits
+	err := s.db.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "album_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{
-			"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "packaging", "updated_at", "updated_by",
+			"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by",
 		}),
 	}).Create(&m).Error
 	if err != nil {
@@ -75,6 +70,38 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 	}
 	s.db.First(&m, "album_id = ?", m.AlbumID)
 	c.JSON(200, m)
+}
+
+// putPackaging stores the packaging settings (OBI, spine width, disc formats,
+// generated artwork style) without touching the rest of the album's metadata.
+func (s *Server) putPackaging(c *gin.Context) {
+	raw, err := c.GetRawData()
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	packaging, err := normalizePackaging(raw)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	m := store.AlbumMeta{AlbumID: c.Param("id"), Packaging: packaging, UpdatedBy: session(c).Username, UpdatedAt: time.Now()}
+	err = s.db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "album_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"packaging", "updated_at", "updated_by"}),
+	}).Create(&m).Error
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"packaging": json.RawMessage(orNull(packaging))})
+}
+
+func orNull(s string) string {
+	if s == "" {
+		return "null"
+	}
+	return s
 }
 
 const maxPackagingBytes = 32 << 10

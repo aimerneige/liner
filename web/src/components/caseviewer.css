@@ -1,0 +1,131 @@
+/* The case pulled out of the cabinet (CaseViewer). */
+.cv {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-columns: 1fr min(380px, 34vw);
+  align-items: center;
+  gap: 24px;
+  padding: 32px 40px;
+}
+.cv-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 70% at 35% 45%, color-mix(in srgb, var(--cv-bg) 26%, transparent), transparent 75%),
+    rgba(6, 6, 10, 0.82);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+.cv-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  pointer-events: none;
+}
+.cv-case {
+  pointer-events: auto;
+  will-change: transform;
+}
+.cv-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 64px);
+  padding: 22px;
+  border-radius: var(--radius);
+  background: rgba(18, 18, 26, 0.72);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+}
+.cv-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.cv-titles {
+  flex: 1;
+  min-width: 0;
+}
+.cv-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.cv-title {
+  margin: 6px 0 4px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.15;
+}
+.cv-artist {
+  color: var(--text-2);
+}
+.cv-views {
+  align-self: flex-start;
+}
+.cv-tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cv-tracks li {
+  display: flex;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.cv-tracks li:hover {
+  background: var(--panel-2);
+}
+.cv-tracks li.on {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.cv-no {
+  width: 1.6em;
+  text-align: right;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.cv-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .cv {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    padding: 20px 14px;
+  }
+  .cv-panel {
+    max-height: 44vh;
+  }
+}
