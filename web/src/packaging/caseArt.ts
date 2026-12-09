@@ -1,6 +1,6 @@
 // Every printed part of a jewel case for one album: the uploaded scan where
 // there is one, generated artwork in the album's colours where there is not.
-import { SCENE_UNITS_PER_MM } from './album'
+import { getSpineWidthMm, SCENE_UNITS_PER_MM, STANDARD_CASE_THICKNESS_MM } from './album'
 import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
 import { getObiLayout } from './obi'
 import type { Album as PackAlbum } from './types'
@@ -19,6 +19,13 @@ export interface CaseArt {
   back: string
   spine: string
   spineRight: string
+  /** spine paper width as a fraction of the case thickness (may exceed 1) */
+  spinePaper: number
+  /** uploaded spine scans; without one the spine is set as text (SVG vertical text mangles mixed scripts) */
+  spineUpload?: string
+  spineRightUpload?: string
+  artist: string
+  title: string
   disc: string
   backInside: string
   bookletBack: string
@@ -42,6 +49,11 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
     back: getBackCoverArtwork(album),
     spine: getSpineArtwork(album, 'left'),
     spineRight: getSpineArtwork(album, 'right'),
+    spinePaper: getSpineWidthMm(album) / STANDARD_CASE_THICKNESS_MM,
+    spineUpload: album.spineUrl,
+    spineRightUpload: album.rightSpineUrl,
+    artist: album.artist,
+    title: album.title,
     disc: getDiscArtwork(album, disc),
     backInside: getInnerArtwork(album, 'back'),
     bookletBack: getInnerArtwork(album, 'booklet'),

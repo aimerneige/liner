@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { Disc } from './Disc'
+import { SpinePaper } from './SpinePaper'
 import './jewelcase.css'
 
 /** spine: edge-on, as the case stands on the shelf */
@@ -51,7 +52,17 @@ export function JewelCase({
         ? { rotateX: 9, rotateY: 0, x: W / 2 }
         : { rotateX: 7, rotateY: -20, x: 0 }
 
-  const vars = { '--W': `${W}px`, '--H': `${H}px`, '--D': `${D}px`, '--hinge': `${hinge}px`, '--case-bg': art.color, '--case-ink': art.ink } as CSSProperties
+  const vars = {
+    '--W': `${W}px`,
+    '--H': `${H}px`,
+    '--D': `${D}px`,
+    '--hinge': `${hinge}px`,
+    '--mm': `${H / 125}px`,
+    '--paper': `${art.spinePaper * 100}%`,
+    '--paper-w': `${D * art.spinePaper}px`,
+    '--case-bg': art.color,
+    '--case-ink': art.ink,
+  } as CSSProperties
 
   return (
     <div className="jc-stage" style={{ ...vars, width: W * 2, height: H * 1.12 }}>
@@ -62,54 +73,77 @@ export function JewelCase({
           {art.obi && <ObiPart obi={art.obi} part="back" W={W} />}
           <div className="jc-glare" />
         </div>
-        {/* edges: the back insert folds up into both spines */}
+        {/* edges: the back insert folds up into both spines (paper narrower than the case is thick) */}
         <div className="jc-edge jc-left">
-          <img src={art.spine} alt="" draggable={false} />
+          <SpinePaper art={art} className="jc-spine-paper" />
           {art.obi && <ObiPart obi={art.obi} part="spine" W={W} />}
+          <div className="jc-edge-gloss" />
         </div>
         <div className="jc-edge jc-right">
-          <img src={art.spineRight} alt="" draggable={false} />
+          <SpinePaper art={art} side="right" className="jc-spine-paper" />
+          <div className="jc-edge-gloss" />
         </div>
-        <div className="jc-edge jc-top" />
-        <div className="jc-edge jc-bottom" />
-        {/* tray with the disc */}
+        <div className="jc-edge jc-top">
+          <i className="jc-pin" />
+        </div>
+        <div className="jc-edge jc-bottom">
+          <i className="jc-pin" />
+        </div>
+        {/* tray: back insert inside, the ring the disc sits in, the hub that grips it */}
         <div className="jc-face jc-tray">
           <img className="jc-tray-insert" src={art.backInside} alt="" draggable={false} />
-          <div className="jc-tray-hinge" />
-          <div className="jc-tray-well">
-            <div className="jc-tray-teeth" />
-            <Disc
-              art={art.disc}
-              size={H * 0.95}
-              className={'jc-disc' + (playing ? ' playing' : '')}
-              onClick={open ? onDisc : undefined}
-              label="播放这张专辑"
-            />
-          </div>
+          <div className="jc-tray-ribs" />
+          <div className="jc-tray-ring" />
+          <Disc
+            art={art.disc}
+            size="calc(var(--H) * 120 / 125)"
+            className={'jc-disc' + (playing ? ' playing' : '')}
+            onClick={open ? onDisc : undefined}
+            label="播放这张专辑"
+          />
+          <div className="jc-tray-hub" />
+        </div>
+        {/* the hinge strip stays on the body; the lid's arms turn on its pins */}
+        <div className="jc-face jc-hinge">
+          <i className="jc-knuckle top" />
+          <i className="jc-knuckle bottom" />
         </div>
         {/* lid */}
         <motion.div
           className="jc-lid"
           initial={false}
-          animate={{ rotateY: open ? -172 : 0 }}
+          animate={{ rotateY: open ? -178 : 0 }}
           transition={{ type: 'spring', stiffness: 70, damping: 15, mass: 1.1, delay: open ? 0.08 : 0 }}
           style={{ z: D / 2 }}
         >
+          <div className="jc-arms" />
           <div className="jc-face jc-lid-front" onClick={onLid} role={onLid ? 'button' : undefined} aria-label="打开 / 合上">
-            <div className="jc-lid-hinge" />
             <div className="jc-cover">
               {art.cover ? <img src={art.cover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
             </div>
+            <Tabs kind="recess" />
             {art.obi && <ObiPart obi={art.obi} part="front" W={W} />}
             <div className="jc-glare" />
           </div>
           <div className="jc-face jc-lid-in">
             <div className="jc-lid-in-paper">{inside}</div>
+            <Tabs kind="tab" />
             <div className="jc-glare" />
           </div>
         </motion.div>
       </motion.div>
       <div className={'jc-shadow' + (open ? ' open' : '')} />
+    </div>
+  )
+}
+
+/** the four half-round tabs on the lid that hold the booklet (and the dents they leave in the front) */
+function Tabs({ kind }: { kind: 'tab' | 'recess' }) {
+  return (
+    <div className={'jc-tabs ' + kind} aria-hidden="true">
+      {['tl', 'tr', 'bl', 'br'].map((p) => (
+        <i key={p} className={p} />
+      ))}
     </div>
   )
 }
@@ -129,6 +163,7 @@ function ObiPart({ obi, part, W }: { obi: ObiArt; part: 'front' | 'spine' | 'bac
       className={'jc-obi jc-obi-' + part}
       style={{
         width: part === 'spine' ? '100%' : width * px,
+        left: part === 'front' ? -(W - W / 1.136) : undefined, // the flap starts at the case edge, before the lid
         height: `${(obi.heightMm / 125) * 100}%`,
         backgroundImage: `url("${obi.url}")`,
         backgroundSize: `${(total / width) * 100}% 100%`,

@@ -1,5 +1,5 @@
 import { motion, useAnimate } from 'motion/react'
-import { BookOpen, ExternalLink, FlipHorizontal2, Package, PackageOpen, Pause, Play, X } from 'lucide-react'
+import { BookOpen, ExternalLink, FlipHorizontal2, Package, PackageOpen, Pause, Pencil, Play, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -78,6 +78,12 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // a view picked by hand ends the entrance sequence
+  const pick = (v: CaseView) => {
+    timers.current.forEach(clearTimeout)
+    setView(v)
+  }
+
   const close = async () => {
     if (closing) return
     setClosing(true)
@@ -119,10 +125,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     const first = songs.findIndex((s) => s.discNumber === discNo)
     if (first >= 0) P.playList(songs, first)
   }
-  const openPage = () => {
+  const openPage = (edit = false) => {
     albumCache.set(album.id, detail ?? album)
     onClosed()
-    navigate(`/album/${album.id}`)
+    navigate(`/album/${encodeURIComponent(album.id)}${edit ? '/edit' : ''}`)
   }
 
   return createPortal(
@@ -143,7 +149,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             title={base.name}
             playing={discPlaying}
             onDisc={playDisc}
-            onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
+            onLid={() => pick(view === 'open' ? 'closed' : 'open')}
             inside={
               <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">
                 <img src={art.bookletBack} alt="" />
@@ -168,6 +174,11 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             <h2 className="cv-title">{base.name}</h2>
             <div className="cv-artist">{base.artist}</div>
           </div>
+          {detail?.canEdit && (
+            <button className="icon-btn" onClick={() => openPage(true)} aria-label="编辑" title="编辑唱片">
+              <Pencil size={17} />
+            </button>
+          )}
           <button className="icon-btn" onClick={() => void close()} aria-label="放回唱片柜">
             <X size={18} />
           </button>
@@ -181,7 +192,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               ['back', '背面', FlipHorizontal2],
             ] as const
           ).map(([k, label, Icon]) => (
-            <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)} disabled={closing}>
+            <button key={k} className={view === k ? 'on' : ''} onClick={() => pick(k)} disabled={closing}>
               {view === k && <motion.span layoutId="cv-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
               <Icon size={14} /> {label}
             </button>
@@ -221,7 +232,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             <BookOpen size={15} /> 歌词本
           </button>
           <span className="spacer" />
-          <button className="btn ghost sm" onClick={openPage}>
+          <button className="btn ghost sm" onClick={() => openPage()}>
             <ExternalLink size={14} /> 专辑页
           </button>
         </div>

@@ -3,7 +3,6 @@ import { Archive, BookOpen, Heart, ListPlus, ListStart, Pencil, Play, Shuffle, S
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
-import { AlbumEditor } from '../components/AlbumEditor'
 import { BookletReader } from '../components/BookletReader'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
@@ -22,7 +21,6 @@ export default function AlbumPage() {
   const [error, setError] = useState('')
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
-  const [editing, setEditing] = useState(false)
   const [autoBusy, setAutoBusy] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
@@ -183,7 +181,7 @@ export default function AlbumPage() {
                     <button className="btn ghost sm" onClick={() => void autoLyrics()} disabled={autoBusy}>
                       {autoBusy ? <span className="spinner" /> : <Sparkles size={15} />} 匹配歌词
                     </button>
-                    <button className="btn ghost sm" onClick={() => setEditing(true)}>
+                    <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                       <Pencil size={15} /> 编辑
                     </button>
                   </>
@@ -212,18 +210,6 @@ export default function AlbumPage() {
 
       <AnimatePresence>
         {booklet !== null && album && <BookletReader album={album} start={booklet} onClose={() => setBooklet(null)} />}
-      </AnimatePresence>
-      <AnimatePresence>
-        {editing && album && (
-          <AlbumEditor
-            album={album}
-            onClose={() => setEditing(false)}
-            onChanged={(d) => {
-              setAlbum(d)
-              albumCache.set(d.id, d)
-            }}
-          />
-        )}
       </AnimatePresence>
     </motion.div>
   )

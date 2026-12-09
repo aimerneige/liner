@@ -8,6 +8,7 @@ import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
+import AlbumEditPage from './pages/AlbumEditPage'
 import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
@@ -110,6 +111,7 @@ function Shell() {
             <Route path="/" element={<LibraryPage />} />
             <Route path="/cabinet" element={<CabinetPage />} />
             <Route path="/album/:id" element={<AlbumPage />} />
+            <Route path="/album/:id/edit" element={<AlbumEditPage />} />
             <Route path="/artists" element={<ArtistsPage />} />
             <Route path="/artist/:id" element={<ArtistPage />} />
             <Route path="/search" element={<SearchPage />} />

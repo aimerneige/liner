@@ -1,7 +1,6 @@
-import { motion, Reorder } from 'motion/react'
+import { Reorder } from 'motion/react'
 import { Check, Crop, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
 import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
 import { caseArt } from '../packaging/caseArt'
@@ -17,47 +16,43 @@ import { ArtworkCropper, type CropRequest } from './ArtworkCropper'
 import { toast } from '../store/ui'
 import './editor.css'
 
+export interface EditorSection {
+  id: string
+  title: string
+}
+
+export const EDITOR_SECTIONS: EditorSection[] = [
+  { id: 'ed-meta', title: '基本信息' },
+  { id: 'ed-art', title: '封面与包装' },
+  { id: 'ed-pack', title: '包装设置' },
+  { id: 'ed-booklet', title: '歌词本' },
+  { id: 'ed-lyrics', title: '歌词' },
+]
+
 interface Props {
   album: AlbumDetail
-  onClose: () => void
   onChanged: (a: AlbumDetail) => void
 }
 
-export function AlbumEditor({ album, onClose, onChanged }: Props) {
+/** every editable part of an album, as sections of the edit page */
+export function AlbumEditor({ album, onChanged }: Props) {
   const refresh = async () => onChanged(await api.album(album.id))
-
-  return createPortal(
-    <>
-      <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.aside
-        className="drawer editor"
-        initial={{ x: '100%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '100%' }}
-        transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-      >
-        <div className="drawer-head">
-          <h2>编辑唱片</h2>
-          <span className="faint ed-sub">{album.original.name}</span>
-          <span className="spacer" />
-          <button className="icon-btn sm" onClick={onClose} aria-label="关闭">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="drawer-body">
-          <MetaForm album={album} onSaved={refresh} />
-          <div className="section-title">封面与包装</div>
-          <ArtworkSlots album={album} onChanged={refresh} />
-          <div className="section-title">包装</div>
-          <PackagingForm album={album} onChanged={onChanged} />
-          <div className="section-title">歌词本</div>
-          <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />
-          <div className="section-title">歌词</div>
-          <LyricsTools album={album} onChanged={refresh} />
-        </div>
-      </motion.aside>
-    </>,
-    document.body,
+  const parts: Record<string, React.ReactNode> = {
+    'ed-meta': <MetaForm album={album} onSaved={refresh} />,
+    'ed-art': <ArtworkSlots album={album} onChanged={refresh} />,
+    'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
+    'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
+    'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
+  }
+  return (
+    <div className="editor">
+      {EDITOR_SECTIONS.map((s) => (
+        <section key={s.id} id={s.id} className="ed-card">
+          <h2 className="ed-card-title">{s.title}</h2>
+          {parts[s.id]}
+        </section>
+      ))}
+    </div>
   )
 }
 

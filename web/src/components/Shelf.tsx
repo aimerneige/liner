@@ -9,6 +9,7 @@ import { extractPalette, mix } from '../lib/color'
 import { caseArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
+import { SpinePaper } from './SpinePaper'
 
 /** Lazily derive a spine colour from the cover the first time it scrolls into view. */
 function useSpineColor(album: Album, ref: React.RefObject<HTMLElement | null>) {
@@ -48,14 +49,13 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
   const colors = useSpineColor(album, ref)
   const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
   const sortable = useSortable({ id: album.id, disabled: !arranging })
-  // vary thickness slightly by track count: singles are slim, box sets thick
-  const w = 26 + Math.min(10, Math.max(0, album.songCount - 8) * 0.6)
-  // OBI: the strip's middle panel covers the spine
-  const obi = useMemo(() => (album.packaging?.obiEnabled ? caseArt(packAlbum({ ...album, ...colors })).obi : undefined), [album, colors])
+  // the left spine as on the case: the insert's spine fold (uploaded or generated)
+  // and, with an OBI, the strip's middle panel over it
+  const art = useMemo(() => caseArt(packAlbum({ ...album, ...colors })), [album, colors])
+  const obi = album.packaging?.obiEnabled ? art.obi : undefined
   return (
     <motion.div
       className="spine-slot"
-      style={{ width: w }}
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 40) * 0.012, type: 'spring', stiffness: 260, damping: 24 }}
@@ -78,6 +78,8 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
           {
             '--sbg': colors.color,
             '--sink': colors.ink,
+            '--paper': `${art.spinePaper * 100}%`,
+            '--paper-f': art.spinePaper,
             transform: CSS.Translate.toString(sortable.transform),
             transition: sortable.transition,
           } as CSSProperties
@@ -86,14 +88,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         title={`${album.artist} — ${album.name}`}
         aria-label={arranging ? `拖动以移动 ${album.name}` : `取出 ${album.name}`}
       >
-        {album.spineUrl ? (
-          <img src={album.spineUrl} alt="" draggable={false} />
-        ) : (
-          <span className="spine-text">
-            <b>{album.name}</b>
-            <i>{album.artist}</i>
-          </span>
-        )}
+        <SpinePaper art={art} className="spine-paper" />
         {obi && (
           <span
             className="spine-obi"

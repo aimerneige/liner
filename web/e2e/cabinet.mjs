@@ -128,7 +128,8 @@ await step('editor', async () => {
   await page.click('.ed-check:has-text("OBI")')
   await page.waitForSelector('.ed-slot-foot span:text-is("OBI")')
   await page.waitForTimeout(800)
-  await page.locator('.editor .drawer-body').evaluate((el) => el.scrollTo(0, 400))
+  await page.locator('#ed-pack').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500)
   await shot('14-editor-packaging')
   // a disc photo: round crop, then it is what slides out of the sleeve
   const discPng = Buffer.from(
@@ -162,7 +163,12 @@ await step('editor', async () => {
   await page.click('.cropper button:has-text("使用裁剪结果")')
   await disc.locator('.chip:has-text("已上传")').waitFor({ timeout: 15000 })
 
-  await page.click('.editor .drawer-head button[aria-label="关闭"]')
+  // the case beside the forms shows the changes: open it
+  await page.click('.edit-preview-ctl button:has-text("打开")')
+  await page.waitForTimeout(1500)
+  await shot('16a-editor-preview-open')
+  await page.click('.edit-head button:has-text("专辑页")')
+  await page.waitForSelector('.album-sleeve')
   await page.waitForTimeout(800)
   await page.hover('.album-sleeve')
   await page.waitForTimeout(900)
@@ -199,9 +205,12 @@ await step('editor', async () => {
   await page.waitForSelector('.cv', { state: 'detached', timeout: 5000 })
 
   // restore the dev album
-  await page.goto(base + '/album/' + encodeURIComponent(id))
-  await page.click('.album-actions button:has-text("编辑")')
-  await page.waitForSelector('.editor')
+  // edit from the cabinet too
+  await page.goto(base + '/cabinet?open=' + encodeURIComponent(id))
+  await page.waitForSelector('.cv', { timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.click('.cv-head button[aria-label="编辑"]')
+  await page.waitForSelector('.edit-page .editor', { timeout: 10000 })
   await page.waitForTimeout(600)
   for (const slot of [back, disc]) {
     await slot.locator('button[aria-label^="删除上传"]').click()
