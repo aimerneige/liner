@@ -2,6 +2,7 @@ import { arrayMove } from '@dnd-kit/sortable'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeftRight, Archive, Check, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type Album } from '../api/client'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
@@ -33,6 +34,8 @@ export default function CabinetPage() {
   const [arranging, setArranging] = useState(false)
   const [open, setOpen] = useState<{ album: Album; from: DOMRect } | null>(null)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
+  const [params, setParams] = useSearchParams()
+  const openId = params.get('open')
 
   useEffect(() => {
     let alive = true
@@ -47,6 +50,18 @@ export default function CabinetPage() {
       alive = false
     }
   }, [])
+
+  // /cabinet?open=<id> (from the album page): find the spine, pull it out
+  useEffect(() => {
+    if (loading || !openId) return
+    setParams({}, { replace: true })
+    const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(openId)}"]`)
+    const album = albums.find((a) => a.id === openId)
+    if (!el || !album) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    // not cancelled on re-run: clearing the parameter re-runs this effect
+    window.setTimeout(() => el.isConnected && setOpen({ album, from: el.getBoundingClientRect() }), 650)
+  }, [loading, openId, albums, setParams])
 
   const genres = useMemo(() => {
     const n = new Map<string, number>()

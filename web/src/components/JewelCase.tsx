@@ -11,11 +11,11 @@ interface Props {
   /** case height in px; width/depth follow the 142 × 125 × 10.4 mm jewel case */
   height: number
   view: CaseView
-  albumId: string
   /** printed parts, uploaded or generated (packaging/caseArt) */
   art: CaseArt
   title: string
-  spinning: boolean
+  /** this disc is playing: it glows (a disc never turns inside its case) */
+  playing: boolean
   /** first entrance: start flat so the shared-layout cover can land on it */
   entering?: boolean
   onDisc?: () => void
@@ -28,10 +28,9 @@ const spring = { type: 'spring', stiffness: 120, damping: 20, mass: 1 } as const
 export function JewelCase({
   height: H,
   view,
-  albumId,
   art,
   title,
-  spinning,
+  playing,
   entering,
   onDisc,
   onLid,
@@ -82,8 +81,7 @@ export function JewelCase({
             <Disc
               art={art.disc}
               size={H * 0.95}
-              spinning={spinning}
-              className={'jc-disc' + (spinning ? ' playing' : '')}
+              className={'jc-disc' + (playing ? ' playing' : '')}
               onClick={open ? onDisc : undefined}
               label="播放这张专辑"
             />
@@ -99,9 +97,9 @@ export function JewelCase({
         >
           <div className="jc-face jc-lid-front" onClick={onLid} role={onLid ? 'button' : undefined} aria-label="打开 / 合上">
             <div className="jc-lid-hinge" />
-            <motion.div className="jc-cover" layoutId={`cover-${albumId}`} transition={{ type: 'spring', stiffness: 160, damping: 24 }}>
+            <div className="jc-cover">
               {art.cover ? <img src={art.cover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
-            </motion.div>
+            </div>
             {art.obi && <ObiPart obi={art.obi} part="front" W={W} />}
             <div className="jc-glare" />
           </div>

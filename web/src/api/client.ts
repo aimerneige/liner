@@ -42,6 +42,8 @@ export interface Album {
   /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
   sourceCoverUrl: string
   spineUrl?: string
+  /** uploaded label of the first disc */
+  discUrl?: string
   color?: string
   ink?: string
   /** cd-cabinet packaging settings saved by editors */

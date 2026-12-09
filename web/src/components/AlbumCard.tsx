@@ -7,6 +7,7 @@ import { albumCache } from '../lib/cache'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { Cover } from './Cover'
+import { Disc } from './Disc'
 
 export async function playAlbum(id: string, opts?: { shuffle?: boolean }) {
   try {
@@ -32,10 +33,12 @@ function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
       transition={{ delay: Math.min(index % 60, 24) * 0.022, type: 'spring', stiffness: 260, damping: 26 }}
     >
       <div className="acard-art" onClick={open} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
-        <div className="acard-disc" style={{ backgroundImage: `url(${sized(album.coverUrl, 300)})` }} />
-        <motion.div layoutId={`cover-${album.id}`} className="acard-cover" transition={{ type: 'spring', stiffness: 160, damping: 24 }}>
+        <div className="acard-disc">
+          <Disc art={album.discUrl ?? sized(album.coverUrl, 300)} size="100%" />
+        </div>
+        <div className="acard-cover">
           <Cover src={sized(album.coverUrl, 400)} alt={album.name} fallback={album.name} />
-        </motion.div>
+        </div>
         <button
           className="acard-play"
           aria-label={`播放 ${album.name}`}

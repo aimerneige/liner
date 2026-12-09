@@ -97,7 +97,7 @@ await step('album-page', async () => {
   await page.waitForTimeout(1500)
   await page.click('.cv-actions button:has-text("专辑页")')
   await page.waitForSelector('.album-page', { timeout: 10000 })
-  await page.waitForTimeout(2500)
+  await page.waitForTimeout(1200)
   await shot('10-album-page')
 })
 await step('editor', async () => {
@@ -130,27 +130,83 @@ await step('editor', async () => {
   await page.waitForTimeout(800)
   await page.locator('.editor .drawer-body').evaluate((el) => el.scrollTo(0, 400))
   await shot('14-editor-packaging')
-  await page.click('.editor .drawer-head button[aria-label="关闭"]')
+  // a disc photo: round crop, then it is what slides out of the sleeve
+  const discPng = Buffer.from(
+    (
+      await page.evaluate(() => {
+        const c = document.createElement('canvas')
+        c.width = c.height = 800
+        const g = c.getContext('2d')
+        g.fillStyle = '#f0c419'
+        g.fillRect(0, 0, 800, 800)
+        for (let r = 380; r > 80; r -= 40) {
+          g.beginPath()
+          g.arc(400, 400, r, 0, Math.PI * 2)
+          g.fillStyle = r % 80 ? '#1d3557' : '#e63946'
+          g.fill()
+        }
+        g.fillStyle = '#fff'
+        g.font = 'bold 64px sans-serif'
+        g.textAlign = 'center'
+        g.fillText('DISC PHOTO', 400, 250)
+        return c.toDataURL('image/png').split(',')[1]
+      })
+    ),
+    'base64',
+  )
+  const disc = page.locator('.ed-slot', { has: page.locator('.ed-slot-foot span:text-matches("^碟面")') }).first()
+  await disc.locator('input[type=file]').setInputFiles({ name: 'disc.png', mimeType: 'image/png', buffer: discPng })
+  await page.waitForSelector('.cropper')
   await page.waitForTimeout(600)
-  await page.click('.case-controls button:has-text("合上")')
-  await page.waitForTimeout(1600)
-  await shot('15-case-obi')
-  await page.click('.case-controls button:has-text("背面")')
-  await page.waitForTimeout(1600)
-  await shot('16-case-back-upload')
+  await shot('15-cropper-disc')
+  await page.click('.cropper button:has-text("使用裁剪结果")')
+  await disc.locator('.chip:has-text("已上传")').waitFor({ timeout: 15000 })
+
+  await page.click('.editor .drawer-head button[aria-label="关闭"]')
+  await page.waitForTimeout(800)
+  await page.hover('.album-sleeve')
+  await page.waitForTimeout(900)
+  await shot('16-album-sleeve-disc')
 
   // persisted on the server?
-  const id = page.url().split('/album/')[1]
-  const d = await page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
+  const id = decodeURIComponent(page.url().split('/album/')[1])
+  const d = await page.evaluate((id) => fetch('/api/albums/' + encodeURIComponent(id)).then((r) => r.json()), id)
   if (!d.packaging?.obiEnabled) throw new Error('OBI setting not saved: ' + JSON.stringify(d.packaging))
   if (!d.assets.some((a) => a.kind === 'back')) throw new Error('back insert not saved')
+  if (!d.discUrl) throw new Error('disc photo not in album view')
+
+  // the album grid card slides out the disc photo too
+  await page.click('.nav-link:has-text("专辑")')
+  await page.waitForSelector('.acard')
+  await page.waitForTimeout(1000)
+  await page.hover(`.acard:has-text("${d.name}") .acard-art`)
+  await page.waitForTimeout(900)
+  await shot('17-card-disc')
+
+  // the case and its animation live in the cabinet
+  await page.goBack()
+  await page.waitForSelector('.album-sleeve')
+  await page.click('button:has-text("在唱片柜中查看")')
+  await page.waitForSelector('.cv', { timeout: 10000 })
+  await page.waitForTimeout(1300)
+  await shot('18-cabinet-obi-front')
+  await page.waitForTimeout(1500)
+  await shot('19-cabinet-open-disc')
+  await page.click('.cv-views button:has-text("背面")')
+  await page.waitForTimeout(1500)
+  await shot('20-cabinet-back-upload')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached', timeout: 5000 })
 
   // restore the dev album
+  await page.goto(base + '/album/' + encodeURIComponent(id))
   await page.click('.album-actions button:has-text("编辑")')
   await page.waitForSelector('.editor')
   await page.waitForTimeout(600)
-  await back.locator('button[aria-label^="删除上传"]').click()
-  await back.locator('.chip:has-text("自动生成")').waitFor({ timeout: 15000 })
+  for (const slot of [back, disc]) {
+    await slot.locator('button[aria-label^="删除上传"]').click()
+    await slot.locator('.chip:has-text("自动生成")').waitFor({ timeout: 15000 })
+  }
   await page.click('.ed-check:has-text("OBI")')
   await page.waitForTimeout(800)
 })

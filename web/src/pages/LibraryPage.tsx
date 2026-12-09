@@ -52,6 +52,27 @@ export default function LibraryPage() {
     [type],
   )
 
+  // returning with a cached list: show it at once, refresh it quietly
+  // (covers, disc photos and names may have been edited meanwhile)
+  useEffect(() => {
+    if (memo.type !== type || !memo.albums.length) return
+    let alive = true
+    api
+      .albums(type, Math.min(500, memo.albums.length), 0)
+      .then((r) => {
+        if (!alive || memo.type !== type) return
+        const fresh = new Map(r.albums.map((a) => [a.id, a]))
+        const next = memo.albums.map((a) => fresh.get(a.id) ?? a)
+        memo.albums = next
+        setAlbums(next)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     localStorage.setItem('liner.sort', type)
     if (memo.type !== type) {

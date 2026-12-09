@@ -112,7 +112,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
   const discTracks = detail?.discs.find((d) => d.no === discNo)?.tracks ?? []
-  const spinning = playingHere && isPlaying && current?.discNumber === discNo
+  const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
 
   const playDisc = () => {
     if (playingHere && current?.discNumber === discNo) return P.toggle()
@@ -139,10 +139,9 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           <JewelCase
             height={H}
             view={view}
-            albumId={album.id}
             art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
             title={base.name}
-            spinning={spinning}
+            playing={discPlaying}
             onDisc={playDisc}
             onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
             inside={
@@ -215,8 +214,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
         <div className="cv-actions">
           <button className="btn primary" onClick={playDisc} disabled={!songs.length}>
-            {spinning ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-            {spinning ? '暂停' : detail && detail.discs.length > 1 ? `播放 DISC ${discNo}` : '播放'}
+            {discPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+            {discPlaying ? '暂停' : detail && detail.discs.length > 1 ? `播放 DISC ${discNo}` : '播放'}
           </button>
           <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
             <BookOpen size={15} /> 歌词本

@@ -31,6 +31,21 @@
   min-width: 0;
   padding-top: 20px;
 }
+/* still sleeve: the disc peeks out, slides further on hover or while playing */
+.album-sleeve {
+  width: min(78%, 400px);
+  margin: 8px 18% 18px 0;
+}
+.album-sleeve .acard-disc {
+  transform: translateX(14%) rotate(20deg);
+}
+.album-sleeve:hover .acard-disc,
+.album-sleeve.playing .acard-disc {
+  transform: translateX(36%) rotate(70deg);
+}
+.album-sleeve:hover .acard-cover {
+  transform: translateX(-4%) translateY(-3px);
+}
 .case-controls {
   display: flex;
   gap: 6px;

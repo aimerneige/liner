@@ -1,15 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { BookOpen, FlipHorizontal2, Heart, ListPlus, ListStart, Package, PackageOpen, Pencil, Play, Shuffle, Sparkles } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Archive, BookOpen, Heart, ListPlus, ListStart, Pencil, Play, Shuffle, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
 import { AlbumEditor } from '../components/AlbumEditor'
 import { BookletReader } from '../components/BookletReader'
-import { JewelCase, type CaseView } from '../components/JewelCase'
+import { Cover } from '../components/Cover'
+import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
 import { albumCache } from '../lib/cache'
-import { caseArt } from '../packaging/caseArt'
-import { packAlbum } from '../packaging/liner'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { fmtLong } from '../lib/format'
 import { usePlayer } from '../store/player'
@@ -21,15 +20,12 @@ export default function AlbumPage() {
   const [summary] = useState<Album | undefined>(() => albumCache.get(id))
   const [album, setAlbum] = useState<AlbumDetail>()
   const [error, setError] = useState('')
-  const [view, setView] = useState<CaseView>('closed')
-  const [entering, setEntering] = useState(true)
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const [autoBusy, setAutoBusy] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
-  const [caseH, setCaseH] = useState(300)
-  const stageRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
   const isPlaying = usePlayer((s) => s.playing)
   const currentDisc = usePlayer((s) => (s.queue[s.index]?.albumId === id ? s.queue[s.index].discNumber : 0))
@@ -47,16 +43,7 @@ export default function AlbumPage() {
     setAlbum(undefined)
     setError('')
     void load()
-    // land flat (shared cover morph), then tilt, then open the lid
-    setEntering(true)
-    setView('closed')
-    const t1 = setTimeout(() => setEntering(false), 520)
-    const t2 = setTimeout(() => setView((v) => (v === 'closed' ? 'open' : v)), 1150)
     document.getElementById('main-scroll')?.scrollTo({ top: 0 })
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
@@ -69,18 +56,6 @@ export default function AlbumPage() {
       .then(setPalette)
       .catch(() => {})
   }, [base?.coverUrl])
-
-  // size the case to the stage column
-  useEffect(() => {
-    const el = stageRef.current
-    if (!el) return
-    const ro = new ResizeObserver(([e]) => {
-      const w = e.contentRect.width
-      setCaseH(Math.max(150, Math.min(360, (w / 2.272) * 0.96, window.innerHeight * 0.42)))
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
 
   useEffect(() => {
     if (currentDisc) setDiscNo(currentDisc)
@@ -123,8 +98,9 @@ export default function AlbumPage() {
     }
   }
 
-  const discIndex = Math.max(0, album?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useMemo(() => (base ? caseArt(packAlbum(base), discIndex) : undefined), [base, discIndex])
+  // the disc that slides out of the sleeve: its uploaded label, else the cover
+  const discArt =
+    album?.discs.find((d) => d.no === discNo)?.artUrl ?? (album ? album.discs[0]?.artUrl : summary?.discUrl) ?? sized(base?.coverUrl, 500)
 
   return (
     <motion.div
@@ -139,33 +115,20 @@ export default function AlbumPage() {
         <div className="empty">无法加载专辑：{error}</div>
       ) : (
         <div className="album-layout">
-          <section className="album-stage" ref={stageRef}>
-            {base && art && (
-              <JewelCase
-                height={caseH}
-                view={view}
-                entering={entering}
-                albumId={id}
-                art={{ ...art, cover: cover ?? art.cover }}
-                title={base.name}
-                spinning={playingAlbum && isPlaying && currentDisc === discNo}
-                onDisc={playDisc}
-                onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
-                inside={
-                  <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">
-                    <img src={art.bookletBack} alt="" />
-                    {!!album?.booklet.length && <span className="liner-inside-count">歌词本 · {album.booklet.length} 页</span>}
-                  </button>
-                }
-              />
+          <section className="album-stage">
+            {base && (
+              <div className={'acard-art album-sleeve' + (playingAlbum && isPlaying ? ' playing' : '')}>
+                <div className="acard-disc">
+                  <Disc art={discArt} size="100%" onClick={songs.length ? playDisc : undefined} label="播放这张光盘" />
+                </div>
+                <div className="acard-cover">
+                  <Cover src={cover} alt={base.name} fallback={base.name} />
+                </div>
+              </div>
             )}
             <div className="case-controls">
-              <button className="btn sm ghost" onClick={() => setView(view === 'open' ? 'closed' : 'open')}>
-                {view === 'open' ? <Package size={15} /> : <PackageOpen size={15} />}
-                {view === 'open' ? '合上' : '打开'}
-              </button>
-              <button className="btn sm ghost" onClick={() => setView(view === 'back' ? 'closed' : 'back')}>
-                <FlipHorizontal2 size={15} /> {view === 'back' ? '正面' : '背面'}
+              <button className="btn sm ghost" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
+                <Archive size={15} /> 在唱片柜中查看
               </button>
               <button className="btn sm ghost" onClick={() => setBooklet(0)} disabled={!album}>
                 <BookOpen size={15} /> 歌词本{album?.booklet.length ? ` · ${album.booklet.length}` : ''}
