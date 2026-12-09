@@ -340,7 +340,10 @@ type ArtistView struct {
 	AlbumCount int    `json:"albumCount"`
 	CoverURL   string `json:"coverUrl,omitempty"`
 	ImageURL   string `json:"imageUrl,omitempty"`
-	Starred    bool   `json:"starred"`
+	// ImageSource: "upload" or "deezer" when the picture is Liner's own,
+	// empty when it comes from Navidrome (or there is none).
+	ImageSource string `json:"imageSource,omitempty"`
+	Starred     bool   `json:"starred"`
 }
 
 func artistView(a subsonic.Artist) ArtistView {
@@ -357,6 +360,7 @@ func (s *Server) listArtists(c *gin.Context) {
 	for i, a := range as {
 		out[i] = artistView(a)
 	}
+	s.withArtistImages(out)
 	c.JSON(200, gin.H{"artists": out})
 }
 
@@ -376,7 +380,9 @@ func (s *Server) getArtist(c *gin.Context) {
 		albums[i] = x.view(al)
 	}
 	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
-	c.JSON(200, gin.H{"artist": artistView(*a), "albums": albums})
+	av := []ArtistView{artistView(*a)}
+	s.withArtistImages(av)
+	c.JSON(200, gin.H{"artist": av[0], "albums": albums})
 }
 
 func (s *Server) search(c *gin.Context) {
@@ -394,6 +400,7 @@ func (s *Server) search(c *gin.Context) {
 	for i, a := range r.Artist {
 		artists[i] = artistView(a)
 	}
+	s.withArtistImages(artists)
 	ids := make([]string, len(r.Album))
 	for i, a := range r.Album {
 		ids[i] = a.ID

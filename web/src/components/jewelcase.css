@@ -170,7 +170,7 @@
 .jc-tray-hub {
   position: absolute;
   /* centre of the square part, the tray border taken off */
-  left: calc(var(--hinge) + var(--H) / 2 - var(--mm) * 1.6);
+  left: var(--cx, calc(var(--hinge) + var(--H) / 2 - var(--mm) * 1.6));
   top: 50%;
   translate: -50% -50%;
 }
@@ -233,6 +233,41 @@
   inset: calc(var(--mm) * 1.6);
   background: linear-gradient(145deg, rgba(232, 240, 227, 0.6), rgba(143, 167, 152, 0.5));
   border: 1px solid rgba(101, 125, 109, 0.5);
+}
+
+/* ---------- flip trays (multi-disc) ---------- */
+/* each turns on a pin in the middle of the hinge strip; faces start there */
+.jc-leaf {
+  position: absolute;
+  inset: 0 0 0 calc(var(--hinge) / 2);
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.jc-leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 0 3px 3px 0;
+  border: calc(var(--mm) * 1.6) solid;
+  border-color: rgba(237, 245, 241, 0.32) rgba(143, 164, 161, 0.25) rgba(130, 153, 149, 0.28) rgba(230, 240, 237, 0.3);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px calc(var(--mm) * 2.2)) left / calc(var(--hinge) / 2) 100% no-repeat,
+    linear-gradient(135deg, rgba(34, 35, 42, 0.96), rgba(14, 14, 19, 0.97));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.jc-leaf-face.front {
+  --cx: calc(var(--hinge) / 2 + var(--H) / 2 - var(--mm) * 1.6);
+}
+/* seen from behind: the square part is mirrored onto the other side */
+.jc-leaf-face.back {
+  --cx: calc(var(--H) / 2 - var(--mm) * 1.6);
+  transform: rotateY(180deg);
+  border-radius: 3px 0 0 3px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px calc(var(--mm) * 2.2)) right / calc(var(--hinge) / 2) 100% no-repeat,
+    linear-gradient(225deg, rgba(34, 35, 42, 0.96), rgba(14, 14, 19, 0.97));
 }
 
 /* ---------- hinge ---------- */

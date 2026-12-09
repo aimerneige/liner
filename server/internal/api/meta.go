@@ -179,18 +179,24 @@ func (s *Server) readImage(fh *multipart.FileHeader) (*store.Asset, []byte, erro
 	if int64(len(data)) > limit {
 		return nil, nil, fmt.Errorf("image exceeds %d MB", s.cfg.MaxUploadMB)
 	}
+	a, err := imageAsset(data)
+	return a, data, err
+}
+
+// imageAsset checks that data is a supported image and describes it.
+func imageAsset(data []byte) (*store.Asset, error) {
 	mime := http.DetectContentType(data)
 	switch mime {
 	case "image/jpeg", "image/png", "image/webp", "image/gif":
 	default:
-		return nil, nil, fmt.Errorf("unsupported image type %s (use JPG, PNG, WebP or GIF)", mime)
+		return nil, fmt.Errorf("unsupported image type %s (use JPG, PNG, WebP or GIF)", mime)
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, nil, fmt.Errorf("could not read image: %w", err)
+		return nil, fmt.Errorf("could not read image: %w", err)
 	}
 	sum := sha256.Sum256(data)
-	return &store.Asset{Mime: mime, Size: int64(len(data)), Width: cfg.Width, Height: cfg.Height, SHA256: hex.EncodeToString(sum[:])}, data, nil
+	return &store.Asset{Mime: mime, Size: int64(len(data)), Width: cfg.Width, Height: cfg.Height, SHA256: hex.EncodeToString(sum[:])}, nil
 }
 
 func createAsset(tx *gorm.DB, a *store.Asset, data []byte) error {

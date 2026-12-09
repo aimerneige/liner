@@ -27,6 +27,8 @@ export interface CaseArt {
   artist: string
   title: string
   disc: string
+  /** every disc's label, in order (multi-disc cases hold them on flip trays) */
+  discs: string[]
   backInside: string
   bookletBack: string
   obi?: ObiArt
@@ -55,6 +57,7 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
     artist: album.artist,
     title: album.title,
     disc: getDiscArtwork(album, disc),
+    discs: discs.map((d) => getDiscArtwork(album, d)),
     backInside: getInnerArtwork(album, 'back'),
     bookletBack: getInnerArtwork(album, 'booklet'),
     obi,

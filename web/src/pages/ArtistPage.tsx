@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, sized, type Album, type Artist } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
+import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
 import { usePlayer } from '../store/player'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
+import { forgetArtists } from './ArtistsPage'
 
 export default function ArtistPage() {
   const { id = '' } = useParams()
+  const canEdit = useUI((s) => !!s.me?.canEdit)
   const [data, setData] = useState<{ artist: Artist; albums: Album[] }>()
   useEffect(() => {
     setData(undefined)
@@ -49,6 +52,17 @@ export default function ArtistPage() {
               <Shuffle size={16} /> 随机
             </button>
           </div>
+          {canEdit && a && (
+            <ArtistImageTools
+              artist={a}
+              onChanged={(img) => {
+                forgetArtists()
+                // an image removed: Navidrome's picture (if any) shows again after a reload
+                if (!img) return void api.artist(id).then(setData)
+                setData((d) => d && { ...d, artist: { ...d.artist, imageUrl: img.imageUrl, imageSource: img.imageSource } })
+              }}
+            />
+          )}
         </div>
       </div>
       <div className="agrid">

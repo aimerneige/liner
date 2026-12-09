@@ -110,7 +110,23 @@ export interface Artist {
   albumCount: number
   coverUrl?: string
   imageUrl?: string
+  /** Liner's own picture: uploaded, or fetched from Deezer; unset = Navidrome's */
+  imageSource?: 'upload' | 'deezer'
   starred: boolean
+}
+
+export interface ArtistCandidate {
+  name: string
+  picture: string
+  thumb: string
+  fans: number
+  exact: boolean
+  alias: boolean
+}
+
+export interface ArtistImage {
+  imageUrl: string
+  imageSource: 'upload' | 'deezer'
 }
 
 export interface LyricsPayload {
@@ -260,6 +276,17 @@ export const api = {
     f.set('file', file)
     return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
   },
+  uploadArtistImage: (artistId: string, file: Blob) => {
+    const f = new FormData()
+    f.set('file', file)
+    return request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image`, f)
+  },
+  deleteArtistImage: (artistId: string) => request<void>('DELETE', `/artists/${encodeURIComponent(artistId)}/image`),
+  artistImageCandidates: (artistId: string) =>
+    request<{ name: string; candidates: ArtistCandidate[] }>('GET', `/artists/${encodeURIComponent(artistId)}/image/candidates`),
+  /** url: a picked candidate; without it the server takes the best name match */
+  fetchArtistImage: (artistId: string, url?: string) =>
+    request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image/fetch`, { url: url ?? '' }),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
   addBookletPage: (albumId: string, p: { title?: string; text?: string; file?: Blob; position?: number }) => {
     const f = new FormData()

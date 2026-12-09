@@ -100,7 +100,9 @@ export default function AlbumEditPage() {
                 view={view}
                 art={{ ...art, cover: sized(album.coverUrl, 600) ?? art.cover }}
                 title={album.name}
+                discIndex={discIndex}
                 playing={false}
+                onDisc={(i) => album.discs[i] && setDiscNo(album.discs[i].no)}
                 onLid={() => setView((v) => (v === 'open' ? 'closed' : 'open'))}
                 inside={<img className="edit-inside" src={art.bookletBack} alt="" />}
               />

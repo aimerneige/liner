@@ -21,7 +21,7 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(config.Config{Editors: "admin"}, db)
+	s := New(config.Config{Editors: "admin", MaxUploadMB: 8}, db)
 	r := gin.New()
 	r.Use(func(c *gin.Context) { c.Set("session", &store.Session{Username: "admin", IsAdmin: true}) })
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)

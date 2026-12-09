@@ -1,15 +1,62 @@
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, sized, type Artist } from '../api/client'
+import { api, ApiError, sized, type Artist } from '../api/client'
 import { Cover } from '../components/Cover'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
 
 let cached: Artist[] | null = null
+
+/** drop the cached list after an artist's picture changed elsewhere */
+export function forgetArtists() {
+  cached = null
+}
 
 export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[] | null>(cached)
   const [filter, setFilter] = useState('')
+  const canEdit = useUI((s) => !!s.me?.canEdit)
+  const [fetching, setFetching] = useState<{ done: number; total: number } | null>(null)
+  const stop = useRef(false)
+  useEffect(() => () => void (stop.current = true), [])
+
+  // fetch pictures for every artist without one of Liner's own, two at a time
+  const fetchAll = async () => {
+    const todo = (artists ?? []).filter((a) => !a.imageSource)
+    if (!todo.length) return toast('每位艺术家都已经有图片了', 'info')
+    stop.current = false
+    let done = 0
+    let found = 0
+    let missed = 0
+    setFetching({ done, total: todo.length })
+    const queue = [...todo]
+    const worker = async () => {
+      for (let a = queue.shift(); a && !stop.current; a = queue.shift()) {
+        try {
+          const img = await api.fetchArtistImage(a.id)
+          found++
+          const id = a.id
+          setArtists((list) => {
+            const next = list?.map((x) => (x.id === id ? { ...x, ...img } : x)) ?? null
+            cached = next
+            return next
+          })
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 404)) {
+            // Deezer down or turned off: stop instead of failing every artist
+            stop.current = true
+            toast((e as Error).message, 'error')
+          }
+          missed++
+        }
+        setFetching({ done: ++done, total: todo.length })
+      }
+    }
+    await Promise.all([worker(), worker()])
+    setFetching(null)
+    toast(`获取了 ${found} 位艺术家的图片${missed ? `，${missed} 位没有找到可靠匹配（可在艺术家页挑选或上传）` : ''}`, found ? 'success' : 'info')
+  }
   useEffect(() => {
     api
       .artists()
@@ -29,6 +76,19 @@ export default function ArtistsPage() {
       <div className="page-head">
         <h1 className="page-title">艺术家</h1>
         <span className="spacer" />
+        {canEdit && (
+          <button className="btn ghost sm" onClick={() => (fetching ? (stop.current = true) : void fetchAll())} title="从 Deezer 获取缺少图片的艺术家照片">
+            {fetching ? (
+              <>
+                <span className="spinner" /> 获取中 {fetching.done}/{fetching.total} · 停止
+              </>
+            ) : (
+              <>
+                <Sparkles size={15} /> 自动获取图片
+              </>
+            )}
+          </button>
+        )}
         <input className="input" style={{ width: 220 }} placeholder="筛选…" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       <div className="artist-grid">

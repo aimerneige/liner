@@ -1,18 +1,18 @@
 import { Reorder } from 'motion/react'
 import { Check, Crop, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
 import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
 import { caseArt } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
-import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
+import { getArtworkCrop, type ArtworkKind } from '../packaging/cropArtwork'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
 import { DISC_FORMAT_LABELS, PALETTE_LABELS, THEME_LABELS } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
-import { ArtworkCropper, type CropRequest } from './ArtworkCropper'
+import { dataBlob, useCropper } from './useCropper'
 import { toast } from '../store/ui'
 import './editor.css'
 
@@ -142,24 +142,6 @@ function ColorInput({ value, onChange }: { value: string; onChange: (v: string) 
   )
 }
 
-/** Ask for a crop; resolves null when cancelled. */
-function useCropper() {
-  const [req, setReq] = useState<(CropRequest & { resolve: (r: ArtworkCropResult | null) => void }) | null>(null)
-  const crop = useCallback((r: CropRequest) => new Promise<ArtworkCropResult | null>((resolve) => setReq({ ...r, resolve })), [])
-  const el = req && (
-    <ArtworkCropper
-      key={`${req.name}-${req.current ?? 0}`}
-      {...req}
-      onComplete={(res) => {
-        req.resolve(res)
-        setReq(null)
-      }}
-    />
-  )
-  return [crop, el] as const
-}
-
-const dataBlob = async (url: string) => (await fetch(url)).blob()
 
 interface SlotDef {
   key: string

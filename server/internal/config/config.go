@@ -32,7 +32,9 @@ type Config struct {
 	MaxUploadMB   int64
 	WebDir        string
 	EnableNetEase bool
-	TrustProxy    bool
+	// Look artist pictures up in Deezer's public catalogue (sends artist names to Deezer).
+	EnableArtistLookup bool
+	TrustProxy         bool
 }
 
 func Load() Config {
@@ -50,6 +52,7 @@ func Load() Config {
 		MaxUploadMB:          int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
 		WebDir:               env("LINER_WEB_DIR", "../web/dist"),
 		EnableNetEase:        envBool("LINER_NETEASE", true),
+		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
 	}
 }

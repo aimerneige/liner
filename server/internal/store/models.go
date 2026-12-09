@@ -47,6 +47,7 @@ const (
 	KindBookletBack = "booklet_back" // back of the booklet, seen inside the lid
 	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
 	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
+	KindArtist      = "artist"       // artist picture; uses ArtistID, not AlbumID
 )
 
 var AlbumAssetKinds = map[string]bool{
@@ -57,8 +58,11 @@ var AlbumAssetKinds = map[string]bool{
 // Asset is an uploaded image. Bytes live in AssetBlob so listing assets never
 // loads image data.
 type Asset struct {
-	ID        uint   `gorm:"primaryKey"`
-	AlbumID   string `gorm:"size:64;index"`
+	ID       uint   `gorm:"primaryKey"`
+	AlbumID  string `gorm:"size:64;index"`
+	ArtistID string `gorm:"size:64;index"`
+	// Source: "" for uploads, else where it was fetched from (e.g. "deezer").
+	Source    string `gorm:"size:32"`
 	Kind      string `gorm:"size:32;index"`
 	DiscNo    int
 	Mime      string `gorm:"size:64"`

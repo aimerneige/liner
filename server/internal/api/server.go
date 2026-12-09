@@ -12,26 +12,35 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"liner/internal/artistimg"
 	"liner/internal/config"
 	"liner/internal/lyrics"
 	"liner/internal/subsonic"
 )
 
 type Server struct {
-	cfg      config.Config
-	db       *gorm.DB
-	sub      *subsonic.Client
-	lyrics   *lyrics.Service
-	sessions *sessionCache
-	limiter  *failLimiter
+	cfg    config.Config
+	db     *gorm.DB
+	sub    *subsonic.Client
+	lyrics *lyrics.Service
+	// artistImg is nil when picture lookup is turned off.
+	artistImg *artistimg.Deezer
+	sessions  *sessionCache
+	limiter   *failLimiter
 }
 
 func New(cfg config.Config, db *gorm.DB) *Server {
 	return &Server{
-		cfg:      cfg,
-		db:       db,
-		sub:      subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
-		lyrics:   lyrics.NewService(cfg.EnableNetEase),
+		cfg:    cfg,
+		db:     db,
+		sub:    subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
+		lyrics: lyrics.NewService(cfg.EnableNetEase),
+		artistImg: func() *artistimg.Deezer {
+			if cfg.EnableArtistLookup {
+				return artistimg.NewDeezer()
+			}
+			return nil
+		}(),
 		sessions: newSessionCache(),
 		limiter:  newFailLimiter(10),
 	}
@@ -82,6 +91,10 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/albums/:id/booklet/order", s.reorderBooklet)
 	e.PUT("/shelf/order", s.putShelfOrder)
 	e.PUT("/albums/:id/packaging", s.putPackaging)
+	e.POST("/artists/:id/image", s.uploadArtistImage)
+	e.DELETE("/artists/:id/image", s.deleteArtistImage)
+	e.GET("/artists/:id/image/candidates", s.artistImageCandidates)
+	e.POST("/artists/:id/image/fetch", s.fetchArtistImage)
 	e.PUT("/songs/:id/lyrics", s.putLyrics)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
 	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)

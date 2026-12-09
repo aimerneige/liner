@@ -89,6 +89,7 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | `LINER_SESSION_DAYS` | `30` | 会话有效期 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 |
+| `LINER_ARTIST_IMAGES` | `true` | 允许编辑者从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 |
 
 ## 功能
 

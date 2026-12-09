@@ -120,11 +120,12 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const discTracks = detail?.discs.find((d) => d.no === discNo)?.tracks ?? []
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
 
-  const playDisc = () => {
-    if (playingHere && current?.discNumber === discNo) return P.toggle()
-    const first = songs.findIndex((s) => s.discNumber === discNo)
+  const playDiscNo = (no: number) => {
+    if (playingHere && current?.discNumber === no) return P.toggle()
+    const first = songs.findIndex((s) => s.discNumber === no)
     if (first >= 0) P.playList(songs, first)
   }
+  const playDisc = () => playDiscNo(discNo)
   const openPage = (edit = false) => {
     albumCache.set(album.id, detail ?? album)
     onClosed()
@@ -147,8 +148,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             view={view}
             art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
             title={base.name}
+            discIndex={discIndex}
             playing={discPlaying}
-            onDisc={playDisc}
+            onDisc={(i) => {
+              const no = detail?.discs[i]?.no
+              if (no === undefined) return
+              if (no === discNo) return playDisc()
+              setDiscNo(no)
+              playDiscNo(no)
+            }}
             onLid={() => pick(view === 'open' ? 'closed' : 'open')}
             inside={
               <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">

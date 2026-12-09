@@ -15,11 +15,14 @@ interface Props {
   /** printed parts, uploaded or generated (packaging/caseArt) */
   art: CaseArt
   title: string
-  /** this disc is playing: it glows (a disc never turns inside its case) */
+  /** the selected disc (0-based); multi-disc cases turn their trays to it */
+  discIndex?: number
+  /** the selected disc is playing: it glows (a disc never turns inside its case) */
   playing: boolean
   /** first entrance: start flat so the shared-layout cover can land on it */
   entering?: boolean
-  onDisc?: () => void
+  /** a visible disc was clicked */
+  onDisc?: (index: number) => void
   onLid?: () => void
   inside?: ReactNode
 }
@@ -31,6 +34,7 @@ export function JewelCase({
   view,
   art,
   title,
+  discIndex = 0,
   playing,
   entering,
   onDisc,
@@ -41,6 +45,17 @@ export function JewelCase({
   const D = H * 0.083
   const hinge = W - H
   const open = view === 'open'
+
+  // discs: one sits in the base tray; more go two to a flip tray (front and
+  // back), an odd last one in the base. Page p shows disc 2p-1 on the turned
+  // tray and disc 2p on the right.
+  const n = Math.max(1, art.discs.length)
+  const leaves = n > 1 ? Math.floor(n / 2) : 0
+  const base = n === 1 ? 0 : n % 2 ? n - 1 : undefined
+  // closing the lid turns every tray back first
+  const page = open ? Math.ceil(Math.min(discIndex, n - 1) / 2) : 0
+  const visible = (i: number) => (n === 1 ? i === 0 : i === 2 * page - 1 || i === 2 * page)
+  const clickable = (i: number) => (open && onDisc && visible(i) ? () => onDisc(i) : undefined)
 
   const body = entering
     ? { rotateX: 0, rotateY: 0, x: 0 }
@@ -89,20 +104,36 @@ export function JewelCase({
         <div className="jc-edge jc-bottom">
           <i className="jc-pin" />
         </div>
-        {/* tray: back insert inside, the ring the disc sits in, the hub that grips it */}
+        {/* base tray: back insert inside; holds the disc (or, in a multi-disc case, the odd last one) */}
         <div className="jc-face jc-tray">
           <img className="jc-tray-insert" src={art.backInside} alt="" draggable={false} />
           <div className="jc-tray-ribs" />
-          <div className="jc-tray-ring" />
-          <Disc
-            art={art.disc}
-            size="calc(var(--H) * 120 / 125)"
-            className={'jc-disc' + (playing ? ' playing' : '')}
-            onClick={open ? onDisc : undefined}
-            label="播放这张专辑"
-          />
-          <div className="jc-tray-hub" />
+          {base !== undefined && (
+            <DiscWell art={art.discs[base] ?? art.disc} index={base} selected={discIndex === base} playing={playing} onDisc={clickable(base)} />
+          )}
         </div>
+        {/* multi-disc: flip trays, a disc on each side, turned like pages */}
+        {Array.from({ length: leaves }, (_, i) => {
+          const turned = i < page
+          return (
+            <motion.div
+              key={i}
+              className="jc-leaf"
+              initial={false}
+              animate={{ rotateY: turned ? -164 : 0, z: turned ? D * (0.12 + i * 0.1) : D * (0.12 - i * 0.1) }}
+              transition={{ type: 'spring', stiffness: 90, damping: 17, mass: 0.9 }}
+            >
+              <div className="jc-leaf-face front">
+                <DiscWell art={art.discs[2 * i]} index={2 * i} selected={discIndex === 2 * i} playing={playing} onDisc={clickable(2 * i)} />
+              </div>
+              <div className="jc-leaf-face back">
+                {2 * i + 1 < n && (
+                  <DiscWell art={art.discs[2 * i + 1]} index={2 * i + 1} selected={discIndex === 2 * i + 1} playing={playing} onDisc={clickable(2 * i + 1)} />
+                )}
+              </div>
+            </motion.div>
+          )
+        })}
         {/* the hinge strip stays on the body; the lid's arms turn on its pins */}
         <div className="jc-face jc-hinge">
           <i className="jc-knuckle top" />
@@ -134,6 +165,23 @@ export function JewelCase({
       </motion.div>
       <div className={'jc-shadow' + (open ? ' open' : '')} />
     </div>
+  )
+}
+
+/** a disc in its moulded well, gripped by the hub */
+function DiscWell({ art, selected, playing, onDisc }: { art: string; index: number; selected: boolean; playing: boolean; onDisc?: () => void }) {
+  return (
+    <>
+      <div className="jc-tray-ring" />
+      <Disc
+        art={art}
+        size="calc(var(--H) * 120 / 125)"
+        className={'jc-disc' + (selected && playing ? ' playing' : '')}
+        onClick={onDisc}
+        label="播放这张光盘"
+      />
+      <div className="jc-tray-hub" />
+    </>
   )
 }
 
