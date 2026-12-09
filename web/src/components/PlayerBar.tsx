@@ -1,3 +1,4 @@
+import { useDiscArt } from '../lib/discArt'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronUp,
@@ -26,6 +27,8 @@ import './playerbar.css'
 
 export function PlayerBar() {
   const song = usePlayer((s) => s.queue[s.index])
+  // the disc that spins: its uploaded label where there is one, else the cover
+  const discArt = useDiscArt(song?.albumId, song?.discNumber)
   const playing = usePlayer((s) => s.playing)
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
@@ -46,7 +49,7 @@ export function PlayerBar() {
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             >
               <button className="pb-art" onClick={() => P.setNowPlaying(true)} aria-label="展开正在播放">
-                <Disc art={sized(song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
+                <Disc art={discArt ?? sized(song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
                 <motion.img
                   layoutId="np-cover"
                   className="pb-cover"
