@@ -56,6 +56,12 @@ export const ILyrics = () => (
     <path d="M8 9h8M8 12h5" />
   </S>
 )
+export const IBooklet = () => (
+  <S>
+    <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 19.5z" />
+    <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 1 2.5 2.5z" />
+  </S>
+)
 export const IFull = () => (
   <S>
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />

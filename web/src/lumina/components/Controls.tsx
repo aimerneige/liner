@@ -8,7 +8,7 @@ import { fmtTime } from '../core/text'
 import { STYLES, styleById } from '../styles/registry'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
-import { IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume } from './Icons'
+import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume } from './Icons'
 
 export function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen()
@@ -85,7 +85,21 @@ function Timeline() {
   )
 }
 
-export function Controls({ canEdit, onCollapse }: { canEdit: boolean; onCollapse: () => void }) {
+export function Controls({
+  canEdit,
+  onCollapse,
+  bookletOpen,
+  onToggleBooklet,
+  hasBooklet,
+  hasBoundPage,
+}: {
+  canEdit: boolean
+  onCollapse: () => void
+  bookletOpen?: boolean
+  onToggleBooklet?: () => void
+  hasBooklet?: boolean
+  hasBoundPage?: boolean
+}) {
   const song = usePlayer((s) => s.queue[s.index])
   const playing = usePlayer((s) => s.playing)
   const volume = usePlayer((s) => s.volume)
@@ -185,6 +199,15 @@ export function Controls({ canEdit, onCollapse }: { canEdit: boolean; onCollapse
               style={{ '--v': volume } as CSSProperties}
             />
           </div>
+          {song && onToggleBooklet && (
+            <button
+              className={'ib' + (bookletOpen ? ' on' : '') + (hasBoundPage ? ' has-dot' : '')}
+              onClick={onToggleBooklet}
+              title={bookletOpen ? '返回歌词 (B)' : hasBoundPage ? '查看歌词本 · 已绑定当前歌曲 (B)' : hasBooklet ? '查看歌词本 (B)' : '查看专辑歌词本 (B)'}
+            >
+              <IBooklet />
+            </button>
+          )}
           <button
             className={'ib' + (settings.showTranslation ? ' on' : '')}
             onClick={() => setSetting('showTranslation', !settings.showTranslation)}

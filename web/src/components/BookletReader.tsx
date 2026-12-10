@@ -1,5 +1,5 @@
 import { motion, useAnimationControls } from 'motion/react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Disc3, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail } from '../api/client'
@@ -10,6 +10,7 @@ interface Page {
   image?: string
   title?: string
   text?: string
+  songId?: string
   kind: 'cover' | 'page' | 'back' | 'blank'
 }
 
@@ -42,10 +43,23 @@ function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
  * spread s has page 2s-1 on the left and 2s on the right; a turning leaf carries
  * the old right page on its front and the next left page on its back.
  */
-export function BookletReader({ album, start = 0, onClose }: { album: AlbumDetail; start?: number; onClose: () => void }) {
+export function BookletReader({
+  album,
+  start = 0,
+  songId,
+  embedded = false,
+  onClose,
+}: {
+  album: AlbumDetail
+  start?: number
+  songId?: string
+  embedded?: boolean
+  onClose: () => void
+}) {
   const pages = useMemo<Page[]>(() => {
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
-    for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text })
+    for (const b of album.booklet)
+      ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
     if (!album.booklet.length) {
       // a generated page with liner notes / the track listing
       const lines = album.discs.flatMap((d) => d.tracks.map((t) => `${album.discs.length > 1 ? d.no + '-' : ''}${t.track}. ${t.title}`))
@@ -63,10 +77,40 @@ export function BookletReader({ album, start = 0, onClose }: { album: AlbumDetai
   }, [])
 
   const spreads = wide ? Math.floor(pages.length / 2) + 1 : pages.length
-  const [spread, setSpread] = useState(() => Math.min(wide ? Math.ceil(start / 2) : start, spreads - 1))
+  const spreadForPage = useCallback(
+    (pageIndex: number) => Math.max(0, Math.min(wide ? Math.ceil(pageIndex / 2) : pageIndex, spreads - 1)),
+    [spreads, wide],
+  )
+
+  const boundPageIndex = useMemo(() => {
+    if (!songId) return -1
+    return pages.findIndex((p) => p.songId === songId)
+  }, [pages, songId])
+  const boundSpread = boundPageIndex >= 0 ? spreadForPage(boundPageIndex) : -1
+
+  const [spread, setSpread] = useState(() => spreadForPage(boundPageIndex >= 0 ? boundPageIndex : start))
   const [turn, setTurn] = useState<null | 'next' | 'prev'>(null)
   const leaf = useAnimationControls()
   const busy = useRef(false)
+
+  // Keep spread in bounds when viewport switches between wide/single or album changes.
+  useEffect(() => {
+    setTurn(null)
+    busy.current = false
+    setSpread((s) => Math.min(s, spreads - 1))
+  }, [spreads])
+
+  // Auto-navigate when the bound song or album changes.
+  const prevTarget = useRef({ albumId: album.id, songId })
+  useEffect(() => {
+    const prev = prevTarget.current
+    if (prev.albumId === album.id && prev.songId === songId) return
+    prevTarget.current = { albumId: album.id, songId }
+    setTurn(null)
+    busy.current = false
+    if (boundSpread >= 0) setSpread(boundSpread)
+    else if (prev.albumId !== album.id) setSpread(spreadForPage(start))
+  }, [album.id, songId, boundSpread, start, spreadForPage])
 
   const flip = useCallback(
     async (dir: 'next' | 'prev') => {
@@ -92,13 +136,15 @@ export function BookletReader({ album, start = 0, onClose }: { album: AlbumDetai
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowRight') void flip('next')
-      else if (e.key === 'ArrowLeft') void flip('prev')
+      const t = e.target as HTMLElement | null
+      if (t?.closest('input, textarea, select, [contenteditable]')) return
+      if (e.key === 'Escape' && !embedded) onClose()
+      else if (e.key === 'ArrowRight' && !e.shiftKey) void flip('next')
+      else if (e.key === 'ArrowLeft' && !e.shiftKey) void flip('prev')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [flip, onClose])
+  }, [embedded, flip, onClose])
 
   const P = (i: number) => (i >= 0 && i < pages.length ? pages[i] : undefined)
 
@@ -123,11 +169,19 @@ export function BookletReader({ album, start = 0, onClose }: { album: AlbumDetai
 
   const pageNo = wide ? [2 * spread - 1, 2 * spread].filter((i) => i >= 0 && i < pages.length).map((i) => i + 1).join('–') : String(spread + 1)
 
-  return createPortal(
-    <motion.div className="bk" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <button className="icon-btn bk-close" onClick={onClose} aria-label="关闭">
-        <X size={22} />
-      </button>
+  const content = (
+    <motion.div
+      className={'bk' + (embedded ? ' embedded' : '')}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={embedded ? undefined : onClose}
+    >
+      {!embedded && (
+        <button className="icon-btn bk-close" onClick={onClose} aria-label="关闭">
+          <X size={22} />
+        </button>
+      )}
       <motion.div
         className={'bk-book' + (wide ? ' wide' : '')}
         onClick={(e) => e.stopPropagation()}
@@ -189,8 +243,21 @@ export function BookletReader({ album, start = 0, onClose }: { album: AlbumDetai
         <button className="icon-btn" onClick={() => void flip('next')} disabled={spread >= spreads - 1} aria-label="下一页">
           <ChevronRight size={22} />
         </button>
+        {boundSpread >= 0 && spread !== boundSpread && (
+          <button
+            className="bk-jump"
+            onClick={() => {
+              setTurn(null)
+              busy.current = false
+              setSpread(boundSpread)
+            }}
+          >
+            <Disc3 size={14} /> 回到当前歌曲页
+          </button>
+        )}
       </div>
-    </motion.div>,
-    document.body,
+    </motion.div>
   )
+
+  return embedded ? content : createPortal(content, document.body)
 }

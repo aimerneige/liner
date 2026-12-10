@@ -325,7 +325,10 @@ function Kinetic({ lyrics, accent, palette, settings }: StyleProps) {
     const st = computeState(lyrics, f.t)
     const line = st.index >= 0 && !st.interlude ? lines[st.index] : undefined
     let wi = -1
-    if (line) for (let i = 0; i < line.words.length; i++) if (f.t >= line.words[i].start) wi = i
+    if (line) {
+      if (!line.wordTimed) wi = line.words.length
+      else for (let i = 0; i < line.words.length; i++) if (f.t >= line.words[i].start) wi = i
+    }
     if (st.gap && line) wi = line.words.length // "composed" state
     const li = line ? st.index : -1
     if (li !== pos.line || wi !== pos.word) setPos({ line: li, word: wi })

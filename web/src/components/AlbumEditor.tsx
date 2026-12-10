@@ -774,6 +774,17 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
   const input = useRef<HTMLInputElement>(null)
   const orderTimer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
+  const multiDisc = album.discs.length > 1
+  const tracks = useMemo(
+    () =>
+      album.discs.flatMap((d) =>
+        d.tracks.map((t) => ({
+          id: t.id,
+          label: `${multiDisc ? `${d.no}-` : ''}${t.track}. ${t.title}`,
+        })),
+      ),
+    [album.discs, multiDisc],
+  )
 
   const apply = (b: BookletPage[]) => {
     setPages(b)
@@ -857,7 +868,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
           }}
         />
       </div>
-      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪；之后可拖动调整页序。</p>}
+      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪；之后可拖动调整页序，也可将页面绑定到指定歌曲，播放时自动翻到对应页。</p>}
       {cropper}
       <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
         {pages.map((p, i) => (
@@ -879,6 +890,25 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
                 <div className="ed-page-title">{p.title || (p.imageUrl ? '图片页' : '文字页')}</div>
                 <div className="faint ed-page-text">{p.text || '点击添加文字'}</div>
               </div>
+            )}
+            {tracks.length > 0 && editing !== p.id && (
+              <select
+                className="select ed-page-song"
+                aria-label="绑定歌曲"
+                title="绑定到歌曲（播放该歌曲时在歌词本中自动定位到此页）"
+                value={p.songId ?? ''}
+                disabled={busy}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => void run(() => api.updateBookletPage(p.id, { songId: e.target.value }))}
+              >
+                <option value="">不绑定歌曲</option>
+                {tracks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
             )}
             <button className="icon-btn sm" onClick={() => void run(() => api.deleteBookletPage(p.id))} aria-label="删除">
               <Trash2 size={14} />

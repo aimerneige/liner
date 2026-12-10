@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -83,9 +84,49 @@ func (p *NetEase) search(ctx context.Context, q string, limit int) ([]neSong, er
 }
 
 type neLyric struct {
-	lrc, tlyric, romalrc string
-	instrumental         bool
-	credits              []string
+	lrc, tlyric, romalrc     string
+	yrc, ytlrc, yromalrc     string
+	wordSynced, instrumental bool
+	credits                  []string
+}
+
+var (
+	reYRCLine = regexp.MustCompile(`^\[\d+,\d+\]`)
+	reYRCWord = regexp.MustCompile(`\(\d+,(\d+)(?:,\d+)?\)`)
+)
+
+// hasWordSyncedYRC reports whether src contains at least one YRC line with
+// multiple timed word spans (real word-by-word timing rather than line-only).
+func hasWordSyncedYRC(src string) bool {
+	if src == "" {
+		return false
+	}
+	for _, line := range strings.Split(src, "\n") {
+		line = strings.TrimSpace(line)
+		if !reYRCLine.MatchString(line) {
+			continue
+		}
+		matches := reYRCWord.FindAllStringSubmatch(line, -1)
+		timed := 0
+		for _, m := range matches {
+			if dur, _ := strconv.Atoi(m[1]); dur > 0 {
+				timed++
+			}
+		}
+		if timed >= 2 {
+			return true
+		}
+	}
+	return false
+}
+
+func firstNonEmpty(vs ...string) string {
+	for _, v := range vs {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
@@ -100,13 +141,16 @@ func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
 		Lrc       *part `json:"lrc"`
 		Tlyric    *part `json:"tlyric"`
 		Romalrc   *part `json:"romalrc"`
+		Yrc       *part `json:"yrc"`
+		Ytlrc     *part `json:"ytlrc"`
+		Yromalrc  *part `json:"yromalrc"`
 		PureMusic bool  `json:"pureMusic"`
 		Nolyric   bool  `json:"nolyric"`
 		LyricUser *user `json:"lyricUser"`
 		TransUser *user `json:"transUser"`
 		RomeUser  *user `json:"romeUser"`
 	}
-	err := p.get(ctx, "/api/song/lyric", url.Values{"id": {strconv.FormatInt(id, 10)}, "lv": {"1"}, "tv": {"-1"}, "rv": {"-1"}}, &d)
+	err := p.get(ctx, "/api/song/lyric", url.Values{"id": {strconv.FormatInt(id, 10)}, "lv": {"1"}, "tv": {"-1"}, "rv": {"-1"}, "yv": {"1"}}, &d)
 	if err != nil {
 		return nil, err
 	}
@@ -116,14 +160,24 @@ func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
 		}
 		return cleanText(x.Lyric)
 	}
-	l := &neLyric{lrc: txt(d.Lrc), tlyric: txt(d.Tlyric), romalrc: txt(d.Romalrc), instrumental: d.PureMusic || d.Nolyric}
+	yrc := txt(d.Yrc)
+	l := &neLyric{
+		lrc:          txt(d.Lrc),
+		tlyric:       txt(d.Tlyric),
+		romalrc:      txt(d.Romalrc),
+		yrc:          yrc,
+		ytlrc:        txt(d.Ytlrc),
+		yromalrc:     txt(d.Yromalrc),
+		wordSynced:   hasWordSyncedYRC(yrc),
+		instrumental: d.PureMusic || d.Nolyric,
+	}
 	if d.LyricUser != nil && d.LyricUser.Nickname != "" {
 		l.credits = append(l.credits, "歌词: "+d.LyricUser.Nickname)
 	}
-	if d.TransUser != nil && d.TransUser.Nickname != "" && l.tlyric != "" {
+	if d.TransUser != nil && d.TransUser.Nickname != "" && (l.tlyric != "" || l.ytlrc != "") {
 		l.credits = append(l.credits, "翻译: "+d.TransUser.Nickname)
 	}
-	if d.RomeUser != nil && d.RomeUser.Nickname != "" && l.romalrc != "" {
+	if d.RomeUser != nil && d.RomeUser.Nickname != "" && (l.romalrc != "" || l.yromalrc != "") {
 		l.credits = append(l.credits, "罗马音: "+d.RomeUser.Nickname)
 	}
 	return l, nil
@@ -164,15 +218,23 @@ func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
 		go func() {
 			defer wg.Done()
 			l, err := p.lyric(ctx, s.ID)
-			if err != nil || (l.lrc == "" && !l.instrumental) {
+			if err != nil || (l.lrc == "" && !l.wordSynced && !l.instrumental) {
 				return
+			}
+			synced := l.lrc
+			trans := l.tlyric
+			romaji := l.romalrc
+			if l.wordSynced {
+				synced = l.yrc
+				trans = firstNonEmpty(l.ytlrc, l.tlyric)
+				romaji = firstNonEmpty(l.yromalrc, l.romalrc)
 			}
 			id := strconv.FormatInt(s.ID, 10)
 			out[i] = &Candidate{
 				Key: "netease:" + id, Provider: "netease", ID: id,
 				Title: s.Title, Artist: s.Artist, Album: s.Album, Duration: s.Duration,
-				Instrumental: l.instrumental, Synced: l.lrc,
-				Translation: l.tlyric, Romaji: l.romalrc, Credits: strings.Join(l.credits, " · "),
+				Instrumental: l.instrumental, Synced: synced, WordSynced: l.wordSynced,
+				Translation: trans, Romaji: romaji, Credits: strings.Join(l.credits, " · "),
 			}
 		}()
 	}

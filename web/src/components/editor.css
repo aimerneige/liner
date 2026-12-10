@@ -199,6 +199,23 @@
   flex-direction: column;
   gap: 8px;
 }
+.ed-page-song {
+  width: 190px;
+  height: 32px;
+  font-size: 12.5px;
+  padding: 0 8px;
+  margin-top: 8px;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .ed-page {
+    flex-wrap: wrap;
+  }
+  .ed-page-song {
+    width: 100%;
+    margin-top: 4px;
+  }
+}
 
 /* ---------- packaging ---------- */
 .ed-slot-art.tall {

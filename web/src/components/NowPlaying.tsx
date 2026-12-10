@@ -4,7 +4,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Music2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { sized, streamUrl } from '../api/client'
+import { api, sized, streamUrl, type AlbumDetail } from '../api/client'
 import { engine } from '../lumina/core/engine'
 import { resolveFont } from '../lumina/core/fonts'
 import { DEFAULT_PALETTE } from '../lumina/core/color'
@@ -18,6 +18,7 @@ import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { usePlayer } from '../store/player'
 import { useUI } from '../store/ui'
+import { BookletReader } from './BookletReader'
 import { LyricsPanel } from './LyricsPanel'
 import { QueuePanel } from './QueuePanel'
 import '../lumina/index.css'
@@ -38,6 +39,35 @@ export function NowPlaying() {
   const set = useStore((s) => s.set)
   const [idle, setIdle] = useState(false)
   const idleTimer = useRef(0)
+  const [album, setAlbum] = useState<AlbumDetail | undefined>()
+  const [bookletOpen, setBookletOpen] = useState(false)
+  const bookletOpenRef = useRef(false)
+  bookletOpenRef.current = bookletOpen
+
+  useEffect(() => {
+    const albumId = song?.albumId
+    if (!albumId) {
+      setAlbum(undefined)
+      return
+    }
+    const ctrl = new AbortController()
+    api
+      .album(albumId, ctrl.signal)
+      .then((d) => {
+        if (!ctrl.signal.aborted) setAlbum(d)
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setAlbum(undefined)
+      })
+    return () => ctrl.abort()
+  }, [song?.albumId])
+
+  const hasBooklet = (album?.booklet.length ?? 0) > 0
+  const boundIdx = useMemo(() => {
+    if (!album || !song) return -1
+    return album.booklet.findIndex((p) => p.songId && p.songId === song.id)
+  }, [album, song])
+  const bookletStart = boundIdx >= 0 ? boundIdx + 1 : hasBooklet ? 1 : 0
 
   const accent = settings.accent ?? palette.vibrant
   const font = resolveFont(settings.font, settings.style)
@@ -93,9 +123,11 @@ export function NowPlaying() {
       const lines = P.lyrics?.lines ?? []
       const k = e.key
       if (k === ' ' || ((k === 'ArrowLeft' || k === 'ArrowRight') && e.shiftKey)) return
-      if (k === 'ArrowLeft') engine.seek(engine.mediaTime - 5)
-      else if (k === 'ArrowRight') engine.seek(engine.mediaTime + 5)
-      else if (k === 'ArrowUp' || k === 'ArrowDown') {
+      if (k === 'ArrowLeft') {
+        if (!bookletOpenRef.current) engine.seek(engine.mediaTime - 5)
+      } else if (k === 'ArrowRight') {
+        if (!bookletOpenRef.current) engine.seek(engine.mediaTime + 5)
+      } else if (k === 'ArrowUp' || k === 'ArrowDown') {
         e.preventDefault()
         if (!lines.length) return
         const i = findLineIndex(lines, engine.time + 0.05)
@@ -110,6 +142,7 @@ export function NowPlaying() {
         const s = STYLES.find((x) => x.key === k)
         if (s) st.setSetting('style', s.id)
       } else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
+      else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
       else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
       else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit)
@@ -134,6 +167,7 @@ export function NowPlaying() {
         }
       } else if (k === 'Escape') {
         if (st.panel) st.set({ panel: null })
+        else if (bookletOpenRef.current) setBookletOpen(false)
         else P.setNowPlaying(false)
       } else return
     }
@@ -185,13 +219,30 @@ export function NowPlaying() {
           </div>
         )}
 
+        <AnimatePresence>
+          {bookletOpen && album && (
+            <BookletReader
+              album={album}
+              start={bookletStart}
+              songId={song?.id}
+              embedded
+              onClose={() => setBookletOpen(false)}
+            />
+          )}
+          {bookletOpen && !album && (
+            <motion.div className="bk embedded" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <span className="spinner" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="chrome">
           <div className="np-badges">
             {previewing && <span className="np-badge warn">预览中 · 未保存</span>}
-            {status === 'loading' && <span className="np-badge">正在载入歌词…</span>}
-            {status === 'error' && <span className="np-badge warn">歌词加载失败</span>}
-            {status === 'none' && payload?.instrumental && <span className="np-badge">纯音乐，请欣赏</span>}
-            {status === 'none' && !payload?.instrumental && canEdit && song && (
+            {!bookletOpen && status === 'loading' && <span className="np-badge">正在载入歌词…</span>}
+            {!bookletOpen && status === 'error' && <span className="np-badge warn">歌词加载失败</span>}
+            {!bookletOpen && status === 'none' && payload?.instrumental && <span className="np-badge">纯音乐，请欣赏</span>}
+            {!bookletOpen && status === 'none' && !payload?.instrumental && canEdit && song && (
               <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
                 暂无歌词 · 搜索歌词
               </button>
@@ -200,7 +251,14 @@ export function NowPlaying() {
           <button className="ib help-btn" onClick={() => set({ panel: panel === 'help' ? null : 'help' })} title="快捷键 (H)">
             <IHelp />
           </button>
-          <Controls canEdit={canEdit} onCollapse={() => usePlayer.getState().setNowPlaying(false)} />
+          <Controls
+            canEdit={canEdit}
+            onCollapse={() => usePlayer.getState().setNowPlaying(false)}
+            bookletOpen={bookletOpen}
+            onToggleBooklet={() => setBookletOpen((o) => !o)}
+            hasBooklet={hasBooklet}
+            hasBoundPage={boundIdx >= 0}
+          />
         </div>
 
         <div className={'panel-host' + (panel === 'settings' || panel === 'help' ? ' open' : '')}>

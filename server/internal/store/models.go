@@ -88,6 +88,7 @@ type BookletPage struct {
 	Title     string `gorm:"size:512"`
 	Text      string
 	AssetID   *uint
+	SongID    string `gorm:"size:64;index"`
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

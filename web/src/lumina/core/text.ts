@@ -78,6 +78,13 @@ function weightOf(tok: string) {
   return Math.max(0.8, t.length * 0.42)
 }
 
+/** Tokenize a line-synced lyric without inventing fake per-word sweep timings. */
+export function lineWords(text: string, start: number): Word[] {
+  const tokens = tokenize(text)
+  if (!tokens.length) return []
+  return tokens.map((tok) => ({ text: tok, start, end: start }))
+}
+
 export function synthesizeWords(text: string, start: number, end: number): Word[] {
   const tokens = tokenize(text)
   if (!tokens.length) return []

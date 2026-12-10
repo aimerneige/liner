@@ -11,6 +11,33 @@
   gap: 18px;
   perspective: 2400px;
 }
+.bk.embedded {
+  position: absolute;
+  z-index: 10;
+  padding: 52px 20px 112px;
+  background: radial-gradient(circle at 50% 40%, rgba(20, 18, 26, 0.84), rgba(0, 0, 0, 0.92));
+}
+.bk.embedded .bk-book {
+  --page: min(36vw, calc(100vh - 230px));
+}
+.bk-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.bk-jump:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
 .bk-close {
   position: absolute;
   top: 18px;

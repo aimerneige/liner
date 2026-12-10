@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { wordProgress } from '../lumina/core/hooks'
 import { buildLyrics, lyricOffset } from './load'
 
 const base = { found: true, stored: true, offsetMs: 0, instrumental: false }
@@ -33,5 +34,30 @@ describe('buildLyrics', () => {
   it('combines stored offset with the file offset tag', () => {
     const p = { ...base, format: 'lrc', content: '[offset:500]\n[00:01.00]x', offsetMs: 250 }
     expect(lyricOffset(p, buildLyrics(p))).toBeCloseTo(0.75)
+  })
+
+  it('highlights line-synced lyrics as a whole line without fake constant-speed word sweep', () => {
+    const ly = buildLyrics({ ...base, format: 'lrc', content: '[00:01.00]hello world\n[00:05.00]next line' })!
+    expect(ly.hasWordTiming).toBe(false)
+    expect(ly.lines[0].wordTimed).toBe(false)
+    for (const w of ly.lines[0].words) {
+      expect(w.start).toBe(1)
+      expect(w.end).toBe(1)
+      expect(wordProgress(w, 0.99)).toBe(0)
+      expect(wordProgress(w, 1.0)).toBe(1)
+    }
+  })
+
+  it('parses NetEase YRC word-level timing accurately', () => {
+    const yrc = '[0,0](0,0,0) 作词 : 唐恬\n[22310,4300](22310,2880,0)都 (25190,310,0)是(25500,290,0)(勇)'
+    const ly = buildLyrics({ ...base, format: 'yrc', content: yrc })!
+    expect(ly.hasWordTiming).toBe(true)
+    expect(ly.lines[0].wordTimed).toBe(false)
+    expect(ly.lines[1].wordTimed).toBe(true)
+    expect(ly.lines[1].words).toEqual([
+      { text: '都 ', start: 22.31, end: 25.19 },
+      { text: '是', start: 25.19, end: 25.5 },
+      { text: '(勇)', start: 25.5, end: 25.79 },
+    ])
   })
 })

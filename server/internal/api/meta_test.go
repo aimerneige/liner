@@ -2,9 +2,12 @@ package api
 
 import (
 	"bytes"
+	"encoding/json"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,6 +30,8 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)
 	r.PUT("/shelf/order", s.putShelfOrder)
 	r.PUT("/albums/:id/packaging", s.putPackaging)
+	r.POST("/albums/:id/booklet", s.createBookletPage)
+	r.PATCH("/booklet/:pageId", s.updateBookletPage)
 	return s, r
 }
 
@@ -77,5 +82,71 @@ func TestMetaPackagingAndShelfOrderAreIndependent(t *testing.T) {
 	}
 	if w := do(r, "PUT", "/shelf/order", `{"ids":["a","a"]}`); w.Code != 400 {
 		t.Errorf("duplicate ids: want 400, got %d", w.Code)
+	}
+}
+
+func doForm(r http.Handler, method, path string, fields map[string]string) *httptest.ResponseRecorder {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		_ = mw.WriteField(k, v)
+	}
+	_ = mw.Close()
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(method, path, &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	r.ServeHTTP(w, req)
+	return w
+}
+
+func TestBookletPageSongBinding(t *testing.T) {
+	_, r := testServer(t)
+
+	w := doForm(r, "POST", "/albums/alb1/booklet", map[string]string{"title": "Track 1", "songId": "song-1"})
+	if w.Code != 201 {
+		t.Fatalf("create booklet page: %d %s", w.Code, w.Body)
+	}
+	var resp struct {
+		Booklet []BookletPageView `json:"booklet"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Booklet) != 1 || resp.Booklet[0].SongID != "song-1" {
+		t.Fatalf("unexpected booklet after create: %+v", resp.Booklet)
+	}
+	id := strconv.FormatUint(uint64(resp.Booklet[0].ID), 10)
+
+	// Rebind to song-2
+	w = doForm(r, "PATCH", "/booklet/"+id, map[string]string{"songId": "song-2"})
+	if w.Code != 200 {
+		t.Fatalf("patch booklet page: %d %s", w.Code, w.Body)
+	}
+	resp.Booklet = nil
+	_ = json.Unmarshal(w.Body.Bytes(), &resp)
+	if len(resp.Booklet) != 1 || resp.Booklet[0].SongID != "song-2" {
+		t.Fatalf("expected song-2, got %+v", resp.Booklet)
+	}
+
+	// Updating title without songId preserves songId
+	w = doForm(r, "PATCH", "/booklet/"+id, map[string]string{"title": "Renamed"})
+	if w.Code != 200 {
+		t.Fatalf("patch title: %d %s", w.Code, w.Body)
+	}
+	resp.Booklet = nil
+	_ = json.Unmarshal(w.Body.Bytes(), &resp)
+	if resp.Booklet[0].Title != "Renamed" || resp.Booklet[0].SongID != "song-2" {
+		t.Fatalf("songId should be preserved: %+v", resp.Booklet[0])
+	}
+
+	// Clear songId
+	w = doForm(r, "PATCH", "/booklet/"+id, map[string]string{"songId": ""})
+	if w.Code != 200 {
+		t.Fatalf("clear songId: %d %s", w.Code, w.Body)
+	}
+	resp.Booklet = nil
+	_ = json.Unmarshal(w.Body.Bytes(), &resp)
+	if resp.Booklet[0].SongID != "" {
+		t.Fatalf("expected empty songId, got %+v", resp.Booklet[0])
 	}
 }

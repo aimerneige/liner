@@ -29,6 +29,7 @@ export function findLineIndex(lines: LyricLine[], t: number): number {
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 
 export function wordProgress(w: Word, t: number) {
+  if (w.end <= w.start) return t >= w.start ? 1 : 0
   if (t <= w.start) return 0
   if (t >= w.end) return 1
   return (t - w.start) / (w.end - w.start)

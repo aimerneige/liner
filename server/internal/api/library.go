@@ -75,6 +75,7 @@ type BookletPageView struct {
 	Position int    `json:"position"`
 	Title    string `json:"title"`
 	Text     string `json:"text"`
+	SongID   string `json:"songId,omitempty"`
 	ImageURL string `json:"imageUrl,omitempty"`
 	Width    int    `json:"width,omitempty"`
 	Height   int    `json:"height,omitempty"`
@@ -343,7 +344,7 @@ func (s *Server) bookletViews(albumID string) []BookletPageView {
 	}
 	out := make([]BookletPageView, len(pages))
 	for i, p := range pages {
-		out[i] = BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text}
+		out[i] = BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text, SongID: p.SongID}
 		if p.AssetID != nil {
 			out[i].ImageURL = assetURL(*p.AssetID)
 			out[i].Width, out[i].Height = dims[*p.AssetID].Width, dims[*p.AssetID].Height

@@ -1,5 +1,5 @@
 import type { Agent, LyricFormat, LyricLine, LyricMeta, Lyrics, VocalPart, Word } from './types'
-import { detectLang, synthesizeWords } from './text'
+import { detectLang, lineWords } from './text'
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                            */
@@ -33,7 +33,7 @@ function finalize(raw: RawLine[], meta: LyricMeta, format: LyricFormat): Lyrics 
     const wordTimed = !!l.words?.length
     if (wordTimed) hasWordTiming = true
     if (l.translation) hasTranslation = true
-    const words = wordTimed ? l.words! : synthesizeWords(l.text, l.start, end)
+    const words = wordTimed ? l.words! : lineWords(l.text, l.start)
     let background: VocalPart | undefined
     if (l.background && l.background.text.trim()) {
       const bw = l.background.words?.map((w) => ({ ...w }))
@@ -52,7 +52,7 @@ function finalize(raw: RawLine[], meta: LyricMeta, format: LyricFormat): Lyrics 
         text: l.background.text,
         start: bs,
         end: be,
-        words: l.background.words?.length ? l.background.words : synthesizeWords(l.background.text, bs, be),
+        words: l.background.words?.length ? l.background.words : lineWords(l.background.text, bs),
       }
     }
     return {
@@ -222,19 +222,30 @@ export function parseYRC(src: string): Lyrics {
     const head = line.match(/^\[(\d+),(\d+)\]/)
     if (!head) continue
     const start = +head[1] / 1000
-    const end = start + +head[2] / 1000
+    const durMs = +head[2]
+    const end = durMs > 0 ? start + durMs / 1000 : undefined
     const body = line.slice(head[0].length)
     const words: Word[] = []
-    const yrc = /\((\d+),(\d+)(?:,\d+)?\)([^(]*)/g
-    const qrc = /([^(]*)\((\d+),(\d+)\)/g
-    let m: RegExpExecArray | null
     if (body.startsWith('(')) {
-      while ((m = yrc.exec(body))) if (m[3]) words.push({ text: m[3], start: +m[1] / 1000, end: (+m[1] + +m[2]) / 1000 })
+      const tag = /\((\d+),(\d+)(?:,\d+)?\)/g
+      const marks: { startMs: number; durMs: number; idx: number; len: number }[] = []
+      let m: RegExpExecArray | null
+      while ((m = tag.exec(body))) marks.push({ startMs: +m[1], durMs: +m[2], idx: m.index, len: m[0].length })
+      for (let i = 0; i < marks.length; i++) {
+        const from = marks[i].idx + marks[i].len
+        const to = i + 1 < marks.length ? marks[i + 1].idx : body.length
+        const txt = body.slice(from, to)
+        if (!txt) continue
+        words.push({ text: txt, start: marks[i].startMs / 1000, end: (marks[i].startMs + marks[i].durMs) / 1000 })
+      }
     } else {
+      const qrc = /([^(]*)\((\d+),(\d+)\)/g
+      let m: RegExpExecArray | null
       while ((m = qrc.exec(body))) if (m[1]) words.push({ text: m[1], start: +m[2] / 1000, end: (+m[2] + +m[3]) / 1000 })
     }
     const text = words.length ? words.map((w) => w.text).join('') : body
-    raw.push({ start, end, text: text.trim(), words: words.length ? words : undefined })
+    const hasRealWordTiming = words.length > 1 || (words.length === 1 && words[0].end > words[0].start)
+    raw.push({ start, end, text: text.trim(), words: hasRealWordTiming ? words : undefined })
   }
   return finalize(raw, {}, 'elrc')
 }

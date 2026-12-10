@@ -283,7 +283,12 @@ func (s *Server) deleteAsset(c *gin.Context) {
 
 func (s *Server) createBookletPage(c *gin.Context) {
 	albumID := c.Param("id")
-	page := store.BookletPage{AlbumID: albumID, Title: c.PostForm("title"), Text: c.PostForm("text")}
+	page := store.BookletPage{
+		AlbumID: albumID,
+		Title:   c.PostForm("title"),
+		Text:    c.PostForm("text"),
+		SongID:  strings.TrimSpace(c.PostForm("songId")),
+	}
 	var asset *store.Asset
 	var data []byte
 	if fh, err := c.FormFile("file"); err == nil {
@@ -337,6 +342,9 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 	}
 	if v, ok := c.GetPostForm("text"); ok {
 		page.Text = v
+	}
+	if v, ok := c.GetPostForm("songId"); ok {
+		page.SongID = strings.TrimSpace(v)
 	}
 	var asset *store.Asset
 	var data []byte

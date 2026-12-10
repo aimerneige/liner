@@ -92,6 +92,7 @@ export interface BookletPage {
   position: number
   title: string
   text: string
+  songId?: string
   imageUrl?: string
   width?: number
   height?: number
@@ -315,18 +316,20 @@ export const api = {
   fetchArtistImage: (artistId: string, url?: string) =>
     request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image/fetch`, { url: url ?? '' }),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
-  addBookletPage: (albumId: string, p: { title?: string; text?: string; file?: Blob; position?: number }) => {
+  addBookletPage: (albumId: string, p: { title?: string; text?: string; songId?: string; file?: Blob; position?: number }) => {
     const f = new FormData()
     if (p.title) f.set('title', p.title)
     if (p.text) f.set('text', p.text)
+    if (p.songId) f.set('songId', p.songId)
     if (p.file) f.set('file', p.file)
     if (p.position !== undefined) f.set('position', String(p.position))
     return request<{ booklet: BookletPage[] }>('POST', `/albums/${encodeURIComponent(albumId)}/booklet`, f)
   },
-  updateBookletPage: (pageId: number, p: { title?: string; text?: string; file?: Blob; removeImage?: boolean }) => {
+  updateBookletPage: (pageId: number, p: { title?: string; text?: string; songId?: string; file?: Blob; removeImage?: boolean }) => {
     const f = new FormData()
     if (p.title !== undefined) f.set('title', p.title)
     if (p.text !== undefined) f.set('text', p.text)
+    if (p.songId !== undefined) f.set('songId', p.songId)
     if (p.file) f.set('file', p.file)
     if (p.removeImage) f.set('removeImage', 'true')
     return request<{ booklet: BookletPage[] }>('PATCH', `/booklet/${pageId}`, f)

@@ -96,6 +96,7 @@ function stripTags(s: string) {
   return s
     .replace(/\[[^\]]*\]/g, '')
     .replace(/<\d+:\d+(?:[.:]\d+)?>/g, '')
+    .replace(/\(\d+,\d+(?:,\d+)?\)/g, '')
     .trim()
 }
 

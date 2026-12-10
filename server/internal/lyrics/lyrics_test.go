@@ -60,3 +60,16 @@ lines:
 		t.Fatal("invalid yaml should yield empty")
 	}
 }
+
+func TestHasWordSyncedYRC(t *testing.T) {
+	yrc := "[0,0](0,0,0) 作词 : 唐恬\n[22310,4300](22310,2880,0)都 (25190,310,0)是(25500,290,0)勇(25790,230,0)敢(26020,590,0)的"
+	if !hasWordSyncedYRC(yrc) {
+		t.Fatal("expected word-synced YRC to be detected")
+	}
+	if hasWordSyncedYRC("[0,0](0,0,0) 作词 : 唐恬\n[1000,2000](1000,2000,0)整行") {
+		t.Fatal("single-word YRC line should not be treated as word-synced")
+	}
+	if hasWordSyncedYRC("[00:01.00]plain lrc") {
+		t.Fatal("plain LRC should not be treated as YRC")
+	}
+}
