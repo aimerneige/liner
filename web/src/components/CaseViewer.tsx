@@ -1,4 +1,3 @@
-import gsap from 'gsap'
 import { motion, useAnimate } from 'motion/react'
 import {
   BookOpen,
@@ -29,7 +28,7 @@ import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { CaseInspector } from './CaseInspector'
-import { Disc } from './Disc'
+import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from './JewelCase'
 import './caseviewer.css'
 
@@ -44,29 +43,7 @@ interface Props {
 
 const fly = { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } as const
 
-interface DiscFlight {
-  id: number
-  index: number
-  art: string
-  from: DOMRect
-  to: DOMRect
-  onLand: () => void
-}
-
-function findPlayerDiscRect(): DOMRect {
-  const existing = document.querySelector<HTMLElement>('.playerbar .pb-disc')
-  if (existing) {
-    const r = existing.getBoundingClientRect()
-    if (r.width > 0 && r.height > 0) return r
-  }
-  const left = document.querySelector<HTMLElement>('.playerbar .pb-left')
-  if (left) {
-    const r = left.getBoundingClientRect()
-    const size = 54
-    return new DOMRect(r.left + 14, r.top + (r.height - size) / 2, size, size)
-  }
-  return new DOMRect(36, window.innerHeight - 69, 54, 54)
-}
+type ActiveFlight = DiscFlight & { landed?: boolean }
 
 /**
  * The case pulled out of the cabinet: it leaves its slot edge-on, turns to
@@ -86,7 +63,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const [closing, setClosing] = useState(false)
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
-  const [flight, setFlight] = useState<DiscFlight | null>(null)
+  const [flight, setFlight] = useState<ActiveFlight | null>(null)
   const flightSeq = useRef(0)
   const timers = useRef<number[]>([])
   const H = Math.round(Math.max(170, Math.min(340, window.innerHeight * 0.4, window.innerWidth / 2.6)))
@@ -179,19 +156,32 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
   const discTracks = detail?.discs.find((d) => d.no === discNo)?.tracks ?? []
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
+  const loadedDiscIndex =
+    playingHere && current
+      ? detail
+        ? detail.discs.findIndex((d) => d.no === current.discNumber)
+        : current.discNumber === 1
+          ? 0
+          : -1
+      : -1
+  const hiddenDiscs = useMemo(() => {
+    const list: number[] = []
+    if (loadedDiscIndex >= 0) list.push(loadedDiscIndex)
+    if (flight && !flight.landed && !list.includes(flight.index)) list.push(flight.index)
+    return list
+  }, [loadedDiscIndex, flight])
 
   const playDiscNo = (no: number) => {
     if (playingHere && current?.discNumber === no) return P.toggle()
     const first = songs.findIndex((s) => s.discNumber === no)
     if (first >= 0) P.playList(songs, first)
   }
-  const playDisc = () => playDiscNo(discNo)
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
     if (closing || flight) return
     const no = detail?.discs[i]?.no
     if (no === undefined || !songs.length) return
-    // Clicking the already-playing disc pauses it right away.
-    if (playingHere && current?.discNumber === no && isPlaying) {
+    // Clicking a disc already loaded in the player just toggles playback.
+    if (playingHere && current?.discNumber === no) {
       P.toggle()
       return
     }
@@ -217,12 +207,52 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     }
     setFlight({
       id: ++flightSeq.current,
+      direction: 'out',
       index: i,
       art: art.discs[i] ?? art.disc,
+      format: art.discFormats[i],
       from: fromRect,
       to: findPlayerDiscRect(),
       onLand: startPlayback,
     })
+  }
+  const handleReturnDisc = (i: number, trayEl: HTMLElement) => {
+    if (closing || flight) return
+    const fromRect = findPlayerDiscRect()
+    const toRect = trayEl.getBoundingClientRect()
+    P.clear()
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !fromRect.width ||
+      !fromRect.height ||
+      !toRect.width ||
+      !toRect.height
+    ) {
+      return
+    }
+    const id = ++flightSeq.current
+    setFlight({
+      id,
+      direction: 'return',
+      index: i,
+      art: art.discs[i] ?? art.disc,
+      format: art.discFormats[i],
+      from: fromRect,
+      to: toRect,
+      onLand: () => setFlight((cur) => (cur?.id === id ? { ...cur, landed: true } : cur)),
+    })
+  }
+  const playDisc = () => {
+    if (playingHere && current?.discNumber === discNo) return P.toggle()
+    const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
+    if (isCaseOpen && !hiddenDiscs.includes(discIndex)) {
+      const discEl = scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${discIndex}"]`)
+      if (discEl) {
+        handleDiscClick(discIndex, discEl)
+        return
+      }
+    }
+    playDiscNo(discNo)
   }
   const openPage = (edit = false) => {
     albumCache.set(album.id, detail ?? album)
@@ -262,8 +292,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             discIndex={discIndex}
             onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
             playing={discPlaying}
-            hiddenDisc={flight ? flight.index : null}
+            hiddenDisc={hiddenDiscs}
+            returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
             onDisc={handleDiscClick}
+            onReturnDisc={handleReturnDisc}
             onLid={() => {
               if (view === 'free') setFreeOpen((v) => !v)
               else pick(view === 'open' ? 'closed' : 'open')
@@ -405,56 +437,6 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} onClose={() => setBooklet(null)} />}
       {inspector && <CaseInspector album={detail ?? album} initialDiscNo={discNo} onClose={() => setInspector(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
-    </div>,
-    document.body,
-  )
-}
-
-function FlyingDisc({ flight, onDone }: { flight: DiscFlight; onDone: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const doneRef = useRef(onDone)
-  doneRef.current = onDone
-  const landRef = useRef(flight.onLand)
-  landRef.current = flight.onLand
-  const size = Math.max(flight.from.width, flight.from.height)
-
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const { from, to } = flight
-    const startX = from.left + (from.width - size) / 2
-    const startY = from.top + (from.height - size) / 2
-    const dx = to.left + to.width / 2 - (from.left + from.width / 2)
-    const dy = to.top + to.height / 2 - (from.top + from.height / 2)
-    const endScale = to.width / size
-    let landed = false
-    const land = () => {
-      if (landed) return
-      landed = true
-      landRef.current()
-    }
-    gsap.set(el, { x: startX, y: startY, scale: 1, rotation: 0, opacity: 1 })
-    const tl = gsap.timeline({
-      onComplete: () => {
-        land()
-        doneRef.current()
-      },
-    })
-    // Lift off the tray hub, then arc and spin into the bottom-left player disc.
-    tl.to(el, { y: startY - 32, scale: 1.07, rotation: -18, duration: 0.22, ease: 'power2.out' })
-      .to(el, { x: startX + dx, duration: 0.56, ease: 'power2.inOut' }, 0.2)
-      .to(el, { y: startY + dy, duration: 0.56, ease: 'power3.in' }, 0.2)
-      .to(el, { scale: endScale, rotation: 360, duration: 0.56, ease: 'power2.inOut' }, 0.2)
-      .call(land, [], 0.76)
-      .to(el, { opacity: 0, scale: endScale * 0.94, duration: 0.16, ease: 'power1.out' }, 0.76)
-    return () => {
-      tl.kill()
-    }
-  }, [flight, size])
-
-  return createPortal(
-    <div ref={ref} className="cv-flying-disc" aria-hidden="true" style={{ width: size, height: size }}>
-      <Disc art={flight.art} size="100%" />
     </div>,
     document.body,
   )

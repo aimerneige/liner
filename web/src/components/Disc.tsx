@@ -38,6 +38,7 @@ interface DiscProps {
   className?: string
   style?: CSSProperties
   label?: string
+  dataIndex?: number
   onClick?: (el: HTMLDivElement) => void
 }
 
@@ -47,7 +48,7 @@ interface DiscProps {
  * rim, with a light-angle-aware iridescent diffraction sheen.
  * Proportions follow ECMA-130 (Ø120 mm, hole Ø15 mm, print Ø23–116 mm).
  */
-export function Disc({ art, format = 'cd', size = 240, spinning = false, rpm, className, style, label, onClick }: DiscProps) {
+export function Disc({ art, format = 'cd', size = 240, spinning = false, rpm, className, style, label, dataIndex, onClick }: DiscProps) {
   const root = useRef<HTMLDivElement>(null)
   const rot = useRef<HTMLDivElement>(null)
   useSpin(rot, spinning, rpm)
@@ -61,6 +62,7 @@ export function Disc({ art, format = 'cd', size = 240, spinning = false, rpm, cl
     <div
       ref={root}
       data-format={format}
+      data-disc-index={dataIndex}
       className={'cd ' + (className ?? '')}
       style={{ '--cd': typeof size === 'number' ? `${size}px` : size, ...style } as CSSProperties}
       onClick={trigger}

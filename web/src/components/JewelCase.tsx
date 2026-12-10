@@ -28,8 +28,10 @@ interface Props {
   discIndex?: number
   /** the selected disc is playing: it glows (a disc never turns inside its case) */
   playing: boolean
-  /** a disc currently lifted out of the tray (e.g. flying to the player bar) */
-  hiddenDisc?: number | null
+  /** disc index(es) currently absent from the tray (in flight or loaded in the player) */
+  hiddenDisc?: number | readonly number[] | null
+  /** disc index currently in the player that can be returned by clicking its empty tray */
+  returnableDisc?: number | null
   /** first entrance: start flat so the shared-layout cover can land on it */
   entering?: boolean
   /** in 'free' 360° mode, whether the case lid is opened */
@@ -45,6 +47,8 @@ interface Props {
   onOrbitChange?: (next: OrbitState, enteredFree?: boolean) => void
   /** a visible disc was clicked */
   onDisc?: (index: number, el: HTMLDivElement) => void
+  /** an empty tray whose disc is in the player was clicked to put the disc back */
+  onReturnDisc?: (index: number, el: HTMLElement) => void
   /** a tray corner was clicked: turn to this disc without playing it */
   onTurn?: (index: number) => void
   onLid?: () => void
@@ -78,6 +82,7 @@ export function JewelCase({
   discIndex = 0,
   playing,
   hiddenDisc = null,
+  returnableDisc = null,
   entering,
   freeOpen = false,
   obiOff = false,
@@ -86,6 +91,7 @@ export function JewelCase({
   allowDragOrbit = false,
   onOrbitChange,
   onDisc,
+  onReturnDisc,
   onTurn,
   onLid,
   inside,
@@ -315,8 +321,13 @@ export function JewelCase({
   const base = n === 1 ? 0 : n % 2 ? n - 1 : undefined
   // closing the lid turns every tray back first
   const page = open ? Math.ceil(Math.min(discIndex, n - 1) / 2) : 0
+  const isHidden = (i: number) => (Array.isArray(hiddenDisc) ? hiddenDisc.includes(i) : hiddenDisc === i)
   const visible = (i: number) => (n === 1 ? i === 0 : i === 2 * page - 1 || i === 2 * page)
-  const clickable = (i: number) => (open && onDisc && visible(i) ? (el: HTMLDivElement) => onDisc(i, el) : undefined)
+  const clickable = (i: number) => (open && onDisc && visible(i) && !isHidden(i) ? (el: HTMLDivElement) => onDisc(i, el) : undefined)
+  const returnable = (i: number) =>
+    open && onReturnDisc && visible(i) && isHidden(i) && returnableDisc === i
+      ? (el: HTMLElement) => onReturnDisc(i, el)
+      : undefined
   const next = open && onTurn && 2 * page + 1 < n ? () => onTurn(2 * page + 1) : undefined
   const prev = open && onTurn && page > 0 ? () => onTurn(2 * page - 2) : undefined
 
@@ -466,9 +477,10 @@ export function JewelCase({
                 index={base}
                 selected={discIndex === base}
                 playing={playing}
-                hidden={hiddenDisc === base}
+                hidden={isHidden(base)}
                 sleeve={isSleeve}
                 onDisc={clickable(base)}
+                onReturn={returnable(base)}
               />
             )}
           </div>
@@ -483,9 +495,10 @@ export function JewelCase({
                   index={2 * i}
                   selected={discIndex === 2 * i}
                   playing={playing}
-                  hidden={hiddenDisc === 2 * i}
+                  hidden={isHidden(2 * i)}
                   sleeve={isSleeve}
                   onDisc={clickable(2 * i)}
+                  onReturn={returnable(2 * i)}
                 />
                 {i === page && next && <Corners side="right" onTurn={next} />}
               </div>
@@ -497,9 +510,10 @@ export function JewelCase({
                     index={2 * i + 1}
                     selected={discIndex === 2 * i + 1}
                     playing={playing}
-                    hidden={hiddenDisc === 2 * i + 1}
+                    hidden={isHidden(2 * i + 1)}
                     sleeve={isSleeve}
                     onDisc={clickable(2 * i + 1)}
+                    onReturn={returnable(2 * i + 1)}
                   />
                 )}
                 {i === page - 1 && prev && <Corners side="left" onTurn={prev} />}
@@ -619,11 +633,13 @@ function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void 
 function DiscWell({
   art,
   format,
+  index,
   selected,
   playing,
   hidden,
   sleeve,
   onDisc,
+  onReturn,
 }: {
   art: string
   format?: DiscFormat
@@ -633,6 +649,7 @@ function DiscWell({
   hidden?: boolean
   sleeve?: boolean
   onDisc?: (el: HTMLDivElement) => void
+  onReturn?: (el: HTMLElement) => void
 }) {
   return (
     <>
@@ -646,12 +663,27 @@ function DiscWell({
       <Disc
         art={art}
         format={format}
+        dataIndex={index}
         size="calc(var(--H) * 120 / 125)"
         className={'jc-disc' + (selected && playing ? ' playing' : '') + (hidden ? ' out' : '')}
-        onClick={onDisc}
+        onClick={hidden ? undefined : onDisc}
         label="播放这张光盘"
       />
       {!sleeve && <RosetteHub />}
+      {hidden && onReturn && (
+        <button
+          type="button"
+          className="jc-tray-return"
+          aria-label="放回光盘"
+          title="点击将光盘放回盒中"
+          onClick={(e) => {
+            e.stopPropagation()
+            onReturn(e.currentTarget)
+          }}
+        >
+          <span className="jc-tray-return-hint">放回光盘</span>
+        </button>
+      )}
     </>
   )
 }

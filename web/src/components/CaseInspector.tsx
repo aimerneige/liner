@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { BookOpen, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail } from '../api/client'
@@ -11,8 +11,11 @@ import { packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
+import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, type OrbitState } from './JewelCase'
 import './caseinspector.css'
+
+type ActiveFlight = DiscFlight & { landed?: boolean }
 
 interface Props {
   album: Album | AlbumDetail
@@ -49,6 +52,9 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
   const [autoRotate, setAutoRotate] = useState(false)
   const [discNo, setDiscNo] = useState(initialDiscNo)
   const [booklet, setBooklet] = useState<number | null>(null)
+  const [flight, setFlight] = useState<ActiveFlight | null>(null)
+  const flightSeq = useRef(0)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [stageH, setStageH] = useState(() =>
     Math.round(Math.max(200, Math.min(380, window.innerHeight * 0.44, window.innerWidth / 2.7))),
   )
@@ -127,6 +133,21 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
   const P = usePlayer.getState()
 
+  const loadedDiscIndex =
+    playingHere && current
+      ? detail
+        ? detail.discs.findIndex((d) => d.no === current.discNumber)
+        : current.discNumber === 1
+          ? 0
+          : -1
+      : -1
+  const hiddenDiscs = useMemo(() => {
+    const list: number[] = []
+    if (loadedDiscIndex >= 0) list.push(loadedDiscIndex)
+    if (flight && !flight.landed && !list.includes(flight.index)) list.push(flight.index)
+    return list
+  }, [loadedDiscIndex, flight])
+
   const playDiscNo = (no: number) => {
     if (!songs.length) return
     if (playingHere && current?.discNumber === no) {
@@ -135,6 +156,85 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
     }
     const first = songs.findIndex((s) => s.discNumber === no)
     if (first >= 0) P.playList(songs, first)
+  }
+
+  const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
+    if (flight) return
+    const no = detail?.discs[i]?.no
+    if (no === undefined || !songs.length) return
+    if (playingHere && current?.discNumber === no) {
+      P.toggle()
+      return
+    }
+    if (no !== discNo) setDiscNo(no)
+    const startPlayback = () => {
+      const state = usePlayer.getState()
+      const cur = state.queue[state.index]
+      if (cur?.albumId === base.id && cur.discNumber === no) {
+        if (!state.playing) state.toggle()
+      } else {
+        const first = songs.findIndex((s) => s.discNumber === no)
+        if (first >= 0) state.playList(songs, first)
+      }
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      startPlayback()
+      return
+    }
+    const fromRect = discEl.getBoundingClientRect()
+    if (!fromRect.width || !fromRect.height) {
+      startPlayback()
+      return
+    }
+    setFlight({
+      id: ++flightSeq.current,
+      direction: 'out',
+      index: i,
+      art: art.discs[i] ?? art.disc,
+      format: art.discFormats[i],
+      from: fromRect,
+      to: findPlayerDiscRect(),
+      onLand: startPlayback,
+    })
+  }
+
+  const handleReturnDisc = (i: number, trayEl: HTMLElement) => {
+    if (flight) return
+    const fromRect = findPlayerDiscRect()
+    const toRect = trayEl.getBoundingClientRect()
+    P.clear()
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !fromRect.width ||
+      !fromRect.height ||
+      !toRect.width ||
+      !toRect.height
+    ) {
+      return
+    }
+    const id = ++flightSeq.current
+    setFlight({
+      id,
+      direction: 'return',
+      index: i,
+      art: art.discs[i] ?? art.disc,
+      format: art.discFormats[i],
+      from: fromRect,
+      to: toRect,
+      onLand: () => setFlight((cur) => (cur?.id === id ? { ...cur, landed: true } : cur)),
+    })
+  }
+
+  const handlePlayAction = () => {
+    if (playingHere && current?.discNumber === discNo) return P.toggle()
+    if (lidOpen && !hiddenDiscs.includes(discIndex)) {
+      const discEl = stageRef.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${discIndex}"]`)
+      if (discEl) {
+        handleDiscClick(discIndex, discEl)
+        return
+      }
+    }
+    playDiscNo(discNo)
   }
 
   const snapAngle = (rotX: number, rotY: number) => {
@@ -166,7 +266,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
         </div>
         <div className="ci-top-actions">
           {detail && songs.length > 0 && (
-            <button className="btn sm primary" onClick={() => playDiscNo(discNo)}>
+            <button className="btn sm primary" onClick={handlePlayAction}>
               {discPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
               {discPlaying ? '暂停' : detail.discs.length > 1 ? `播放 DISC ${discNo}` : '播放'}
             </button>
@@ -193,7 +293,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
         </div>
       </header>
 
-      <div className="ci-stage-wrap">
+      <div ref={stageRef} className="ci-stage-wrap">
         <JewelCase
           height={stageH}
           view="free"
@@ -208,12 +308,11 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}
+          hiddenDisc={hiddenDiscs}
+          returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
           onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
-          onDisc={(i) => {
-            const no = detail?.discs[i]?.no ?? 1
-            setDiscNo(no)
-            playDiscNo(no)
-          }}
+          onDisc={handleDiscClick}
+          onReturnDisc={handleReturnDisc}
           onLid={() => setLidOpen((v) => !v)}
           inside={
             detail ? (
@@ -328,6 +427,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       </footer>
 
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} onClose={() => setBooklet(null)} />}
+      {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </motion.div>,
     document.body,
   )

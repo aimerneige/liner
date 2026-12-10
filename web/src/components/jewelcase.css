@@ -532,7 +532,8 @@
 
 .jc-tray-ring,
 .jc-disc,
-.jc-tray-hub {
+.jc-tray-hub,
+.jc-tray-return {
   position: absolute;
   /* centre of the square disc area */
   left: var(--cx, calc(var(--hinge) + (var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5));
@@ -542,7 +543,9 @@
 .jc[data-case-type='digipak'] .jc-tray-ring,
 .jc[data-case-type='digipak'] .jc-disc,
 .jc[data-case-type='digipak'] .jc-tray-hub,
-.jc[data-case-type='sleeve'] .jc-disc {
+.jc[data-case-type='digipak'] .jc-tray-return,
+.jc[data-case-type='sleeve'] .jc-disc,
+.jc[data-case-type='sleeve'] .jc-tray-return {
   left: var(--cx, 50%);
 }
 
@@ -591,12 +594,55 @@
   transition:
     transform 0.6s var(--spring),
     filter 0.4s,
-    opacity 0.35s ease;
+    opacity 0.14s ease;
 }
 .jc-disc.out {
   opacity: 0;
   pointer-events: none !important;
-  transition: opacity 0.1s ease;
+  transition: opacity 0.03s ease;
+}
+.jc-tray-return {
+  width: calc(var(--H) * 120 / 125);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px dashed transparent;
+  background: transparent;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.jc-tray-return:hover,
+.jc-tray-return:focus-visible {
+  border-color: color-mix(in srgb, var(--accent, #fff) 48%, rgba(255, 255, 255, 0.35));
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 68%);
+  outline: none;
+}
+.jc-tray-return-hint {
+  margin-top: 44%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(12, 14, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+  pointer-events: none;
+}
+.jc-tray-return:hover .jc-tray-return-hint,
+.jc-tray-return:focus-visible .jc-tray-return-hint {
+  opacity: 1;
+  transform: translateY(0);
 }
 .jc-disc[role='button']:hover {
   transform: scale(1.015);
