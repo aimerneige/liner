@@ -109,3 +109,13 @@ type Lyric struct {
 	UpdatedAt    time.Time
 	UpdatedBy    string `gorm:"size:191"`
 }
+
+// SongAccompaniment links a song to another Navidrome audio track that serves
+// as its instrumental / off-vocal accompaniment in KTV mode.
+type SongAccompaniment struct {
+	SongID              string `gorm:"primaryKey;size:64"`
+	AccompanimentSongID string `gorm:"size:64;index"`
+	OffsetMs            int
+	UpdatedAt           time.Time
+	UpdatedBy           string `gorm:"size:191"`
+}

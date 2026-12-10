@@ -1,11 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AudioLines, Check, RotateCcw, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useFrame, useLyricState, paintWords, wordProgress } from '../core/hooks'
-import { engine } from '../core/engine'
+import { engine, type KaraokeMode } from '../core/engine'
 import type { LyricLine } from '../core/types'
 import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useStore } from '../core/store'
+import { api, type Song } from '../../api/client'
+import { usePlayer } from '../../store/player'
+import { useUI } from '../../store/ui'
+import { albumCache } from '../../lib/cache'
+import { fmtTime } from '../../lib/format'
+import { isLikelyAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
 import './ktv.css'
 
 const AGENT_COLORS = { v1: '#2aa7ff', v2: '#ff4f9a', both: '#35e08b' }
@@ -114,12 +121,369 @@ function KtvRow({
   )
 }
 
+function KtvAccompanimentPopover({
+  song,
+  karaoke,
+  ktvMode,
+  onSelectMode,
+  onClose,
+}: {
+  song: Song
+  karaoke: boolean
+  ktvMode: KaraokeMode
+  onSelectMode: (mode: KaraokeMode) => void
+  onClose: () => void
+}) {
+  const canEdit = useUI((s) => s.me?.canEdit ?? false)
+  const acc = usePlayer((s) => s.accompaniment)
+  const toast = useStore((s) => s.toast)
+  const [albumTracks, setAlbumTracks] = useState<Song[] | null>(null)
+  const [query, setQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<Song[] | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const savedOffset = acc?.found ? acc.offsetMs : 0
+  const [offsetDraft, setOffsetDraft] = useState(savedOffset)
+  const popRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setOffsetDraft(savedOffset)
+  }, [savedOffset, song.id])
+
+  // Restore saved offset on unmount if user previewed without saving
+  useEffect(
+    () => () => {
+      const cur = usePlayer.getState().accompaniment
+      engine.setAccompanimentOffset((cur?.found ? cur.offsetMs : 0) / 1000)
+    },
+    [],
+  )
+
+  // Close on Escape (capture phase so NowPlaying does not collapse) or outside click
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      if (popRef.current?.contains(target) || target.closest('.ktv-src-btn')) return
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [onClose])
+
+  // Load same-album tracks when opened by an editor
+  useEffect(() => {
+    if (!canEdit || !song.albumId) return
+    const ctrl = new AbortController()
+    api
+      .album(song.albumId, ctrl.signal)
+      .then((d) => {
+        if (ctrl.signal.aborted) return
+        setAlbumTracks(d.discs.flatMap((disc) => disc.tracks))
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setAlbumTracks([])
+      })
+    return () => ctrl.abort()
+  }, [canEdit, song.albumId])
+
+  // Debounced search across the Navidrome library
+  useEffect(() => {
+    if (!canEdit) return
+    const q = query.trim()
+    if (!q) {
+      setSearchResults(null)
+      setSearching(false)
+      return
+    }
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => {
+      setSearching(true)
+      api
+        .search(q, ctrl.signal)
+        .then((r) => {
+          if (!ctrl.signal.aborted) setSearchResults(r.songs.filter((s) => s.id !== song.id))
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) setSearchResults([])
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) setSearching(false)
+        })
+    }, 240)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [canEdit, query, song.id])
+
+  const candidates = useMemo(
+    () => (albumTracks ? sortAccompanimentCandidates(albumTracks, song) : []),
+    [albumTracks, song],
+  )
+
+  const linkedId = acc?.found ? acc.accompanimentSongId : undefined
+  const linkedSong = acc?.accompaniment ?? albumTracks?.find((t) => t.id === linkedId)
+
+  const pickTrack = async (candidate: Song) => {
+    if (busyId) return
+    setBusyId(candidate.id)
+    try {
+      const p = await api.saveAccompaniment(song.id, { accompanimentSongId: candidate.id, offsetMs: 0 })
+      usePlayer.getState().setAccompanimentPayload(p)
+      albumCache.delete(song.albumId)
+      if (candidate.albumId) albumCache.delete(candidate.albumId)
+      onSelectMode('track')
+      toast(`已标记「${candidate.title}」为伴奏`)
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const clearTrack = async () => {
+    if (busyId) return
+    setBusyId('__clear__')
+    try {
+      await api.deleteAccompaniment(song.id)
+      usePlayer.getState().setAccompanimentPayload({ found: false, offsetMs: 0 })
+      albumCache.delete(song.albumId)
+      toast('已取消伴奏标记')
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const previewOffset = (ms: number) => {
+    const clamped = Math.max(-5000, Math.min(5000, Math.round(ms)))
+    setOffsetDraft(clamped)
+    engine.setAccompanimentOffset(clamped / 1000)
+  }
+
+  const saveOffset = async () => {
+    if (!linkedId || busyId) return
+    setBusyId('__offset__')
+    try {
+      const p = await api.saveAccompaniment(song.id, { accompanimentSongId: linkedId, offsetMs: offsetDraft })
+      usePlayer.getState().setAccompanimentPayload(p)
+      albumCache.delete(song.albumId)
+      toast(`伴奏偏移已保存 (${offsetDraft > 0 ? '+' : ''}${offsetDraft}ms)`)
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const list = query.trim() ? (searchResults ?? []) : candidates
+
+  return (
+    <div className="ktv-acc-pop" ref={popRef} onWheel={(e) => e.stopPropagation()}>
+      <div className="ktv-acc-head">
+        <span>伴唱方式</span>
+        <button className="ktv-acc-close" onClick={onClose} aria-label="关闭">
+          <X size={15} />
+        </button>
+      </div>
+
+      <div className="ktv-acc-modes">
+        <button
+          className={'ktv-acc-mode' + (ktvMode === 'algorithm' ? ' on' : '')}
+          onClick={() => {
+            onSelectMode('algorithm')
+            if (karaoke) toast('伴唱方式：算法消声（中置声道抵消）')
+          }}
+        >
+          <span className="ktv-acc-mode-title">算法消声</span>
+          <small>L−R 中置声道抵消 + 180Hz 低频保留</small>
+        </button>
+        <button
+          className={'ktv-acc-mode' + (ktvMode === 'track' ? ' on' : '')}
+          onClick={() => {
+            onSelectMode('track')
+            if (karaoke) {
+              if (linkedId) toast(`伴唱方式：伴奏音轨「${linkedSong?.title ?? '已关联音轨'}」`)
+              else toast('当前歌曲尚未标记伴奏文件，暂时使用算法消声')
+            }
+          }}
+        >
+          <span className="ktv-acc-mode-title">指定伴奏</span>
+          <small>{linkedId ? (linkedSong?.title ?? '已标记伴奏音频') : '选择音频文件作为伴奏'}</small>
+        </button>
+      </div>
+
+      {linkedId && (
+        <div className="ktv-acc-linked">
+          <div className="ktv-acc-linked-row">
+            <AudioLines size={15} className="ktv-acc-ic" />
+            <div className="ktv-acc-linked-meta">
+              <div className="ktv-acc-linked-title">{linkedSong?.title ?? linkedId}</div>
+              {linkedSong && (
+                <div className="ktv-acc-linked-sub">
+                  {linkedSong.artist}
+                  {linkedSong.duration > 0 && ` · ${fmtTime(linkedSong.duration)}`}
+                </div>
+              )}
+            </div>
+            {canEdit && (
+              <button
+                className="ktv-acc-unlink"
+                onClick={() => void clearTrack()}
+                disabled={busyId !== null}
+                title="取消伴奏标记"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
+          </div>
+          {canEdit && (
+            <div className="ktv-acc-offset">
+              <div className="ktv-acc-offset-top">
+                <span>伴奏同步偏移</span>
+                <span className="ktv-acc-offset-val">
+                  {offsetDraft > 0 ? '+' : ''}
+                  {offsetDraft}ms
+                </span>
+              </div>
+              <input
+                type="range"
+                min={-3000}
+                max={3000}
+                step={10}
+                value={offsetDraft}
+                onChange={(e) => previewOffset(+e.target.value)}
+              />
+              <div className="ktv-acc-offset-btns">
+                {[-100, -20, 20, 100].map((d) => (
+                  <button key={d} onClick={() => previewOffset(offsetDraft + d)}>
+                    {d > 0 ? '+' : ''}
+                    {d}
+                  </button>
+                ))}
+                <button onClick={() => previewOffset(0)} title="归零">
+                  <RotateCcw size={12} />
+                </button>
+                <button
+                  className="save"
+                  disabled={busyId !== null || offsetDraft === savedOffset}
+                  onClick={() => void saveOffset()}
+                >
+                  保存
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {canEdit ? (
+        <div className="ktv-acc-picker">
+          <div className="ktv-acc-search">
+            <Search size={14} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索曲库中任意音频标记为伴奏…"
+            />
+            {query && (
+              <button className="ktv-acc-clear-q" onClick={() => setQuery('')} aria-label="清空搜索">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <div className="ktv-acc-subhead">
+            {query.trim() ? (searching ? '搜索中…' : `搜索结果 (${list.length})`) : '同专辑音频文件'}
+          </div>
+          <div className="ktv-acc-list">
+            {!query.trim() && albumTracks === null && <div className="ktv-acc-empty">正在载入专辑曲目…</div>}
+            {list.length === 0 && (query.trim() ? !searching : albumTracks !== null) && (
+              <div className="ktv-acc-empty">{query.trim() ? '未找到匹配的音频文件' : '当前专辑没有其他曲目，可在上方搜索全库'}</div>
+            )}
+            {list.map((t) => {
+              const active = t.id === linkedId
+              const likely = isLikelyAccompaniment(t.title)
+              return (
+                <button
+                  key={t.id}
+                  className={'ktv-acc-item' + (active ? ' on' : '')}
+                  disabled={busyId !== null}
+                  onClick={() => void pickTrack(t)}
+                >
+                  <span className="ktv-acc-item-main">
+                    <span className="ktv-acc-item-title">{t.title}</span>
+                    <span className="ktv-acc-item-sub">
+                      {t.artist}
+                      {query.trim() && t.album ? ` · ${t.album}` : ''}
+                    </span>
+                  </span>
+                  {active ? (
+                    <span className="ktv-acc-tag active">
+                      <Check size={11} /> 已标记
+                    </span>
+                  ) : (
+                    likely && <span className="ktv-acc-tag rec">疑似伴奏</span>
+                  )}
+                  <span className="ktv-acc-item-dur">{fmtTime(t.duration)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        !linkedId && <div className="ktv-acc-empty">当前曲目未标记伴奏音轨，仅管理员/编辑者可指定。</div>
+      )}
+    </div>
+  )
+}
+
 export default function KTVStyle({ track, lyrics, palette, settings }: StyleProps) {
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
-  const [karaoke, setKaraoke] = useState(engine.karaoke)
-  const [showTitle, setShowTitle] = useState(true)
+  const song = usePlayer((s) => s.queue[s.index])
+  const acc = usePlayer((s) => s.accompaniment)
+  const accStatus = usePlayer((s) => s.accompanimentStatus)
+  const setSetting = useStore((s) => s.setSetting)
   const toast = useStore((s) => s.toast)
+
+  const [karaoke, setKaraoke] = useState(engine.karaoke)
+  const [accLoading, setAccLoading] = useState(engine.accompanimentLoading)
+  const [accError, setAccError] = useState(engine.accompanimentError)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [showTitle, setShowTitle] = useState(true)
+  const prevErrRef = useRef(false)
+
+  const ktvMode = settings.ktvMode
+  const hasLinkedTrack = !!(acc?.found && acc.accompanimentSongId)
+  const usingTrack = ktvMode === 'track' && hasLinkedTrack && !accError
+
+  useEffect(() => {
+    if (song && accStatus === 'idle') void usePlayer.getState().reloadAccompaniment()
+  }, [song, accStatus])
+
+  useEffect(() => {
+    return engine.subscribeKaraoke(() => {
+      setKaraoke(engine.karaoke)
+      setAccLoading(engine.accompanimentLoading)
+      setAccError(engine.accompanimentError)
+      if (engine.accompanimentError && !prevErrRef.current && engine.karaoke) {
+        toast('伴奏音轨加载失败，已自动回退到算法消声')
+      }
+      prevErrRef.current = engine.accompanimentError
+    })
+  }, [toast])
 
   useFrame((f) => {
     const first = lines[0]?.start ?? 6
@@ -140,6 +504,8 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   }
   const rowA = lines[evenIdx]
   const rowB = lines[oddIdx]
+
+  const srcLabel = usingTrack ? (accLoading ? '伴奏加载中…' : '伴奏音轨') : '算法消声'
 
   return (
     <div className="st-ktv">
@@ -171,18 +537,45 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
         <div className="ktv-chip">
           <b>KTV</b> {track.title}
         </div>
-        <button
-          className={'ktv-mode' + (karaoke ? ' on' : '')}
-          onClick={() => {
-            const n = !karaoke
-            engine.setKaraoke(n)
-            setKaraoke(n)
-            toast(n ? '伴奏模式：已消除人声（中置声道）' : '原唱模式')
-          }}
-        >
-          <span>原唱</span>
-          <span>伴唱</span>
-        </button>
+        <div className="ktv-controls">
+          <button
+            className={'ktv-src-btn' + (usingTrack ? ' track' : '') + (pickerOpen ? ' open' : '')}
+            onClick={() => setPickerOpen((o) => !o)}
+            title="选择伴唱方式或标记伴奏音频"
+          >
+            {usingTrack ? <AudioLines size={14} /> : <SlidersHorizontal size={14} />}
+            <span>{srcLabel}</span>
+          </button>
+          <button
+            className={'ktv-mode' + (karaoke ? ' on' : '')}
+            onClick={() => {
+              const n = !karaoke
+              engine.setKaraoke(n)
+              setKaraoke(n)
+              if (n) {
+                if (usingTrack) {
+                  toast(`伴唱模式：伴奏音轨「${acc?.accompaniment?.title ?? '已关联音轨'}」`)
+                } else {
+                  toast('伴唱模式：算法消除人声（中置声道抵消）')
+                }
+              } else {
+                toast('原唱模式')
+              }
+            }}
+          >
+            <span>原唱</span>
+            <span>伴唱</span>
+          </button>
+          {pickerOpen && song && (
+            <KtvAccompanimentPopover
+              song={song}
+              karaoke={karaoke}
+              ktvMode={ktvMode}
+              onSelectMode={(m) => setSetting('ktvMode', m)}
+              onClose={() => setPickerOpen(false)}
+            />
+          )}
+        </div>
       </div>
 
       <div className={'ktv-title' + (showTitle && lines.length ? ' show' : '')}>

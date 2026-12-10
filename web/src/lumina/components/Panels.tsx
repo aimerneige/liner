@@ -140,6 +140,18 @@ export function SettingsPanel() {
             </button>
           ))}
         </div>
+        {s.style === 'ktv' && (
+          <div style={{ marginTop: 12 }}>
+            <Seg
+              value={s.ktvMode}
+              options={[
+                ['track', '优先伴奏音轨'],
+                ['algorithm', '算法消除人声'],
+              ]}
+              onChange={up('ktvMode')}
+            />
+          </div>
+        )}
         {s.style === 'lab' && (
           <div style={{ marginTop: 12 }}>
             <Seg

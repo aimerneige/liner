@@ -13,7 +13,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Lyrics } from './types'
-import { engine } from './engine'
+import { engine, type KaraokeMode } from './engine'
 import { useUI } from '../../store/ui'
 
 export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'neon' | 'vinyl' | 'zen' | 'lab'
@@ -40,6 +40,8 @@ export interface Settings {
   offsets: Record<string, number>
   perf: 'high' | 'balanced' | 'eco'
   labMode: 'particles' | 'liquid' | 'kinetic'
+  /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
+  ktvMode: KaraokeMode
   /** unused in Liner (the player owns volume); kept so lumina code type-checks */
   volume: number
 }
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsets: {},
   perf: 'high',
   labMode: 'particles',
+  ktvMode: 'track',
   volume: 0.9,
 }
 
@@ -128,6 +131,7 @@ export function applyOffset() {
   const s = useStore.getState()
   engine.offset = s.baseOffset + currentOffsetMs() / 1000
   engine.compensateLatency = s.settings.latencyComp
+  engine.setKaraokeMode(s.settings.ktvMode)
 }
 
 useStore.subscribe((s, prev) => {

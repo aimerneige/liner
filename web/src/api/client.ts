@@ -25,6 +25,9 @@ export interface Song {
   contentType?: string
   starred: boolean
   hasLyrics: boolean
+  accompanimentSongId?: string
+  accompanimentOffsetMs?: number
+  isAccompaniment?: boolean
 }
 
 export interface Album {
@@ -147,6 +150,16 @@ export interface LyricsPayload {
   updatedBy?: string
 }
 
+export interface AccompanimentPayload {
+  found: boolean
+  songId?: string
+  accompanimentSongId?: string
+  offsetMs: number
+  accompaniment?: Song
+  updatedAt?: string
+  updatedBy?: string
+}
+
 export interface LyricsCandidate {
   key: string
   provider: 'lrclib' | 'netease'
@@ -254,6 +267,11 @@ export const api = {
   saveLyrics: (songId: string, body: Partial<LyricsPayload>) =>
     request<LyricsPayload>('PUT', `/songs/${encodeURIComponent(songId)}/lyrics`, body),
   deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),
+  accompaniment: (songId: string, signal?: AbortSignal) =>
+    request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),
+  saveAccompaniment: (songId: string, body: { accompanimentSongId: string; offsetMs?: number }) =>
+    request<AccompanimentPayload>('PUT', `/songs/${encodeURIComponent(songId)}/accompaniment`, body),
+  deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
   searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
     request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(
       'GET',

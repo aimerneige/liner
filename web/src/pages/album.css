@@ -216,6 +216,15 @@
   color: var(--text-3);
   display: grid;
 }
+.track-acc-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
+  color: var(--text-2);
+  white-space: nowrap;
+}
 .track-acts {
   display: flex;
   opacity: 0;

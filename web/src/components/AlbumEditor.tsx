@@ -1,7 +1,10 @@
 import { Reorder } from 'motion/react'
-import { Check, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { AudioLines, Check, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
+import { guessAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
+import { fmtTime } from '../lib/format'
+import { usePlayer } from '../store/player'
 import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
 import { caseArt } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
@@ -27,6 +30,7 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-pack', title: '包装设置' },
   { id: 'ed-booklet', title: '歌词本' },
   { id: 'ed-lyrics', title: '歌词' },
+  { id: 'ed-acc', title: '伴奏关联' },
 ]
 
 interface Props {
@@ -43,6 +47,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
     'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
+    'ed-acc': <AccompanimentTools album={album} onChanged={refresh} />,
   }
   return (
     <div className="editor">
@@ -663,6 +668,110 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
         >
           <Plus size={14} /> 全部重新匹配
         </button>
+      </div>
+    </div>
+  )
+}
+
+function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const tracks = useMemo(() => album.discs.flatMap((d) => d.tracks), [album])
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const linkedCount = tracks.filter((t) => t.accompanimentSongId).length
+
+  const syncPlayingIfNeeded = async (songId: string) => {
+    if (usePlayer.getState().current()?.id === songId) {
+      await usePlayer.getState().reloadAccompaniment()
+    }
+  }
+
+  const updateLink = async (songId: string, accId: string) => {
+    setBusyId(songId)
+    try {
+      if (!accId) {
+        await api.deleteAccompaniment(songId)
+        toast('已取消伴奏关联')
+      } else {
+        await api.saveAccompaniment(songId, { accompanimentSongId: accId, offsetMs: 0 })
+        toast('已保存伴奏关联', 'success')
+      }
+      await onChanged()
+      await syncPlayingIfNeeded(songId)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const autoMatch = async () => {
+    const pairs = tracks
+      .filter((t) => !t.accompanimentSongId)
+      .map((t) => ({ vocal: t, acc: guessAccompaniment(tracks, t) }))
+      .filter((p): p is { vocal: (typeof tracks)[number]; acc: (typeof tracks)[number] } => !!p.acc)
+    if (!pairs.length) {
+      toast('未在同专辑中找到可自动匹配的伴奏音轨')
+      return
+    }
+    setBusyId('__auto__')
+    try {
+      for (const p of pairs) {
+        await api.saveAccompaniment(p.vocal.id, { accompanimentSongId: p.acc.id, offsetMs: 0 })
+      }
+      await onChanged()
+      const curId = usePlayer.getState().current()?.id
+      if (curId && pairs.some((p) => p.vocal.id === curId)) {
+        await usePlayer.getState().reloadAccompaniment()
+      }
+      toast(`已自动关联 ${pairs.length} 首伴奏音轨`, 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="ed-acc">
+      <p className="muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
+        已关联伴奏 {linkedCount} / {tracks.length} 首。为歌曲标记伴奏音轨后，KTV 模式可直接播放真实伴奏音频（也可随时切回算法消声或跨专辑搜索指定）。
+      </p>
+      <div className="ed-row" style={{ marginBottom: 12 }}>
+        <button className="btn sm" onClick={() => void autoMatch()} disabled={busyId !== null || tracks.length < 2}>
+          {busyId === '__auto__' ? <span className="spinner" /> : <AudioLines size={14} />} 自动匹配同专辑伴奏
+        </button>
+      </div>
+      <div className="ed-acc-list">
+        {tracks.map((t) => {
+          const options = sortAccompanimentCandidates(tracks, t)
+          const externalLinked = !!t.accompanimentSongId && !tracks.some((x) => x.id === t.accompanimentSongId)
+          return (
+            <div key={t.id} className="ed-acc-row">
+              <div className="ed-acc-song">
+                <span className="ed-acc-no">{album.discs.length > 1 ? `${t.discNumber}-${t.track}` : t.track}</span>
+                <span className="ed-acc-title" title={t.title}>
+                  {t.title}
+                </span>
+                {t.isAccompaniment && <span className="ed-acc-pill">伴奏</span>}
+              </div>
+              <select
+                className="input ed-acc-select"
+                value={t.accompanimentSongId ?? ''}
+                disabled={busyId !== null}
+                onChange={(e) => void updateLink(t.id, e.target.value)}
+                aria-label={`${t.title} 的伴奏音轨`}
+              >
+                <option value="">未指定（算法消声）</option>
+                {externalLinked && <option value={t.accompanimentSongId}>已关联其他专辑音轨</option>}
+                {options.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {album.discs.length > 1 ? `[D${c.discNumber}-${c.track}] ` : `${c.track}. `}
+                    {c.title} ({fmtTime(c.duration)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

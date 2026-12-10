@@ -14,11 +14,16 @@ export interface FrameInfo {
 
 type Sub = (f: FrameInfo) => void
 
+export type KaraokeMode = 'algorithm' | 'track'
+export type ActiveKaraokeState = 'off' | 'algorithm' | 'track'
+
 class Engine {
   readonly audio: HTMLAudioElement
+  readonly accAudio: HTMLAudioElement
   ctx?: AudioContext
   analyser?: AnalyserNode
   src?: MediaElementAudioSourceNode
+  accSrc?: MediaElementAudioSourceNode
   private gain?: GainNode
 
   freq = new Uint8Array(1024)
@@ -57,15 +62,50 @@ class Engine {
     this.audio = new Audio()
     this.audio.preload = 'auto'
     this.audio.crossOrigin = 'anonymous'
+    this.accAudio = new Audio()
+    this.accAudio.preload = 'auto'
+    this.accAudio.crossOrigin = 'anonymous'
     const reanchor = () => {
       this.anchorMedia = this.audio.currentTime
       this.anchorPerf = performance.now()
       this.lastRaw = this.audio.currentTime
     }
-    this.audio.addEventListener('seeked', reanchor)
-    this.audio.addEventListener('play', reanchor)
-    this.audio.addEventListener('pause', reanchor)
-    this.audio.addEventListener('ratechange', reanchor)
+    this.audio.addEventListener('seeked', () => {
+      reanchor()
+      if (this.wantTrackAccompaniment()) this.syncAccompaniment(true)
+    })
+    this.audio.addEventListener('play', () => {
+      reanchor()
+      if (this.wantTrackAccompaniment()) this.syncAccompaniment(true)
+    })
+    this.audio.addEventListener('pause', () => {
+      reanchor()
+      if (!this.accAudio.paused) this.accAudio.pause()
+    })
+    this.audio.addEventListener('ratechange', () => {
+      reanchor()
+      this.accAudio.playbackRate = this.audio.playbackRate
+    })
+    this.accAudio.addEventListener('loadedmetadata', () => {
+      if (this.wantTrackAccompaniment()) this.syncAccompaniment(true)
+    })
+    this.accAudio.addEventListener('canplay', () => {
+      if (!this.accLoadedUrl) return
+      this.accReady = true
+      if (this.wantTrackAccompaniment()) {
+        this.syncAccompaniment(false)
+        this.applyGains()
+      }
+      this.emitKaraoke()
+    })
+    this.accAudio.addEventListener('error', () => {
+      if (!this.accLoadedUrl) return
+      console.warn('[engine] Failed to load accompaniment track, falling back to algorithm')
+      this.accompanimentError = true
+      this.accReady = false
+      this.applyKaraokeState()
+      this.emitKaraoke()
+    })
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) reanchor()
     })
@@ -87,8 +127,12 @@ class Engine {
       const bus = ctx.createGain()
       const dry = ctx.createGain()
       const wet = ctx.createGain()
+      const accGain = ctx.createGain()
       wet.gain.value = 0
+      accGain.gain.value = 0
       src.connect(dry).connect(bus)
+      const accSrc = ctx.createMediaElementSource(this.accAudio)
+      accSrc.connect(accGain).connect(bus)
       const split = ctx.createChannelSplitter(2)
       const inv = ctx.createGain()
       inv.gain.value = -1
@@ -112,17 +156,21 @@ class Engine {
       wet.connect(bus)
       this.dry = dry
       this.wet = wet
+      this.accGain = accGain
       bus.connect(analyser)
       analyser.connect(gain)
       gain.connect(ctx.destination)
       this.ctx = ctx
       this.src = src
+      this.accSrc = accSrc
       this.analyser = analyser
       this.gain = gain
       gain.gain.value = this.volume
       this.audio.volume = 1
+      this.accAudio.volume = 1
       this.freq = new Uint8Array(analyser.frequencyBinCount)
       this.wave = new Uint8Array(analyser.fftSize)
+      this.applyGains(true)
     } catch (e) {
       console.warn('[engine] WebAudio unavailable, using simulated spectrum', e)
       this.fake = true
@@ -181,6 +229,10 @@ class Engine {
       const dt = Math.min(0.1, (now - this.lastNow) / 1000)
       this.lastNow = now
       this.updateClock(now)
+      if (this.wantTrackAccompaniment() && now - this.lastAccSync > 250) {
+        this.lastAccSync = now
+        this.syncAccompaniment(false)
+      }
       this.analyse(dt, now)
       const f: FrameInfo = { t: this.time, dt, now }
       for (const s of this.subs) {
@@ -282,19 +334,188 @@ class Engine {
   volume = 1
   private dry?: GainNode
   private wet?: GainNode
+  private accGain?: GainNode
   karaoke = false
-  setKaraoke(on: boolean) {
-    this.ensureContext()
-    this.karaoke = on
-    if (!this.ctx || !this.dry || !this.wet) return
-    const t = this.ctx.currentTime
-    this.dry.gain.setTargetAtTime(on ? 0 : 1, t, 0.08)
-    this.wet.gain.setTargetAtTime(on ? 1 : 0, t, 0.08)
+  karaokeMode: KaraokeMode = 'track'
+  accompanimentUrl: string | null = null
+  accompanimentOffset = 0
+  accompanimentError = false
+  private accLoadedUrl: string | null = null
+  private accReady = false
+  private lastAccSync = 0
+  private karaokeSubs = new Set<() => void>()
+
+  subscribeKaraoke(fn: () => void) {
+    this.karaokeSubs.add(fn)
+    return () => {
+      this.karaokeSubs.delete(fn)
+    }
   }
+
+  private emitKaraoke() {
+    for (const fn of this.karaokeSubs) {
+      try {
+        fn()
+      } catch (e) {
+        console.error(e)
+      }
+    }
+  }
+
+  private wantTrackAccompaniment() {
+    return this.karaoke && this.karaokeMode === 'track' && !!this.accompanimentUrl && !this.accompanimentError
+  }
+
+  get activeKaraokeMode(): ActiveKaraokeState {
+    if (!this.karaoke) return 'off'
+    if (this.wantTrackAccompaniment()) return 'track'
+    return 'algorithm'
+  }
+
+  get accompanimentLoading() {
+    return this.wantTrackAccompaniment() && !this.accReady && this.accAudio.readyState < 2
+  }
+
+  setKaraoke(on: boolean) {
+    if (on) this.ensureContext()
+    this.karaoke = on
+    this.applyKaraokeState()
+    this.emitKaraoke()
+  }
+
+  setKaraokeMode(mode: KaraokeMode) {
+    if (this.karaokeMode === mode) return
+    this.karaokeMode = mode
+    if (this.karaoke) this.ensureContext()
+    this.applyKaraokeState()
+    this.emitKaraoke()
+  }
+
+  setAccompaniment(url: string | null, offsetSec = 0) {
+    const urlChanged = url !== this.accompanimentUrl
+    this.accompanimentOffset = offsetSec
+    if (urlChanged) {
+      this.accompanimentUrl = url
+      this.accompanimentError = false
+      this.accReady = false
+      this.accAudio.pause()
+      if (!url || !this.wantTrackAccompaniment()) {
+        this.accLoadedUrl = null
+        this.accAudio.removeAttribute('src')
+        this.accAudio.load()
+      }
+    }
+    this.applyKaraokeState()
+    if (!urlChanged && this.wantTrackAccompaniment()) {
+      this.syncAccompaniment(true)
+    }
+    this.emitKaraoke()
+  }
+
+  setAccompanimentOffset(offsetSec: number) {
+    this.accompanimentOffset = offsetSec
+    if (this.wantTrackAccompaniment()) this.syncAccompaniment(true)
+  }
+
+  private applyKaraokeState() {
+    const wantTrack = this.wantTrackAccompaniment()
+    if (wantTrack && this.accompanimentUrl) {
+      this.ensureContext()
+      if (this.accLoadedUrl !== this.accompanimentUrl) {
+        this.accLoadedUrl = this.accompanimentUrl
+        this.accReady = false
+        this.accAudio.src = this.accompanimentUrl
+        this.accAudio.load()
+      }
+      this.syncAccompaniment(true)
+    } else {
+      if (!this.accAudio.paused) this.accAudio.pause()
+    }
+    this.applyGains()
+  }
+
+  private applyGains(immediate = false) {
+    const wantTrack = this.wantTrackAccompaniment()
+    const trackReady = wantTrack && (this.accReady || this.accAudio.readyState >= 2)
+    let dryVal = 1
+    let wetVal = 0
+    let accVal = 0
+    if (this.karaoke) {
+      if (wantTrack) {
+        if (trackReady) {
+          dryVal = 0
+          wetVal = 0
+          accVal = 1
+        } else {
+          // Keep original audible while accompaniment buffers its first chunk
+          dryVal = 1
+          wetVal = 0
+          accVal = 0
+        }
+      } else {
+        dryVal = 0
+        wetVal = 1
+        accVal = 0
+      }
+    }
+    if (this.ctx && this.dry && this.wet && this.accGain) {
+      const t = this.ctx.currentTime
+      if (immediate) {
+        this.dry.gain.setValueAtTime(dryVal, t)
+        this.wet.gain.setValueAtTime(wetVal, t)
+        this.accGain.gain.setValueAtTime(accVal, t)
+      } else {
+        this.dry.gain.setTargetAtTime(dryVal, t, 0.08)
+        this.wet.gain.setTargetAtTime(wetVal, t, 0.08)
+        this.accGain.gain.setTargetAtTime(accVal, t, 0.08)
+      }
+    } else if (this.fake) {
+      this.audio.muted = trackReady
+      this.accAudio.muted = !trackReady
+    }
+  }
+
+  private syncAccompaniment(forceSeek: boolean) {
+    if (!this.wantTrackAccompaniment()) return
+    const desired = this.audio.currentTime + this.accompanimentOffset
+    const dur = this.accAudio.duration
+    if (this.audio.paused) {
+      if (!this.accAudio.paused) this.accAudio.pause()
+      if (this.accAudio.readyState >= 1) {
+        const clamped = Math.max(0, isFinite(dur) ? Math.min(dur, desired) : desired)
+        if (forceSeek || Math.abs(this.accAudio.currentTime - clamped) > 0.12) {
+          this.accAudio.currentTime = clamped
+        }
+      }
+      return
+    }
+    if (desired < 0) {
+      if (!this.accAudio.paused) this.accAudio.pause()
+      if (this.accAudio.readyState >= 1 && this.accAudio.currentTime > 0.05) {
+        this.accAudio.currentTime = 0
+      }
+      return
+    }
+    if (isFinite(dur) && desired >= dur - 0.05) {
+      if (!this.accAudio.paused) this.accAudio.pause()
+      return
+    }
+    if (this.accAudio.readyState >= 1) {
+      if (forceSeek || Math.abs(this.accAudio.currentTime - desired) > 0.12) {
+        this.accAudio.currentTime = desired
+      }
+    }
+    this.accAudio.playbackRate = this.audio.playbackRate
+    if (this.accAudio.paused) {
+      void this.accAudio.play().catch(() => {})
+    }
+  }
+
   setVolume(v: number) {
     this.volume = v
     if (this.gain) this.gain.gain.value = v
     this.audio.volume = this.gain ? 1 : v
+    this.accAudio.volume = this.gain ? 1 : v
   }
 }
 

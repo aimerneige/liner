@@ -79,6 +79,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/assets/:id", s.serveAsset)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
+	a.GET("/songs/:id/accompaniment", s.getAccompaniment)
 	a.GET("/lyrics/search", s.searchLyrics)
 
 	e := a.Group("", s.requireEditor)
@@ -97,6 +98,8 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/artists/:id/image/fetch", s.fetchArtistImage)
 	e.PUT("/songs/:id/lyrics", s.putLyrics)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
+	e.PUT("/songs/:id/accompaniment", s.putAccompaniment)
+	e.DELETE("/songs/:id/accompaniment", s.deleteAccompaniment)
 	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)
 	e.POST("/albums/:id/lyrics/auto", s.autoAlbumLyrics)
 

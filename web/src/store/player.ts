@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, sized, streamUrl, type LyricsPayload, type Song } from '../api/client'
+import { api, sized, streamUrl, type AccompanimentPayload, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shuffled } from '../lib/format'
@@ -27,6 +27,8 @@ interface PlayerState {
   lyricsStatus: LyricsStatus
   /** lyrics shown temporarily (preview of a search candidate), not saved */
   previewing: boolean
+  accompaniment?: AccompanimentPayload
+  accompanimentStatus: LyricsStatus
 
   current: () => Song | undefined
   playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean }) => void
@@ -45,6 +47,8 @@ interface PlayerState {
   setNowPlaying: (open: boolean) => void
   setLyricsPayload: (p: LyricsPayload | undefined, preview?: boolean) => void
   reloadLyrics: () => Promise<void>
+  setAccompanimentPayload: (p: AccompanimentPayload | undefined) => void
+  reloadAccompaniment: () => Promise<void>
   patchSong: (id: string, patch: Partial<Song>) => void
 }
 
@@ -66,6 +70,7 @@ function persisted(): Partial<PlayerState> {
 
 const paletteCache = new Map<string, Palette>()
 let lyricAbort: AbortController | null = null
+let accAbort: AbortController | null = null
 let scrobbled = false
 let listened = 0
 let resumeAt = 0
@@ -77,11 +82,23 @@ export const usePlayer = create<PlayerState>((set, get) => {
   const load = (autoplay: boolean) => {
     const s = get().current()
     if (!s) {
+      engine.setAccompaniment(null, 0)
       engine.audio.removeAttribute('src')
       engine.audio.load()
-      set({ playing: false, lyrics: undefined, lyricsPayload: undefined, lyricsStatus: 'idle' })
+      set({
+        playing: false,
+        lyrics: undefined,
+        lyricsPayload: undefined,
+        lyricsStatus: 'idle',
+        accompaniment: undefined,
+        accompanimentStatus: 'idle',
+      })
       return
     }
+    engine.setAccompaniment(
+      s.accompanimentSongId ? streamUrl(s.accompanimentSongId) : null,
+      (s.accompanimentOffsetMs ?? 0) / 1000,
+    )
     engine.audio.src = streamUrl(s.id)
     set({ duration: s.duration })
     scrobbled = false
@@ -91,8 +108,34 @@ export const usePlayer = create<PlayerState>((set, get) => {
       api.scrobble(s.id, false).catch(() => {})
     }
     loadLyrics(s)
+    loadAccompaniment(s)
     loadPalette(s)
     updateMediaSession(s)
+  }
+
+  const applyAccompaniment = (p: AccompanimentPayload | undefined) => {
+    const active = p?.found && p.accompanimentSongId ? p : undefined
+    engine.setAccompaniment(active ? streamUrl(active.accompanimentSongId!) : null, (active?.offsetMs ?? 0) / 1000)
+    set({ accompaniment: p, accompanimentStatus: active ? 'ready' : 'none' })
+  }
+
+  const loadAccompaniment = async (s: Song) => {
+    accAbort?.abort()
+    const ctrl = new AbortController()
+    accAbort = ctrl
+    set({ accompaniment: undefined, accompanimentStatus: 'loading' })
+    try {
+      const p = await api.accompaniment(s.id, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      applyAccompaniment(p)
+      get().patchSong(s.id, {
+        accompanimentSongId: p.found ? p.accompanimentSongId : undefined,
+        accompanimentOffsetMs: p.found ? p.offsetMs : undefined,
+      })
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+      set({ accompanimentStatus: 'error' })
+    }
   }
 
   const loadLyrics = async (s: Song) => {
@@ -143,6 +186,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     palette: DEFAULT_PALETTE,
     lyricsStatus: 'idle',
     previewing: false,
+    accompanimentStatus: 'idle',
 
     current: () => get().queue[get().index],
 
@@ -255,6 +299,20 @@ export const usePlayer = create<PlayerState>((set, get) => {
     async reloadLyrics() {
       const s = get().current()
       if (s) await loadLyrics(s)
+    },
+    setAccompanimentPayload(p) {
+      applyAccompaniment(p)
+      const s = get().current()
+      if (s) {
+        get().patchSong(s.id, {
+          accompanimentSongId: p?.found ? p.accompanimentSongId : undefined,
+          accompanimentOffsetMs: p?.found ? p.offsetMs : undefined,
+        })
+      }
+    },
+    async reloadAccompaniment() {
+      const s = get().current()
+      if (s) await loadAccompaniment(s)
     },
     patchSong(id, patch) {
       const fix = (q: Song[]) => q.map((s) => (s.id === id ? { ...s, ...patch } : s))

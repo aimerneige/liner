@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { ListPlus, ListStart, MicVocal } from 'lucide-react'
+import { AudioLines, ListPlus, ListStart, MicVocal } from 'lucide-react'
 import type { AlbumDetail, Song } from '../api/client'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
@@ -37,6 +37,16 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                   <span className="track-title">{s.title}</span>
                   {s.artist !== album.artist && <span className="track-artist">{s.artist}</span>}
                 </span>
+                {s.isAccompaniment && (
+                  <span className="track-acc-badge" title="已标记为伴奏音轨">
+                    伴奏
+                  </span>
+                )}
+                {s.accompanimentSongId && (
+                  <span className="track-lyr" title="已关联伴奏音轨">
+                    <AudioLines size={13} />
+                  </span>
+                )}
                 {s.hasLyrics && (
                   <span className="track-lyr" title="已有歌词">
                     <MicVocal size={13} />

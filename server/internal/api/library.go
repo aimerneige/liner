@@ -29,8 +29,11 @@ type SongView struct {
 	SampleRate  int    `json:"sampleRate,omitempty"`
 	BitDepth    int    `json:"bitDepth,omitempty"`
 	ContentType string `json:"contentType,omitempty"`
-	Starred     bool   `json:"starred"`
-	HasLyrics   bool   `json:"hasLyrics"`
+	Starred               bool   `json:"starred"`
+	HasLyrics             bool   `json:"hasLyrics"`
+	AccompanimentSongID   string `json:"accompanimentSongId,omitempty"`
+	AccompanimentOffsetMs int    `json:"accompanimentOffsetMs,omitempty"`
+	IsAccompaniment       bool   `json:"isAccompaniment,omitempty"`
 }
 
 type AlbumView struct {
@@ -281,13 +284,18 @@ func (s *Server) getAlbum(c *gin.Context) {
 	for _, t := range a.DiscTitles {
 		titles[t.Disc] = t.Title
 	}
-	byDisc := map[int][]SongView{}
+	allSongs := make([]SongView, 0, len(a.Song))
 	for _, so := range a.Song {
 		v := songView(so)
 		v.HasLyrics = has[so.ID]
 		if d.CoverURL != "" && x.covers[id] != 0 {
 			v.CoverURL = d.CoverURL
 		}
+		allSongs = append(allSongs, v)
+	}
+	s.decorateAccompaniments(allSongs)
+	byDisc := map[int][]SongView{}
+	for _, v := range allSongs {
 		byDisc[v.DiscNumber] = append(byDisc[v.DiscNumber], v)
 	}
 	nos := make([]int, 0, len(byDisc))
@@ -414,6 +422,7 @@ func (s *Server) search(c *gin.Context) {
 	for i, so := range r.Song {
 		songs[i] = songView(so)
 	}
+	s.decorateAccompaniments(songs)
 	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
 }
 
@@ -423,7 +432,9 @@ func (s *Server) getSong(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, songView(*so))
+	songs := []SongView{songView(*so)}
+	s.decorateAccompaniments(songs)
+	c.JSON(200, songs[0])
 }
 
 func (s *Server) star(c *gin.Context) {
