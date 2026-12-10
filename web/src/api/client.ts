@@ -64,6 +64,8 @@ export interface Packaging {
   coverStyle?: { id: string; color: string; ink: string; accent: string }
   /** disc number → 'dvd' | 'bd' (absent = CD) */
   discFormats?: Record<string, string>
+  /** disc number → true when the disc label is filled directly with the album cover */
+  discCoverFill?: Record<string, boolean>
 }
 
 export interface Asset {

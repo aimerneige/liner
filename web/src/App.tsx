@@ -61,7 +61,7 @@ function Shell() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable]')) return
+      if (t.closest('input, textarea, select, [contenteditable], dialog[open]')) return
       const P = usePlayer.getState()
       if (e.code === 'Space') {
         e.preventDefault()

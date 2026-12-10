@@ -19,10 +19,12 @@ interface Props {
   discIndex?: number
   /** the selected disc is playing: it glows (a disc never turns inside its case) */
   playing: boolean
+  /** a disc currently lifted out of the tray (e.g. flying to the player bar) */
+  hiddenDisc?: number | null
   /** first entrance: start flat so the shared-layout cover can land on it */
   entering?: boolean
   /** a visible disc was clicked */
-  onDisc?: (index: number) => void
+  onDisc?: (index: number, el: HTMLDivElement) => void
   /** a tray corner was clicked: turn to this disc without playing it */
   onTurn?: (index: number) => void
   onLid?: () => void
@@ -38,6 +40,7 @@ export function JewelCase({
   title,
   discIndex = 0,
   playing,
+  hiddenDisc = null,
   entering,
   onDisc,
   onTurn,
@@ -58,7 +61,7 @@ export function JewelCase({
   // closing the lid turns every tray back first
   const page = open ? Math.ceil(Math.min(discIndex, n - 1) / 2) : 0
   const visible = (i: number) => (n === 1 ? i === 0 : i === 2 * page - 1 || i === 2 * page)
-  const clickable = (i: number) => (open && onDisc && visible(i) ? () => onDisc(i) : undefined)
+  const clickable = (i: number) => (open && onDisc && visible(i) ? (el: HTMLDivElement) => onDisc(i, el) : undefined)
   // like a book: the right-hand corners of the front tray turn to the next
   // discs, the left-hand corners of the turned tray turn back
   const next = open && onTurn && 2 * page + 1 < n ? () => onTurn(2 * page + 1) : undefined
@@ -137,19 +140,40 @@ export function JewelCase({
           <img className="jc-tray-insert" src={art.backInside} alt="" draggable={false} />
           <div className="jc-tray-ribs" />
           {base !== undefined && (
-            <DiscWell art={art.discs[base] ?? art.disc} index={base} selected={discIndex === base} playing={playing} onDisc={clickable(base)} />
+            <DiscWell
+              art={art.discs[base] ?? art.disc}
+              index={base}
+              selected={discIndex === base}
+              playing={playing}
+              hidden={hiddenDisc === base}
+              onDisc={clickable(base)}
+            />
           )}
         </div>
         {/* multi-disc: flip trays, a disc on each side, turned like pages */}
         {Array.from({ length: leaves }, (_, i) => (
           <Leaf key={i} index={i} turned={i < page} D={D} delay={turnDelay(i)}>
             <div className="jc-leaf-face front">
-              <DiscWell art={art.discs[2 * i]} index={2 * i} selected={discIndex === 2 * i} playing={playing} onDisc={clickable(2 * i)} />
+              <DiscWell
+                art={art.discs[2 * i]}
+                index={2 * i}
+                selected={discIndex === 2 * i}
+                playing={playing}
+                hidden={hiddenDisc === 2 * i}
+                onDisc={clickable(2 * i)}
+              />
               {i === page && next && <Corners side="right" onTurn={next} />}
             </div>
             <div className="jc-leaf-face back">
               {2 * i + 1 < n && (
-                <DiscWell art={art.discs[2 * i + 1]} index={2 * i + 1} selected={discIndex === 2 * i + 1} playing={playing} onDisc={clickable(2 * i + 1)} />
+                <DiscWell
+                  art={art.discs[2 * i + 1]}
+                  index={2 * i + 1}
+                  selected={discIndex === 2 * i + 1}
+                  playing={playing}
+                  hidden={hiddenDisc === 2 * i + 1}
+                  onDisc={clickable(2 * i + 1)}
+                />
               )}
               {i === page - 1 && prev && <Corners side="left" onTurn={prev} />}
             </div>
@@ -243,14 +267,27 @@ function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void 
 }
 
 /** a disc in its moulded well, gripped by the hub */
-function DiscWell({ art, selected, playing, onDisc }: { art: string; index: number; selected: boolean; playing: boolean; onDisc?: () => void }) {
+function DiscWell({
+  art,
+  selected,
+  playing,
+  hidden,
+  onDisc,
+}: {
+  art: string
+  index: number
+  selected: boolean
+  playing: boolean
+  hidden?: boolean
+  onDisc?: (el: HTMLDivElement) => void
+}) {
   return (
     <>
       <div className="jc-tray-ring" />
       <Disc
         art={art}
         size="calc(var(--H) * 120 / 125)"
-        className={'jc-disc' + (selected && playing ? ' playing' : '')}
+        className={'jc-disc' + (selected && playing ? ' playing' : '') + (hidden ? ' out' : '')}
         onClick={onDisc}
         label="播放这张光盘"
       />

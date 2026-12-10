@@ -1,4 +1,3 @@
-import { motion } from 'motion/react'
 import { RotateCcw, RotateCw, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -7,8 +6,10 @@ import 'react-easy-crop/react-easy-crop.css'
 import { clampSpineWidthMm, getCaseThicknessMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
 import { cropArtwork, getArtworkCrop, getRotatedSize, getSpineCrop, type ArtworkCrop, type ArtworkCropResult } from '../packaging/cropArtwork'
 import { LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from '../packaging/disc'
-import { getObiDimensions, getObiLayout, OBI_DIMENSION_LIMITS } from '../packaging/obi'
-import type { Album as PackAlbum, ObiDimensions } from '../packaging/types'
+import { getObiDimensions, getObiLayout } from '../packaging/obi'
+import type { Album, ObiDimensions } from '../packaging/types'
+import { ObiSizeControls } from './ObiSizeControls'
+import { PreciseRange } from './PreciseRange'
 import './cropper.css'
 
 export interface CropRequest {
@@ -17,29 +18,33 @@ export interface CropRequest {
   /** spine: the width (mm) is chosen while cropping */
   resizeWidth?: boolean
   /** OBI: front/back flap widths are chosen while cropping */
-  obi?: Pick<PackAlbum, 'discs' | 'caseThicknessMm' | 'obiDimensions'>
+  obi?: Pick<Album, 'discs' | 'caseThicknessMm' | 'obiDimensions'>
   name: string
   /** position in a batch (booklet pages) */
   current?: number
   total?: number
 }
 
-const SCENE_MM = SPINE_HEIGHT_MM / 300
-
-/**
- * Crops an image to the physical shape of the part it is printed on:
- * square cover and booklet pages, 138 × 118 mm back insert, a spine of
- * chosen width, the unfolded OBI strip, or the printable ring of a disc.
- */
-export function ArtworkCropper({ source, profile, resizeWidth, obi, name, current, total, onComplete }: CropRequest & {
+export function ArtworkCropper({
+  source,
+  profile,
+  resizeWidth = false,
+  obi,
+  name,
+  current = 1,
+  total = 1,
+  onComplete,
+}: CropRequest & {
   onComplete: (result: ArtworkCropResult | null) => void
 }) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<HTMLImageElement | null>(null)
   const area = useRef<Area | null>(null)
   const areaPercent = useRef<Area | null>(null)
-  // When the spine width changes and the crop box touches the image's left
-  // or right edge, keep it there and grow towards the other side.
+  // 调侧封宽度时，若裁剪框贴着图片左/右边缘，就保持贴边，只往另一侧伸缩。
+  // 'center' 表示按中心伸缩，但仍把框限制在图片内；null 表示当前没有在调宽度。
   const anchor = useRef<'left' | 'right' | 'center' | null>(null)
+  const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -49,140 +54,122 @@ export function ArtworkCropper({ source, profile, resizeWidth, obi, name, curren
   const [mediaSize, setMediaSize] = useState<Size | null>(null)
   const defaultWidthMm = clampSpineWidthMm((profile.width / profile.height) * SPINE_HEIGHT_MM)
   const [widthMm, setWidthMm] = useState(defaultWidthMm)
-  const [obiDims, setObiDims] = useState<ObiDimensions | undefined>(obi?.obiDimensions)
+  const [obiDimensions, setObiDimensions] = useState<ObiDimensions | undefined>(obi?.obiDimensions)
   const [error, setError] = useState('')
-
-  const obiAlbum = obi ? { ...obi, obiDimensions: obiDims } : undefined
+  const obiAlbum = obi ? { ...obi, obiDimensions } : undefined
   const obiLayout = obiAlbum ? getObiLayout(obiAlbum) : undefined
-  const active = resizeWidth ? getSpineCrop(widthMm) : obiAlbum ? getArtworkCrop('obi', obiAlbum) : profile
+  const activeProfile = resizeWidth ? getSpineCrop(widthMm) : obiAlbum ? getArtworkCrop('obi', obiAlbum) : profile
   const cropSize = resizeWidth && baseSize ? { width: (baseSize.width * widthMm) / defaultWidthMm, height: baseSize.height } : undefined
-  const rotated = mediaSize ? getRotatedSize(mediaSize.width, mediaSize.height, rotation) : null
+  const rotatedMediaSize = mediaSize ? getRotatedSize(mediaSize.width, mediaSize.height, rotation) : null
   const minZoom =
-    resizeWidth && size && rotated
-      ? Math.max(1, Math.round(Math.max(size.width / rotated.width, size.height / rotated.height) * 100000) / 100000)
+    resizeWidth && size && rotatedMediaSize
+      ? Math.max(1, Math.round(Math.max(size.width / rotatedMediaSize.width, size.height / rotatedMediaSize.height) * 100000) / 100000)
       : 1
   const maxZoom = Math.max(3, minZoom * 3)
-
-  useEffect(() => setZoom((z) => Math.min(maxZoom, Math.max(z, minZoom))), [minZoom, maxZoom])
+  useEffect(() => {
+    setZoom((value) => Math.min(maxZoom, Math.max(value, minZoom)))
+  }, [minZoom, maxZoom])
   useLayoutEffect(() => {
-    if (!anchor.current || !size || !rotated) return
-    // react-easy-crop's crop.x is the image centre's offset from the box centre
-    const slack = Math.max(0, (rotated.width * zoom - size.width) / 2)
+    if (!anchor.current || !size || !rotatedMediaSize) return
+    // react-easy-crop 的 crop.x 是图片中心相对裁剪框中心的偏移。
+    const slack = Math.max(0, (rotatedMediaSize.width * zoom - size.width) / 2)
     const side = anchor.current
-    setCrop((p) => {
-      const x = side === 'left' ? slack : side === 'right' ? -slack : Math.min(slack, Math.max(-slack, p.x))
-      return Math.abs(p.x - x) < 0.01 ? p : { ...p, x }
+    setCrop((previous) => {
+      const x = side === 'left' ? slack : side === 'right' ? -slack : Math.min(slack, Math.max(-slack, previous.x))
+      return Math.abs(previous.x - x) < 0.01 ? previous : { ...previous, x }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size?.width, zoom, rotated?.width])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation()
-        onComplete(null)
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onComplete])
-
-  const changeSpineWidth = (v: number) => {
-    const p = areaPercent.current
-    const left = !!p && p.x <= 0.05
-    const right = !!p && p.x + p.width >= 99.95
+  }, [size?.width, zoom, rotatedMediaSize?.width])
+  function changeSpineWidth(value: number) {
+    const percent = areaPercent.current
+    const left = !!percent && percent.x <= 0.05
+    const right = !!percent && percent.x + percent.width >= 99.95
+    // 两边都贴（图片比框窄）或都不贴时，仍按中心伸缩。
     anchor.current = left === right ? 'center' : left ? 'left' : 'right'
-    setWidthMm(clampSpineWidthMm(v))
+    setWidthMm(clampSpineWidthMm(value))
   }
-  const rotate = (v: number) => setRotation(((((Math.round(v) + 180) % 360) + 360) % 360) - 180)
-  const apply = () => {
+  useEffect(() => {
+    const element = dialog.current!
+    if (!element.open) element.showModal()
+    setOpen(true)
+    return () => {
+      if (element.open) element.close()
+    }
+  }, [])
+  function apply() {
     if (!image.current || !area.current) return
     try {
       onComplete({
-        source: cropArtwork(image.current, area.current, active, rotation),
+        source: cropArtwork(image.current, area.current, activeProfile, rotation),
         ...(resizeWidth ? { spineWidthMm: widthMm } : {}),
-        ...(obiAlbum ? { obiDimensions: getObiDimensions({ obiDimensions: obiDims }) } : {}),
+        ...(obiAlbum ? { obiDimensions: getObiDimensions({ obiDimensions }) } : {}),
       })
     } catch {
       setError('无法裁剪此图片，请重试或选择其他图片。')
     }
   }
-  const reset = () => {
-    anchor.current = null
-    setWidthMm(defaultWidthMm)
-    setObiDims(obi?.obiDimensions)
-    setCrop({ x: 0, y: 0 })
-    setZoom(1)
-    setRotation(0)
-    setError('')
+  function rotate(value: number) {
+    setRotation(((((Math.round(value) + 180) % 360) + 360) % 360) - 180)
   }
 
-  const info = resizeWidth
-    ? `侧脊宽度 ${MIN_SPINE_WIDTH_MM}–${MAX_SPINE_WIDTH_MM} mm`
-    : obiLayout
-      ? `OBI 展开 ${(obiLayout.width * SCENE_MM).toFixed(1)} × ${(obiLayout.height * SCENE_MM).toFixed(1)} mm`
-      : profile.round
-        ? '盘面印刷区 Ø23–116 mm'
-        : profile.width === profile.height
-          ? '方形 1:1'
-          : profile.width * 118 === profile.height * 138
-            ? '138 × 118 mm'
-            : `固定比例 ${profile.width}:${profile.height}`
-  const guide = resizeWidth
-    ? '拖动图片调整位置，用滑块设置侧脊宽度；左右侧脊取较窄的宽度。'
-    : obiLayout
-      ? '从左到右依次为背面、侧面、正面折页。调整两侧宽度，让虚线折痕对准扫描图。'
-      : '拖动图片调整位置，滚轮或滑块缩放。比例按实物固定。'
-  const dims = obiAlbum ? getObiDimensions({ obiDimensions: obiDims }) : undefined
-
   return createPortal(
-    <div className="cropper-wrap">
-      <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => onComplete(null)} />
-      <motion.div
-        className="cropper"
-        role="dialog"
-        aria-modal="true"
-        aria-label="裁剪图片"
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-      >
-        <div className="cr-head">
-          <div className="cr-titles">
-            <h2>裁剪图片</h2>
-            <span className="faint" title={name}>
-              {name}
-            </span>
-          </div>
-          <span className="chip">{info}</span>
-          {!!total && total > 1 && (
-            <span className="chip accent">
-              {current} / {total}
-            </span>
-          )}
-          <button className="icon-btn sm" onClick={() => onComplete(null)} aria-label="关闭">
-            <X size={18} />
-          </button>
+    <dialog
+      ref={dialog}
+      className={`artwork-cropper${obi ? ' has-obi-controls' : ''}`}
+      aria-labelledby="crop-title"
+      onKeyDown={(event) => event.stopPropagation()}
+      onCancel={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onComplete(null)
+      }}
+    >
+      <header>
+        <div>
+          <h2 id="crop-title">裁剪图片</h2>
+          <p title={name}>{name}</p>
         </div>
-        <div className="cr-stage">
+        <button type="button" className="icon-btn sm" aria-label="关闭裁剪窗口" onClick={() => onComplete(null)}>
+          <X size={18} />
+        </button>
+      </header>
+      <div className="crop-information">
+        <span className="chip">
+          {resizeWidth
+            ? `宽度范围 ${MIN_SPINE_WIDTH_MM}–${MAX_SPINE_WIDTH_MM} mm`
+            : obiLayout
+              ? `OBI 尺寸 ${((obiLayout.width * SPINE_HEIGHT_MM) / 300).toFixed(1)} × ${((obiLayout.height * SPINE_HEIGHT_MM) / 300).toFixed(1)} mm`
+              : profile.round
+                ? '盘面印刷区 Ø23–116 mm'
+                : `固定比例 ${profile.width}:${profile.height}`}
+        </span>
+        {total > 1 && (
+          <span className="chip accent" role="status">
+            第 {current} 张，共 {total} 张
+          </span>
+        )}
+      </div>
+      <div className="crop-stage">
+        {open && (
           <Cropper
             image={source}
             crop={crop}
             zoom={zoom}
             rotation={rotation}
-            aspect={active.width / active.height}
+            aspect={activeProfile.width / activeProfile.height}
             cropSize={cropSize}
             minZoom={minZoom}
             maxZoom={maxZoom}
             cropShape={profile.round ? 'round' : 'rect'}
             showGrid={!profile.round}
+            disableAutomaticStylesInjection
             keyboardStep={10}
             onCropChange={setCrop}
             onZoomChange={setZoom}
-            onRotationChange={rotate}
             onInteractionStart={() => {
               anchor.current = null
             }}
+            onRotationChange={rotate}
             setMediaSize={setMediaSize}
             onCropSizeChange={(next) => {
               setSize(next)
@@ -196,107 +183,112 @@ export function ArtworkCropper({ source, profile, resizeWidth, obi, name, curren
             setImageRef={(ref) => {
               image.current = ref.current
             }}
-            mediaProps={{ alt: '待裁剪图片', onError: () => setError('无法将此文件作为图片打开。') }}
+            mediaProps={{
+              alt: '待裁剪图片',
+              onError: () => {
+                setReady(false)
+                setError('无法裁剪此图片，请重试或选择其他图片。')
+              },
+            }}
+            cropperProps={{ 'aria-label': '调整裁剪位置' }}
           />
-          {/* a disc is printed only between Ø23 and Ø116 mm */}
-          {profile.round && size && (
-            <>
-              <div className="cr-disc cr-hole" style={{ width: size.width * LABEL_INNER_RATIO, height: size.height * LABEL_INNER_RATIO }} />
-              <div className="cr-disc cr-rim" style={{ width: size.width * LABEL_OUTER_RATIO, height: size.height * LABEL_OUTER_RATIO }} />
-            </>
-          )}
-          {obiLayout && size && (
-            <div className="cr-obi" style={{ width: size.width, height: size.height }}>
-              {(
-                [
-                  ['背面', 0, obiLayout.backWidth],
-                  ['侧面', obiLayout.backWidth, obiLayout.depth],
-                  ['正面', obiLayout.backWidth + obiLayout.depth, obiLayout.frontWidth],
-                ] as const
-              ).map(([label, x, w]) => (
-                <span key={label} style={{ left: `${(x / obiLayout.width) * 100}%`, width: `${(w / obiLayout.width) * 100}%` }}>
-                  {label}
-                </span>
-              ))}
+        )}
+        {/* 实物盘面只在 23–116 mm 之间印刷：中心和外缘一圈保持透明。 */}
+        {profile.round && size && (
+          <div className="crop-disc-hole" aria-hidden="true" style={{ width: size.width * LABEL_INNER_RATIO, height: size.height * LABEL_INNER_RATIO }} />
+        )}
+        {profile.round && size && (
+          <div className="crop-disc-rim" aria-hidden="true" style={{ width: size.width * LABEL_OUTER_RATIO, height: size.height * LABEL_OUTER_RATIO }} />
+        )}
+        {obiLayout && size && (
+          <div className="crop-obi-folds" aria-hidden="true" style={{ width: size.width, height: size.height }}>
+            <span style={{ left: `${(obiLayout.backWidth / obiLayout.width) * 100}%` }} />
+            <span style={{ left: `${((obiLayout.backWidth + obiLayout.depth) / obiLayout.width) * 100}%` }} />
+            <div className="crop-obi-panel" style={{ left: 0, width: `${(obiLayout.backWidth / obiLayout.width) * 100}%` }}>
+              背面
             </div>
-          )}
-        </div>
-        <p className="cr-guide faint">{guide}</p>
-        <div className="cr-controls">
-          {resizeWidth && (
-            <Range label="侧脊宽度" unit="mm" value={widthMm} min={MIN_SPINE_WIDTH_MM} max={MAX_SPINE_WIDTH_MM} step={0.1} digits={1} onChange={changeSpineWidth} />
-          )}
-          {dims && obiAlbum && (
-            <>
-              <Range
-                label="正面折页"
-                unit="mm"
-                value={dims.frontWidthMm}
-                {...OBI_DIMENSION_LIMITS.frontWidthMm}
-                step={0.5}
-                digits={1}
-                onChange={(v) => setObiDims({ ...dims, frontWidthMm: v })}
-              />
-              <Range
-                label="背面折页"
-                unit="mm"
-                value={dims.backWidthMm}
-                {...OBI_DIMENSION_LIMITS.backWidthMm}
-                step={0.5}
-                digits={1}
-                onChange={(v) => setObiDims({ ...dims, backWidthMm: v })}
-              />
-              <p className="faint cr-note">纸带高 121 mm，侧面与外盒厚度 {getCaseThicknessMm(obiAlbum)} mm 一致。</p>
-            </>
-          )}
-          <Range label="缩放" unit="×" value={zoom} min={minZoom} max={maxZoom} step={0.01} digits={2} onChange={setZoom} />
-          <div className="cr-row">
-            <Range label="旋转" unit="°" value={rotation} min={-180} max={180} step={1} digits={0} onChange={rotate} />
-            <button className="icon-btn sm" onClick={() => rotate(rotation - 90)} aria-label="向左旋转 90°" title="向左旋转 90°">
-              <RotateCcw size={15} />
-            </button>
-            <button className="icon-btn sm" onClick={() => rotate(rotation + 90)} aria-label="向右旋转 90°" title="向右旋转 90°">
-              <RotateCw size={15} />
-            </button>
+            <div className="crop-obi-panel" style={{ left: `${(obiLayout.backWidth / obiLayout.width) * 100}%`, width: `${(obiLayout.depth / obiLayout.width) * 100}%` }}>
+              侧面
+            </div>
+            <div
+              className="crop-obi-panel"
+              style={{ left: `${((obiLayout.backWidth + obiLayout.depth) / obiLayout.width) * 100}%`, width: `${(obiLayout.frontWidth / obiLayout.width) * 100}%` }}
+            >
+              正面
+            </div>
           </div>
+        )}
+      </div>
+      <p className="crop-guidance">
+        {resizeWidth
+          ? '拖动图片调整位置，用下方滑块设置内侧脊纸宽度。左右脊纸取较窄值，较宽图片会从两侧等量自动裁窄，外盒厚度不变。'
+          : obiLayout
+            ? '从左到右依次为背面、侧面、正面。调整正面和背面宽度，让虚线折痕对准扫描图。纸带高 121 mm，略矮于 125 mm 的外壳；侧面与 10.4 mm 外壳厚度一致。'
+            : '拖动图片或使用方向键调整位置，缩放以选择裁剪范围。比例保持固定。'}
+      </p>
+      {resizeWidth && (
+        <div className="crop-control">
+          <span>侧封宽度（mm）</span>
+          <PreciseRange
+            label="侧封宽度（mm）"
+            value={widthMm}
+            min={MIN_SPINE_WIDTH_MM}
+            max={MAX_SPINE_WIDTH_MM}
+            step={0.1}
+            decimals={1}
+            unit=" mm"
+            onChange={changeSpineWidth}
+          />
         </div>
-        {error && <p className="cr-error">{error}</p>}
-        <div className="cr-actions">
-          <button className="btn ghost sm" onClick={reset}>
-            重置
+      )}
+      {obiAlbum && (
+        <ObiSizeControls dimensions={obiDimensions} thicknessMm={getCaseThicknessMm(obiAlbum)} disabled={!ready} onChange={setObiDimensions} />
+      )}
+      <div className="crop-control">
+        <span>缩放</span>
+        <PreciseRange label="缩放" value={zoom} min={minZoom} max={maxZoom} step={0.01} decimals={2} unit="×" onChange={setZoom} />
+      </div>
+      <div className="crop-control crop-rotation">
+        <span>旋转</span>
+        <PreciseRange label="旋转" value={rotation} min={-180} max={180} step={1} decimals={0} unit="°" onChange={rotate} />
+        <button type="button" className="icon-btn sm crop-rotate" aria-label="向左旋转 90°" title="向左旋转 90°" onClick={() => rotate(rotation - 90)}>
+          <RotateCcw size={15} />
+        </button>
+        <button type="button" className="icon-btn sm crop-rotate" aria-label="向右旋转 90°" title="向右旋转 90°" onClick={() => rotate(rotation + 90)}>
+          <RotateCw size={15} />
+        </button>
+      </div>
+      {error && (
+        <p className="crop-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="crop-actions">
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => {
+            anchor.current = null
+            setWidthMm(defaultWidthMm)
+            setObiDimensions(obi?.obiDimensions)
+            setCrop({ x: 0, y: 0 })
+            setZoom(1)
+            setRotation(0)
+            setError('')
+          }}
+        >
+          重置裁剪
+        </button>
+        <div>
+          <button type="button" className="btn" onClick={() => onComplete(null)}>
+            {total > 1 ? '跳过这张' : '取消上传'}
           </button>
-          <span className="spacer" />
-          <button className="btn" onClick={() => onComplete(null)}>
-            {total && total > 1 ? '跳过这张' : '取消'}
-          </button>
-          <button className="btn primary" onClick={apply} disabled={!ready}>
+          <button type="button" className="btn primary crop-apply" disabled={!ready} onClick={apply}>
             使用裁剪结果
           </button>
         </div>
-      </motion.div>
-    </div>,
+      </div>
+    </dialog>,
     document.body,
-  )
-}
-
-function Range(p: { label: string; unit: string; value: number; min: number; max: number; step: number; digits: number; onChange: (v: number) => void }) {
-  return (
-    <label className="cr-range">
-      <span>{p.label}</span>
-      <input type="range" min={p.min} max={p.max} step={p.step} value={p.value} onChange={(e) => p.onChange(+e.target.value)} />
-      <input
-        className="input cr-num"
-        type="number"
-        min={p.min}
-        max={p.max}
-        step={p.step}
-        value={Number(p.value.toFixed(p.digits))}
-        onChange={(e) => {
-          const v = +e.target.value
-          if (Number.isFinite(v)) p.onChange(Math.min(p.max, Math.max(p.min, v)))
-        }}
-      />
-      <em>{p.unit}</em>
-    </label>
   )
 }

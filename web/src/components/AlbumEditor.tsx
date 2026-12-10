@@ -1,5 +1,5 @@
 import { Reorder } from 'motion/react'
-import { Check, Crop, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { Check, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
 import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
@@ -191,6 +191,13 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
   const slots: SlotDef[] = defs.map((s) => ({ ...s, asset: find(s.kind, s.disc) }))
 
   const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
+  const isCoverFill = (s: SlotDef) => s.kind === 'disc' && !s.asset && !!album.packaging?.discCoverFill?.[String(s.disc ?? 1)] && !!album.coverUrl
+  const setDiscCoverFill = (discNo: number, on: boolean) => {
+    const next = { ...album.packaging?.discCoverFill }
+    if (on) next[String(discNo)] = true
+    else delete next[String(discNo)]
+    return savePack({ discCoverFill: Object.keys(next).length ? next : undefined })
+  }
 
   const upload = async (s: SlotDef, file: File) => {
     setBusy(s.key)
@@ -207,6 +214,9 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
       if (!res) return
       setBusy(s.key)
       await api.uploadAsset(album.id, s.kind, await dataBlob(res.source), s.disc)
+      if (s.kind === 'disc' && album.packaging?.discCoverFill?.[String(s.disc ?? 1)]) {
+        await setDiscCoverFill(s.disc ?? 1, false)
+      }
       if (res.spineWidthMm) await savePack({ spineWidthMm: res.spineWidthMm })
       if (res.obiDimensions) await savePack({ obiDimensions: res.obiDimensions })
       if (s.kind === 'cover') {
@@ -221,11 +231,25 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
       setBusy(null)
     }
   }
-  const remove = async (s: SlotDef) => {
-    if (!s.asset) return
+  const useCoverForDisc = async (s: SlotDef) => {
+    if (s.kind !== 'disc' || !album.coverUrl) return
     setBusy(s.key)
     try {
-      await api.deleteAsset(s.asset.id)
+      if (s.asset) await api.deleteAsset(s.asset.id)
+      await setDiscCoverFill(s.disc ?? 1, true)
+      await onChanged()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const remove = async (s: SlotDef) => {
+    if (!s.asset && !isCoverFill(s)) return
+    setBusy(s.key)
+    try {
+      if (s.asset) await api.deleteAsset(s.asset.id)
+      else await setDiscCoverFill(s.disc ?? 1, false)
       await onChanged()
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -236,22 +260,27 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
 
   return (
     <>
-      <p className="faint ed-hint">没有上传的部分会按专辑配色自动生成。上传后按实物尺寸裁剪：封面 1:1、背面 138 × 118 mm、侧脊可调宽度、碟面只印在 Ø23–116 mm 之间。</p>
+      <p className="faint ed-hint">没有上传的部分会按专辑配色自动生成，碟面也可直接用封面填充。上传后按实物尺寸裁剪：封面 1:1、背面 138 × 118 mm、侧脊可调宽度、碟面只印在 Ø23–116 mm 之间。</p>
       <div className="ed-slots">
-        {slots.map((s) => (
-          <Slot
-            key={s.key}
-            label={s.label}
-            ratio={s.ratio}
-            round={s.round}
-            url={s.preview}
-            custom={!!s.asset}
-            generated={!s.asset && s.kind !== 'cover'}
-            busy={busy === s.key}
-            onFile={(f) => void upload(s, f)}
-            onRemove={s.asset ? () => void remove(s) : undefined}
-          />
-        ))}
+        {slots.map((s) => {
+          const coverFill = isCoverFill(s)
+          return (
+            <Slot
+              key={s.key}
+              label={s.label}
+              ratio={s.ratio}
+              round={s.round}
+              url={s.preview}
+              custom={!!s.asset}
+              coverFill={coverFill}
+              generated={!s.asset && !coverFill && s.kind !== 'cover'}
+              busy={busy === s.key}
+              onFile={(f) => void upload(s, f)}
+              onUseCover={s.kind === 'disc' && album.coverUrl && !coverFill ? () => void useCoverForDisc(s) : undefined}
+              onRemove={s.asset || coverFill ? () => void remove(s) : undefined}
+            />
+          )
+        })}
       </div>
       {cropper}
     </>
@@ -264,9 +293,11 @@ function Slot(p: {
   round?: boolean
   url?: string
   custom: boolean
+  coverFill?: boolean
   generated: boolean
   busy: boolean
   onFile: (f: File) => void
+  onUseCover?: () => void
   onRemove?: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -274,7 +305,7 @@ function Slot(p: {
   return (
     <div className="ed-slot">
       <div
-        className={'ed-slot-art' + (p.round ? ' round' : '') + (over ? ' over' : '') + (eval1(p.ratio) < 0.6 ? ' tall' : '')}
+        className={'ed-slot-art' + (p.round ? ' round' : '') + (p.coverFill ? ' cover-fill' : '') + (over ? ' over' : '') + (eval1(p.ratio) < 0.6 ? ' tall' : '')}
         style={{ aspectRatio: p.ratio }}
         onClick={() => input.current?.click()}
         title="点击或拖入图片上传并裁剪"
@@ -303,13 +334,19 @@ function Slot(p: {
       <div className="ed-slot-foot">
         <span>{p.label}</span>
         {p.custom && <span className="chip accent">已上传</span>}
+        {p.coverFill && <span className="chip accent">使用封面</span>}
         {p.generated && <span className="chip">自动生成</span>}
         {p.onRemove && (
-          <button className="icon-btn sm" onClick={p.onRemove} aria-label="删除上传，恢复自动生成" title="删除上传，恢复自动生成">
+          <button className="icon-btn sm" onClick={p.onRemove} aria-label="恢复自动生成" title="恢复自动生成">
             <Trash2 size={13} />
           </button>
         )}
       </div>
+      {p.onUseCover && (
+        <button type="button" className="btn ghost sm ed-slot-cover" onClick={p.onUseCover} disabled={p.busy} title="直接使用专辑封面填充光盘盘面">
+          <Disc3 size={13} /> 用封面填充
+        </button>
+      )}
       <input
         ref={input}
         type="file"

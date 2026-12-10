@@ -50,15 +50,17 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const p = a.packaging
   const find = (kind: string, disc?: number) =>
     isDetail(a) ? a.assets.find((x) => x.kind === kind && (disc === undefined || x.discNo === disc))?.url : undefined
+  const coverLabel = (no: number) =>
+    p?.discCoverFill?.[String(no)] && a.coverUrl ? sized(a.coverUrl, 600) : undefined
   const discs: AlbumDisc[] = isDetail(a)
     ? (a.discs.length ? a.discs : [{ no: 1, tracks: [] }]).map((d) => ({
         id: `${a.id}-${d.no}`,
         title: d.title,
         format: discFormat(a, d.no),
-        labelUrl: find('disc', d.no),
+        labelUrl: find('disc', d.no) ?? coverLabel(d.no),
         tracks: d.tracks.map((t) => ({ id: t.id, title: t.title, duration: fmtTime(t.duration) })),
       }))
-    : [{ id: `${a.id}-1`, format: discFormat(a, 1), tracks: [] }]
+    : [{ id: `${a.id}-1`, format: discFormat(a, 1), labelUrl: a.discUrl ?? coverLabel(1), tracks: [] }]
   return {
     id: a.id,
     title: a.name,

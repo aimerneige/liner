@@ -1,0 +1,120 @@
+.precise-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.precise-range input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.precise-stepper {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.precise-stepper .precise-step {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background 0.15s, color 0.15s;
+}
+.precise-stepper .precise-step:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.precise-stepper .precise-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.precise-stepper input[type='number'] {
+  width: 54px;
+  height: 28px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.precise-stepper input[type='number']::-webkit-inner-spin-button,
+.precise-stepper input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.precise-stepper input[type='number']:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: -2px;
+}
+.precise-unit {
+  min-width: 26px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+}
+/* 窄栏（OBI 尺寸三列）里数字和按钮在上、滑块在下，与固定厚度一栏对齐。 */
+.obi-size-field .precise-range {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.obi-size-field .precise-range input[type='range'] {
+  flex: none;
+  width: 100%;
+  margin-top: 2px;
+}
+.obi-size-field .precise-stepper {
+  order: -1;
+  width: 100%;
+}
+.obi-size-field .precise-unit {
+  display: none;
+}
+.obi-size-field .precise-stepper input[type='number'] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+/* 小屏：收窄按钮和数字框、隐藏单位（标签里已写明），给滑块留出拖动空间。 */
+@media (max-width: 420px) {
+  .precise-range {
+    gap: 6px;
+  }
+  .precise-stepper .precise-step {
+    width: 24px;
+  }
+  .precise-stepper input[type='number'] {
+    width: 42px;
+    font-size: 11.5px;
+  }
+  .precise-unit {
+    display: none;
+  }
+  .obi-size-field .precise-stepper input[type='number'] {
+    padding: 0 1px;
+    text-align: center;
+  }
+}

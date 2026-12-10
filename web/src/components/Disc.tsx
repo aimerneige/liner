@@ -36,7 +36,7 @@ interface DiscProps {
   className?: string
   style?: CSSProperties
   label?: string
-  onClick?: () => void
+  onClick?: (el: HTMLDivElement) => void
 }
 
 /**
@@ -45,17 +45,20 @@ interface DiscProps {
  * Proportions follow ECMA-130 (Ø120 mm, hole Ø15 mm, print Ø23–116 mm).
  */
 export function Disc({ art, size = 240, spinning = false, rpm, className, style, label, onClick }: DiscProps) {
+  const root = useRef<HTMLDivElement>(null)
   const rot = useRef<HTMLDivElement>(null)
   useSpin(rot, spinning, rpm)
+  const trigger = onClick ? () => root.current && onClick(root.current) : undefined
   return (
     <div
+      ref={root}
       className={'cd ' + (className ?? '')}
       style={{ '--cd': typeof size === 'number' ? `${size}px` : size, ...style } as CSSProperties}
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
+      onClick={trigger}
+      role={trigger ? 'button' : undefined}
+      tabIndex={trigger ? 0 : undefined}
       aria-label={label}
-      onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}
+      onKeyDown={trigger ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), trigger()) : undefined}
     >
       <div className="cd-rot" ref={rot}>
         {art ? <img className="cd-art" src={art} alt="" draggable={false} /> : <div className="cd-art cd-blank" />}

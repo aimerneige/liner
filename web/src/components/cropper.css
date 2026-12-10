@@ -1,141 +1,214 @@
-/* ArtworkCropper: crop an image to the shape of the part it is printed on. */
-.cropper-wrap {
-  position: fixed;
-  inset: 0;
-  z-index: 130;
-  display: grid;
-  place-items: center;
+/* ArtworkCropper: ported from cd-cabinet-website and styled for Liner. */
+.artwork-cropper {
+  width: min(740px, calc(100vw - 28px));
+  height: min(740px, calc(100dvh - 32px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(18, 18, 26, 0.97);
+  color: var(--text);
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.85);
+  pointer-events: auto;
 }
-.cropper-wrap .scrim {
-  z-index: 0;
-}
-.cropper {
-  position: relative;
-  z-index: 1;
-  width: min(720px, calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
-  overflow-y: auto;
+.artwork-cropper[open] {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
-  border-radius: 18px;
-  background: rgba(18, 18, 26, 0.97);
-  border: 1px solid var(--line);
-  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.85);
 }
-.cr-head {
-  display: flex;
-  align-items: center;
+.artwork-cropper.has-obi-controls {
   gap: 10px;
 }
-.cr-titles {
-  flex: 1;
+.artwork-cropper::backdrop {
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(8px);
+}
+.artwork-cropper header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.artwork-cropper header > div {
   min-width: 0;
 }
-.cr-titles h2 {
-  margin: 0;
+.artwork-cropper h2 {
   font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
 }
-.cr-titles span {
-  display: block;
-  font-size: 12.5px;
+.artwork-cropper header p {
+  margin: 4px 0 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--text-3);
 }
-.cr-stage {
+.crop-information {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.crop-stage {
   position: relative;
-  height: min(52vh, 420px);
+  flex: 1;
+  min-height: 120px;
   border-radius: 12px;
   overflow: hidden;
   background:
     repeating-conic-gradient(rgba(255, 255, 255, 0.04) 0 25%, transparent 0 50%) 0 0 / 18px 18px,
     #08080c;
 }
-.cr-stage .reactEasyCrop_CropArea {
+.crop-stage .reactEasyCrop_CropArea {
   color: rgba(5, 5, 9, 0.66);
-  border-color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.72);
 }
-.cr-disc,
-.cr-obi {
+.crop-disc-hole {
   position: absolute;
   left: 50%;
   top: 50%;
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(5, 5, 9, 0.65);
   pointer-events: none;
 }
-.cr-disc {
+.crop-disc-rim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1px dashed rgba(255, 255, 255, 0.75);
+  border: 1px dashed rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
 }
-.cr-hole {
-  background: rgba(5, 5, 9, 0.6);
+.crop-obi-folds {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-.cr-obi span {
+.crop-obi-folds span {
   position: absolute;
   top: 0;
   bottom: 0;
-  display: grid;
-  place-items: end center;
-  padding-bottom: 8px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.85);
+  box-shadow: 1px 0 rgba(0, 0, 0, 0.45);
+}
+.crop-obi-panel {
+  position: absolute;
+  top: 6px;
+  overflow: hidden;
+  text-align: center;
   font-size: 11px;
   color: #fff;
   text-shadow: 0 1px 3px #000;
-  border-right: 1px dashed rgba(255, 255, 255, 0.85);
 }
-.cr-obi span:last-child {
-  border-right: 0;
-}
-.cr-guide {
+.crop-guidance {
   margin: 0;
   font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
 }
-.cr-controls {
-  display: grid;
-  gap: 10px;
-}
-.cr-row {
+.crop-control {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-.cr-row .cr-range {
-  flex: 1;
-}
-.cr-range {
-  display: grid;
-  grid-template-columns: 72px 1fr 72px 20px;
-  align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 13px;
   color: var(--text-2);
 }
-.cr-range input[type='range'] {
-  accent-color: var(--accent);
+.crop-control > span {
+  flex-shrink: 0;
+  width: 104px;
 }
-.cr-num {
-  padding: 5px 8px;
+.artwork-cropper .crop-rotation .crop-rotate {
+  flex-shrink: 0;
+}
+.artwork-cropper .obi-size-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.obi-size-controls legend {
+  padding: 0 6px 0 0;
   font-size: 12.5px;
-  text-align: right;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.obi-size-controls p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.obi-size-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.obi-size-controls .obi-size-fixed {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text-3);
+  white-space: nowrap;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
-.cr-range em {
-  font-style: normal;
-  color: var(--text-3);
-  font-size: 12px;
+.obi-size-field > input[type='range'] {
+  width: 100%;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
 }
-.cr-note {
-  margin: 0;
-  font-size: 12px;
+.artwork-cropper .obi-size-controls .obi-size-reset {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
-.cr-error {
+.crop-error {
   margin: 0;
   color: var(--danger);
   font-size: 13px;
 }
-.cr-actions {
+.crop-actions,
+.crop-actions > div {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
+@media (max-width: 700px) {
+  .artwork-cropper {
+    padding: 14px;
+  }
+  .artwork-cropper.has-obi-controls {
+    gap: 8px;
+  }
+}
+@media (max-width: 420px) {
+  .crop-control {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .crop-control > span {
+    width: 60px;
+  }
 }
