@@ -1,14 +1,32 @@
-/* Compact disc. Radii as % of radius (closest-side): hole 12.5%, clamp/hub
-   to 19.2%, printed label to 96.7%, clear rim to 100%. */
+/* Optical disc (CD / DVD / BD).
+   Radii as % of outer radius (closest-side):
+   - spindle hole: 0 – 12.5% (Ø15 mm)
+   - clear clamp polycarbonate + stacking ridge (15.8–16.5%): 12.5 – 19.2% (Ø15–23 mm)
+   - metallized mirror/matrix band under inner label edge: 18.8 – 24.5%
+   - printed label area: 19.2 – 96.7% (Ø23–116 mm)
+   - clear polycarbonate outer rim: 96.7 – 100% (Ø116–120 mm) */
 .cd {
+  --disc-rim-tint: rgba(226, 234, 240, 0.58);
+  --disc-mirror-a: rgba(235, 241, 246, 0.72);
+  --disc-mirror-b: rgba(138, 149, 160, 0.68);
   position: relative;
   width: var(--cd);
   height: var(--cd);
   border-radius: 50%;
   flex: none;
-  -webkit-mask: radial-gradient(closest-side, transparent 0 12.3%, #000 12.6%);
-  mask: radial-gradient(closest-side, transparent 0 12.3%, #000 12.6%);
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  -webkit-mask: radial-gradient(closest-side, transparent 0 12.35%, #000 12.65%);
+  mask: radial-gradient(closest-side, transparent 0 12.35%, #000 12.65%);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.48));
+}
+.cd[data-format='dvd'] {
+  --disc-rim-tint: rgba(226, 218, 242, 0.6);
+  --disc-mirror-a: rgba(242, 234, 250, 0.75);
+  --disc-mirror-b: rgba(154, 138, 176, 0.7);
+}
+.cd[data-format='bd'] {
+  --disc-rim-tint: rgba(164, 194, 248, 0.62);
+  --disc-mirror-a: rgba(198, 220, 255, 0.78);
+  --disc-mirror-b: rgba(88, 118, 186, 0.74);
 }
 .cd[role='button'] {
   cursor: pointer;
@@ -19,7 +37,21 @@
   border-radius: 50%;
   overflow: hidden;
   will-change: transform;
-  background: #cfd4d8;
+}
+/* Underlying metallized reflective layer + clear polycarbonate clamp zone */
+.cd-substrate {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 0 12.5%,
+    rgba(232, 238, 242, 0.24) 12.6% 18.8%,
+    var(--disc-mirror-a) 19% 21.5%,
+    var(--disc-mirror-b) 21.6% 22.4%,
+    #cfd5da 22.6% 96.7%,
+    rgba(220, 228, 236, 0.34) 96.9% 100%
+  );
 }
 .cd-art {
   position: absolute;
@@ -27,15 +59,15 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  -webkit-mask: radial-gradient(closest-side, transparent 0 19%, #000 19.3% 96.5%, transparent 96.8%);
-  mask: radial-gradient(closest-side, transparent 0 19%, #000 19.3% 96.5%, transparent 96.8%);
+  -webkit-mask: radial-gradient(closest-side, transparent 0 19.05%, #000 19.35% 96.5%, transparent 96.8%);
+  mask: radial-gradient(closest-side, transparent 0 19.05%, #000 19.35% 96.5%, transparent 96.8%);
 }
 .cd-blank {
   background:
-    repeating-radial-gradient(closest-side, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
-    linear-gradient(135deg, #2a2a35, #111118);
+    repeating-radial-gradient(closest-side, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 2.5px),
+    linear-gradient(135deg, #323442, #151620);
 }
-/* silver data side peeking through the clear rim + hub, and a printed text ring */
+/* Moulded stacking ring, IFPI matrix band, and outer polycarbonate bevel */
 .cd-ring {
   position: absolute;
   inset: 0;
@@ -43,16 +75,19 @@
   background: radial-gradient(
     closest-side,
     transparent 0 12.5%,
-    rgba(235, 240, 245, 0.42) 12.6% 16.4%,
-    rgba(150, 160, 170, 0.55) 16.5% 17%,
-    rgba(225, 232, 238, 0.35) 17.1% 19.2%,
-    rgba(0, 0, 0, 0.18) 19.3% 19.8%,
-    transparent 20% 96.4%,
-    rgba(0, 0, 0, 0.25) 96.5% 96.8%,
-    rgba(220, 228, 235, 0.55) 96.9% 100%
+    rgba(244, 248, 252, 0.45) 12.6% 15.5%,
+    rgba(95, 108, 120, 0.58) 15.7% 16.1%,
+    rgba(255, 255, 255, 0.72) 16.2% 16.65%,
+    rgba(130, 142, 154, 0.45) 16.75% 17.1%,
+    rgba(226, 234, 240, 0.36) 17.2% 19.1%,
+    rgba(20, 24, 30, 0.28) 19.2% 19.65%,
+    transparent 19.9% 96.3%,
+    rgba(16, 20, 26, 0.32) 96.45% 96.8%,
+    var(--disc-rim-tint) 96.95% 99.1%,
+    rgba(255, 255, 255, 0.76) 99.2% 100%
   );
 }
-/* light reflecting off the pits: fixed relative to the viewer, not the disc */
+/* Light-angle-reactive diffraction sheen: fixed to the viewer/light, shifts with --light-deg */
 .cd-sheen {
   position: absolute;
   inset: 0;
@@ -60,27 +95,51 @@
   pointer-events: none;
   background:
     conic-gradient(
-      from 200deg,
+      from calc(200deg + var(--light-deg, 0deg)),
       transparent 0deg,
-      rgba(255, 255, 255, 0.22) 20deg,
-      rgba(140, 220, 255, 0.18) 34deg,
-      rgba(255, 170, 240, 0.16) 48deg,
-      transparent 70deg,
+      rgba(255, 255, 255, 0.24) 18deg,
+      rgba(130, 220, 255, 0.2) 32deg,
+      rgba(190, 160, 255, 0.18) 44deg,
+      rgba(255, 165, 225, 0.16) 56deg,
+      transparent 76deg,
       transparent 180deg,
-      rgba(255, 255, 255, 0.16) 200deg,
-      rgba(255, 230, 150, 0.14) 214deg,
-      rgba(160, 255, 210, 0.12) 228deg,
-      transparent 250deg
+      rgba(255, 255, 255, 0.18) 198deg,
+      rgba(255, 228, 145, 0.16) 212deg,
+      rgba(145, 255, 205, 0.14) 226deg,
+      rgba(135, 205, 255, 0.14) 238deg,
+      transparent 258deg
     ),
-    radial-gradient(120% 120% at 30% 20%, rgba(255, 255, 255, 0.16), transparent 50%);
+    radial-gradient(120% 120% at 30% 20%, rgba(255, 255, 255, 0.16), transparent 52%);
   mix-blend-mode: screen;
-  -webkit-mask: radial-gradient(closest-side, transparent 0 19%, #000 22%);
-  mask: radial-gradient(closest-side, transparent 0 19%, #000 22%);
+  -webkit-mask: radial-gradient(closest-side, transparent 0 18.8%, #000 21.5%);
+  mask: radial-gradient(closest-side, transparent 0 18.8%, #000 21.5%);
+}
+.cd[data-format='bd'] .cd-sheen {
+  background:
+    conic-gradient(
+      from calc(205deg + var(--light-deg, 0deg)),
+      transparent 0deg,
+      rgba(165, 205, 255, 0.28) 22deg,
+      rgba(120, 155, 255, 0.24) 40deg,
+      rgba(205, 175, 255, 0.18) 55deg,
+      transparent 75deg,
+      transparent 180deg,
+      rgba(155, 200, 255, 0.22) 202deg,
+      rgba(110, 160, 255, 0.2) 222deg,
+      transparent 252deg
+    ),
+    radial-gradient(120% 120% at 30% 20%, rgba(190, 220, 255, 0.18), transparent 52%);
 }
 .cd-hub {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(closest-side, transparent 0 12.5%, rgba(255, 255, 255, 0.5) 12.7%, transparent 13.4%);
+  background: radial-gradient(
+    closest-side,
+    transparent 0 12.45%,
+    rgba(255, 255, 255, 0.72) 12.65% 13.05%,
+    rgba(40, 48, 56, 0.35) 13.15% 13.45%,
+    transparent 13.6%
+  );
 }

@@ -1,7 +1,9 @@
-import type { Album, AlbumDisc } from './types'
+import type { Album, AlbumDisc, CaseType } from './types'
 
 export const MIN_SPINE_WIDTH_MM = 2
-export const MAX_SPINE_WIDTH_MM = 40
+export const MAX_SPINE_WIDTH_MM = 60
+export const MIN_CASE_THICKNESS_MM = 2
+export const MAX_CASE_THICKNESS_MM = 60
 export const SPINE_HEIGHT_MM = 118
 export const DEFAULT_SPINE_WIDTH_MM = 6.5
 export const STANDARD_CASE_THICKNESS_MM = 10.4
@@ -11,8 +13,118 @@ export const CASE_WIDTH = 142 * SCENE_UNITS_PER_MM
 export const CASE_HEIGHT = 125 * SCENE_UNITS_PER_MM
 export const STANDARD_CASE_DEPTH = STANDARD_CASE_THICKNESS_MM * SCENE_UNITS_PER_MM
 
+export interface CaseSpec {
+  type: CaseType
+  widthMm: number
+  heightMm: number
+  defaultThicknessMm: number
+  defaultSpinePaperMm: number
+  spineHeightMm: number
+  coverAspect: readonly [number, number]
+  backAspect: readonly [number, number]
+  /** 是否有透明亚克力/聚苯乙烯外壳（纸盒 Digipak 与纸套 Sleeve 为纯卡纸外封） */
+  hasPlasticShell: boolean
+  /** 正面左侧是否有 17 mm 独立透明铰链条 */
+  hasHinge: boolean
+}
+
+export const CASE_TYPES: readonly CaseType[] = ['jewel', 'slim', 'fatbox', 'digipak', 'sleeve'] as const
+
+export const CASE_SPECS: Record<CaseType, CaseSpec> = {
+  jewel: {
+    type: 'jewel',
+    widthMm: 142,
+    heightMm: 125,
+    defaultThicknessMm: STANDARD_CASE_THICKNESS_MM,
+    defaultSpinePaperMm: DEFAULT_SPINE_WIDTH_MM,
+    spineHeightMm: 118,
+    coverAspect: [120, 120],
+    backAspect: [138, 118],
+    hasPlasticShell: true,
+    hasHinge: true,
+  },
+  slim: {
+    type: 'slim',
+    widthMm: 142,
+    heightMm: 125,
+    defaultThicknessMm: 5.2,
+    defaultSpinePaperMm: 4.2,
+    spineHeightMm: 118,
+    coverAspect: [120, 120],
+    backAspect: [138, 118],
+    hasPlasticShell: true,
+    hasHinge: true,
+  },
+  fatbox: {
+    type: 'fatbox',
+    widthMm: 142,
+    heightMm: 125,
+    defaultThicknessMm: 24.0,
+    defaultSpinePaperMm: 21.0,
+    spineHeightMm: 118,
+    coverAspect: [120, 120],
+    backAspect: [138, 118],
+    hasPlasticShell: true,
+    hasHinge: true,
+  },
+  digipak: {
+    type: 'digipak',
+    widthMm: 140,
+    heightMm: 125,
+    defaultThicknessMm: 8.0,
+    defaultSpinePaperMm: 8.0,
+    spineHeightMm: 125,
+    coverAspect: [140, 125],
+    backAspect: [140, 125],
+    hasPlasticShell: false,
+    hasHinge: false,
+  },
+  sleeve: {
+    type: 'sleeve',
+    widthMm: 125,
+    heightMm: 125,
+    defaultThicknessMm: 4.0,
+    defaultSpinePaperMm: 4.0,
+    spineHeightMm: 125,
+    coverAspect: [125, 125],
+    backAspect: [125, 125],
+    hasPlasticShell: false,
+    hasHinge: false,
+  },
+}
+
+export interface ThicknessPreset {
+  id: string
+  label: string
+  mm: number
+  hint: string
+}
+
+export const THICKNESS_PRESETS: readonly ThicknessPreset[] = [
+  { id: 'sleeve', label: '纸套 4.0', mm: 4.0, hint: 'Mini-LP / 单张卡纸封套' },
+  { id: 'slim', label: '薄盒 5.2', mm: 5.2, hint: 'Slim 单曲薄盒' },
+  { id: 'jcard', label: '单曲 7.0', mm: 7.0, hint: 'J-Card Maxi 单曲盒' },
+  { id: 'digipak', label: '纸盒 8.0', mm: 8.0, hint: '常见单碟 Digipak' },
+  { id: 'standard', label: '标准 10.4', mm: 10.4, hint: '标准 1–2CD 宝丽盒' },
+  { id: 'deluxe', label: '限定 15.0', mm: 15.0, hint: '初回 CD+DVD/BD 厚装' },
+  { id: 'fatbox', label: 'Fatbox 24.0', mm: 24.0, hint: '经典 2–4CD 双腔厚盒' },
+  { id: 'boxset', label: '礼盒 36.0', mm: 36.0, hint: '多碟 Box Set 收纳盒' },
+] as const
+
 export function hasObi(album: Pick<Album, 'obiEnabled' | 'obiUrl'>): boolean {
   return album.obiEnabled ?? Boolean(album.obiUrl)
+}
+
+export function getCaseType(album: Pick<Album, 'caseType'>): CaseType {
+  return album.caseType && (CASE_TYPES as readonly string[]).includes(album.caseType) ? album.caseType : 'jewel'
+}
+
+export function getCaseSpec(album: Pick<Album, 'caseType'>): CaseSpec {
+  return CASE_SPECS[getCaseType(album)]
+}
+
+export function getSpineHeightMm(album: Pick<Album, 'caseType'>): number {
+  return getCaseSpec(album).spineHeightMm
 }
 
 export function isSpineWidthMm(width: unknown): width is number {
@@ -23,26 +135,73 @@ export function clampSpineWidthMm(width: number): number {
   return Math.max(MIN_SPINE_WIDTH_MM, Math.min(MAX_SPINE_WIDTH_MM, Math.round(width * 10) / 10))
 }
 
+export function isCaseThicknessMm(thickness: unknown): thickness is number {
+  return typeof thickness === 'number' && Number.isFinite(thickness) && thickness >= MIN_CASE_THICKNESS_MM && thickness <= MAX_CASE_THICKNESS_MM
+}
+
+export function clampCaseThicknessMm(thickness: number): number {
+  return Math.max(MIN_CASE_THICKNESS_MM, Math.min(MAX_CASE_THICKNESS_MM, Math.round(thickness * 10) / 10))
+}
+
 export function getAlbumDiscs(album: Album): AlbumDisc[] {
   return album.discs?.length
     ? album.discs
     : [{ id: `${album.id}-disc-1`, tracks: album.tracks }]
 }
 
-export function getCaseThicknessMm(_album: Pick<Album, 'discs' | 'caseThicknessMm'>): number {
-  // 外盒统一使用常规 CD 厚度，忽略旧数据中的自定义值和光盘数量。
-  return STANDARD_CASE_THICKNESS_MM
+export function getDefaultCaseThicknessMm(album: Pick<Album, 'caseType' | 'discs'>): number {
+  const spec = getCaseSpec(album)
+  const discCount = album.discs?.length ?? 1
+  if (spec.type === 'digipak') {
+    return discCount >= 3 ? 14.0 : discCount === 2 ? 10.5 : spec.defaultThicknessMm
+  }
+  if (spec.type === 'sleeve') {
+    return discCount >= 2 ? 6.0 : spec.defaultThicknessMm
+  }
+  if (spec.type === 'fatbox') {
+    return discCount >= 5 ? 30.0 : spec.defaultThicknessMm
+  }
+  return spec.defaultThicknessMm
 }
 
-export function getCaseDepth(album: Pick<Album, 'discs' | 'caseThicknessMm'>): number {
+export function getCaseThicknessMm(album: Pick<Album, 'caseType' | 'discs' | 'caseThicknessMm' | 'spineWidthMm'>): number {
+  if (isCaseThicknessMm(album.caseThicknessMm)) {
+    return clampCaseThicknessMm(album.caseThicknessMm)
+  }
+  const spec = getCaseSpec(album)
+  const base = getDefaultCaseThicknessMm(album)
+  if (!spec.hasPlasticShell) {
+    // 纸盒与纸套没有独立塑料外壳，侧脊宽度即整盒厚度。
+    return isSpineWidthMm(album.spineWidthMm) ? clampCaseThicknessMm(album.spineWidthMm) : base
+  }
+  // 塑料盒未显式指定外盒厚度时，若上传或设置了更宽的侧脊纸，自动撑开外壳避免侧脊被截断。
+  if (isSpineWidthMm(album.spineWidthMm) && album.spineWidthMm > base) {
+    return clampCaseThicknessMm(album.spineWidthMm)
+  }
+  return base
+}
+
+export function getCaseDepth(album: Pick<Album, 'caseType' | 'discs' | 'caseThicknessMm' | 'spineWidthMm'>): number {
   return getCaseThicknessMm(album) * SCENE_UNITS_PER_MM
 }
 
-export function getSpineWidthMm(album: Pick<Album, 'spineWidthMm'>): number {
-  return isSpineWidthMm(album.spineWidthMm) ? album.spineWidthMm : DEFAULT_SPINE_WIDTH_MM
+export function getSpineWidthMm(album: Pick<Album, 'caseType' | 'discs' | 'spineWidthMm' | 'caseThicknessMm'>): number {
+  const spec = getCaseSpec(album)
+  if (isSpineWidthMm(album.spineWidthMm)) {
+    return clampSpineWidthMm(album.spineWidthMm)
+  }
+  if (!spec.hasPlasticShell) {
+    return getCaseThicknessMm(album)
+  }
+  if (isCaseThicknessMm(album.caseThicknessMm)) {
+    const t = clampCaseThicknessMm(album.caseThicknessMm)
+    if (t >= 14) return clampSpineWidthMm(t - 2.5)
+    if (t <= 7.5) return clampSpineWidthMm(Math.max(MIN_SPINE_WIDTH_MM, t - 1))
+  }
+  return spec.defaultSpinePaperMm
 }
 
-export function getSpineDepth(album: Pick<Album, 'spineWidthMm'>): number {
+export function getSpineDepth(album: Pick<Album, 'caseType' | 'discs' | 'spineWidthMm' | 'caseThicknessMm'>): number {
   return getSpineWidthMm(album) * SCENE_UNITS_PER_MM
 }
 

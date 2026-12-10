@@ -56,6 +56,8 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
   return (
     <motion.div
       className="spine-slot"
+      data-case-type={art.caseType}
+      style={{ '--thick-mm': art.thicknessMm } as CSSProperties}
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 40) * 0.012, type: 'spring', stiffness: 260, damping: 24 }}
@@ -67,6 +69,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         }}
         {...(arranging ? { ...sortable.attributes, ...sortable.listeners } : {})}
         data-spine={album.id}
+        data-case-type={art.caseType}
         className={
           'spine' +
           (nowAlbum === album.id ? ' playing' : '') +
@@ -76,6 +79,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         }
         style={
           {
+            '--thick-mm': art.thicknessMm,
             '--sbg': colors.color,
             '--sink': colors.ink,
             '--paper': `${art.spinePaper * 100}%`,
@@ -85,7 +89,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
           } as CSSProperties
         }
         onClick={() => !arranging && ref.current && onOpen(album, ref.current)}
-        title={`${album.artist} — ${album.name}`}
+        title={`${album.artist} — ${album.name} (${art.thicknessMm.toFixed(1)} mm)`}
         aria-label={arranging ? `拖动以移动 ${album.name}` : `取出 ${album.name}`}
       >
         <SpinePaper art={art} className="spine-paper" />
@@ -93,9 +97,11 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
           <span
             className="spine-obi"
             style={{
+              top: `${((125 - obi.heightMm) / 250) * 100}%`,
+              height: `${(obi.heightMm / 125) * 100}%`,
               backgroundImage: `url("${obi.url}")`,
-              backgroundSize: `${((obi.backMm + obi.depthMm + obi.frontMm) / obi.depthMm) * 100}% 100%`,
-              backgroundPosition: `${(obi.backMm / (obi.backMm + obi.frontMm)) * 100}% 0`,
+              backgroundSize: `${((obi.backMm + obi.depthMm + obi.frontMm) / Math.max(0.1, obi.depthMm)) * 100}% 100%`,
+              backgroundPosition: `${obi.backMm + obi.frontMm > 0 ? (obi.backMm / (obi.backMm + obi.frontMm)) * 100 : 0}% 0`,
             }}
           />
         )}

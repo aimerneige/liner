@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { engine } from '../audio/engine'
+import type { DiscFormat } from '../packaging/types'
 import './disc.css'
 
 /**
@@ -30,6 +31,7 @@ export function useSpin(ref: React.RefObject<HTMLElement | null>, spinning: bool
 
 interface DiscProps {
   art?: string
+  format?: DiscFormat
   size?: number | string
   spinning?: boolean
   rpm?: number
@@ -40,27 +42,35 @@ interface DiscProps {
 }
 
 /**
- * A compact disc: printed label (artwork) between the clear hub and the clear
- * outer rim, with a fixed iridescent sheen that does not rotate with the disc.
+ * An optical disc (CD / DVD / Blu-ray): printed label between the clear inner
+ * clamping hub (with stacking ring & mirror band) and clear polycarbonate outer
+ * rim, with a light-angle-aware iridescent diffraction sheen.
  * Proportions follow ECMA-130 (Ø120 mm, hole Ø15 mm, print Ø23–116 mm).
  */
-export function Disc({ art, size = 240, spinning = false, rpm, className, style, label, onClick }: DiscProps) {
+export function Disc({ art, format = 'cd', size = 240, spinning = false, rpm, className, style, label, onClick }: DiscProps) {
   const root = useRef<HTMLDivElement>(null)
   const rot = useRef<HTMLDivElement>(null)
   useSpin(rot, spinning, rpm)
-  const trigger = onClick ? () => root.current && onClick(root.current) : undefined
+  const trigger = onClick
+    ? (e?: React.MouseEvent | React.KeyboardEvent) => {
+        e?.stopPropagation()
+        if (root.current) onClick(root.current)
+      }
+    : undefined
   return (
     <div
       ref={root}
+      data-format={format}
       className={'cd ' + (className ?? '')}
       style={{ '--cd': typeof size === 'number' ? `${size}px` : size, ...style } as CSSProperties}
       onClick={trigger}
       role={trigger ? 'button' : undefined}
       tabIndex={trigger ? 0 : undefined}
       aria-label={label}
-      onKeyDown={trigger ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), trigger()) : undefined}
+      onKeyDown={trigger ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), trigger(e)) : undefined}
     >
       <div className="cd-rot" ref={rot}>
+        <div className="cd-substrate" />
         {art ? <img className="cd-art" src={art} alt="" draggable={false} /> : <div className="cd-art cd-blank" />}
         <div className="cd-ring" />
       </div>

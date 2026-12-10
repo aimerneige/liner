@@ -45,6 +45,7 @@ export interface Album {
   /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
   sourceCoverUrl: string
   spineUrl?: string
+  obiUrl?: string
   /** uploaded label of the first disc */
   discUrl?: string
   color?: string
@@ -55,11 +56,17 @@ export interface Album {
   shelfOrder?: number
 }
 
+export type PackagingCaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
+export type PackagingTrayStyle = 'auto' | 'clear' | 'dark' | 'white' | 'colored'
+
 export interface Packaging {
+  caseType?: PackagingCaseType
+  caseThicknessMm?: number
+  trayStyle?: PackagingTrayStyle
   bookletFormat?: 'booklet' | 'sheet'
   spineWidthMm?: number
   obiEnabled?: boolean
-  obiDimensions?: { frontWidthMm?: number; backWidthMm?: number }
+  obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]

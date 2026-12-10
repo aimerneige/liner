@@ -165,14 +165,14 @@
   font-size: 13px;
 }
 .spine-slot {
-  /* a jewel case on its side: 125 mm tall, 10.4 mm thick */
+  /* True-to-scale physical thickness on shelf: 125 mm tall, --thick-mm wide (default 10.4 mm) */
   --case-h: 220px;
-  width: calc(var(--case-h) * 10.4 / 125);
+  width: max(7px, calc(var(--case-h) * var(--thick-mm, 10.4) / 125));
   height: var(--case-h);
   margin-top: calc(var(--row) - var(--case-h));
 }
 .spine {
-  --paper-w: calc(var(--case-h) * 10.4 / 125 * var(--paper-f, 0.625));
+  --paper-w: calc(var(--case-h) * var(--thick-mm, 10.4) / 125 * var(--paper-f, 0.625));
   --sbg: #444;
   --sink: #fff;
   position: relative;
@@ -183,20 +183,48 @@
   border: 0;
   cursor: pointer;
   border-radius: 2px 2px 1px 1px;
-  /* clear plastic hinge over the insert's colour */
-  background: color-mix(in srgb, var(--sbg) 55%, #0d0d12);
+  /* clear plastic shell over the insert's colour */
+  background: color-mix(in srgb, var(--sbg) 52%, #0d0d12);
   color: var(--sink);
   overflow: hidden;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 3px 0 rgba(235, 242, 238, 0.14),
-    inset 0 -3px 0 rgba(235, 242, 238, 0.1),
-    0 2px 4px rgba(0, 0, 0, 0.4);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 3px 0 rgba(235, 242, 238, 0.16),
+    inset 0 -3px 0 rgba(235, 242, 238, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.42);
   transform-origin: bottom center;
   transition:
     translate 0.35s var(--spring),
     box-shadow 0.3s,
     filter 0.3s;
+}
+/* Cardboard Digipak & Mini-LP Paper Sleeve spines: full-bleed matte paperboard, no plastic lips */
+.spine[data-case-type='digipak'],
+.spine[data-case-type='sleeve'] {
+  background: var(--sbg);
+  border-radius: 1.5px;
+  box-shadow:
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.16),
+    inset -1px 0 1.5px rgba(0, 0, 0, 0.32),
+    0 2px 4px rgba(0, 0, 0, 0.42);
+}
+.spine[data-case-type='digipak'] .spine-paper,
+.spine[data-case-type='sleeve'] .spine-paper {
+  width: 100%;
+  height: 100%;
+}
+.spine[data-case-type='digipak'] .spine-gloss,
+.spine[data-case-type='sleeve'] .spine-gloss {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 22% 78%, rgba(0, 0, 0, 0.24));
+}
+/* Multi-disc Fatbox spine: front & rear clear chamber seam lines flanking central body */
+.spine[data-case-type='fatbox']::after {
+  content: '';
+  position: absolute;
+  inset: 0 14%;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
 }
 .spine:hover,
 .spine:focus-visible {

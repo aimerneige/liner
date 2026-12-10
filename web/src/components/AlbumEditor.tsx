@@ -1,23 +1,36 @@
 import { Reorder } from 'motion/react'
-import { AudioLines, Check, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { AudioLines, Check, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
 import { guessAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
 import { fmtTime } from '../lib/format'
-import { usePlayer } from '../store/player'
-import { getSpineWidthMm, MAX_SPINE_WIDTH_MM, MIN_SPINE_WIDTH_MM, SPINE_HEIGHT_MM } from '../packaging/album'
+import {
+  CASE_TYPES,
+  getCaseSpec,
+  getCaseThicknessMm,
+  getCaseType,
+  getSpineHeightMm,
+  getSpineWidthMm,
+  MAX_CASE_THICKNESS_MM,
+  MAX_SPINE_WIDTH_MM,
+  MIN_CASE_THICKNESS_MM,
+  MIN_SPINE_WIDTH_MM,
+  THICKNESS_PRESETS,
+} from '../packaging/album'
 import { caseArt } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
-import { getArtworkCrop, type ArtworkKind } from '../packaging/cropArtwork'
+import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
-import { DISC_FORMAT_LABELS, PALETTE_LABELS, THEME_LABELS } from '../packaging/labels'
+import { CASE_TYPE_LABELS, DISC_FORMAT_LABELS, PALETTE_LABELS, THEME_LABELS, TRAY_STYLE_LABELS } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
-import { dataBlob, useCropper } from './useCropper'
+import type { CaseType, TrayStyle } from '../packaging/types'
+import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './editor.css'
+import { dataBlob, useCropper } from './useCropper'
 
 export interface EditorSection {
   id: string
@@ -147,7 +160,6 @@ function ColorInput({ value, onChange }: { value: string; onChange: (v: string) 
   )
 }
 
-
 interface SlotDef {
   key: string
   kind: Asset['kind']
@@ -162,22 +174,37 @@ interface SlotDef {
 
 function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null)
+  const unfoldedInput = useRef<HTMLInputElement>(null)
   const [crop, cropper] = useCropper()
   const pack = useMemo(() => packAlbum(album), [album])
+  const spec = useMemo(() => getCaseSpec(pack), [pack])
   const art = useMemo(() => caseArt(pack), [pack])
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
-  const spineRatio = `${getSpineWidthMm(pack)} / ${SPINE_HEIGHT_MM}`
+  const spineRatio = `${getSpineWidthMm(pack)} / ${getSpineHeightMm(pack)}`
+  const coverRatio = `${spec.coverAspect[0]} / ${spec.coverAspect[1]}`
+  const backRatio = `${spec.backAspect[0]} / ${spec.backAspect[1]}`
   const obi = art.obi
 
   const defs: Omit<SlotDef, 'asset'>[] = [
-    { key: 'cover', kind: 'cover', crop: 'cover', label: '封面', ratio: '1', preview: sized(album.coverUrl, 400) ?? '' },
+    { key: 'cover', kind: 'cover', crop: 'cover', label: '封面', ratio: coverRatio, preview: sized(album.coverUrl, 400) ?? '' },
     { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: '歌词本背面', ratio: '1', preview: art.bookletBack },
-    { key: 'back', kind: 'back', crop: 'back', label: '背面', ratio: '138 / 118', preview: art.back },
-    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: '盒内', ratio: '138 / 118', preview: art.backInside },
+    { key: 'back', kind: 'back', crop: 'back', label: '背面', ratio: backRatio, preview: art.back },
+    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: '盒内', ratio: backRatio, preview: art.backInside },
     { key: 'spine', kind: 'spine', crop: 'spine', label: '左侧脊', ratio: spineRatio, preview: art.spine },
-    { key: 'spine_right', kind: 'spine_right', crop: 'rightSpine', label: '右侧脊', ratio: spineRatio, preview: art.spineRight },
+    ...(spec.hasPlasticShell
+      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: '右侧脊', ratio: spineRatio, preview: art.spineRight }]
+      : []),
     ...(obi
-      ? [{ key: 'obi', kind: 'obi' as const, crop: 'obi' as const, label: 'OBI', ratio: `${obi.backMm + obi.depthMm + obi.frontMm} / ${obi.heightMm}`, preview: obi.url }]
+      ? [
+          {
+            key: 'obi',
+            kind: 'obi' as const,
+            crop: 'obi' as const,
+            label: 'OBI',
+            ratio: `${obi.backMm + obi.depthMm + obi.frontMm} / ${obi.heightMm}`,
+            preview: obi.url,
+          },
+        ]
       : []),
     ...(pack.discs ?? []).map((d, i) => {
       const no = album.discs[i]?.no ?? i + 1
@@ -204,38 +231,114 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
     return savePack({ discCoverFill: Object.keys(next).length ? next : undefined })
   }
 
-  const upload = async (s: SlotDef, file: File) => {
-    setBusy(s.key)
+  const applyUnfoldedResult = async (res: ArtworkCropResult) => {
+    const u = res.unfolded
+    if (!u) return
+    await api.uploadAsset(album.id, 'back', await dataBlob(u.back))
+    await api.uploadAsset(album.id, 'spine', await dataBlob(u.spine))
+    if (u.rightSpine) {
+      await api.uploadAsset(album.id, 'spine_right', await dataBlob(u.rightSpine))
+    }
+    const packPatch: Packaging = {
+      spineWidthMm: u.spineWidthMm,
+      ...(u.caseThicknessMm !== undefined ? { caseThicknessMm: u.caseThicknessMm } : {}),
+    }
+    if (u.cover) {
+      await api.uploadAsset(album.id, 'cover', await dataBlob(u.cover))
+      const p = await readCoverPalette(u.cover).catch(() => null)
+      if (p) packPatch.coverSwatches = p.swatches
+    }
+    await savePack(packPatch)
+    await onChanged()
+    toast('已从展开图一次性切分并更新各面与厚度', 'success')
+  }
+
+  const uploadUnfoldedSheet = async (file: File) => {
+    setBusy('__unfolded__')
     try {
       const source = await readArtwork(file)
       setBusy(null)
+      const defaultMode = spec.hasPlasticShell ? 'inlay' : 'jacket'
       const res = await crop({
         source,
         name: file.name,
-        profile: getArtworkCrop(s.crop, pack),
-        resizeWidth: s.kind === 'spine' || s.kind === 'spine_right',
-        obi: s.kind === 'obi' ? pack : undefined,
+        profile: getArtworkCrop('back', pack),
+        albumContext: pack,
+        unfoldedMode: defaultMode,
+        allowUnfolded: true,
       })
-      if (!res) return
-      setBusy(s.key)
-      await api.uploadAsset(album.id, s.kind, await dataBlob(res.source), s.disc)
-      if (s.kind === 'disc' && album.packaging?.discCoverFill?.[String(s.disc ?? 1)]) {
-        await setDiscCoverFill(s.disc ?? 1, false)
-      }
-      if (res.spineWidthMm) await savePack({ spineWidthMm: res.spineWidthMm })
-      if (res.obiDimensions) await savePack({ obiDimensions: res.obiDimensions })
-      if (s.kind === 'cover') {
-        // the cover's colours feed the 封面浅色 / 封面深色 palettes
-        const p = await readCoverPalette(res.source).catch(() => null)
-        if (p) await savePack({ coverSwatches: p.swatches })
-      }
-      await onChanged()
+      if (!res?.unfolded) return
+      setBusy('__unfolded__')
+      await applyUnfoldedResult(res)
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
       setBusy(null)
     }
   }
+
+  const processSlotSource = async (s: SlotDef, source: string, name: string) => {
+    const res = await crop({
+      source,
+      name,
+      kind: s.crop,
+      profile: getArtworkCrop(s.crop, pack),
+      albumContext: pack,
+      resizeWidth: s.kind === 'spine' || s.kind === 'spine_right',
+      obi: s.kind === 'obi' ? pack : undefined,
+      allowUnfolded: s.kind === 'back' || s.kind === 'spine' || s.kind === 'spine_right' || s.kind === 'cover',
+    })
+    if (!res) return
+    setBusy(s.key)
+    if (res.unfolded) {
+      await applyUnfoldedResult(res)
+      return
+    }
+    await api.uploadAsset(album.id, s.kind, await dataBlob(res.source), s.disc)
+    if (s.kind === 'disc' && album.packaging?.discCoverFill?.[String(s.disc ?? 1)]) {
+      await setDiscCoverFill(s.disc ?? 1, false)
+    }
+    const patch: Packaging = {}
+    if (res.spineWidthMm !== undefined) patch.spineWidthMm = res.spineWidthMm
+    if (res.caseThicknessMm !== undefined) patch.caseThicknessMm = res.caseThicknessMm
+    if (res.obiDimensions !== undefined) patch.obiDimensions = res.obiDimensions
+    if (s.kind === 'cover') {
+      const p = await readCoverPalette(res.source).catch(() => null)
+      if (p) patch.coverSwatches = p.swatches
+    }
+    if (Object.keys(patch).length) await savePack(patch)
+    await onChanged()
+  }
+
+  const upload = async (s: SlotDef, file: File) => {
+    setBusy(s.key)
+    try {
+      const source = await readArtwork(file)
+      setBusy(null)
+      await processSlotSource(s, source, file.name)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const recrop = async (s: SlotDef) => {
+    if (!s.asset) return
+    setBusy(s.key)
+    try {
+      const blob = await (await fetch(s.asset.url)).blob()
+      const file = new File([blob], `${s.kind}.png`, { type: blob.type || 'image/png' })
+      const source = await readArtwork(file)
+      setBusy(null)
+      await processSlotSource(s, source, `${s.label}（重新裁剪）`)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const useCoverForDisc = async (s: SlotDef) => {
     if (s.kind !== 'disc' || !album.coverUrl) return
     setBusy(s.key)
@@ -265,7 +368,31 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
 
   return (
     <>
-      <p className="faint ed-hint">没有上传的部分会按专辑配色自动生成，碟面也可直接用封面填充。上传后按实物尺寸裁剪：封面 1:1、背面 138 × 118 mm、侧脊可调宽度、碟面只印在 Ø23–116 mm 之间。</p>
+      <div className="ed-art-head">
+        <p className="faint ed-hint">
+          未上传部分按专辑配色自动生成。裁剪器会根据当前盒型与厚度自动适配比例，支持自由拖动侧脊边缘与折痕线，也可将整张展开扫描图一次性三联切分。
+        </p>
+        <button
+          type="button"
+          className="btn sm"
+          disabled={busy !== null}
+          onClick={() => unfoldedInput.current?.click()}
+          title="上传含侧脊的整张封底纸或纸盒展开扫描图，拖动两条折痕一次性裁出三面并自动设定厚度"
+        >
+          {busy === '__unfolded__' ? <span className="spinner" /> : <Columns3 size={14} />} 从整张展开图切分
+        </button>
+        <input
+          ref={unfoldedInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void uploadUnfoldedSheet(f)
+          }}
+        />
+      </div>
       <div className="ed-slots">
         {slots.map((s) => {
           const coverFill = isCoverFill(s)
@@ -281,6 +408,7 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
               generated={!s.asset && !coverFill && s.kind !== 'cover'}
               busy={busy === s.key}
               onFile={(f) => void upload(s, f)}
+              onRecrop={s.asset ? () => void recrop(s) : undefined}
               onUseCover={s.kind === 'disc' && album.coverUrl && !coverFill ? () => void useCoverForDisc(s) : undefined}
               onRemove={s.asset || coverFill ? () => void remove(s) : undefined}
             />
@@ -302,6 +430,7 @@ function Slot(p: {
   generated: boolean
   busy: boolean
   onFile: (f: File) => void
+  onRecrop?: () => void
   onUseCover?: () => void
   onRemove?: () => void
 }) {
@@ -341,8 +470,13 @@ function Slot(p: {
         {p.custom && <span className="chip accent">已上传</span>}
         {p.coverFill && <span className="chip accent">使用封面</span>}
         {p.generated && <span className="chip">自动生成</span>}
+        {p.onRecrop && (
+          <button className="icon-btn sm" onClick={p.onRecrop} aria-label="重新裁剪" title="重新裁剪已上传图片">
+            <Crop size={13} />
+          </button>
+        )}
         {p.onRemove && (
-          <button className="icon-btn sm" onClick={p.onRemove} aria-label="恢复自动生成" title="恢复自动生成">
+          <button className="icon-btn sm" onClick={p.onRemove} aria-label="删除上传并恢复自动生成" title="删除上传并恢复自动生成">
             <Trash2 size={13} />
           </button>
         )}
@@ -373,14 +507,17 @@ const eval1 = (ratio: string) => {
   return Number(a) / Number(b)
 }
 
-/** OBI, spine width, disc types and the style of the generated artwork. */
+/** Case type, variable outer thickness, tray material, OBI, spine width, disc formats & generated artwork theme. */
 function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a: AlbumDetail) => void }) {
   const p = album.packaging ?? {}
   const timer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
+  const caseType = getCaseType(pack)
+  const spec = getCaseSpec(pack)
+  const thicknessMm = getCaseThicknessMm(pack)
+  const spineMm = getSpineWidthMm(pack)
   const swatches = p.coverSwatches
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
-  const hasSpineScan = album.assets.some((a) => a.kind === 'spine' || a.kind === 'spine_right')
   const dims = getObiDimensions(pack)
 
   // update the case at once, save a moment later (sliders send many changes)
@@ -393,11 +530,120 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       350,
     )
   }
+
+  const selectCaseType = (nextType: CaseType) => {
+    const nextSpec = getCaseSpec({ caseType: nextType })
+    // 切换盒型时重置为该盒型的标准默认厚度（保留已上传侧脊的显式宽度，若为纸盒则同步）
+    const patch: Packaging = {
+      caseType: nextType === 'jewel' ? undefined : nextType,
+      caseThicknessMm: undefined,
+    }
+    if (!nextSpec.hasPlasticShell) {
+      patch.spineWidthMm = undefined
+    }
+    set(patch)
+  }
+
+  const changeThickness = (mm: number | undefined) => {
+    if (mm === undefined) {
+      set({ caseThicknessMm: undefined, ...(!spec.hasPlasticShell ? { spineWidthMm: undefined } : {}) })
+      return
+    }
+    const rounded = Math.round(mm * 10) / 10
+    set({
+      caseThicknessMm: rounded,
+      // 纸盒 / 纸套没有独立塑料外壳，外盒厚度即侧脊宽度
+      ...(!spec.hasPlasticShell ? { spineWidthMm: rounded } : {}),
+    })
+  }
+
   const palettes = [...getCoverPalettes(swatches), ...artworkPalettes]
 
   return (
     <div className="ed-pack">
-      <div className="field">
+      <div className="field span2">
+        专辑盒型
+        <div className="ed-case-types">
+          {CASE_TYPES.map((t) => {
+            const info = CASE_TYPE_LABELS[t]
+            return (
+              <button
+                key={t}
+                type="button"
+                className={'ed-case-type' + (caseType === t ? ' on' : '')}
+                onClick={() => selectCaseType(t)}
+              >
+                <b>{info.name}</b>
+                <small>{info.desc}</small>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="field span2">
+        <div className="ed-field-head">
+          <span>专辑外盒厚度</span>
+          <div className="ed-thickness-presets">
+            <button
+              type="button"
+              className={'crop-preset-chip' + (p.caseThicknessMm === undefined ? ' on' : '')}
+              onClick={() => changeThickness(undefined)}
+              title="恢复当前盒型与碟数的默认厚度"
+            >
+              盒型默认
+            </button>
+            {THICKNESS_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={'crop-preset-chip' + (p.caseThicknessMm !== undefined && Math.abs(thicknessMm - preset.mm) < 0.15 ? ' on' : '')}
+                title={preset.hint}
+                onClick={() => changeThickness(preset.mm)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <MmRange value={thicknessMm} min={MIN_CASE_THICKNESS_MM} max={MAX_CASE_THICKNESS_MM} step={0.1} onChange={(v) => changeThickness(v)} />
+      </div>
+
+      {spec.hasPlasticShell && (
+        <div className="field">
+          <div className="ed-field-head">
+            <span>内部侧脊纸宽度</span>
+            {p.spineWidthMm !== undefined && (
+              <button type="button" className="crop-preset-chip" onClick={() => set({ spineWidthMm: undefined })}>
+                自动 ({spec.defaultSpinePaperMm} mm)
+              </button>
+            )}
+          </div>
+          <MmRange value={spineMm} min={MIN_SPINE_WIDTH_MM} max={MAX_SPINE_WIDTH_MM} step={0.1} onChange={(v) => set({ spineWidthMm: v })} />
+        </div>
+      )}
+
+      {caseType !== 'sleeve' && (
+        <label className="field">
+          托盘材质
+          <select
+            className="select"
+            value={p.trayStyle ?? 'auto'}
+            onChange={(e) => {
+              const v = e.target.value as TrayStyle
+              set({ trayStyle: v === 'auto' ? undefined : v })
+            }}
+          >
+            {(Object.keys(TRAY_STYLE_LABELS) as TrayStyle[]).map((k) => (
+              <option key={k} value={k}>
+                {TRAY_STYLE_LABELS[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className="field span2">
         配色
         <div className="ed-swatches">
           <button className={'ed-swatch' + (!p.artworkPalette ? ' on' : '')} onClick={() => set({ artworkPalette: undefined })} title="使用盒身颜色（或封面取色）">
@@ -413,6 +659,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
           {!swatches?.length && <span className="faint ed-mini">上传封面后可用封面浅色 / 深色</span>}
         </div>
       </div>
+
       <label className="field">
         生成图案
         <select className="select" value={p.artworkTheme ?? ''} onChange={(e) => set({ artworkTheme: e.target.value || undefined })}>
@@ -424,14 +671,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
           ))}
         </select>
       </label>
-      <div className="field">
-        侧脊宽度
-        {hasSpineScan ? (
-          <span className="faint ed-mini">{getSpineWidthMm(pack).toFixed(1)} mm，由上传的侧脊裁剪决定</span>
-        ) : (
-          <MmRange value={getSpineWidthMm(pack)} min={MIN_SPINE_WIDTH_MM} max={MAX_SPINE_WIDTH_MM} onChange={(v) => set({ spineWidthMm: v })} />
-        )}
-      </div>
+
       {album.discs.map((d) => (
         <label className="field" key={d.no}>
           {album.discs.length > 1 ? `DISC ${d.no} 类型` : '光盘类型'}
@@ -453,18 +693,19 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
           </select>
         </label>
       ))}
+
       <label className="ed-check span2">
         <input type="checkbox" checked={!!p.obiEnabled} onChange={(e) => set({ obiEnabled: e.target.checked })} />
         <span>
           OBI 侧封纸带
-          <small className="faint">日版唱片包在盒子左侧的纸带。没有扫描图时自动生成。</small>
+          <small className="faint">日版唱片包在盒子左侧的纸带（侧面自动贴合当前 {thicknessMm.toFixed(1)} mm 盒厚，无扫描图时自动生成）。</small>
         </span>
       </label>
       {p.obiEnabled && (
         <div className="span2 ed-obi">
           {hasObiScan ? (
             <span className="faint ed-mini">
-              正面 {dims.frontWidthMm} mm · 背面 {dims.backWidthMm} mm，由上传的 OBI 裁剪决定；重新上传可调整。
+              正面 {dims.frontWidthMm.toFixed(1)} mm · 侧面 {dims.spineWidthMm.toFixed(1)} mm · 背面 {dims.backWidthMm.toFixed(1)} mm · 高 {dims.heightMm.toFixed(1)} mm（可在上方 OBI 槽位点击「重新裁剪」微调折痕）。
             </span>
           ) : (
             <>
@@ -473,7 +714,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
                 <MmRange
                   value={dims.frontWidthMm}
                   {...OBI_DIMENSION_LIMITS.frontWidthMm}
-                  onChange={(v) => set({ obiDimensions: { ...dims, frontWidthMm: v } })}
+                  onChange={(v) => set({ obiDimensions: { ...p.obiDimensions, frontWidthMm: v } })}
                 />
               </div>
               <div className="field">
@@ -481,7 +722,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
                 <MmRange
                   value={dims.backWidthMm}
                   {...OBI_DIMENSION_LIMITS.backWidthMm}
-                  onChange={(v) => set({ obiDimensions: { ...dims, backWidthMm: v } })}
+                  onChange={(v) => set({ obiDimensions: { ...p.obiDimensions, backWidthMm: v } })}
                 />
               </div>
             </>
@@ -492,11 +733,35 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
   )
 }
 
-function MmRange({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
+function MmRange({
+  value,
+  min,
+  max,
+  step = 0.5,
+  onChange,
+}: {
+  value: number
+  min: number
+  max: number
+  step?: number
+  onChange: (v: number) => void
+}) {
   return (
     <div className="ed-range">
-      <input type="range" min={min} max={max} step={0.5} value={value} onChange={(e) => onChange(+e.target.value)} />
-      <span>{value.toFixed(1)} mm</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <input
+        type="number"
+        className="ed-range-num"
+        min={min}
+        max={max}
+        step={step}
+        value={Math.round(value * 10) / 10}
+        onChange={(e) => {
+          const n = Number(e.target.value)
+          if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, n)))
+        }}
+      />
+      <small className="faint">mm</small>
     </div>
   )
 }
@@ -508,6 +773,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
   const [editing, setEditing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const orderTimer = useRef(0)
+  const pack = useMemo(() => packAlbum(album), [album])
 
   const apply = (b: BookletPage[]) => {
     setPages(b)
@@ -531,7 +797,15 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
       let last: BookletPage[] = pages
       let added = 0
       for (const [i, f] of files.entries()) {
-        const res = await crop({ source: await readArtwork(f), name: f.name, profile: getArtworkCrop('page', {}), current: i + 1, total: files.length })
+        const res = await crop({
+          source: await readArtwork(f),
+          name: f.name,
+          kind: 'page',
+          profile: getArtworkCrop('page', pack),
+          albumContext: pack,
+          current: i + 1,
+          total: files.length,
+        })
         if (!res) continue
         last = (await api.addBookletPage(album.id, { file: await dataBlob(res.source) })).booklet
         apply(last)
@@ -583,7 +857,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
           }}
         />
       </div>
-      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪成方形页面；之后可拖动调整页序。</p>}
+      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪；之后可拖动调整页序。</p>}
       {cropper}
       <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
         {pages.map((p, i) => (

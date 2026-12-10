@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Heart, ListPlus, ListStart, Pencil, Play, Shuffle, Sparkles } from 'lucide-react'
+import { Archive, BookOpen, Heart, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
 import { BookletReader } from '../components/BookletReader'
+import { CaseInspector } from '../components/CaseInspector'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
@@ -21,6 +22,7 @@ export default function AlbumPage() {
   const [error, setError] = useState('')
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
+  const [inspect, setInspect] = useState(false)
   const [autoBusy, setAutoBusy] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
@@ -125,6 +127,9 @@ export default function AlbumPage() {
               </div>
             )}
             <div className="case-controls">
+              <button className="btn sm ghost" onClick={() => setInspect(true)} disabled={!base}>
+                <Rotate3d size={15} /> 360° 实物检视
+              </button>
               <button className="btn sm ghost" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
                 <Archive size={15} /> 在唱片柜中查看
               </button>
@@ -210,6 +215,7 @@ export default function AlbumPage() {
 
       <AnimatePresence>
         {booklet !== null && album && <BookletReader album={album} start={booklet} onClose={() => setBooklet(null)} />}
+        {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} onClose={() => setInspect(false)} />}
       </AnimatePresence>
     </motion.div>
   )

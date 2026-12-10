@@ -33,7 +33,7 @@ export const artworkPalettes = [
 export const coverPaletteIds = ['coverLight', 'coverDark'] as const
 
 export type CoverStyle = { id: ArtworkTheme; color: string; ink: string; accent: string }
-type ArtworkDetails = Pick<Album, 'title' | 'artist' | 'year' | 'genre' | 'color' | 'ink' | 'coverUrl' | 'discs' | 'spineWidthMm' | 'caseThicknessMm' | 'obiDimensions' | 'artworkTheme' | 'artworkPalette' | 'coverSwatches'>
+type ArtworkDetails = Pick<Album, 'title' | 'artist' | 'year' | 'genre' | 'color' | 'ink' | 'coverUrl' | 'discs' | 'caseType' | 'spineWidthMm' | 'caseThicknessMm' | 'obiText' | 'obiDimensions' | 'artworkTheme' | 'artworkPalette' | 'coverSwatches'>
 type Palette = { id: ArtworkPalette; color: string; ink: string; accent: string }
 
 const hex = /^#[\da-f]{6}$/i
@@ -292,32 +292,33 @@ export function getObiArtwork(album: ArtworkDetails & Pick<Album, 'obiUrl'>): st
   const depth = layout.depth
   const width = layout.width
   const discLabel = `${album.year} · ${getDiscCountLabel(album.discs ?? [])}`
+  const sashBanner = album.obiText?.trim() || 'STEREO'
   const panel = (side: 'back' | 'spine' | 'front', x: number, panelWidth: number) => {
     const spine = side === 'spine'
-    const fontScale = spine ? 1 : Math.min(1, panelWidth / 46)
+    const fontScale = spine ? Math.min(1.15, Math.max(0.45, panelWidth / 26)) : Math.min(1, panelWidth / 46)
     const paper = style.custom ? color : side === 'back' ? '#e9e0c8' : spine ? '#e2d8bd' : '#eee6cd'
     const print = style.custom ? ink : color
     return `<g data-obi-panel="${side}" transform="translate(${x} 0)${layout.height === 304 ? '' : ` scale(1 ${layout.height / 304})`}">
       <rect width="${panelWidth}" height="304" fill="${paper}"/>
       <rect y="24" width="${panelWidth}" height="17" fill="${print}"/>
       <g transform="translate(${panelWidth / 2} 0)" text-anchor="middle">
-        <g fill="${print}">${centeredText(DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})].split(' · ')[0], 15, 4.5, panelWidth - 8)}</g>
-        <g fill="${style.custom ? color : ink}">${centeredText('STEREO', 35, 6, panelWidth - 8)}</g>
+        <g fill="${print}">${centeredText(DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})].split(' · ')[0], 15, 4.5, Math.max(4, panelWidth - 6))}</g>
+        <g fill="${style.custom ? color : ink}">${centeredText(side === 'front' ? sashBanner : 'STEREO', 35, 6, Math.max(4, panelWidth - 6))}</g>
         <g fill="${print}">
-          ${centeredText('ORIGINAL RECORDINGS', 274, 4.5, panelWidth - 8)}
-          ${centeredText(discLabel, 288, 5.5, panelWidth - 8)}
-          ${centeredText(album.genre, 299, 5, panelWidth - 8)}
+          ${centeredText('ORIGINAL RECORDINGS', 274, 4.5, Math.max(4, panelWidth - 6))}
+          ${centeredText(discLabel, 288, 5.5, Math.max(4, panelWidth - 6))}
+          ${centeredText(album.genre, 299, 5, Math.max(4, panelWidth - 6))}
         </g>
       </g>
       <g fill="${print}" text-anchor="middle" writing-mode="vertical-rl" style="text-orientation:mixed">
         <g transform="translate(${spine ? panelWidth / 2 : panelWidth * 16 / 46} 0)">
           ${centeredText(side === 'back' ? album.artist : album.title, 150, (spine ? 12 : 15) * fontScale, 188, 'serif')}
         </g>
-        ${spine ? '' : `<g transform="translate(${panelWidth * 36 / 46} 0)">${centeredText(side === 'front' ? album.artist : discLabel, 150, 7 * fontScale, 188)}</g>`}
+        ${spine ? '' : `<g transform="translate(${panelWidth * 36 / 46} 0)">${centeredText(side === 'front' ? (album.obiText?.trim() ? `${album.artist} · ${album.obiText.trim()}` : album.artist) : discLabel, 150, 7 * fontScale, 188)}</g>`}
       </g>
-      ${album.artworkTheme ? `<g transform="translate(${panelWidth / 2} 250) scale(${Math.min(panelWidth - 8, 36) / 600}) translate(-300 -300)" fill="none" stroke="${style.accent}" stroke-width="8">${packagingPattern(style.id)}</g>`
-        : `<circle cx="${panelWidth / 2}" cy="250" r="4" fill="${style.accent}"/>`}
-      <path d="M4 263H${panelWidth - 4}" stroke="${print}" opacity=".45"/>
+      ${album.artworkTheme ? `<g transform="translate(${panelWidth / 2} 250) scale(${Math.min(Math.max(4, panelWidth - 6), 36) / 600}) translate(-300 -300)" fill="none" stroke="${style.accent}" stroke-width="8">${packagingPattern(style.id)}</g>`
+        : `<circle cx="${panelWidth / 2}" cy="250" r="${Math.min(4, Math.max(1.5, panelWidth * 0.22))}" fill="${style.accent}"/>`}
+      <path d="M${Math.min(4, panelWidth * 0.2)} 263H${Math.max(panelWidth * 0.8, panelWidth - 4)}" stroke="${print}" opacity=".45"/>
     </g>`
   }
   // 展开图按后折页、侧脊、前折页排列，使用与 3D 纸带一致的实际尺寸。

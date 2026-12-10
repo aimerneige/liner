@@ -61,6 +61,26 @@
   align-items: center;
   gap: 10px;
 }
+.edit-spec-pill {
+  font-size: 11.5px;
+  color: var(--text-3);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.edit-orbit-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+.edit-orbit-tools .btn.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
 .edit-inside {
   width: 100%;
   height: 100%;

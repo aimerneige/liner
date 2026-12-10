@@ -6,6 +6,9 @@ export interface Track {
   audioName?: string
 }
 export type DiscFormat = 'cd' | 'dvd' | 'bd'
+export type CaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
+export type TrayStyle = 'auto' | 'clear' | 'dark' | 'white' | 'colored'
+
 export interface AlbumDisc {
   id: string
   title?: string
@@ -24,6 +27,10 @@ export type BookletFormat = 'booklet' | 'sheet'
 export interface ObiDimensions {
   frontWidthMm?: number
   backWidthMm?: number
+  /** OBI 侧脊折面宽度（mm）；缺省跟随专辑外盒实际厚度。 */
+  spineWidthMm?: number
+  /** OBI 高度（mm）；宝丽盒缺省 121 mm，纸盒/纸套缺省 125 mm。 */
+  heightMm?: number
 }
 export type ArtworkTheme = 'dusk' | 'orbit' | 'arch' | 'waves' | 'tiles' | 'sunburst' | 'grid' | 'stripes' | 'bloom' | 'horizon' | 'monolith'
 export type ArtworkPalette = 'cream' | 'clay' | 'forest' | 'ocean' | 'midnight' | 'mustard' | 'rose' | 'sage' | 'charcoal' | 'coverLight' | 'coverDark'
@@ -43,10 +50,13 @@ export interface Album {
   backInsideUrl?: string
   spineUrl?: string
   rightSpineUrl?: string
+  caseType?: CaseType
+  trayStyle?: TrayStyle
   spineWidthMm?: number
   caseThicknessMm?: number
   obiUrl?: string
   obiEnabled?: boolean
+  obiText?: string
   obiDimensions?: ObiDimensions
   color: string
   ink: string

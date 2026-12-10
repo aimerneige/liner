@@ -51,6 +51,7 @@ type AlbumView struct {
 	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
 	SourceCoverURL string `json:"sourceCoverUrl"`
 	SpineURL       string `json:"spineUrl,omitempty"`
+	ObiURL         string `json:"obiUrl,omitempty"`
 	// uploaded label of the first disc, if any
 	DiscURL string `json:"discUrl,omitempty"`
 	Color   string `json:"color,omitempty"`
@@ -127,11 +128,15 @@ type albumExtras struct {
 	meta   map[string]store.AlbumMeta
 	covers map[string]uint
 	spines map[string]uint
+	obis   map[string]uint
 	discs  map[string]uint
 }
 
 func (s *Server) loadExtras(ids []string) albumExtras {
-	x := albumExtras{meta: map[string]store.AlbumMeta{}, covers: map[string]uint{}, spines: map[string]uint{}, discs: map[string]uint{}}
+	x := albumExtras{
+		meta: map[string]store.AlbumMeta{}, covers: map[string]uint{},
+		spines: map[string]uint{}, obis: map[string]uint{}, discs: map[string]uint{},
+	}
 	if len(ids) == 0 {
 		return x
 	}
@@ -141,7 +146,7 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 		x.meta[m.AlbumID] = m
 	}
 	var assets []store.Asset
-	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindSpine, store.KindDisc}).
+	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindSpine, store.KindObi, store.KindDisc}).
 		Order("disc_no DESC").Find(&assets)
 	for _, a := range assets {
 		switch a.Kind {
@@ -149,6 +154,8 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 			x.covers[a.AlbumID] = a.ID
 		case store.KindSpine:
 			x.spines[a.AlbumID] = a.ID
+		case store.KindObi:
+			x.obis[a.AlbumID] = a.ID
 		case store.KindDisc:
 			x.discs[a.AlbumID] = a.ID // lowest disc number wins (sorted last)
 		}
@@ -186,6 +193,9 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 	}
 	if id, ok := x.spines[a.ID]; ok {
 		v.SpineURL = assetURL(id)
+	}
+	if id, ok := x.obis[a.ID]; ok {
+		v.ObiURL = assetURL(id)
 	}
 	if id, ok := x.discs[a.ID]; ok {
 		v.DiscURL = assetURL(id)

@@ -33,6 +33,19 @@
   flex: none;
   cursor: pointer;
 }
+.ed-art-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.ed-art-head .ed-hint {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+}
 .ed-slots {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
@@ -217,10 +230,59 @@
 .ed-pack {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px 12px;
+  gap: 16px 14px;
 }
-.ed-pack > .field:first-child {
-  grid-column: 1 / -1;
+.ed-case-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 8px;
+}
+.ed-case-type {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  color: var(--text-2);
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    color 0.18s;
+}
+.ed-case-type:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.ed-case-type.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ed-case-type b {
+  font-size: 13px;
+  font-weight: 650;
+}
+.ed-case-type small {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.ed-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.ed-thickness-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 .ed-swatches {
   display: flex;
@@ -264,18 +326,24 @@
 .ed-range {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 38px;
 }
-.ed-range input {
+.ed-range input[type='range'] {
   flex: 1;
   accent-color: var(--accent);
 }
-.ed-range span {
-  width: 64px;
-  text-align: right;
-  font-weight: 500;
+.ed-range-num {
+  width: 62px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
   color: var(--text);
+  text-align: right;
+  font-size: 13px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 .ed-check {

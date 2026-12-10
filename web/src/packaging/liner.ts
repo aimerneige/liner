@@ -7,7 +7,7 @@ import { sized, type Album, type AlbumDetail } from '../api/client'
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
 import { getArtworkPalette } from './generatedCover'
-import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkTheme } from './types'
+import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkTheme, CaseType, TrayStyle } from './types'
 
 export type { PackAlbum }
 
@@ -74,9 +74,13 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     bookletBackUrl: find('booklet_back'),
     spineUrl: a.spineUrl,
     rightSpineUrl: find('spine_right'),
-    obiUrl: find('obi'),
+    obiUrl: find('obi') ?? a.obiUrl,
     obiEnabled: p?.obiEnabled,
+    obiText: isDetail(a) && a.obiText ? a.obiText : undefined,
     obiDimensions: p?.obiDimensions,
+    caseType: p?.caseType as CaseType | undefined,
+    trayStyle: p?.trayStyle as TrayStyle | undefined,
+    caseThicknessMm: p?.caseThicknessMm,
     spineWidthMm: p?.spineWidthMm,
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
