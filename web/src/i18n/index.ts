@@ -1,0 +1,146 @@
+import { useCallback } from 'react'
+import { create } from 'zustand'
+import { en } from './locales/en'
+import { ja } from './locales/ja'
+import { zhCN } from './locales/zh-CN'
+import {
+  LOCALE_LIST,
+  SUPPORTED_LOCALES,
+  type Locale,
+  type TranslateFn,
+  type TranslationKey,
+  type TranslationParams,
+  type TranslationSchema,
+} from './types'
+
+export { LOCALE_LIST, SUPPORTED_LOCALES }
+export type { Locale, LocaleMeta, TranslateFn, TranslationKey, TranslationParams, TranslationSchema } from './types'
+
+export const STORAGE_KEY = 'liner.locale'
+
+export const MESSAGES: Record<Locale, TranslationSchema> = {
+  'zh-CN': zhCN,
+  ja,
+  en,
+}
+
+function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, string> = {}): Record<string, string> {
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k
+    if (typeof v === 'string') out[path] = v
+    else if (v && typeof v === 'object') flatten(v as Record<string, unknown>, path, out)
+  }
+  return out
+}
+
+const FLAT: Record<Locale, Record<string, string>> = {
+  'zh-CN': flatten(zhCN),
+  ja: flatten(ja),
+  en: flatten(en),
+}
+
+export function isSupportedLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+}
+
+export function normalizeLocale(tag: string | undefined | null): Locale | null {
+  if (!tag) return null
+  const lower = tag.trim().toLowerCase()
+  if (lower.startsWith('zh')) return 'zh-CN'
+  if (lower.startsWith('ja')) return 'ja'
+  if (lower.startsWith('en')) return 'en'
+  return null
+}
+
+export function detectLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (isSupportedLocale(saved)) return saved
+  } catch {
+    /* storage unavailable */
+  }
+  if (typeof navigator !== 'undefined') {
+    const candidates = navigator.languages?.length ? navigator.languages : [navigator.language]
+    for (const lang of candidates) {
+      const matched = normalizeLocale(lang)
+      if (matched) return matched
+    }
+  }
+  return 'zh-CN'
+}
+
+function syncDocumentLang(locale: Locale) {
+  if (typeof document !== 'undefined') {
+    const meta = LOCALE_LIST.find((l) => l.code === locale)
+    document.documentElement.lang = meta?.htmlLang ?? locale
+  }
+}
+
+export function formatMessage(template: string, params?: Record<string, string | number>): string {
+  if (!params) return template
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const val = params[key]
+    return val === undefined ? match : String(val)
+  })
+}
+
+export function translateFor<K extends TranslationKey>(
+  locale: Locale,
+  key: K,
+  ...args: TranslationParams<K> extends undefined ? [] : [params: TranslationParams<K>]
+): string {
+  const table = FLAT[locale] ?? FLAT['zh-CN']
+  const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
+  return formatMessage(raw, args[0] as Record<string, string | number> | undefined)
+}
+
+interface I18nState {
+  locale: Locale
+  setLocale: (locale: Locale) => void
+}
+
+const initialLocale = detectLocale()
+syncDocumentLang(initialLocale)
+
+export const useI18nStore = create<I18nState>((set) => ({
+  locale: initialLocale,
+  setLocale(locale) {
+    if (!isSupportedLocale(locale)) return
+    try {
+      localStorage.setItem(STORAGE_KEY, locale)
+    } catch {
+      /* storage unavailable */
+    }
+    syncDocumentLang(locale)
+    set({ locale })
+  },
+}))
+
+/** Imperative translation helper for stores, toasts, and non-React utilities. */
+export const t: TranslateFn = ((key: TranslationKey, params?: Record<string, string | number>) => {
+  const locale = useI18nStore.getState().locale
+  const table = FLAT[locale] ?? FLAT['zh-CN']
+  const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
+  return formatMessage(raw, params)
+}) as TranslateFn
+
+/** Reactive translation hook for React components. */
+export function useT(): TranslateFn {
+  const locale = useI18nStore((s) => s.locale)
+  return useCallback(
+    ((key: TranslationKey, params?: Record<string, string | number>) => {
+      const table = FLAT[locale] ?? FLAT['zh-CN']
+      const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
+      return formatMessage(raw, params)
+    }) as TranslateFn,
+    [locale],
+  )
+}
+
+/** Reactive hook returning current locale, setter, and translate function. */
+export function useI18n() {
+  const locale = useI18nStore((s) => s.locale)
+  const setLocale = useI18nStore((s) => s.setLocale)
+  const translate = useT()
+  return { locale, setLocale, t: translate }
+}

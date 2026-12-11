@@ -1,0 +1,52 @@
+# Liner i18n System
+
+Liner uses a lightweight, modular, compile-time type-safe internationalization system built on TypeScript and Zustand.
+
+## Directory Layout
+
+```
+src/i18n/
+├── index.ts          # Zustand store, locale detection/persistence, t(), useT(), useI18n()
+├── types.ts          # Locale list, TranslationSchema, TranslationKey, TranslationParams
+├── i18n.test.ts      # Key parity, placeholder parity, and runtime tests
+└── locales/
+    ├── zh-CN/        # Source of truth (canonical keys & placeholder types)
+    ├── ja/           # Japanese (satisfies TranslationSchema)
+    └── en/           # English (satisfies TranslationSchema)
+```
+
+Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`) to keep files small and avoid merge conflicts.
+
+## Usage
+
+Inside React components:
+
+```tsx
+import { useT } from '../i18n'
+
+export function Example() {
+  const t = useT()
+  return <h1>{t('library.cabinet.count', { count: 12 })}</h1>
+}
+```
+
+Outside React (Zustand stores, `toast()`, utilities):
+
+```ts
+import { t } from '../i18n'
+
+toast(t('player.queue.enqueued', { count: songs.length }))
+```
+
+## Maintenance Guide
+
+### Adding or Renaming a Key
+1. Add or update the key in the appropriate domain module under `src/i18n/locales/zh-CN/`.
+2. Add the matching key in `src/i18n/locales/ja/` and `src/i18n/locales/en/`.
+3. Run `npm run typecheck && npm test` — TypeScript enforces exact key parity and placeholder parameter types, and `i18n.test.ts` checks that every `{placeholder}` matches across all locales and no string is empty.
+
+### Adding a New Locale
+1. Add the locale code to `SUPPORTED_LOCALES` and `LOCALE_LIST` in `src/i18n/types.ts`.
+2. Create `src/i18n/locales/<locale>/` mirroring `zh-CN/` with `satisfies TranslationSchema`.
+3. Register it in `MESSAGES`, `FLAT`, and `normalizeLocale()` in `src/i18n/index.ts`.
+4. Run `npm run typecheck && npm test`.

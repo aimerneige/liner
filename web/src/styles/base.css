@@ -179,6 +179,53 @@ img {
   font-size: 13px;
   color: var(--text-2);
 }
+.side-lang {
+  margin-top: auto;
+  padding: 6px 10px 0;
+}
+.side-lang + .side-foot {
+  margin-top: 6px;
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 12.5px;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.lang-switch:hover {
+  border-color: var(--line-2, rgba(255, 255, 255, 0.18));
+  color: var(--text);
+}
+.lang-switch-icon {
+  flex: none;
+  opacity: 0.75;
+}
+.lang-switch-select {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  padding-right: 4px;
+}
+.lang-switch-select option {
+  background: #14141c;
+  color: #f4f4f8;
+}
+.login-lang {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 10;
+}
 .avatar {
   width: 30px;
   height: 30px;
@@ -536,6 +583,7 @@ img {
     z-index: 30;
   }
   .brand,
+  .side-lang,
   .side-foot {
     display: none;
   }
