@@ -67,6 +67,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const [booklet, setBooklet] = useState<number | null>(null)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
   const flightSeq = useRef(0)
+  /** track (index into songs) the disc in flight should start on */
+  const flightStart = useRef<number | undefined>(undefined)
   const timers = useRef<number[]>([])
   const H = Math.round(Math.max(170, Math.min(340, window.innerHeight * 0.4, window.innerWidth / 2.6)))
 
@@ -188,6 +190,54 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     const first = songs.findIndex((s) => s.discNumber === no)
     if (first >= 0) P.playList(songs, first)
   }
+  /**
+   * Load disc i into the player: the disc lifts out of the case and flies to
+   * the player bar, and playback starts as it lands. `startAt` picks the
+   * track (index into songs); by default the disc's first track.
+   */
+  const flyDiscToPlayer = (i: number, fromRect: DOMRect | undefined, startAt?: number) => {
+    const no = detail?.discs[i]?.no
+    if (no === undefined || !songs.length) return
+    if (no !== discNo) setDiscNo(no)
+    flightStart.current = startAt
+    const startPlayback = () => {
+      const state = usePlayer.getState()
+      const at = flightStart.current
+      flightStart.current = undefined
+      if (at !== undefined) return state.playList(songs, at)
+      const cur = state.queue[state.index]
+      if (cur?.albumId === album.id && cur.discNumber === no) {
+        if (!state.playing) state.toggle()
+      } else {
+        const first = songs.findIndex((s) => s.discNumber === no)
+        if (first >= 0) state.playList(songs, first)
+      }
+    }
+    if (
+      closing ||
+      flight ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !fromRect?.width ||
+      !fromRect.height
+    ) {
+      startPlayback()
+      return
+    }
+    const id = ++flightSeq.current
+    setFlight({
+      id,
+      direction: 'out',
+      index: i,
+      art: art.discs[i] ?? art.disc,
+      format: art.discFormats[i],
+      from: fromRect,
+      to: findPlayerDiscRect(),
+      onLand: () => {
+        setFlight((cur) => (cur?.id === id ? { ...cur, landed: true } : cur))
+        startPlayback()
+      },
+    })
+  }
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
     if (closing || flight) return
     const no = detail?.discs[i]?.no
@@ -197,36 +247,35 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       P.toggle()
       return
     }
-    if (no !== discNo) setDiscNo(no)
-    const startPlayback = () => {
-      const state = usePlayer.getState()
-      const cur = state.queue[state.index]
-      if (cur?.albumId === album.id && cur.discNumber === no) {
-        if (!state.playing) state.toggle()
-      } else {
-        const first = songs.findIndex((s) => s.discNumber === no)
-        if (first >= 0) state.playList(songs, first)
+    flyDiscToPlayer(i, discEl.getBoundingClientRect())
+  }
+  /** where disc i leaves from: its tray when the case is open, else the case itself */
+  const discOrigin = (i: number): DOMRect | undefined => {
+    const discEl = scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${i}"]`)
+    const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
+    if (isCaseOpen && discEl) {
+      const r = discEl.getBoundingClientRect()
+      if (r.width && r.height) return r
+    }
+    const c = scope.current?.getBoundingClientRect()
+    if (!c?.width || !c.height) return undefined
+    const size = Math.min(c.width, c.height) * 0.86
+    return new DOMRect(c.left + (c.width - size) / 2, c.top + (c.height - size) / 2, size, size)
+  }
+  const playTrack = (song: (typeof songs)[number]) => {
+    const at = Math.max(0, songs.indexOf(song))
+    const i = detail?.discs.findIndex((d) => d.no === song.discNumber) ?? -1
+    // The disc is already in the player (or flying there): just change track.
+    if (i < 0 || (playingHere && current?.discNumber === song.discNumber) || flight) {
+      // a disc on its way to the player starts on this track when it lands
+      if (flight && !flight.landed && flight.direction === 'out') {
+        flightStart.current = at
+        return
       }
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      startPlayback()
+      P.playList(songs, at)
       return
     }
-    const fromRect = discEl.getBoundingClientRect()
-    if (!fromRect.width || !fromRect.height) {
-      startPlayback()
-      return
-    }
-    setFlight({
-      id: ++flightSeq.current,
-      direction: 'out',
-      index: i,
-      art: art.discs[i] ?? art.disc,
-      format: art.discFormats[i],
-      from: fromRect,
-      to: findPlayerDiscRect(),
-      onLand: startPlayback,
-    })
+    flyDiscToPlayer(i, discOrigin(i), at)
   }
   const handleReturnDisc = (i: number, trayEl: HTMLElement) => {
     if (closing || flight) return
@@ -423,7 +472,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             <li
               key={t.id}
               className={current?.id === t.id ? 'on' : ''}
-              onClick={() => P.playList(songs, Math.max(0, songs.indexOf(t)))}
+              onClick={() => playTrack(t)}
             >
               <span className="cv-no">{t.track || ''}</span>
               <span className="cv-name">{t.title}</span>
