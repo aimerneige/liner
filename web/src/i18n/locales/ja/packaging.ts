@@ -187,6 +187,11 @@ export const packaging = {
       bindSongTitle: '曲に紐付ける（その曲の再生時にブックレットがこのページへ自動で開きます）',
       unbound: '紐付けなし',
       titlePlaceholder: 'タイトル',
+      viewLarge: '拡大表示',
+      deleteConfirm: '{no} ページ目を削除しますか？元に戻せません。',
+      pageOf: '{no} / {total} ページ',
+      prevPage: '前のページ',
+      nextPage: '次のページ',
     },
     lyrics: {
       summary: '歌詞あり {have} / {total} 曲。自動取得は LRCLIB と NetEase から曲名・アーティスト・長さで検索し、信頼度の高い結果のみ保存します。その他は再生画面から手動検索できます。',

@@ -185,6 +185,11 @@ export const packaging = {
       bindSongTitle: '绑定到歌曲（播放该歌曲时在歌词本中自动定位到此页）',
       unbound: '不绑定歌曲',
       titlePlaceholder: '标题',
+      viewLarge: '查看大图',
+      deleteConfirm: '删除第 {no} 页？此操作无法撤销。',
+      pageOf: '第 {no} / {total} 页',
+      prevPage: '上一页',
+      nextPage: '下一页',
     },
     lyrics: {
       summary: '已有歌词 {have} / {total} 首。自动匹配会在 LRCLIB 与网易云中按歌名、歌手和时长查找，只保存高可信度的结果；其余可在播放页手动搜索。',

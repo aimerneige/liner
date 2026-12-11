@@ -1,6 +1,7 @@
-import { Reorder } from 'motion/react'
-import { AudioLines, Check, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, Reorder } from 'motion/react'
+import { AudioLines, Check, ChevronLeft, ChevronRight, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
 import {
@@ -829,6 +830,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
   const [busy, setBusy] = useState(false)
   const [crop, cropper] = useCropper()
   const [editing, setEditing] = useState<number | null>(null)
+  const [viewing, setViewing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const orderTimer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
@@ -888,6 +890,15 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
     }
   }
 
+  /** asks first: an uploaded scan is gone for good once deleted */
+  const remove = (p: BookletPage) => {
+    const no = pages.findIndex((x) => x.id === p.id) + 1
+    if (!confirm(t('packaging.editor.booklet.deleteConfirm', { no }))) return false
+    if (editing === p.id) setEditing(null)
+    void run(() => api.deleteBookletPage(p.id))
+    return true
+  }
+
   const reorder = (next: BookletPage[]) => {
     setPages(next)
     clearTimeout(orderTimer.current)
@@ -944,7 +955,20 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
           <Reorder.Item key={p.id} value={p} className="ed-page" whileDrag={{ scale: 1.02, boxShadow: '0 16px 40px -10px rgba(0,0,0,.6)' }}>
             <GripVertical size={16} className="ed-grip" />
             <span className="ed-page-no">{i + 1}</span>
-            {p.imageUrl ? <img src={p.imageUrl} alt="" className="ed-page-thumb" /> : <div className="ed-page-thumb text">Aa</div>}
+            {p.imageUrl ? (
+              <button
+                type="button"
+                className="ed-page-thumb-btn"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setViewing(p.id)}
+                aria-label={t('packaging.editor.booklet.viewLarge')}
+                title={t('packaging.editor.booklet.viewLarge')}
+              >
+                <img src={p.imageUrl} alt="" className="ed-page-thumb" draggable={false} />
+              </button>
+            ) : (
+              <div className="ed-page-thumb text">Aa</div>
+            )}
             {editing === p.id ? (
               <PageTextEditor
                 page={p}
@@ -979,13 +1003,136 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
                 ))}
               </select>
             )}
-            <button className="icon-btn sm" onClick={() => void run(() => api.deleteBookletPage(p.id))} aria-label={t('common.actions.delete')}>
+            <button
+              className="icon-btn sm ed-page-del"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => remove(p)}
+              disabled={busy}
+              aria-label={t('common.actions.delete')}
+              title={t('common.actions.delete')}
+            >
               <Trash2 size={14} />
             </button>
           </Reorder.Item>
         ))}
       </Reorder.Group>
+      <PageLightbox
+        pages={pages}
+        id={viewing}
+        busy={busy}
+        onPick={setViewing}
+        onClose={() => setViewing(null)}
+        onDelete={(p) => {
+          // stay in the viewer on the neighbouring scan
+          const images = pages.filter((x) => x.imageUrl)
+          const at = images.findIndex((x) => x.id === p.id)
+          const near = images[at + 1] ?? images[at - 1]
+          if (remove(p)) setViewing(near?.id ?? null)
+        }}
+      />
     </div>
+  )
+}
+
+/** Full-size view of the uploaded booklet scans, with paging and delete. */
+function PageLightbox({
+  pages,
+  id,
+  busy,
+  onPick,
+  onClose,
+  onDelete,
+}: {
+  pages: BookletPage[]
+  id: number | null
+  busy: boolean
+  onPick: (id: number) => void
+  onClose: () => void
+  onDelete: (p: BookletPage) => void
+}) {
+  const t = useT()
+  const images = pages.filter((p) => p.imageUrl)
+  const at = images.findIndex((p) => p.id === id)
+  const page = at >= 0 ? images[at] : undefined
+  const prev = at > 0 ? images[at - 1] : undefined
+  const next = at >= 0 ? images[at + 1] : undefined
+  const no = page ? pages.indexOf(page) + 1 : 0
+
+  useEffect(() => {
+    if (!page) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft' && prev) onPick(prev.id)
+      else if (e.key === 'ArrowRight' && next) onPick(next.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [page, prev, next, onClose, onPick])
+
+  return createPortal(
+    <AnimatePresence>
+      {page && (
+        <motion.div
+          className="ed-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('packaging.editor.booklet.viewLarge')}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+        >
+          <div className="ed-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+            <span className="ed-lightbox-title">
+              {t('packaging.editor.booklet.pageOf', { no, total: pages.length })}
+              {page.title ? ` · ${page.title}` : ''}
+            </span>
+            <span className="spacer" />
+            <button className="btn sm ghost ed-lightbox-del" onClick={() => onDelete(page)} disabled={busy}>
+              <Trash2 size={14} /> {t('common.actions.delete')}
+            </button>
+            <button className="icon-btn sm" onClick={onClose} aria-label={t('common.actions.close')} title={t('common.actions.close')}>
+              <X size={18} />
+            </button>
+          </div>
+          <motion.img
+            key={page.id}
+            src={page.imageUrl}
+            alt=""
+            className="ed-lightbox-img"
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => e.stopPropagation()}
+          />
+          {prev && (
+            <button
+              className="icon-btn ed-lightbox-nav prev"
+              onClick={(e) => {
+                e.stopPropagation()
+                onPick(prev.id)
+              }}
+              aria-label={t('packaging.editor.booklet.prevPage')}
+            >
+              <ChevronLeft size={22} />
+            </button>
+          )}
+          {next && (
+            <button
+              className="icon-btn ed-lightbox-nav next"
+              onClick={(e) => {
+                e.stopPropagation()
+                onPick(next.id)
+              }}
+              aria-label={t('packaging.editor.booklet.nextPage')}
+            >
+              <ChevronRight size={22} />
+            </button>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   )
 }
 

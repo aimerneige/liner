@@ -187,6 +187,11 @@ export const packaging = {
       bindSongTitle: 'Bind to a song (opens directly to this page when playing that song)',
       unbound: 'No song bound',
       titlePlaceholder: 'Title',
+      viewLarge: 'View full size',
+      deleteConfirm: 'Delete page {no}? This cannot be undone.',
+      pageOf: 'Page {no} of {total}',
+      prevPage: 'Previous page',
+      nextPage: 'Next page',
     },
     lyrics: {
       summary: '{have} / {total} tracks have lyrics. Auto-match searches LRCLIB and NetEase by title, artist, and duration, saving only high-confidence matches; search manually in the player for the rest.',
