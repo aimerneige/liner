@@ -36,6 +36,10 @@ export function FlyingDisc({ flight, onDone }: { flight: DiscFlight; onDone: () 
   doneRef.current = onDone
   const landRef = useRef(flight.onLand)
   landRef.current = flight.onLand
+  // the flight object may be replaced while in the air (e.g. marked landed);
+  // only a new flight id restarts the animation
+  const flightRef = useRef(flight)
+  flightRef.current = flight
 
   const isReturn = flight.direction === 'return'
   const size = isReturn
@@ -45,7 +49,7 @@ export function FlyingDisc({ flight, onDone }: { flight: DiscFlight; onDone: () 
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const { from, to } = flight
+    const { from, to } = flightRef.current
     const startX = from.left + (from.width - size) / 2
     const startY = from.top + (from.height - size) / 2
     const endX = to.left + (to.width - size) / 2
@@ -90,7 +94,7 @@ export function FlyingDisc({ flight, onDone }: { flight: DiscFlight; onDone: () 
     return () => {
       tl.kill()
     }
-  }, [flight, isReturn, size])
+  }, [flight.id, isReturn, size])
 
   return createPortal(
     <div ref={ref} className="cv-flying-disc" aria-hidden="true" style={{ width: size, height: size }}>

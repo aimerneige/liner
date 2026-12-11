@@ -223,19 +223,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       startPlayback()
       return
     }
-    const id = ++flightSeq.current
     setFlight({
-      id,
+      id: ++flightSeq.current,
       direction: 'out',
       index: i,
       art: art.discs[i] ?? art.disc,
       format: art.discFormats[i],
       from: fromRect,
       to: findPlayerDiscRect(),
-      onLand: () => {
-        setFlight((cur) => (cur?.id === id ? { ...cur, landed: true } : cur))
-        startPlayback()
-      },
+      onLand: startPlayback,
     })
   }
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
