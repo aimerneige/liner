@@ -110,15 +110,17 @@ func (s *Server) artistImageCandidates(c *gin.Context) {
 	if !ok {
 		return
 	}
-	cs, err := s.artistImg.Search(c, name)
+	cs, err := s.artistCandidates(c, name)
 	if err != nil {
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
 	}
-	if cs == nil {
-		cs = []artistimg.Candidate{}
+	out := make([]artistimg.Candidate, len(cs))
+	for i, x := range cs {
+		x.Thumb = remotePictureURL(x.Thumb)
+		out[i] = x
 	}
-	c.JSON(200, gin.H{"name": name, "candidates": cs})
+	c.JSON(200, gin.H{"name": name, "candidates": out})
 }
 
 // fetchArtistImage stores a catalogue picture: the one picked from the
@@ -132,12 +134,19 @@ func (s *Server) fetchArtistImage(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var data []byte
+	pic := body.URL
 	var err error
-	if body.URL != "" {
-		data, err = s.artistImg.Download(c, body.URL)
-	} else {
-		data, err = s.artistImg.Find(c, name)
+	if pic == "" {
+		var cs []artistimg.Candidate
+		if cs, err = s.artistCandidates(c, name); err == nil {
+			var best artistimg.Candidate
+			best, err = artistimg.Best(cs)
+			pic = best.Picture
+		}
+	}
+	var data []byte
+	if err == nil {
+		data, _, err = s.remotePicture(c, pic)
 	}
 	if errors.Is(err, artistimg.ErrNotFound) {
 		c.JSON(404, gin.H{"error": "没有找到名字完全一致的艺术家，可以从候选中挑选或手动上传"})

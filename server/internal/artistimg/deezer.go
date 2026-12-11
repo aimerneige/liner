@@ -98,16 +98,26 @@ func (d *Deezer) Search(ctx context.Context, name string) ([]Candidate, error) {
 	return append(exact, other...), nil
 }
 
+// Best is the candidate confident enough to use without asking: the top
+// exact match, or a CJK name's romanised alias.
+func Best(cs []Candidate) (Candidate, error) {
+	if len(cs) == 0 || !cs[0].Exact && !cs[0].Alias {
+		return Candidate{}, ErrNotFound
+	}
+	return cs[0], nil
+}
+
 // Find downloads the picture of the best exact match.
 func (d *Deezer) Find(ctx context.Context, name string) ([]byte, error) {
 	cs, err := d.Search(ctx, name)
 	if err != nil {
 		return nil, err
 	}
-	if len(cs) == 0 || !cs[0].Exact && !cs[0].Alias {
-		return nil, ErrNotFound
+	c, err := Best(cs)
+	if err != nil {
+		return nil, err
 	}
-	return d.Download(ctx, cs[0].Picture)
+	return d.Download(ctx, c.Picture)
 }
 
 // Download fetches a picture from Deezer's image CDN; other hosts are refused
