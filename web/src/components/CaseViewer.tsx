@@ -25,7 +25,7 @@ import { fmtLong } from '../lib/format'
 import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
-import { usePlayer } from '../store/player'
+import { setNowPlayingGate, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { CaseInspector } from './CaseInspector'
@@ -123,12 +123,19 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     setView(v)
   }
 
-  const close = async () => {
-    if (closing) return
+  const closingRun = useRef<Promise<void> | null>(null)
+  const close = () => {
+    if (!closingRun.current) closingRun.current = putBack()
+    return closingRun.current
+  }
+  const putBack = async () => {
     setClosing(true)
     setAutoRotate(false)
     setFlight(null)
+    setBooklet(null)
+    setInspector(false)
     timers.current.forEach(clearTimeout)
+    opening.current = false
     setView('spine')
     const el = scope.current
     const slot = findSlot() ?? from
@@ -146,13 +153,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     onClosed()
   }
 
+  // Now Playing (lyrics) waits until the case is back on the shelf
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => setNowPlayingGate(() => closeRef.current()), [])
+
   // pulling up Now Playing (lyrics) puts the case back on the shelf
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
   useEffect(() => {
-    if (!npOpen) return
-    setBooklet(null)
-    setInspector(false)
-    void close()
+    if (npOpen) void close()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [npOpen])
 

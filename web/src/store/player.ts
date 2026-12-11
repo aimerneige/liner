@@ -10,6 +10,19 @@ import { t } from '../i18n'
 import { toast } from './ui'
 
 export type Repeat = 'off' | 'all' | 'one'
+
+/**
+ * Something on screen that has to get out of the way before Now Playing
+ * slides up (the cabinet's pulled-out case flies back to its slot first).
+ */
+let nowPlayingGate: (() => Promise<void>) | null = null
+export function setNowPlayingGate(gate: (() => Promise<void>) | null) {
+  nowPlayingGate = gate
+  return () => {
+    if (nowPlayingGate === gate) nowPlayingGate = null
+  }
+}
+let gating = false
 export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
 
 interface PlayerState {
@@ -297,7 +310,18 @@ export const usePlayer = create<PlayerState>((set, get) => {
       set({ queue: [], unshuffled: null, index: -1 })
       load(false)
     },
-    setNowPlaying: (open) => set({ nowPlayingOpen: open }),
+    setNowPlaying(open) {
+      const gate = nowPlayingGate
+      if (!open || !gate) return set({ nowPlayingOpen: open })
+      if (gating) return
+      gating = true
+      void gate()
+        .catch(() => {})
+        .finally(() => {
+          gating = false
+          set({ nowPlayingOpen: true })
+        })
+    },
     setLyricsPayload: (p, preview = false) => applyLyrics(p, preview),
     async reloadLyrics() {
       const s = get().current()
