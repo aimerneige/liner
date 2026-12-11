@@ -59,6 +59,15 @@ export const packaging = {
     white: '乳白实心托盘',
     colored: '专辑主题色托盘',
   },
+  extraDisc: {
+    noAudio: '视频光盘 · 无音轨，只作陈列',
+    section: '附加光盘',
+    hint: '随碟附赠的 DVD / BD 等没有音轨的光盘。添加后可在「图稿」上传盘面，在唱片盒里翻页查看。',
+    add: '添加 {format}',
+    title: '标题（可选）',
+    remove: '移除这张光盘',
+    conflict: 'DISC {no} 已有音轨，这张附加光盘被隐藏',
+  },
   discFormats: {
     cd: 'CD',
     dvd: 'DVD',

@@ -150,7 +150,12 @@
   cursor: pointer;
   transition: background 0.2s;
 }
-.cv-tracks li:hover {
+.cv-tracks li.cv-silent {
+  cursor: default;
+  opacity: 0.6;
+  font-size: 13px;
+}
+.cv-tracks li:not(.cv-silent):hover {
   background: var(--panel-2);
 }
 .cv-tracks li.on {

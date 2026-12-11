@@ -61,6 +61,15 @@ export const packaging = {
     white: 'Solid milky white tray',
     colored: 'Album-tinted tray',
   },
+  extraDisc: {
+    noAudio: 'Video disc · no audio, for display only',
+    section: 'Extra Discs',
+    hint: 'Bonus DVD / BD discs with no audio tracks. Upload the label under Artwork; flip through them in the case.',
+    add: 'Add {format}',
+    title: 'Title (optional)',
+    remove: 'Remove this disc',
+    conflict: 'DISC {no} already has audio, so this extra disc is hidden',
+  },
   discFormats: {
     cd: 'CD',
     dvd: 'DVD',

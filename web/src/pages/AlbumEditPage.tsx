@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Archive, ArrowLeft, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, sized, type AlbumDetail } from '../api/client'
+import { api, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
 import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
 import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from '../components/JewelCase'
@@ -10,7 +10,7 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { packAlbum } from '../packaging/liner'
+import { discTag, packAlbum } from '../packaging/liner'
 import './albumedit.css'
 
 const VIEWS = [
@@ -69,7 +69,8 @@ export default function AlbumEditPage() {
     return () => io.disconnect()
   }, [album])
 
-  const changed = (d: AlbumDetail) => {
+  const changed = (next: AlbumDetail) => {
+    const d = withExtraDiscs(next)
     setAlbum(d)
     albumCache.set(d.id, d)
   }
@@ -191,7 +192,7 @@ export default function AlbumEditPage() {
               <div className="disc-pick">
                 {album.discs.map((d) => (
                   <button key={d.no} className={d.no === discNo ? 'on' : ''} onClick={() => setDiscNo(d.no)}>
-                    DISC {d.no}
+                    {discTag(album, d)}
                   </button>
                 ))}
               </div>

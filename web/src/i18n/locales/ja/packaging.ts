@@ -61,6 +61,15 @@ export const packaging = {
     white: 'ミルキーホワイトトレイ',
     colored: 'アルバムテーマカラートレイ',
   },
+  extraDisc: {
+    noAudio: '映像ディスク · 音声トラックなし（展示用）',
+    section: '付属ディスク',
+    hint: '特典 DVD / BD など音声のないディスク。レーベルは「アートワーク」でアップロードし、ケース内でめくって見られます。',
+    add: '{format} を追加',
+    title: 'タイトル（任意）',
+    remove: 'このディスクを削除',
+    conflict: 'DISC {no} には音声があるため、この付属ディスクは表示されません',
+  },
   discFormats: {
     cd: 'CD',
     dvd: 'DVD',

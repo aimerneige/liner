@@ -479,6 +479,46 @@
   gap: 12px;
 }
 
+.ed-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-extra-head {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ed-extra-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.ed-extra-row {
+  display: grid;
+  grid-template-columns: auto 8em 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.ed-extra-row .disc-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  white-space: nowrap;
+}
+.ed-extra-warn {
+  grid-column: 1 / -1;
+  color: var(--danger, #e5484d);
+  font-size: 12px;
+}
+.ed-extra-add {
+  display: flex;
+  gap: 8px;
+}
+
 .ed-slot-foot > span:first-child {
   white-space: nowrap;
 }

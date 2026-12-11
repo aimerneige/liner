@@ -167,6 +167,10 @@
   border-radius: 5px;
   background: var(--panel-2);
 }
+.disc-silent {
+  padding: 6px 12px 10px;
+  font-size: 13px;
+}
 .track {
   display: flex;
   align-items: center;

@@ -9,6 +9,7 @@ import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
 import { useT } from '../i18n'
+import { discTag } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { fmtLong } from '../lib/format'
@@ -149,7 +150,7 @@ export default function AlbumPage() {
               <div className="disc-pick">
                 {album.discs.map((d) => (
                   <button key={d.no} className={d.no === discNo ? 'on' : ''} onClick={() => setDiscNo(d.no)}>
-                    DISC {d.no}
+                    {discTag(album, d)}
                   </button>
                 ))}
               </div>

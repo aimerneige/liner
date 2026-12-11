@@ -2,7 +2,7 @@ import { AnimatePresence, motion, Reorder } from 'motion/react'
 import { AudioLines, Check, ChevronLeft, ChevronRight, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging, type SongKind } from '../api/client'
+import { api, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
 import {
   guessAccompaniment,
@@ -242,7 +242,9 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
         key: 'disc' + no,
         kind: 'disc' as const,
         crop: 'disc' as const,
-        label: album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc'),
+        label:
+          (album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')) +
+          (d.format && d.format !== 'cd' ? ` · ${d.format.toUpperCase()}` : ''),
         ratio: '1',
         round: true,
         disc: no,
@@ -552,6 +554,80 @@ const eval1 = (ratio: string) => {
   return Number(a) / Number(b)
 }
 
+/**
+ * Discs in the case that Navidrome has no audio for (a bonus DVD / BD): they
+ * get a tray, a label slot under Artwork and a page in the case, but no tracks.
+ */
+function ExtraDiscs({
+  album,
+  set,
+  onChanged,
+}: {
+  album: AlbumDetail
+  set: (patch: Packaging) => void
+  onChanged: (a: AlbumDetail) => void
+}) {
+  const t = useT()
+  const extras = album.packaging?.extraDiscs ?? []
+  const audioNos = new Set(album.discs.filter((d) => !d.extra).map((d) => d.no))
+  const save = (list: ExtraDisc[]) => set({ extraDiscs: list.length ? list : undefined })
+  const patch = (no: number, change: Partial<ExtraDisc>) => save(extras.map((x) => (x.no === no ? { ...x, ...change } : x)))
+  const remove = async (no: number) => {
+    const label = album.assets.find((a) => a.kind === 'disc' && a.discNo === no)
+    save(extras.filter((x) => x.no !== no))
+    if (!label) return
+    try {
+      await api.deleteAsset(label.id)
+      const fresh = await api.album(album.id)
+      onChanged({ ...fresh, packaging: { ...album.packaging, extraDiscs: extras.filter((x) => x.no !== no) } })
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  return (
+    <div className="span2 ed-extra">
+      <div className="ed-extra-head">
+        {t('packaging.extraDisc.section')}
+        <small className="faint">{t('packaging.extraDisc.hint')}</small>
+      </div>
+      {extras.map((x) => (
+        <div key={x.no} className="ed-extra-row">
+          <span className="disc-badge">DISC {x.no}</span>
+          <select
+            className="select"
+            value={x.format}
+            onChange={(e) => patch(x.no, { format: e.target.value as ExtraDisc['format'] })}
+            aria-label={t('packaging.editor.pack.discFormatNo', { no: x.no })}
+          >
+            {DISC_FORMATS.map((f) => (
+              <option key={f} value={f}>
+                {getDiscFormatLabel(f, t)}
+              </option>
+            ))}
+          </select>
+          <input
+            className="input"
+            value={x.title ?? ''}
+            placeholder={t('packaging.extraDisc.title')}
+            onChange={(e) => patch(x.no, { title: e.target.value || undefined })}
+          />
+          <button className="icon-btn sm" onClick={() => void remove(x.no)} aria-label={t('packaging.extraDisc.remove')} title={t('packaging.extraDisc.remove')}>
+            <Trash2 size={14} />
+          </button>
+          {audioNos.has(x.no) && <small className="ed-extra-warn">{t('packaging.extraDisc.conflict', { no: x.no })}</small>}
+        </div>
+      ))}
+      <div className="ed-extra-add">
+        {(['bd', 'dvd'] as const).map((f) => (
+          <button key={f} className="btn sm" onClick={() => save([...extras, { no: nextDiscNo(album), format: f }])}>
+            <Plus size={13} /> {t('packaging.extraDisc.add', { format: f.toUpperCase() })}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** Case type, variable outer thickness, tray material, OBI, spine width, disc formats & generated artwork theme. */
 function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a: AlbumDetail) => void }) {
   const t = useT()
@@ -725,7 +801,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
         </select>
       </label>
 
-      {album.discs.map((d) => (
+      {album.discs.filter((d) => !d.extra).map((d) => (
         <label className="field" key={d.no}>
           {album.discs.length > 1 ? t('packaging.editor.pack.discFormatNo', { no: d.no }) : t('packaging.editor.pack.discFormat')}
           <select
@@ -746,6 +822,8 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
           </select>
         </label>
       ))}
+
+      <ExtraDiscs album={album} set={set} onChanged={onChanged} />
 
       <label className="ed-check span2">
         <input type="checkbox" checked={!!p.obiEnabled} onChange={(e) => set({ obiEnabled: e.target.checked })} />

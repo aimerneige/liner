@@ -3,7 +3,7 @@
 // Not every album has a back insert, spine, disc label or OBI scan (most have
 // only a cover from Navidrome). The generators draw the missing parts in the
 // album's colours, so every case in the cabinet looks complete.
-import { sized, type Album, type AlbumDetail } from '../api/client'
+import { sized, type Album, type AlbumDetail, type Disc } from '../api/client'
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
 import { getArtworkPalette } from './generatedCover'
@@ -46,6 +46,15 @@ export function discFormat(a: Album, no: number): AlbumDisc['format'] {
   return f === 'dvd' || f === 'bd' ? f : undefined
 }
 
+/** the disc picker's label: "DISC 2", or "DISC 2 · BD" for a video disc */
+export function discTag(a: Album, d: Disc): string {
+  const f = d.extra ?? discFormat(a, d.no)
+  return f && f !== 'cd' ? `DISC ${d.no} · ${f.toUpperCase()}` : `DISC ${d.no}`
+}
+
+/** a disc with no audio in Navidrome: it can be looked at but not played */
+export const isSilentDisc = (d: Disc | undefined) => !!d && d.tracks.length === 0
+
 export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const p = a.packaging
   const find = (kind: string, disc?: number) =>
@@ -56,11 +65,17 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     ? (a.discs.length ? a.discs : [{ no: 1, tracks: [] }]).map((d) => ({
         id: `${a.id}-${d.no}`,
         title: d.title,
-        format: discFormat(a, d.no),
+        format: d.extra ?? discFormat(a, d.no),
         labelUrl: find('disc', d.no) ?? coverLabel(d.no),
         tracks: d.tracks.map((t) => ({ id: t.id, title: t.title, duration: fmtTime(t.duration) })),
       }))
-    : [{ id: `${a.id}-1`, format: discFormat(a, 1), labelUrl: a.discUrl ?? coverLabel(1), tracks: [] }]
+    : [
+        { id: `${a.id}-1`, format: discFormat(a, 1), labelUrl: a.discUrl ?? coverLabel(1), tracks: [] },
+        // bonus video discs count towards the case thickness on the shelf too
+        ...(p?.extraDiscs ?? [])
+          .filter((x) => x.no > 1)
+          .map((x) => ({ id: `${a.id}-${x.no}`, title: x.title, format: x.format, labelUrl: coverLabel(x.no), tracks: [] })),
+      ]
   return {
     id: a.id,
     title: a.name,

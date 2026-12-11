@@ -86,6 +86,15 @@ export interface Packaging {
   discFormats?: Record<string, string>
   /** disc number → true when the disc label is filled directly with the album cover */
   discCoverFill?: Record<string, boolean>
+  /** discs in the case that Navidrome has no audio for (a bonus DVD / BD) */
+  extraDiscs?: ExtraDisc[]
+}
+
+/** a disc that exists only in the case: shown and labelled, never played */
+export interface ExtraDisc {
+  no: number
+  format: 'cd' | 'dvd' | 'bd'
+  title?: string
 }
 
 export interface Asset {
@@ -113,6 +122,34 @@ export interface Disc {
   title?: string
   artUrl?: string
   tracks: Song[]
+  /** set on discs from packaging.extraDiscs (no audio in Navidrome) */
+  extra?: ExtraDisc['format']
+}
+
+/**
+ * Merge packaging.extraDiscs into the album's disc list, sorted by number.
+ * An extra disc whose number Navidrome already uses is left out.
+ */
+export function withExtraDiscs(a: AlbumDetail): AlbumDetail {
+  const audio = a.discs.filter((d) => !d.extra)
+  const taken = new Set(audio.map((d) => d.no))
+  const extras: Disc[] = (a.packaging?.extraDiscs ?? [])
+    .filter((x) => Number.isInteger(x.no) && x.no > 0 && !taken.has(x.no))
+    .map((x) => ({
+      no: x.no,
+      title: x.title || undefined,
+      artUrl: a.assets.find((as) => as.kind === 'disc' && as.discNo === x.no)?.url,
+      tracks: [],
+      extra: x.format,
+    }))
+  if (!extras.length && audio.length === a.discs.length) return a
+  return { ...a, discs: [...audio, ...extras].sort((x, y) => x.no - y.no) }
+}
+
+/** the number a newly added extra disc gets: after every disc in the case */
+export function nextDiscNo(a: AlbumDetail): number {
+  const nos = [...a.discs.map((d) => d.no), ...(a.packaging?.extraDiscs ?? []).map((x) => x.no)]
+  return Math.max(1, ...nos) + 1
 }
 
 export interface AlbumDetail extends Album {
@@ -285,7 +322,7 @@ export const api = {
   albums: (type: AlbumListType, size = 60, offset = 0, signal?: AbortSignal) =>
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
-    request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal),
+    request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
   artist: (id: string) => request<{ artist: Artist; albums: Album[] }>('GET', `/artists/${encodeURIComponent(id)}`),
   search: (query: string, signal?: AbortSignal) =>

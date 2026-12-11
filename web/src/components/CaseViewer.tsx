@@ -24,7 +24,7 @@ import { albumCache } from '../lib/cache'
 import { fmtLong } from '../lib/format'
 import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { packAlbum } from '../packaging/liner'
+import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
 import { setNowPlayingGate, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
@@ -177,7 +177,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
-  const discTracks = detail?.discs.find((d) => d.no === discNo)?.tracks ?? []
+  const shownDisc = detail?.discs.find((d) => d.no === discNo)
+  const discTracks = shownDisc?.tracks ?? []
+  /** a video disc with no audio: shown in the case, never sent to the player */
+  const silent = (i: number) => isSilentDisc(detail?.discs[i])
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
   const loadedDiscIndex =
     playingHere && current
@@ -206,7 +209,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
    */
   const flyDiscToPlayer = (i: number, fromRect: DOMRect | undefined, startAt?: number) => {
     const no = detail?.discs[i]?.no
-    if (no === undefined || !songs.length) return
+    if (no === undefined || !songs.length || silent(i)) return
     if (no !== discNo) setDiscNo(no)
     flightStart.current = startAt
     const startPlayback = () => {
@@ -246,7 +249,12 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
     if (closing || flight || opening.current) return
     const no = detail?.discs[i]?.no
-    if (no === undefined || !songs.length) return
+    if (no === undefined) return
+    if (silent(i)) {
+      setDiscNo(no)
+      return
+    }
+    if (!songs.length) return
     // Clicking a disc already loaded in the player just toggles playback.
     if (playingHere && current?.discNumber === no) {
       P.toggle()
@@ -265,7 +273,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
    * it is shut, then lift the disc off its tray and fly it to the player.
    */
   const openAndPlay = (i: number, startAt?: number) => {
-    if (closing || opening.current) return
+    if (closing || opening.current || silent(i)) return
     const el = discEl(i)
     if (isCaseOpen && el) return flyDiscToPlayer(i, el.getBoundingClientRect(), startAt)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return flyDiscToPlayer(i, undefined, startAt)
@@ -477,7 +485,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           <div className="disc-pick">
             {detail.discs.map((d) => (
               <button key={d.no} className={d.no === discNo ? 'on' : ''} onClick={() => setDiscNo(d.no)}>
-                DISC {d.no}
+                {discTag(base, d)}
               </button>
             ))}
           </div>
@@ -494,11 +502,12 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               <span className="cv-name">{t.title}</span>
             </li>
           ))}
+          {shownDisc?.extra && <li className="cv-silent">{t('packaging.extraDisc.noAudio')}</li>}
           {!detail && Array.from({ length: 6 }, (_, i) => <li key={i} className="skel" style={{ height: 22 }} />)}
         </ol>
 
         <div className="cv-actions">
-          <button className="btn primary" onClick={playDisc} disabled={!songs.length}>
+          <button className="btn primary" onClick={playDisc} disabled={!songs.length || isSilentDisc(shownDisc)}>
             {discPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
             {discPlaying
               ? t('common.actions.pause')

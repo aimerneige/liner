@@ -4,6 +4,7 @@ import type { AlbumDetail, Song } from '../api/client'
 import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
+import { discTag } from '../packaging/liner'
 import { Bars } from './QueuePanel'
 
 export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: Song) => void }) {
@@ -18,10 +19,11 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
         <div key={d.no} className="disc-block">
           {album.discs.length > 1 && (
             <div className="disc-head">
-              <span className="disc-badge">DISC {d.no}</span>
+              <span className="disc-badge">{discTag(album, d)}</span>
               {d.title && <span className="muted">{d.title}</span>}
             </div>
           )}
+          {d.extra && <div className="disc-silent faint">{t('packaging.extraDisc.noAudio')}</div>}
           {d.tracks.map((s) => {
             const i = n++
             const cur = s.id === currentId

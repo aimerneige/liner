@@ -8,7 +8,7 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { packAlbum } from '../packaging/liner'
+import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
@@ -163,7 +163,13 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
     if (flight) return
     const no = detail?.discs[i]?.no
-    if (no === undefined || !songs.length) return
+    if (no === undefined) return
+    // a video disc has nothing to play: clicking it just brings it to the front
+    if (isSilentDisc(detail?.discs[i])) {
+      setDiscNo(no)
+      return
+    }
+    if (!songs.length) return
     if (playingHere && current?.discNumber === no) {
       P.toggle()
       return
@@ -268,7 +274,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
         </div>
         <div className="ci-top-actions">
           {detail && songs.length > 0 && (
-            <button className="btn sm primary" onClick={handlePlayAction}>
+            <button className="btn sm primary" onClick={handlePlayAction} disabled={isSilentDisc(detail.discs[discIndex])}>
               {discPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
               {discPlaying
                 ? t('common.actions.pause')
@@ -391,7 +397,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
                     if (!lidOpen) setLidOpen(true)
                   }}
                 >
-                  DISC {d.no}
+                  {discTag(base, d)}
                 </button>
               ))}
             </div>

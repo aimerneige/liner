@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Album, AlbumDetail } from '../api/client'
+import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
 import { caseArt } from './caseArt'
-import { packAlbum } from './liner'
+import { discTag, isSilentDisc, packAlbum } from './liner'
 
 const baseAlbum: Album = {
   id: 'al-1',
@@ -52,5 +52,48 @@ describe('packAlbum disc cover fill', () => {
     const packed = packAlbum({ ...baseAlbum, packaging: { discCoverFill: { '1': true } } })
     const art = caseArt(packed, 0)
     expect(art.disc).toBe('/api/cover/c1?size=600')
+  })
+})
+
+describe('extra (video) discs', () => {
+  const song = (id: string, disc: number) =>
+    ({ id, title: id, album: 'a', albumId: 'al-1', artist: 'x', track: 1, discNumber: disc, duration: 1, coverUrl: '', starred: false, hasLyrics: false }) as const
+  const withAudio: AlbumDetail = {
+    ...detailAlbum,
+    discs: [{ no: 1, tracks: [song('s1', 1)] }],
+    assets: [{ id: 7, kind: 'disc', discNo: 2, url: '/api/assets/7', width: 800, height: 800 }],
+  }
+
+  it('adds packaging.extraDiscs after the audio discs, with their label and format', () => {
+    const d = withExtraDiscs({ ...withAudio, packaging: { extraDiscs: [{ no: 2, format: 'bd', title: 'Live' }] } })
+    expect(d.discs.map((x) => [x.no, x.extra ?? 'audio', x.title])).toEqual([
+      [1, 'audio', undefined],
+      [2, 'bd', 'Live'],
+    ])
+    expect(d.discs[1].artUrl).toBe('/api/assets/7')
+    expect(isSilentDisc(d.discs[1])).toBe(true)
+    const art = caseArt(packAlbum(d), 1)
+    expect(art.discFormats).toEqual(['cd', 'bd'])
+    expect(art.discs[1]).toBe('/api/assets/7')
+    expect(discTag(d, d.discs[1])).toBe('DISC 2 · BD')
+    expect(discTag(d, d.discs[0])).toBe('DISC 1')
+  })
+
+  it('is idempotent and drops removed or colliding extras', () => {
+    const once = withExtraDiscs({ ...withAudio, packaging: { extraDiscs: [{ no: 1, format: 'dvd' }, { no: 3, format: 'dvd' }] } })
+    expect(once.discs.map((x) => x.no)).toEqual([1, 3])
+    expect(withExtraDiscs(once).discs).toHaveLength(2)
+    const removed = withExtraDiscs({ ...once, packaging: {} })
+    expect(removed.discs.map((x) => x.no)).toEqual([1])
+  })
+
+  it('numbers a new extra disc after every disc in the case', () => {
+    expect(nextDiscNo(withAudio)).toBe(2)
+    expect(nextDiscNo({ ...withAudio, packaging: { extraDiscs: [{ no: 5, format: 'bd' }] } })).toBe(6)
+  })
+
+  it('counts extras in the shelf (summary) case thickness', () => {
+    const packed = packAlbum({ ...baseAlbum, packaging: { extraDiscs: [{ no: 2, format: 'bd' }] } })
+    expect(packed.discs?.map((x) => x.format)).toEqual([undefined, 'bd'])
   })
 })
