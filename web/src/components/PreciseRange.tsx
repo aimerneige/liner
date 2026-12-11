@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../i18n'
 import './preciserange.css'
 
 // 滑块 + 数字输入 + 单步加减按钮：拖动粗调，输入或点按钮按最小单位精确调节。
@@ -25,6 +26,7 @@ export function PreciseRange({
   valueText?: string
   onChange: (value: number) => void
 }) {
+  const t = useT()
   const format = (next: number) => next.toFixed(decimals)
   const [draft, setDraft] = useState(format(value))
   const [editing, setEditing] = useState(false)
@@ -78,7 +80,11 @@ export function PreciseRange({
     setDraft(format(draft.trim() && Number.isFinite(parsed) ? commit(parsed) : value))
   }
   const stepper = (direction: 1 | -1) => {
-    const tip = `${label} ${direction < 0 ? '减少' : '增加'} ${format(step)}${unit}`
+    const tip = t(direction < 0 ? 'packaging.cropper.rangeDecrease' : 'packaging.cropper.rangeIncrease', {
+      label,
+      step: format(step),
+      unit,
+    })
     return (
       <button
         type="button"
@@ -122,7 +128,7 @@ export function PreciseRange({
         <input
           type="number"
           inputMode="decimal"
-          aria-label={`${label} 数值`}
+          aria-label={t('packaging.cropper.rangeValueAria', { label })}
           min={min}
           max={max}
           step={step}

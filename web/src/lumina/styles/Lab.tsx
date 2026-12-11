@@ -4,6 +4,7 @@ import { computeState, useFrame, useLyricState, paintWords, wordProgress } from 
 import { hexToRgb } from '../core/color'
 import { resolveFont } from '../core/fonts'
 import { useStore } from '../core/store'
+import { useT } from '../../i18n'
 import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
@@ -389,6 +390,7 @@ function Kinetic({ lyrics, accent, palette, settings }: StyleProps) {
 /* ================================================================== */
 
 export default function LabStyle(props: StyleProps) {
+  const t = useT()
   const mode = props.settings.labMode
   const set = useStore((s) => s.setSetting)
   return (
@@ -400,9 +402,9 @@ export default function LabStyle(props: StyleProps) {
       <div className="lab-modes">
         {(
           [
-            ['particles', '粒子文字'],
-            ['liquid', '液态变形'],
-            ['kinetic', '动态排版'],
+            ['particles', t('lyrics.lumina.settings.labParticles')],
+            ['liquid', t('lyrics.lumina.settings.labLiquid')],
+            ['kinetic', t('lyrics.lumina.settings.labKinetic')],
           ] as const
         ).map(([m, l]) => (
           <button key={m} className={m === mode ? 'on' : ''} onClick={() => set('labMode', m)}>
@@ -410,7 +412,7 @@ export default function LabStyle(props: StyleProps) {
           </button>
         ))}
       </div>
-      {mode === 'particles' && <div className="lab-hint">移动鼠标拨散粒子 · 按住吸引</div>}
+      {mode === 'particles' && <div className="lab-hint">{t('lyrics.lumina.lab.particleHint')}</div>}
     </div>
   )
 }

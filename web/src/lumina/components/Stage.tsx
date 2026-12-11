@@ -1,8 +1,9 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import gsap from 'gsap'
 import { useStore, type StyleId } from '../core/store'
-import { styleById } from '../styles/registry'
+import { styleById, styleText } from '../styles/registry'
 import type { StyleProps } from '../styles/common'
+import { t as translate, useT } from '../../i18n'
 
 /** Catches lazy-chunk load failures (e.g. dev server stopped) instead of leaving a black screen. */
 class StyleBoundary extends Component<{ children: ReactNode; name: string }, { error: Error | null }> {
@@ -14,11 +15,11 @@ class StyleBoundary extends Component<{ children: ReactNode; name: string }, { e
     if (!this.state.error) return this.props.children
     return (
       <div className="stage-error">
-        <div className="se-title">「{this.props.name}」风格加载失败</div>
+        <div className="se-title">{translate('lyrics.lumina.stage.loadFailed', { name: this.props.name })}</div>
         <div className="se-msg">{this.state.error.message}</div>
-        <div className="se-hint">若是开发服务器已停止，请重新运行 npm run dev 后刷新页面。</div>
+        <div className="se-hint">{translate('lyrics.lumina.stage.devHint')}</div>
         <button className="wl-btn" onClick={() => location.reload()}>
-          刷新重试
+          {translate('lyrics.lumina.stage.reload')}
         </button>
       </div>
     )
@@ -32,6 +33,7 @@ class StyleBoundary extends Component<{ children: ReactNode; name: string }, { e
  * curtain dissolves to reveal the new scene.
  */
 export function Stage(props: Omit<StyleProps, 'settings'>) {
+  const t = useT()
   const settings = useStore((s) => s.settings)
   const [shown, setShown] = useState<StyleId>(settings.style)
   const curtain = useRef<HTMLDivElement>(null)
@@ -48,10 +50,11 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
     }
     busy.current?.kill()
     const def = styleById(settings.style)
+    const txt = styleText(def.id)
     el.style.background = def.swatch
-    el.querySelector('.cu-name')!.textContent = def.name
+    el.querySelector('.cu-name')!.textContent = txt.name
     el.querySelector('.cu-en')!.textContent = def.en
-    el.querySelector('.cu-desc')!.textContent = def.desc
+    el.querySelector('.cu-desc')!.textContent = txt.desc
     // start downloading the style chunk right away; the curtain waits for it
     let ready = false
     const loading = def.load().then(
@@ -96,15 +99,16 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
   }, [settings.style])
 
   const def = styleById(shown)
+  const defTxt = styleText(def.id, t)
   const Comp = def.comp
   return (
     <div className="stage">
-      <StyleBoundary key={shown} name={def.name}>
+      <StyleBoundary key={shown} name={defTxt.name}>
         <Suspense
           fallback={
             <div className="stage-loading">
               <div className="ld-orb" />
-              <span>正在载入「{def.name}」…</span>
+              <span>{t('lyrics.lumina.stage.loading', { name: defTxt.name })}</span>
             </div>
           }
         >

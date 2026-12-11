@@ -1,17 +1,18 @@
 
+import { t } from '../i18n'
+
 export async function readArtwork(file: File): Promise<string> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    throw new Error('请选择 JPG、PNG 或 WebP 格式的图片。')
+    throw new Error(t('packaging.cropper.readErrors.unsupportedType'))
   }
   if (file.size > 64 * 1024 * 1024) {
-    throw new Error('请选择不超过 64 MB 的图片。')
+    throw new Error(t('packaging.cropper.readErrors.tooLarge'))
   }
   const source = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () =>
-      reject(new Error('无法读取图片，请重试。'))
-    reader.onabort = () => reject(new Error('图片加载被中断。'))
+    reader.onerror = () => reject(new Error(t('packaging.cropper.readErrors.readFailed')))
+    reader.onabort = () => reject(new Error(t('packaging.cropper.readErrors.aborted')))
     reader.readAsDataURL(file)
   })
   const image = new Image()
@@ -19,7 +20,7 @@ export async function readArtwork(file: File): Promise<string> {
   try {
     await image.decode()
   } catch {
-    throw new Error('无法将此文件作为图片打开。')
+    throw new Error(t('packaging.cropper.readErrors.decodeFailed'))
   }
   return source
 }

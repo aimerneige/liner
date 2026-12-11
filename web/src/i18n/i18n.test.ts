@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  LOCALE_LIST,
+  MESSAGES,
+  STORAGE_KEY,
+  SUPPORTED_LOCALES,
+  formatMessage,
+  normalizeLocale,
+  t,
+  translateFor,
+  useI18nStore,
+} from './index'
+
+function flattenEntries(obj: Record<string, unknown>, prefix = ''): [string, string][] {
+  const entries: [string, string][] = []
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k
+    if (typeof v === 'string') entries.push([path, v])
+    else if (v && typeof v === 'object') entries.push(...flattenEntries(v as Record<string, unknown>, path))
+  }
+  return entries
+}
+
+function extractPlaceholders(text: string): string[] {
+  const names = new Set<string>()
+  for (const match of text.matchAll(/\{(\w+)\}/g)) {
+    names.add(match[1])
+  }
+  return [...names].sort()
+}
+
+describe('i18n dictionaries integrity', () => {
+  const canonical = new Map(flattenEntries(MESSAGES['zh-CN']))
+
+  it('has metadata for every supported locale', () => {
+    expect(LOCALE_LIST.map((l) => l.code)).toEqual([...SUPPORTED_LOCALES])
+  })
+
+  for (const locale of SUPPORTED_LOCALES) {
+    it(`has identical keys, non-empty values, and matching placeholders for ${locale}`, () => {
+      const entries = flattenEntries(MESSAGES[locale])
+      const map = new Map(entries)
+
+      expect([...map.keys()].sort()).toEqual([...canonical.keys()].sort())
+
+      for (const [key, value] of entries) {
+        expect(value.trim(), `${locale}:${key} should not be empty`).not.toBe('')
+        const expectedParams = extractPlaceholders(canonical.get(key)!)
+        const actualParams = extractPlaceholders(value)
+        expect(actualParams, `placeholder mismatch for ${locale}:${key}`).toEqual(expectedParams)
+      }
+    })
+  }
+})
+
+describe('i18n runtime behavior', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useI18nStore.getState().setLocale('zh-CN')
+  })
+
+  it('normalizes browser language tags to supported locales', () => {
+    expect(normalizeLocale('zh-CN')).toBe('zh-CN')
+    expect(normalizeLocale('zh-Hans-SG')).toBe('zh-CN')
+    expect(normalizeLocale('ja-JP')).toBe('ja')
+    expect(normalizeLocale('en-US')).toBe('en')
+    expect(normalizeLocale('fr-FR')).toBeNull()
+    expect(normalizeLocale(undefined)).toBeNull()
+  })
+
+  it('formats placeholders safely', () => {
+    expect(formatMessage('Hello {name}, {count} items', { name: 'Liner', count: 3 })).toBe('Hello Liner, 3 items')
+    expect(formatMessage('Price: {val}', { val: '$100' })).toBe('Price: $100')
+    expect(formatMessage('Unchanged {missing}', {})).toBe('Unchanged {missing}')
+  })
+
+  it('translates across zh-CN, ja, and en with parameters', () => {
+    expect(translateFor('zh-CN', 'library.cabinet.count', { count: 12 })).toBe('12 张唱片')
+    expect(translateFor('ja', 'library.cabinet.count', { count: 12 })).toBe('12 枚のアルバム')
+    expect(translateFor('en', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
+  })
+
+  it('switches locale reactively, persists to localStorage, and updates html lang', () => {
+    useI18nStore.getState().setLocale('ja')
+    expect(t('common.nav.cabinet')).toBe('CDラック')
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('ja')
+    expect(document.documentElement.lang).toBe('ja')
+
+    useI18nStore.getState().setLocale('en')
+    expect(t('common.nav.cabinet')).toBe('Cabinet')
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+  })
+})

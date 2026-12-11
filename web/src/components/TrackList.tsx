@@ -1,11 +1,13 @@
 import { motion } from 'motion/react'
 import { AudioLines, ListPlus, ListStart, MicVocal } from 'lucide-react'
 import type { AlbumDetail, Song } from '../api/client'
+import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Bars } from './QueuePanel'
 
 export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: Song) => void }) {
+  const t = useT()
   const currentId = usePlayer((s) => s.queue[s.index]?.id)
   const playing = usePlayer((s) => s.playing)
   const P = usePlayer.getState()
@@ -38,17 +40,17 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                   {s.artist !== album.artist && <span className="track-artist">{s.artist}</span>}
                 </span>
                 {s.isAccompaniment && (
-                  <span className="track-acc-badge" title="已标记为伴奏音轨">
-                    伴奏
+                  <span className="track-acc-badge" title={t('player.trackList.accompanimentTitle')}>
+                    {t('player.trackList.accompanimentBadge')}
                   </span>
                 )}
                 {s.accompanimentSongId && (
-                  <span className="track-lyr" title="已关联伴奏音轨">
+                  <span className="track-lyr" title={t('player.trackList.hasAccompanimentTitle')}>
                     <AudioLines size={13} />
                   </span>
                 )}
                 {s.hasLyrics && (
-                  <span className="track-lyr" title="已有歌词">
+                  <span className="track-lyr" title={t('player.trackList.hasLyricsTitle')}>
                     <MicVocal size={13} />
                   </span>
                 )}
@@ -59,7 +61,7 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                       e.stopPropagation()
                       P.playNext([s])
                     }}
-                    aria-label="下一首播放"
+                    aria-label={t('library.album.playNext')}
                   >
                     <ListStart size={15} />
                   </button>
@@ -69,7 +71,7 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                       e.stopPropagation()
                       P.enqueue([s])
                     }}
-                    aria-label="加入队列"
+                    aria-label={t('library.album.enqueue')}
                   >
                     <ListPlus size={15} />
                   </button>

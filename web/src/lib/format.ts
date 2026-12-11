@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 export function fmtTime(sec: number) {
   if (!isFinite(sec) || sec < 0) sec = 0
   const h = Math.floor(sec / 3600)
@@ -8,8 +10,8 @@ export function fmtTime(sec: number) {
 
 export function fmtLong(sec: number) {
   const m = Math.round(sec / 60)
-  if (m < 60) return `${m} 分钟`
-  return `${Math.floor(m / 60)} 小时 ${m % 60} 分钟`
+  if (m < 60) return t('common.format.minutes', { m })
+  return t('common.format.hoursMinutes', { h: Math.floor(m / 60), m: m % 60 })
 }
 
 /** Deterministic pleasant colour from a string (for spines without artwork). */

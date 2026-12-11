@@ -3,17 +3,18 @@ import { Library } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Album, type AlbumListType } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
+import { useT } from '../i18n'
 import { toast } from '../store/ui'
 
-const SORTS: { value: AlbumListType; label: string }[] = [
-  { value: 'newest', label: '最近添加' },
-  { value: 'alphabeticalByName', label: '专辑名' },
-  { value: 'alphabeticalByArtist', label: '艺术家' },
-  { value: 'byYear', label: '年份' },
-  { value: 'recent', label: '最近播放' },
-  { value: 'frequent', label: '最常播放' },
-  { value: 'starred', label: '收藏' },
-  { value: 'random', label: '随机' },
+const SORTS: { value: AlbumListType; labelKey: `library.sort.${AlbumListType}` }[] = [
+  { value: 'newest', labelKey: 'library.sort.newest' },
+  { value: 'alphabeticalByName', labelKey: 'library.sort.alphabeticalByName' },
+  { value: 'alphabeticalByArtist', labelKey: 'library.sort.alphabeticalByArtist' },
+  { value: 'byYear', labelKey: 'library.sort.byYear' },
+  { value: 'recent', labelKey: 'library.sort.recent' },
+  { value: 'frequent', labelKey: 'library.sort.frequent' },
+  { value: 'starred', labelKey: 'library.sort.starred' },
+  { value: 'random', labelKey: 'library.sort.random' },
 ]
 
 const PAGE = 80
@@ -22,6 +23,7 @@ const PAGE = 80
 const memo: { type?: AlbumListType; albums: Album[]; hasMore: boolean; scroll: number } = { albums: [], hasMore: true, scroll: 0 }
 
 export default function LibraryPage() {
+  const t = useT()
   const [type, setType] = useState<AlbumListType>(() => memo.type ?? ((localStorage.getItem('liner.sort') as AlbumListType) || 'newest'))
   const [albums, setAlbums] = useState<Album[]>(() => (memo.type === type ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.type === type ? memo.hasMore : true)
@@ -105,15 +107,15 @@ export default function LibraryPage() {
       <div className="page-head">
         <div>
           <div className="page-sub">
-            <Library size={13} style={{ verticalAlign: -2 }} /> 资料库
+            <Library size={13} style={{ verticalAlign: -2 }} /> {t('library.kicker')}
           </div>
-          <h1 className="page-title">专辑</h1>
+          <h1 className="page-title">{t('library.title')}</h1>
         </div>
         <span className="spacer" />
         <select className="select" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value as AlbumListType)}>
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {t(s.labelKey)}
             </option>
           ))}
         </select>
@@ -131,7 +133,7 @@ export default function LibraryPage() {
               </div>
             ))}
       </div>
-      {!loading && !albums.length && <div className="empty">还没有唱片。在 Navidrome 中添加音乐后会出现在这里。</div>}
+      {!loading && !albums.length && <div className="empty">{t('library.empty')}</div>}
       <div ref={sentinel} style={{ height: 1 }} />
     </motion.div>
   )

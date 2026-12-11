@@ -3,6 +3,7 @@ import { useFrame, useLyricState, paintWords, lineProgress } from '../core/hooks
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { useT } from '../../i18n'
 import type { LyricLine } from '../core/types'
 import './zen.css'
 
@@ -19,6 +20,7 @@ function ZenLine({ line, role, pangu }: { line: LyricLine; role: 'cur' | 'prev';
 }
 
 export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps) {
+  const t = useT()
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const idx = st.index
@@ -91,7 +93,7 @@ export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps
         <div>{track.artist}</div>
       </div>
 
-      {!lines.length && <NoLyrics track={track} hint="静 · 无词" />}
+      {!lines.length && <NoLyrics track={track} hint={t('lyrics.lumina.zen.noLyricsHint')} />}
 
       <div className="zn-stage" ref={stage}>
         {prev && <ZenLine key={'p' + prev.id} line={prev} role="prev" pangu={settings.pangu} />}

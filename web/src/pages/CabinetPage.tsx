@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, type Album } from '../api/client'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
+import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
 
 /** The whole library, kept across navigations so returning is instant. */
@@ -26,6 +27,7 @@ async function loadAll(): Promise<Album[]> {
 }
 
 export default function CabinetPage() {
+  const t = useT()
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [albums, setAlbums] = useState<Album[]>(() => memo.albums ?? [])
   const [loading, setLoading] = useState(!memo.albums)
@@ -87,7 +89,7 @@ export default function CabinetPage() {
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
       .then(() => api.saveShelfOrder(ids))
-      .catch((e) => toast('唱片柜顺序未能保存：' + (e as Error).message, 'error'))
+      .catch((e) => toast(t('library.cabinet.saveOrderError', { error: (e as Error).message }), 'error'))
   }
 
   const slotRect = (id: string) =>
@@ -98,20 +100,20 @@ export default function CabinetPage() {
       <div className="page-head">
         <div>
           <div className="page-sub">
-            <Archive size={13} style={{ verticalAlign: -2 }} /> {albums.length} 张唱片
+            <Archive size={13} style={{ verticalAlign: -2 }} /> {t('library.cabinet.count', { count: albums.length })}
           </div>
-          <h1 className="page-title">唱片柜</h1>
+          <h1 className="page-title">{t('library.cabinet.title')}</h1>
         </div>
         <span className="spacer" />
         {!arranging && (
           <>
             <label className="cab-search">
               <Search size={15} />
-              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="在柜中查找" />
+              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('library.cabinet.searchPlaceholder')} />
             </label>
             {genres.length > 1 && (
               <select className="select" style={{ width: 130 }} value={genre} onChange={(e) => setGenre(e.target.value)}>
-                <option value="">全部流派</option>
+                <option value="">{t('library.cabinet.allGenres')}</option>
                 {genres.map((g) => (
                   <option key={g} value={g}>
                     {g}
@@ -124,14 +126,14 @@ export default function CabinetPage() {
         {canEdit && (
           <button className={'btn' + (arranging ? ' primary' : '')} onClick={() => setArranging(!arranging)} disabled={loading}>
             {arranging ? <Check size={15} /> : <ArrowLeftRight size={15} />}
-            {arranging ? '完成整理' : '整理唱片柜'}
+            {arranging ? t('library.cabinet.doneArranging') : t('library.cabinet.arrange')}
           </button>
         )}
       </div>
       <AnimatePresence>
         {arranging && (
           <motion.p className="cab-hint faint" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            拖动侧脊调整摆放顺序，所有人看到的唱片柜都会随之改变。
+            {t('library.cabinet.arrangeHint')}
           </motion.p>
         )}
       </AnimatePresence>
@@ -156,7 +158,7 @@ export default function CabinetPage() {
         />
       )}
       {!loading && !shown.length && (
-        <div className="empty">{albums.length ? '没有符合条件的唱片。' : '还没有唱片。在 Navidrome 中添加音乐后会出现在这里。'}</div>
+        <div className="empty">{albums.length ? t('library.cabinet.emptyFiltered') : t('library.empty')}</div>
       )}
 
       {open && (

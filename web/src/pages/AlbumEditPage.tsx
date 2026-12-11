@@ -6,17 +6,18 @@ import { api, sized, type AlbumDetail } from '../api/client'
 import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
 import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from '../components/JewelCase'
+import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
-import { CASE_TYPE_LABELS } from '../packaging/labels'
+import { getCaseTypeLabel } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import './albumedit.css'
 
 const VIEWS = [
-  ['closed', '正面', Package],
-  ['open', '打开', PackageOpen],
-  ['back', '背面', FlipHorizontal2],
-  ['free', '360°', Rotate3d],
+  ['closed', 'packaging.views.front', Package],
+  ['open', 'packaging.views.open', PackageOpen],
+  ['back', 'packaging.views.back', FlipHorizontal2],
+  ['free', 'packaging.views.free360', Rotate3d],
 ] as const
 
 /**
@@ -24,6 +25,7 @@ const VIEWS = [
  * upload, thickness and packaging change shows on it at once (with 360° spin).
  */
 export default function AlbumEditPage() {
+  const t = useT()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [album, setAlbum] = useState<AlbumDetail>()
@@ -85,30 +87,30 @@ export default function AlbumEditPage() {
   const art = useMemo(() => (album ? caseArt(packAlbum(album), discIndex) : undefined), [album, discIndex])
 
   if (error) return <div className="empty">{error}</div>
-  if (album && !album.canEdit) return <div className="empty">没有编辑这张唱片的权限</div>
+  if (album && !album.canEdit) return <div className="empty">{t('library.album.noEditPermission')}</div>
 
   return (
     <motion.div className="page edit-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
       <header className="edit-head">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="返回">
+        <button className="icon-btn" onClick={() => navigate(-1)} aria-label={t('common.actions.back')}>
           <ArrowLeft size={18} />
         </button>
         <div className="edit-titles">
-          <div className="kicker">编辑唱片</div>
+          <div className="kicker">{t('library.album.editTitle')}</div>
           <h1>{album?.name ?? albumCache.get(id)?.name ?? ' '}</h1>
           <div className="edit-artist">{album?.artist}</div>
         </div>
         <span className="spacer" />
         {album && (
           <button className="btn ghost sm" onClick={() => setInspector(true)}>
-            <Rotate3d size={15} /> 360° 全屏检视
+            <Rotate3d size={15} /> {t('library.album.inspectFullscreen')}
           </button>
         )}
         <button className="btn ghost sm" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
-          <Archive size={15} /> 在唱片柜中查看
+          <Archive size={15} /> {t('library.album.viewInCabinet')}
         </button>
         <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}`)}>
-          <ExternalLink size={15} /> 专辑页
+          <ExternalLink size={15} /> {t('library.album.albumPage')}
         </button>
       </header>
 
@@ -148,25 +150,26 @@ export default function AlbumEditPage() {
           </div>
           {art && (
             <div className="edit-spec-pill">
-              {CASE_TYPE_LABELS[art.caseType].name} · {art.widthMm} × {art.heightMm} × {art.thicknessMm.toFixed(1)} mm
+              {getCaseTypeLabel(art.caseType, t).name} · {art.widthMm} × {art.heightMm} × {art.thicknessMm.toFixed(1)} mm
             </div>
           )}
           <div className="edit-preview-ctl">
             <div className="seg">
-              {VIEWS.map(([k, label, Icon]) => (
+              {VIEWS.map(([k, labelKey, Icon]) => (
                 <button key={k} className={view === k ? 'on' : ''} onClick={() => selectView(k)}>
                   {view === k && <motion.span layoutId="ed-view-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
-                  <Icon size={14} /> {label}
+                  <Icon size={14} /> {t(labelKey)}
                 </button>
               ))}
             </div>
             {view === 'free' && (
               <div className="edit-orbit-tools">
                 <button type="button" className={'btn ghost sm' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
-                  {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />} {freeOpen ? '合盖' : '开盒'}
+                  {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}{' '}
+                  {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
                 </button>
                 <button type="button" className={'btn ghost sm' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
-                  <Orbit size={13} /> 自动转
+                  <Orbit size={13} /> {t('packaging.caseActions.autoRotateShort')}
                 </button>
                 <button
                   type="button"
@@ -175,11 +178,11 @@ export default function AlbumEditPage() {
                     setAutoRotate(false)
                     setOrbit(DEFAULT_ORBIT)
                   }}
-                  title="重置视角"
+                  title={t('packaging.caseActions.resetView')}
                 >
                   <RefreshCcw size={13} />
                 </button>
-                <button type="button" className="btn ghost sm" onClick={() => setInspector(true)} title="全屏检视">
+                <button type="button" className="btn ghost sm" onClick={() => setInspector(true)} title={t('packaging.caseActions.fullscreenInspect')}>
                   <Maximize2 size={13} />
                 </button>
               </div>
@@ -205,7 +208,7 @@ export default function AlbumEditPage() {
                   document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }}
               >
-                {s.title}
+                {t(s.titleKey)}
               </a>
             ))}
           </nav>

@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom'
 import { sized } from '../api/client'
 import { engine } from '../audio/engine'
 import { useFrame } from '../audio/hooks'
+import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Disc } from './Disc'
@@ -26,6 +27,7 @@ import { QueuePanel } from './QueuePanel'
 import './playerbar.css'
 
 export function PlayerBar() {
+  const t = useT()
   const song = usePlayer((s) => s.queue[s.index])
   // the disc that spins: its uploaded label where there is one, else the cover
   const discArt = useDiscArt(song?.albumId, song?.discNumber)
@@ -48,7 +50,7 @@ export function PlayerBar() {
               exit={{ opacity: 0, y: -14 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             >
-              <button className="pb-art" onClick={() => P.setNowPlaying(true)} aria-label="展开正在播放">
+              <button className="pb-art" onClick={() => P.setNowPlaying(true)} aria-label={t('player.bar.expandNowPlaying')}>
                 <Disc art={discArt ?? sized(song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
                 <motion.img
                   layoutId="np-cover"
@@ -72,7 +74,7 @@ export function PlayerBar() {
             </motion.div>
           ) : (
             <motion.div key="none" className="pb-now faint" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              选择一张唱片开始播放
+              {t('player.bar.selectAlbum')}
             </motion.div>
           )}
         </AnimatePresence>
@@ -80,17 +82,17 @@ export function PlayerBar() {
 
       <div className="pb-center">
         <div className="pb-controls">
-          <button className={'icon-btn sm' + (shuffle ? ' on' : '')} onClick={P.toggleShuffle} aria-label="随机播放">
+          <button className={'icon-btn sm' + (shuffle ? ' on' : '')} onClick={P.toggleShuffle} aria-label={t('player.bar.shuffle')}>
             <Shuffle size={16} />
           </button>
-          <button className="icon-btn" onClick={P.prev} aria-label="上一首" disabled={!song}>
+          <button className="icon-btn" onClick={P.prev} aria-label={t('player.bar.prev')} disabled={!song}>
             <SkipBack size={20} fill="currentColor" />
           </button>
           <motion.button
             className="pb-play"
             onClick={P.toggle}
             whileTap={{ scale: 0.88 }}
-            aria-label={playing ? '暂停' : '播放'}
+            aria-label={playing ? t('common.actions.pause') : t('common.actions.play')}
             disabled={!song}
           >
             <AnimatePresence mode="popLayout" initial={false}>
@@ -106,10 +108,10 @@ export function PlayerBar() {
               </motion.span>
             </AnimatePresence>
           </motion.button>
-          <button className="icon-btn" onClick={() => P.next()} aria-label="下一首" disabled={!song}>
+          <button className="icon-btn" onClick={() => P.next()} aria-label={t('player.bar.next')} disabled={!song}>
             <SkipForward size={20} fill="currentColor" />
           </button>
-          <button className={'icon-btn sm' + (repeat !== 'off' ? ' on' : '')} onClick={P.cycleRepeat} aria-label="循环模式">
+          <button className={'icon-btn sm' + (repeat !== 'off' ? ' on' : '')} onClick={P.cycleRepeat} aria-label={t('player.bar.repeat')}>
             {repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
           </button>
         </div>
@@ -117,7 +119,7 @@ export function PlayerBar() {
       </div>
 
       <div className="pb-right">
-        <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setQueueOpen((v) => !v)} aria-label="播放队列">
+        <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setQueueOpen((v) => !v)} aria-label={t('player.bar.queue')}>
           <ListMusic size={18} />
         </button>
         <Volume />
@@ -129,6 +131,7 @@ export function PlayerBar() {
 
 /** Seek bar painted from the shared ticker; scrubbing previews without seeking until release. */
 export function Progress({ className }: { className?: string }) {
+  const t = useT()
   const bar = useRef<HTMLDivElement>(null)
   const cur = useRef<HTMLSpanElement>(null)
   const total = useRef<HTMLSpanElement>(null)
@@ -173,7 +176,7 @@ export function Progress({ className }: { className?: string }) {
           bar.current?.classList.remove('drag')
         }}
         role="slider"
-        aria-label="播放进度"
+        aria-label={t('player.bar.progress')}
         aria-valuemin={0}
         aria-valuemax={duration}
         tabIndex={0}
@@ -194,6 +197,7 @@ export function Progress({ className }: { className?: string }) {
 }
 
 function Volume() {
+  const t = useT()
   const volume = usePlayer((s) => s.volume)
   const setVolume = usePlayer((s) => s.setVolume)
   const last = useRef(1)
@@ -208,7 +212,7 @@ function Volume() {
             setVolume(0)
           } else setVolume(last.current || 1)
         }}
-        aria-label="静音"
+        aria-label={t('player.bar.mute')}
       >
         <Icon size={17} />
       </button>
@@ -220,7 +224,7 @@ function Volume() {
         value={volume}
         onChange={(e) => setVolume(+e.target.value)}
         style={{ '--v': volume } as React.CSSProperties}
-        aria-label="音量"
+        aria-label={t('player.bar.volume')}
       />
     </div>
   )

@@ -3,11 +3,13 @@ import { useFrame, useLyricState, paintWords } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { useT } from '../../i18n'
 import './vinyl.css'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
 export default function VinylStyle({ track, lyrics, palette, settings }: StyleProps) {
+  const t = useT()
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const idx = st.index
@@ -117,7 +119,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
             <div className="vn-artist">— {track.artist}</div>
           </div>
           {!lines.length ? (
-            <NoLyrics track={track} hint="此面无歌词 · Instrumental" />
+            <NoLyrics track={track} hint={t('lyrics.lumina.vinyl.noLyricsHint')} />
           ) : (
             <div className="vn-scroll">
               <div className="vn-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>

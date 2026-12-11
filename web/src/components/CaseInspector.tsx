@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail } from '../api/client'
+import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
-import { CASE_TYPE_LABELS } from '../packaging/labels'
+import { getCaseTypeLabel } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -23,15 +24,15 @@ interface Props {
   onClose: () => void
 }
 
-const ANGLE_PRESETS: readonly { id: string; label: string; rotX: number; rotY: number }[] = [
-  { id: 'hero', label: '斜视', rotX: 12, rotY: -28 },
-  { id: 'front', label: '正面', rotX: 4, rotY: 0 },
-  { id: 'left', label: '左侧脊', rotX: 4, rotY: 90 },
-  { id: 'back', label: '背面', rotX: 4, rotY: 180 },
-  { id: 'right', label: '右侧口', rotX: 4, rotY: -90 },
-  { id: 'top', label: '顶视', rotX: -72, rotY: -12 },
-  { id: 'bottom', label: '底视', rotX: 72, rotY: -12 },
-]
+const ANGLE_PRESETS = [
+  { id: 'hero', labelKey: 'packaging.angles.hero', rotX: 12, rotY: -28 },
+  { id: 'front', labelKey: 'packaging.angles.front', rotX: 4, rotY: 0 },
+  { id: 'left', labelKey: 'packaging.angles.left', rotX: 4, rotY: 90 },
+  { id: 'back', labelKey: 'packaging.angles.back', rotX: 4, rotY: 180 },
+  { id: 'right', labelKey: 'packaging.angles.right', rotX: 4, rotY: -90 },
+  { id: 'top', labelKey: 'packaging.angles.top', rotX: -72, rotY: -12 },
+  { id: 'bottom', labelKey: 'packaging.angles.bottom', rotX: 72, rotY: -12 },
+] as const
 
 function nearestAngle(current: number, targetMod: number): number {
   const delta = ((((targetMod - current) % 360) + 540) % 360) - 180
@@ -44,6 +45,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * the OBI sash, or turn on the showcase turntable.
  */
 export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Props) {
+  const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
@@ -243,7 +245,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
   }
 
   const normYaw = Math.round(((((orbit.rotY % 360) + 540) % 360) - 180))
-  const specLabel = `${CASE_TYPE_LABELS[art.caseType].name} · ${art.widthMm} × ${art.heightMm} × ${art.thicknessMm.toFixed(1)} mm`
+  const specLabel = `${getCaseTypeLabel(art.caseType, t).name} · ${art.widthMm} × ${art.heightMm} × ${art.thicknessMm.toFixed(1)} mm`
 
   return createPortal(
     <motion.div
@@ -259,7 +261,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       <header className="ci-top">
         <div className="ci-meta">
           <div className="ci-badge">
-            <Rotate3d size={14} /> 360° 实物检视 · {specLabel}
+            <Rotate3d size={14} /> {t('library.album.inspect360')} · {specLabel}
           </div>
           <h2 className="ci-title">{base.name}</h2>
           <div className="ci-artist">{base.artist}</div>
@@ -268,12 +270,16 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           {detail && songs.length > 0 && (
             <button className="btn sm primary" onClick={handlePlayAction}>
               {discPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-              {discPlaying ? '暂停' : detail.discs.length > 1 ? `播放 DISC ${discNo}` : '播放'}
+              {discPlaying
+                ? t('common.actions.pause')
+                : detail.discs.length > 1
+                  ? t('packaging.caseActions.playDisc', { no: discNo })
+                  : t('common.actions.play')}
             </button>
           )}
           {detail && (
             <button className="btn sm" onClick={() => setBooklet(0)}>
-              <BookOpen size={14} /> 歌词本
+              <BookOpen size={14} /> {t('library.album.booklet')}
             </button>
           )}
           {detail?.canEdit && (
@@ -284,10 +290,10 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
                 navigate(`/album/${encodeURIComponent(base.id)}/edit`)
               }}
             >
-              <Pencil size={14} /> 编辑包装
+              <Pencil size={14} /> {t('packaging.caseActions.editPackaging')}
             </button>
           )}
-          <button className="icon-btn" onClick={onClose} aria-label="关闭 360° 检视">
+          <button className="icon-btn" onClick={onClose} aria-label={t('packaging.caseActions.closeInspect')}>
             <X size={19} />
           </button>
         </div>
@@ -316,7 +322,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           onLid={() => setLidOpen((v) => !v)}
           inside={
             detail ? (
-              <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">
+              <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
                 <img src={art.bookletBack} alt="" />
               </button>
             ) : (
@@ -328,10 +334,10 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
 
       <footer className="ci-dock">
         <div className="ci-dock-row">
-          <div className="ci-angles" role="group" aria-label="快速视角">
+          <div className="ci-angles" role="group" aria-label={t('packaging.caseActions.quickAngles')}>
             {ANGLE_PRESETS.map((p) => (
               <button key={p.id} type="button" className="ci-chip" onClick={() => snapAngle(p.rotX, p.rotY)}>
-                {p.label}
+                {t(p.labelKey)}
               </button>
             ))}
           </div>
@@ -340,7 +346,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
 
           <button type="button" className={'ci-chip' + (lidOpen ? ' on' : '')} onClick={() => setLidOpen((v) => !v)}>
             {lidOpen ? <PackageOpen size={14} /> : <Package size={14} />}
-            {lidOpen ? '合上盒盖' : '打开盒盖'}
+            {lidOpen ? t('packaging.caseActions.closeCaseLid') : t('packaging.caseActions.openCaseLid')}
           </button>
 
           {art.obi && (
@@ -348,16 +354,16 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
               type="button"
               className={'ci-chip' + (!obiOff && !lidOpen ? ' on' : '')}
               disabled={lidOpen}
-              title={lidOpen ? '合上盒盖后可套上 OBI 纸带' : undefined}
+              title={lidOpen ? t('packaging.caseActions.attachObiDisabledHint') : undefined}
               onClick={() => setObiOff((v) => !v)}
             >
               <Tag size={14} />
-              {obiOff ? '套上 OBI' : '取下 OBI'}
+              {obiOff ? t('packaging.caseActions.attachObiShort') : t('packaging.caseActions.removeObiShort')}
             </button>
           )}
 
           <button type="button" className={'ci-chip' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
-            <Orbit size={14} /> 自动旋转
+            <Orbit size={14} /> {t('packaging.caseActions.autoRotate')}
           </button>
 
           <button
@@ -367,9 +373,9 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
               setAutoRotate(false)
               setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), zoom: 1 }))
             }}
-            title="恢复初始角度与缩放 (快捷键 R)"
+            title={t('packaging.caseActions.resetViewShortcut')}
           >
-            <RefreshCcw size={13} /> 重置
+            <RefreshCcw size={13} /> {t('common.actions.reset')}
           </button>
         </div>
 
@@ -395,7 +401,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
             <button
               type="button"
               className="icon-btn sm"
-              aria-label="缩小"
+              aria-label={t('packaging.caseActions.zoomOut')}
               onClick={() => setOrbit((o) => ({ ...o, zoom: Math.max(0.65, Math.round((o.zoom - 0.15) * 100) / 100) }))}
             >
               <ZoomOut size={14} />
@@ -406,13 +412,13 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
               max={2.4}
               step={0.01}
               value={orbit.zoom}
-              aria-label="缩放比例"
+              aria-label={t('packaging.caseActions.zoomScale')}
               onChange={(e) => setOrbit((o) => ({ ...o, zoom: Number(e.target.value) }))}
             />
             <button
               type="button"
               className="icon-btn sm"
-              aria-label="放大"
+              aria-label={t('packaging.caseActions.zoomIn')}
               onClick={() => setOrbit((o) => ({ ...o, zoom: Math.min(2.4, Math.round((o.zoom + 0.15) * 100) / 100) }))}
             >
               <ZoomIn size={14} />
@@ -421,7 +427,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           </div>
 
           <span className="ci-hint">
-            拖拽任意方向 360° 旋转 · 滚轮缩放 · 水平 {normYaw}° / 俯仰 {Math.round(orbit.rotX)}°
+            {t('packaging.caseActions.inspectorHint', { yaw: normYaw, pitch: Math.round(orbit.rotX) })}
           </span>
         </div>
       </footer>

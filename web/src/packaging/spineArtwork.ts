@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Album } from './types'
 import { clampSpineWidthMm, getSpineHeightMm, isSpineWidthMm } from './album'
 import { cropArtwork, getSpineCrop, type ArtworkCropResult } from './cropArtwork'
@@ -8,7 +9,7 @@ async function loadImage(source: string) {
   try {
     await image.decode()
   } catch {
-    throw new Error('无法将此文件作为图片打开。')
+    throw new Error(t('packaging.cropper.readErrors.decodeFailed'))
   }
   return image
 }
@@ -25,7 +26,7 @@ export async function alignSpineArtwork(
   side: 'left' | 'right',
   result: ArtworkCropResult,
 ): Promise<Pick<Album, 'spineUrl' | 'rightSpineUrl' | 'spineWidthMm'>> {
-  if (!isSpineWidthMm(result.spineWidthMm)) throw new Error('无法裁剪此图片，请重试或选择其他图片。')
+  if (!isSpineWidthMm(result.spineWidthMm)) throw new Error(t('packaging.cropper.errorFailed'))
   const heightMm = getSpineHeightMm(album)
   const selectedWidth = clampSpineWidthMm(result.spineWidthMm)
   const otherSource = side === 'left' ? album.rightSpineUrl : album.spineUrl

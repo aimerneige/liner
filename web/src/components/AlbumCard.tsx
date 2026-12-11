@@ -3,6 +3,7 @@ import { Play } from 'lucide-react'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album } from '../api/client'
+import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -20,6 +21,7 @@ export async function playAlbum(id: string, opts?: { shuffle?: boolean }) {
 }
 
 function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
+  const t = useT()
   const navigate = useNavigate()
   const open = () => {
     albumCache.set(album.id, album)
@@ -41,7 +43,7 @@ function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
         </div>
         <button
           className="acard-play"
-          aria-label={`播放 ${album.name}`}
+          aria-label={t('library.albumCard.playAlbum', { name: album.name })}
           onClick={(e) => {
             e.stopPropagation()
             void playAlbum(album.id)

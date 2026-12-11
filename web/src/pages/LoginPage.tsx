@@ -3,9 +3,12 @@ import { LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { Disc } from '../components/Disc'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
+import { useT } from '../i18n'
 import { useUI } from '../store/ui'
 
 export default function LoginPage() {
+  const t = useT()
   const setMe = useUI((s) => s.setMe)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -28,6 +31,9 @@ export default function LoginPage() {
   return (
     <motion.div className="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.5 }}>
       <div className="login-glow" />
+      <div className="login-lang">
+        <LanguageSwitcher />
+      </div>
       <motion.div
         className="login-disc"
         initial={{ x: -120, rotate: -90, opacity: 0 }}
@@ -47,14 +53,14 @@ export default function LoginPage() {
           Liner
         </div>
         <p className="muted" style={{ margin: '4px 0 26px' }}>
-          使用你的 Navidrome 账号登录
+          {t('common.login.subtitle')}
         </p>
         <label className="field">
-          用户名
+          {t('common.login.username')}
           <input className="input" autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
         </label>
         <label className="field" style={{ marginTop: 14 }}>
-          密码
+          {t('common.login.password')}
           <input
             className="input"
             type="password"
@@ -71,7 +77,7 @@ export default function LoginPage() {
           {error}
         </motion.div>
         <button className="btn primary" style={{ width: '100%', height: 44, marginTop: 18 }} disabled={busy || !username || !password}>
-          {busy ? <span className="spinner" /> : <LogIn size={17} />} 登录
+          {busy ? <span className="spinner" /> : <LogIn size={17} />} {t('common.login.submit')}
         </button>
       </motion.form>
     </motion.div>

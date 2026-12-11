@@ -28,7 +28,9 @@ import {
   type ArtworkKind,
   type UnfoldedSheetMode,
 } from '../packaging/cropArtwork'
+import { useT } from '../i18n'
 import { LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from '../packaging/disc'
+import { getThicknessPresetLabel } from '../packaging/labels'
 import { getObiDimensions, getObiLayout, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import type { Album, ObiDimensions } from '../packaging/types'
 import { ObiSizeControls } from './ObiSizeControls'
@@ -73,6 +75,7 @@ export function ArtworkCropper({
 }: CropRequest & {
   onComplete: (result: ArtworkCropResult | null) => void
 }) {
+  const t = useT()
   const ctx = obi ?? albumContext ?? {}
   const spec = getCaseSpec(ctx)
   const spineHeightMm = getSpineHeightMm(ctx)
@@ -400,7 +403,7 @@ export function ArtworkCropper({
         ...(obiAlbum ? { obiDimensions: getObiDimensions(obiAlbum) } : {}),
       })
     } catch {
-      setError('无法裁剪此图片，请重试或选择其他图片。')
+      setError(t('packaging.cropper.errorFailed'))
     }
   }
 
@@ -437,7 +440,7 @@ export function ArtworkCropper({
     >
       <header>
         <div>
-          <h2 id="crop-title">{unfolded ? '整张展开图三联切分' : '裁剪图片'}</h2>
+          <h2 id="crop-title">{unfolded ? t('packaging.cropper.titleUnfolded') : t('packaging.cropper.title')}</h2>
           <p title={name}>{name}</p>
         </div>
         <div className="crop-head-actions">
@@ -452,10 +455,14 @@ export function ArtworkCropper({
               }}
             >
               <Columns3 size={14} />
-              {unfolded ? '返回单图裁剪' : wideScanDetected ? '检测到展开图 · 一键三联切分' : '展开图切分'}
+              {unfolded
+                ? t('packaging.cropper.backToSingle')
+                : wideScanDetected
+                  ? t('packaging.cropper.detectedUnfolded')
+                  : t('packaging.cropper.splitUnfolded')}
             </button>
           )}
-          <button type="button" className="icon-btn sm" aria-label="关闭裁剪窗口" onClick={() => onComplete(null)}>
+          <button type="button" className="icon-btn sm" aria-label={t('packaging.cropper.closeAria')} onClick={() => onComplete(null)}>
             <X size={18} />
           </button>
         </div>
@@ -466,18 +473,18 @@ export function ArtworkCropper({
           <div className="crop-preset-row">
             {(
               [
-                ['inlay', '宝丽盒封底展开（左脊 + 背面 + 右脊）'],
-                ['jacket', '纸盒 / 纸套展开（背面 + 侧脊 + 封面）'],
-                ['jacket_rev', '反向外封展开（封面 + 侧脊 + 背面）'],
+                ['inlay', 'packaging.cropper.modeInlay'],
+                ['jacket', 'packaging.cropper.modeJacket'],
+                ['jacket_rev', 'packaging.cropper.modeJacketRev'],
               ] as const
-            ).map(([m, label]) => (
+            ).map(([m, labelKey]) => (
               <button
                 key={m}
                 type="button"
                 className={'crop-preset-chip' + (unfolded === m ? ' on' : '')}
                 onClick={() => setUnfolded(m)}
               >
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </div>
@@ -494,19 +501,28 @@ export function ArtworkCropper({
                 }
               }}
             />
-            <span>左右对称锁定</span>
+            <span>{t('packaging.cropper.symmetricLock')}</span>
           </label>
         </div>
       ) : (
         <div className="crop-information">
           <span className="chip">
             {resizeWidth
-              ? `侧脊 ${widthMm.toFixed(1)} × ${spineHeightMm} mm（范围 ${MIN_SPINE_WIDTH_MM}–${MAX_SPINE_WIDTH_MM} mm）`
+              ? t('packaging.cropper.infoSpine', {
+                  width: widthMm.toFixed(1),
+                  height: spineHeightMm,
+                  min: MIN_SPINE_WIDTH_MM,
+                  max: MAX_SPINE_WIDTH_MM,
+                })
               : obiLayout && obiDims
-                ? `OBI ${(obiDims.backWidthMm + obiDims.spineWidthMm + obiDims.frontWidthMm).toFixed(1)} × ${obiDims.heightMm.toFixed(1)} mm（盒厚 ${obiDims.spineWidthMm.toFixed(1)} mm）`
+                ? t('packaging.cropper.infoObi', {
+                    total: (obiDims.backWidthMm + obiDims.spineWidthMm + obiDims.frontWidthMm).toFixed(1),
+                    height: obiDims.heightMm.toFixed(1),
+                    spine: obiDims.spineWidthMm.toFixed(1),
+                  })
                 : profile.round
-                  ? '盘面印刷区 Ø23–116 mm'
-                  : `比例 ${activeProfile.width}:${activeProfile.height}`}
+                  ? t('packaging.cropper.infoDisc')
+                  : t('packaging.cropper.infoRatio', { w: activeProfile.width, h: activeProfile.height })}
           </span>
           {showAspectBar && (
             <div className="crop-preset-row">
@@ -515,28 +531,28 @@ export function ArtworkCropper({
                 className={'crop-preset-chip' + (!customProfile ? ' on' : '')}
                 onClick={() => setCustomProfile(null)}
               >
-                盒型默认
+                {t('packaging.cropper.presetDefault')}
               </button>
               <button
                 type="button"
                 className={'crop-preset-chip' + (customProfile?.width === 1 && customProfile.height === 1 ? ' on' : '')}
                 onClick={() => setCustomProfile({ width: 1, height: 1, round: false })}
               >
-                1:1 方形
+                {t('packaging.cropper.presetSquare')}
               </button>
               <button
                 type="button"
                 className={'crop-preset-chip' + (customProfile?.width === 28 && customProfile.height === 25 ? ' on' : '')}
                 onClick={() => setCustomProfile(reduceRatio(140, 125))}
               >
-                140:125 纸盒
+                {t('packaging.cropper.presetDigipak')}
               </button>
               <button
                 type="button"
                 className={'crop-preset-chip' + (customProfile?.width === 69 && customProfile.height === 59 ? ' on' : '')}
                 onClick={() => setCustomProfile(reduceRatio(138, 118))}
               >
-                138:118 封底
+                {t('packaging.cropper.presetBack')}
               </button>
               {rotatedNatural && (
                 <button
@@ -544,7 +560,7 @@ export function ArtworkCropper({
                   className="crop-preset-chip"
                   onClick={() => setCustomProfile(reduceRatio(rotatedNatural.width, rotatedNatural.height))}
                 >
-                  原图比例
+                  {t('packaging.cropper.presetOriginal')}
                 </button>
               )}
               <button
@@ -555,15 +571,15 @@ export function ArtworkCropper({
                   setAllowPadding(next)
                   if (!next && zoom < 1) setZoom(1)
                 }}
-                title="开启后可缩小留边，避免裁掉扫描图边缘文字"
+                title={t('packaging.cropper.allowPaddingTitle')}
               >
-                <Maximize size={11} /> 留白适应
+                <Maximize size={11} /> {t('packaging.cropper.allowPadding')}
               </button>
             </div>
           )}
           {total > 1 && (
             <span className="chip accent" role="status">
-              第 {current} 张，共 {total} 张
+              {t('packaging.cropper.batchProgress', { current, total })}
             </span>
           )}
         </div>
@@ -610,17 +626,17 @@ export function ArtworkCropper({
               }
             }}
             mediaProps={{
-              alt: '待裁剪图片',
+              alt: t('packaging.cropper.imageAlt'),
               onLoad: (e) => {
                 const img = e.currentTarget as HTMLImageElement
                 if (img.naturalWidth > 0) setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
               },
               onError: () => {
                 setReady(false)
-                setError('无法裁剪此图片，请重试或选择其他图片。')
+                setError(t('packaging.cropper.errorFailed'))
               },
             }}
-            cropperProps={{ 'aria-label': '调整裁剪位置' }}
+            cropperProps={{ 'aria-label': t('packaging.cropper.cropAreaAria') }}
           />
         )}
 
@@ -641,8 +657,8 @@ export function ArtworkCropper({
             <div
               className="crop-edge-handle left"
               role="separator"
-              aria-label="拖动调整左侧脊边界"
-              title="拖动直接增减侧脊宽度"
+              aria-label={t('packaging.cropper.dragLeftSpineAria')}
+              title={t('packaging.cropper.dragSpineTitle')}
               onPointerDown={(e) => startSpineEdgeDrag(e, 'left')}
             >
               <i />
@@ -650,8 +666,8 @@ export function ArtworkCropper({
             <div
               className="crop-edge-handle right"
               role="separator"
-              aria-label="拖动调整右侧脊边界"
-              title="拖动直接增减侧脊宽度"
+              aria-label={t('packaging.cropper.dragRightSpineAria')}
+              title={t('packaging.cropper.dragSpineTitle')}
               onPointerDown={(e) => startSpineEdgeDrag(e, 'right')}
             >
               <i />
@@ -665,7 +681,7 @@ export function ArtworkCropper({
             <div
               className="crop-fold-handle"
               style={{ left: `${(obiLayout.backWidth / obiLayout.width) * 100}%` }}
-              title="拖动对准背面与侧面折痕"
+              title={t('packaging.cropper.dragObiBackFold')}
               onPointerDown={(e) => startFoldDrag(e, 0)}
             >
               <i />
@@ -673,19 +689,19 @@ export function ArtworkCropper({
             <div
               className="crop-fold-handle"
               style={{ left: `${((obiLayout.backWidth + obiLayout.depth) / obiLayout.width) * 100}%` }}
-              title="拖动对准侧面与正面折痕"
+              title={t('packaging.cropper.dragObiFrontFold')}
               onPointerDown={(e) => startFoldDrag(e, 1)}
             >
               <i />
             </div>
             <div className="crop-obi-panel" style={{ left: 0, width: `${(obiLayout.backWidth / obiLayout.width) * 100}%` }}>
-              背面 {obiDims.backWidthMm.toFixed(1)}
+              {t('packaging.cropper.panelBack')} {obiDims.backWidthMm.toFixed(1)}
             </div>
             <div
               className="crop-obi-panel"
               style={{ left: `${(obiLayout.backWidth / obiLayout.width) * 100}%`, width: `${(obiLayout.depth / obiLayout.width) * 100}%` }}
             >
-              侧面 {obiDims.spineWidthMm.toFixed(1)}
+              {t('packaging.cropper.panelSide')} {obiDims.spineWidthMm.toFixed(1)}
             </div>
             <div
               className="crop-obi-panel"
@@ -694,7 +710,7 @@ export function ArtworkCropper({
                 width: `${(obiLayout.frontWidth / obiLayout.width) * 100}%`,
               }}
             >
-              正面 {obiDims.frontWidthMm.toFixed(1)}
+              {t('packaging.cropper.panelFront')} {obiDims.frontWidthMm.toFixed(1)}
             </div>
           </div>
         )}
@@ -705,7 +721,7 @@ export function ArtworkCropper({
             <div
               className="crop-fold-handle"
               style={{ left: `${folds[0] * 100}%` }}
-              title="拖动对准第一条侧脊折痕"
+              title={t('packaging.cropper.dragFold1')}
               onPointerDown={(e) => startFoldDrag(e, 0)}
             >
               <i />
@@ -713,21 +729,29 @@ export function ArtworkCropper({
             <div
               className="crop-fold-handle"
               style={{ left: `${folds[1] * 100}%` }}
-              title="拖动对准第二条侧脊折痕"
+              title={t('packaging.cropper.dragFold2')}
               onPointerDown={(e) => startFoldDrag(e, 1)}
             >
               <i />
             </div>
             <div className="crop-obi-panel" style={{ left: 0, width: `${folds[0] * 100}%` }}>
-              {unfolded === 'inlay' ? '左脊' : unfolded === 'jacket' ? '背面' : '封面'}
+              {unfolded === 'inlay'
+                ? t('packaging.cropper.panelLeftSpine')
+                : unfolded === 'jacket'
+                  ? t('packaging.cropper.panelBack')
+                  : t('packaging.cropper.panelCover')}
               {unfoldedStats ? ` ${unfoldedStats.leftMm.toFixed(1)}mm` : ''}
             </div>
             <div className="crop-obi-panel spine-highlight" style={{ left: `${folds[0] * 100}%`, width: `${(folds[1] - folds[0]) * 100}%` }}>
-              {unfolded === 'inlay' ? '背面' : '侧脊'}
+              {unfolded === 'inlay' ? t('packaging.cropper.panelBack') : t('packaging.cropper.panelSpine')}
               {unfoldedStats ? ` ${unfoldedStats.midMm.toFixed(1)}mm` : ''}
             </div>
             <div className="crop-obi-panel" style={{ left: `${folds[1] * 100}%`, width: `${(1 - folds[1]) * 100}%` }}>
-              {unfolded === 'inlay' ? '右脊' : unfolded === 'jacket' ? '封面' : '背面'}
+              {unfolded === 'inlay'
+                ? t('packaging.cropper.panelRightSpine')
+                : unfolded === 'jacket'
+                  ? t('packaging.cropper.panelCover')
+                  : t('packaging.cropper.panelBack')}
               {unfoldedStats ? ` ${unfoldedStats.rightMm.toFixed(1)}mm` : ''}
             </div>
           </div>
@@ -737,20 +761,20 @@ export function ArtworkCropper({
       <p className="crop-guidance">
         {unfolded
           ? unfolded === 'inlay'
-            ? '拖动画面中的两条虚线对准封底纸左右折痕，点击应用即可同时生成「左侧脊 + 背面 + 右侧脊」并自动计算脊宽。可先缩放裁去扫描白边。'
-            : '拖动画面中的两条虚线框出中央侧脊，点击应用即可同时生成「背面 + 侧脊 + 封面」并自动同步专辑盒真实厚度。'
+            ? t('packaging.cropper.guidanceInlay')
+            : t('packaging.cropper.guidanceJacket')
           : resizeWidth
-            ? '可直接拖动裁剪框左右亮边（或使用下方预设与滑块）匹配任意厚度专辑的侧脊；支持高达 20× 放大以从整张扫描图中精准截取。'
+            ? t('packaging.cropper.guidanceSpine')
             : obiLayout
-              ? '可直接拖动画面中的两条虚线折痕对准扫描图（或点击「贴合原图总宽」），支持任意薄盒、纸盒、标准盒与多碟厚盒 OBI。'
-              : '拖动图片或方向键调整位置，滚轮或滑块缩放。非标准尺寸专辑可在上方切换盒型比例、原图比例或留白适应。'}
+              ? t('packaging.cropper.guidanceObi')
+              : t('packaging.cropper.guidanceDefault')}
       </p>
 
       {resizeWidth && !unfolded && (
         <div className="crop-spine-controls">
           <div className="crop-preset-row">
             <span className="faint" style={{ fontSize: 12 }}>
-              快速尺寸：
+              {t('packaging.cropper.quickSize')}
             </span>
             {detectedSpineMm !== null && (
               <button
@@ -758,34 +782,37 @@ export function ArtworkCropper({
                 className={'crop-preset-chip accent' + (Math.abs(widthMm - detectedSpineMm) < 0.12 ? ' on' : '')}
                 onClick={() => changeSpineWidth(detectedSpineMm, 'center')}
               >
-                贴合原图 {detectedSpineMm.toFixed(1)}
+                {t('packaging.cropper.fitOriginal', { mm: detectedSpineMm.toFixed(1) })}
               </button>
             )}
             <button
               type="button"
               className={'crop-preset-chip' + (Math.abs(widthMm - 6.5) < 0.12 ? ' on' : '')}
               onClick={() => changeSpineWidth(6.5)}
-              title="标准 10.4mm 宝丽盒内部折起脊纸宽度 6.5mm"
+              title={t('packaging.cropper.standardSpineTitle')}
             >
-              标准脊纸 6.5
+              {t('packaging.cropper.standardSpine')}
             </button>
-            {THICKNESS_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={'crop-preset-chip' + (Math.abs(widthMm - p.mm) < 0.12 ? ' on' : '')}
-                title={p.hint}
-                onClick={() => changeSpineWidth(p.mm)}
-              >
-                {p.label}
-              </button>
-            ))}
+            {THICKNESS_PRESETS.map((p) => {
+              const info = getThicknessPresetLabel(p.id, t)
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={'crop-preset-chip' + (Math.abs(widthMm - p.mm) < 0.12 ? ' on' : '')}
+                  title={info.hint}
+                  onClick={() => changeSpineWidth(p.mm)}
+                >
+                  {info.label}
+                </button>
+              )
+            })}
           </div>
 
           <div className="crop-control">
-            <span>侧脊宽度（mm）</span>
+            <span>{t('packaging.cropper.spineWidthLabel')}</span>
             <PreciseRange
-              label="侧脊宽度（mm）"
+              label={t('packaging.cropper.spineWidthLabel')}
               value={widthMm}
               min={MIN_SPINE_WIDTH_MM}
               max={MAX_SPINE_WIDTH_MM}
@@ -799,8 +826,8 @@ export function ArtworkCropper({
           <label className="crop-sync-toggle">
             <input type="checkbox" checked={syncThickness} onChange={(e) => setSyncThickness(e.target.checked)} />
             <span>
-              同步将专辑盒外盒厚度设为 {widthMm.toFixed(1)} mm
-              {spec.hasPlasticShell && widthMm <= 8 && <small className="faint">（标准透明盒脊纸 6.5 mm 无需勾选，厚盒/纸盒建议勾选）</small>}
+              {t('packaging.cropper.syncThicknessLabel', { mm: widthMm.toFixed(1) })}
+              {spec.hasPlasticShell && widthMm <= 8 && <small className="faint">{t('packaging.cropper.syncThicknessHint')}</small>}
             </span>
           </label>
         </div>
@@ -820,16 +847,28 @@ export function ArtworkCropper({
       )}
 
       <div className="crop-control">
-        <span>缩放</span>
-        <PreciseRange label="缩放" value={zoom} min={minZoom} max={maxZoom} step={0.01} decimals={2} unit="×" onChange={setZoom} />
+        <span>{t('packaging.cropper.zoom')}</span>
+        <PreciseRange label={t('packaging.cropper.zoom')} value={zoom} min={minZoom} max={maxZoom} step={0.01} decimals={2} unit="×" onChange={setZoom} />
       </div>
       <div className="crop-control crop-rotation">
-        <span>旋转</span>
-        <PreciseRange label="旋转" value={rotation} min={-180} max={180} step={1} decimals={0} unit="°" onChange={rotate} />
-        <button type="button" className="icon-btn sm crop-rotate" aria-label="向左旋转 90°" title="向左旋转 90°" onClick={() => rotate(rotation - 90)}>
+        <span>{t('packaging.cropper.rotation')}</span>
+        <PreciseRange label={t('packaging.cropper.rotation')} value={rotation} min={-180} max={180} step={1} decimals={0} unit="°" onChange={rotate} />
+        <button
+          type="button"
+          className="icon-btn sm crop-rotate"
+          aria-label={t('packaging.cropper.rotateLeft90')}
+          title={t('packaging.cropper.rotateLeft90')}
+          onClick={() => rotate(rotation - 90)}
+        >
           <RotateCcw size={15} />
         </button>
-        <button type="button" className="icon-btn sm crop-rotate" aria-label="向右旋转 90°" title="向右旋转 90°" onClick={() => rotate(rotation + 90)}>
+        <button
+          type="button"
+          className="icon-btn sm crop-rotate"
+          aria-label={t('packaging.cropper.rotateRight90')}
+          title={t('packaging.cropper.rotateRight90')}
+          onClick={() => rotate(rotation + 90)}
+        >
           <RotateCw size={15} />
         </button>
       </div>
@@ -858,19 +897,19 @@ export function ArtworkCropper({
             setError('')
           }}
         >
-          重置裁剪
+          {t('packaging.cropper.resetCrop')}
         </button>
         <div>
           <button type="button" className="btn" onClick={() => onComplete(null)}>
-            {total > 1 ? '跳过这张' : '取消上传'}
+            {total > 1 ? t('packaging.cropper.skipImage') : t('packaging.cropper.cancelUpload')}
           </button>
           <button type="button" className="btn primary crop-apply" disabled={!ready} onClick={apply}>
             {unfolded ? (
               <>
-                <Scissors size={14} /> 切分并应用三面
+                <Scissors size={14} /> {t('packaging.cropper.applyUnfolded')}
               </>
             ) : (
-              '使用裁剪结果'
+              t('packaging.cropper.applyCrop')
             )}
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
+import { useT } from '../../i18n'
 import type { Settings } from '../core/store'
 import type { LyricLine, Lyrics, Palette, Track } from '../core/types'
 import { engine } from '../core/engine'
@@ -57,11 +58,12 @@ export function agentLabel(a?: LyricLine['agent']) {
 }
 
 export function NoLyrics({ track, hint }: { track: Track; hint?: string }) {
+  const t = useT()
   return (
     <div className="no-lyrics">
       <div className="nl-title">{track.title}</div>
       <div className="nl-artist">{track.artist}</div>
-      <div className="nl-hint">{hint ?? '暂无歌词'}</div>
+      <div className="nl-hint">{hint ?? t('lyrics.lumina.stage.noLyrics')}</div>
     </div>
   )
 }

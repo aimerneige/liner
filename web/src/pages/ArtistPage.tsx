@@ -6,11 +6,13 @@ import { api, sized, type Album, type Artist } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
+import { useT } from '../i18n'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
 import { forgetArtists } from './ArtistsPage'
 
 export default function ArtistPage() {
+  const t = useT()
   const { id = '' } = useParams()
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [data, setData] = useState<{ artist: Artist; albums: Album[] }>()
@@ -39,17 +41,17 @@ export default function ArtistPage() {
       <div className="artist-hero">
         <Cover src={a?.imageUrl || sized(a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
         <div>
-          <div className="page-sub">艺术家</div>
+          <div className="page-sub">{t('library.artists.title')}</div>
           <h1 className="page-title" style={{ fontSize: 44 }}>
             {a?.name ?? ' '}
           </h1>
-          <div className="faint">{a ? `${a.albumCount} 张专辑` : ''}</div>
+          <div className="faint">{a ? t('library.artists.albumCount', { count: a.albumCount }) : ''}</div>
           <div className="album-actions">
             <button className="btn primary" onClick={() => void playAll(false)} disabled={!data}>
-              <Play size={16} fill="currentColor" /> 播放全部
+              <Play size={16} fill="currentColor" /> {t('common.actions.playAll')}
             </button>
             <button className="btn" onClick={() => void playAll(true)} disabled={!data}>
-              <Shuffle size={16} /> 随机
+              <Shuffle size={16} /> {t('common.actions.shuffle')}
             </button>
           </div>
           {canEdit && a && (

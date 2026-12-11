@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Album } from './types'
 
 export type CoverPalette = Pick<Album, 'color' | 'ink'> & { swatches: string[] }
@@ -43,12 +44,12 @@ export async function readCoverPalette(source: string): Promise<CoverPalette> {
   const image = new Image()
   image.src = source
   try { await image.decode() }
-  catch { throw new Error('无法将此文件作为图片打开。') }
+  catch { throw new Error(t('packaging.cropper.readErrors.decodeFailed')) }
   // 只在确认封面裁剪后采样一次，避免渲染和输入文字时反复解码大图。
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('无法读取图片，请重试。')
+  if (!context) throw new Error(t('packaging.cropper.readErrors.readFailed'))
   context.drawImage(image, 0, 0, 64, 64)
   return getCoverPalette(context.getImageData(0, 0, 64, 64).data)
 }

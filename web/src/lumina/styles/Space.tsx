@@ -4,6 +4,7 @@ import { engine } from '../core/engine'
 import { computeState, wordProgress } from '../core/hooks'
 import type { LyricLine } from '../core/types'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { useT } from '../../i18n'
 import { resolveFont } from '../core/fonts'
 import './space.css'
 
@@ -35,6 +36,7 @@ function linePos(i: number) {
 }
 
 export default function SpaceStyle({ track, lyrics, palette, accent, settings }: StyleProps) {
+  const t = useT()
   const mount = useRef<HTMLDivElement>(null)
   const font = resolveFont(settings.font, settings.style)
   const P = useRef({ lyrics, palette, accent, settings, font })
@@ -450,7 +452,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         <div className="sx-t">{track.title}</div>
         <div className="sx-a">{track.artist}</div>
       </div>
-      <div className="sx-hint">移动鼠标拨开星尘 · 点击歌词跳转</div>
+      <div className="sx-hint">{t('lyrics.lumina.space.hint')}</div>
       {!lyrics?.lines.length && <NoLyrics track={track} />}
     </div>
   )

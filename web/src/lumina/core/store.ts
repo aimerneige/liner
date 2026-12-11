@@ -14,6 +14,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Lyrics } from './types'
 import { engine, type KaraokeMode } from './engine'
+import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
 export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'neon' | 'vinyl' | 'zen' | 'lab'
@@ -116,9 +117,16 @@ export const useStore = create<State>()(
   ),
 )
 
-export function formatLabel(l: Lyrics) {
-  const f = { lrc: 'LRC', elrc: '增强 LRC', ttml: 'TTML', srt: 'SRT', vtt: 'WebVTT', text: '纯文本' }[l.format]
-  return `${f}${l.hasWordTiming ? ' · 逐字' : ' · 逐行'}${l.hasTranslation ? ' · 双语' : ''}`
+export function formatLabel(l: Lyrics, translate: TranslateFn = defaultT) {
+  const f = {
+    lrc: 'LRC',
+    elrc: translate('lyrics.format.elrc'),
+    ttml: 'TTML',
+    srt: 'SRT',
+    vtt: 'WebVTT',
+    text: translate('lyrics.format.text'),
+  }[l.format]
+  return `${f} · ${l.hasWordTiming ? translate('lyrics.format.word') : translate('lyrics.format.line')}${l.hasTranslation ? ` · ${translate('lyrics.format.bilingual')}` : ''}`
 }
 
 /** this listener's personal offset (ms) for the current song */

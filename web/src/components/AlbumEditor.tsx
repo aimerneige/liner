@@ -2,6 +2,7 @@ import { Reorder } from 'motion/react'
 import { AudioLines, Check, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
+import { useT } from '../i18n'
 import { guessAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
 import { fmtTime } from '../lib/format'
 import {
@@ -22,7 +23,15 @@ import { readCoverPalette } from '../packaging/coverPalette'
 import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
-import { CASE_TYPE_LABELS, DISC_FORMAT_LABELS, PALETTE_LABELS, THEME_LABELS, TRAY_STYLE_LABELS } from '../packaging/labels'
+import {
+  getCaseTypeLabel,
+  getDiscFormatLabel,
+  getPaletteLabel,
+  getThemeLabel,
+  getThicknessPresetLabel,
+  getTrayStyleLabel,
+  TRAY_STYLES,
+} from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
@@ -34,16 +43,22 @@ import { dataBlob, useCropper } from './useCropper'
 
 export interface EditorSection {
   id: string
-  title: string
+  titleKey:
+    | 'packaging.editor.sections.meta'
+    | 'packaging.editor.sections.art'
+    | 'packaging.editor.sections.pack'
+    | 'packaging.editor.sections.booklet'
+    | 'packaging.editor.sections.lyrics'
+    | 'packaging.editor.sections.acc'
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
-  { id: 'ed-meta', title: '基本信息' },
-  { id: 'ed-art', title: '封面与包装' },
-  { id: 'ed-pack', title: '包装设置' },
-  { id: 'ed-booklet', title: '歌词本' },
-  { id: 'ed-lyrics', title: '歌词' },
-  { id: 'ed-acc', title: '伴奏关联' },
+  { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
+  { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
+  { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
+  { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
+  { id: 'ed-lyrics', titleKey: 'packaging.editor.sections.lyrics' },
+  { id: 'ed-acc', titleKey: 'packaging.editor.sections.acc' },
 ]
 
 interface Props {
@@ -53,6 +68,7 @@ interface Props {
 
 /** every editable part of an album, as sections of the edit page */
 export function AlbumEditor({ album, onChanged }: Props) {
+  const t = useT()
   const refresh = async () => onChanged(await api.album(album.id))
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
@@ -66,7 +82,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
     <div className="editor">
       {EDITOR_SECTIONS.map((s) => (
         <section key={s.id} id={s.id} className="ed-card">
-          <h2 className="ed-card-title">{s.title}</h2>
+          <h2 className="ed-card-title">{t(s.titleKey)}</h2>
           {parts[s.id]}
         </section>
       ))}
@@ -75,6 +91,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
 }
 
 function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promise<void> }) {
+  const t = useT()
   const o = album.original
   const [f, setF] = useState({
     title: album.name !== o.name ? album.name : '',
@@ -94,7 +111,7 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
     try {
       await api.saveAlbumMeta(album.id, { ...f, year: Number(f.year) || 0 })
       await onSaved()
-      toast('已保存', 'success')
+      toast(t('common.actions.saved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -104,42 +121,42 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
 
   return (
     <div className="ed-grid">
-      <p className="faint ed-hint">留空表示使用 Navidrome 中的标签。这些修改只保存在 Liner，不会改动音乐文件。</p>
+      <p className="faint ed-hint">{t('packaging.editor.meta.hint')}</p>
       <label className="field span2">
-        专辑名
+        {t('packaging.editor.meta.albumTitle')}
         <input className="input" value={f.title} onChange={set('title')} placeholder={o.name} />
       </label>
       <label className="field span2">
-        艺术家
+        {t('packaging.editor.meta.artist')}
         <input className="input" value={f.artist} onChange={set('artist')} placeholder={o.artist} />
       </label>
       <label className="field">
-        年份
+        {t('packaging.editor.meta.year')}
         <input className="input" value={f.year} onChange={set('year')} placeholder={o.year ? String(o.year) : ''} inputMode="numeric" />
       </label>
       <label className="field">
-        流派
+        {t('packaging.editor.meta.genre')}
         <input className="input" value={f.genre} onChange={set('genre')} placeholder={o.genre} />
       </label>
       <label className="field">
-        盒身颜色
+        {t('packaging.editor.meta.caseColor')}
         <ColorInput value={f.color} onChange={(v) => setF({ ...f, color: v })} />
       </label>
       <label className="field">
-        侧脊文字颜色
+        {t('packaging.editor.meta.spineInk')}
         <ColorInput value={f.ink} onChange={(v) => setF({ ...f, ink: v })} />
       </label>
       <label className="field span2">
-        OBI 文字
-        <input className="input" value={f.obiText} onChange={set('obiText')} placeholder="例如：初回限定盤" />
+        {t('packaging.editor.meta.obiText')}
+        <input className="input" value={f.obiText} onChange={set('obiText')} placeholder={t('packaging.editor.meta.obiPlaceholder')} />
       </label>
       <label className="field span2">
-        Liner notes
+        {t('packaging.editor.meta.linerNotes')}
         <textarea className="textarea" style={{ fontFamily: 'var(--font)', fontSize: 14 }} rows={4} value={f.notes} onChange={set('notes')} />
       </label>
       <div className="span2" style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button className="btn primary" onClick={() => void save()} disabled={saving}>
-          {saving ? <span className="spinner" /> : <Check size={16} />} 保存信息
+          {saving ? <span className="spinner" /> : <Check size={16} />} {t('packaging.editor.meta.saveInfo')}
         </button>
       </div>
     </div>
@@ -147,12 +164,13 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
 }
 
 function ColorInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT()
   return (
     <div className="ed-color">
       <input type="color" value={value || '#444444'} onChange={(e) => onChange(e.target.value)} />
-      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder="自动" />
+      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('packaging.editor.meta.auto')} />
       {value && (
-        <button className="icon-btn sm" onClick={() => onChange('')} aria-label="清除">
+        <button className="icon-btn sm" onClick={() => onChange('')} aria-label={t('common.actions.clear')}>
           <X size={14} />
         </button>
       )}
@@ -173,6 +191,7 @@ interface SlotDef {
 }
 
 function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const unfoldedInput = useRef<HTMLInputElement>(null)
   const [crop, cropper] = useCropper()
@@ -186,13 +205,13 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
   const obi = art.obi
 
   const defs: Omit<SlotDef, 'asset'>[] = [
-    { key: 'cover', kind: 'cover', crop: 'cover', label: '封面', ratio: coverRatio, preview: sized(album.coverUrl, 400) ?? '' },
-    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: '歌词本背面', ratio: '1', preview: art.bookletBack },
-    { key: 'back', kind: 'back', crop: 'back', label: '背面', ratio: backRatio, preview: art.back },
-    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: '盒内', ratio: backRatio, preview: art.backInside },
-    { key: 'spine', kind: 'spine', crop: 'spine', label: '左侧脊', ratio: spineRatio, preview: art.spine },
+    { key: 'cover', kind: 'cover', crop: 'cover', label: t('packaging.editor.art.slotCover'), ratio: coverRatio, preview: sized(album.coverUrl, 400) ?? '' },
+    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: t('packaging.editor.art.slotBookletBack'), ratio: '1', preview: art.bookletBack },
+    { key: 'back', kind: 'back', crop: 'back', label: t('packaging.editor.art.slotBack'), ratio: backRatio, preview: art.back },
+    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: t('packaging.editor.art.slotBackInside'), ratio: backRatio, preview: art.backInside },
+    { key: 'spine', kind: 'spine', crop: 'spine', label: t('packaging.editor.art.slotSpine'), ratio: spineRatio, preview: art.spine },
     ...(spec.hasPlasticShell
-      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: '右侧脊', ratio: spineRatio, preview: art.spineRight }]
+      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: t('packaging.editor.art.slotSpineRight'), ratio: spineRatio, preview: art.spineRight }]
       : []),
     ...(obi
       ? [
@@ -200,7 +219,7 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
             key: 'obi',
             kind: 'obi' as const,
             crop: 'obi' as const,
-            label: 'OBI',
+            label: t('packaging.editor.art.slotObi'),
             ratio: `${obi.backMm + obi.depthMm + obi.frontMm} / ${obi.heightMm}`,
             preview: obi.url,
           },
@@ -212,7 +231,7 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
         key: 'disc' + no,
         kind: 'disc' as const,
         crop: 'disc' as const,
-        label: album.discs.length > 1 ? `碟面 ${no}` : '碟面',
+        label: album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc'),
         ratio: '1',
         round: true,
         disc: no,
@@ -250,7 +269,7 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
     }
     await savePack(packPatch)
     await onChanged()
-    toast('已从展开图一次性切分并更新各面与厚度', 'success')
+    toast(t('packaging.editor.art.unfoldedSuccess'), 'success')
   }
 
   const uploadUnfoldedSheet = async (file: File) => {
@@ -331,7 +350,7 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
       const file = new File([blob], `${s.kind}.png`, { type: blob.type || 'image/png' })
       const source = await readArtwork(file)
       setBusy(null)
-      await processSlotSource(s, source, `${s.label}（重新裁剪）`)
+      await processSlotSource(s, source, t('packaging.editor.art.recropName', { label: s.label }))
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -369,17 +388,15 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
   return (
     <>
       <div className="ed-art-head">
-        <p className="faint ed-hint">
-          未上传部分按专辑配色自动生成。裁剪器会根据当前盒型与厚度自动适配比例，支持自由拖动侧脊边缘与折痕线，也可将整张展开扫描图一次性三联切分。
-        </p>
+        <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
         <button
           type="button"
           className="btn sm"
           disabled={busy !== null}
           onClick={() => unfoldedInput.current?.click()}
-          title="上传含侧脊的整张封底纸或纸盒展开扫描图，拖动两条折痕一次性裁出三面并自动设定厚度"
+          title={t('packaging.editor.art.unfoldedTitle')}
         >
-          {busy === '__unfolded__' ? <span className="spinner" /> : <Columns3 size={14} />} 从整张展开图切分
+          {busy === '__unfolded__' ? <span className="spinner" /> : <Columns3 size={14} />} {t('packaging.editor.art.unfoldedBtn')}
         </button>
         <input
           ref={unfoldedInput}
@@ -434,6 +451,7 @@ function Slot(p: {
   onUseCover?: () => void
   onRemove?: () => void
 }) {
+  const t = useT()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   return (
@@ -442,7 +460,7 @@ function Slot(p: {
         className={'ed-slot-art' + (p.round ? ' round' : '') + (p.coverFill ? ' cover-fill' : '') + (over ? ' over' : '') + (eval1(p.ratio) < 0.6 ? ' tall' : '')}
         style={{ aspectRatio: p.ratio }}
         onClick={() => input.current?.click()}
-        title="点击或拖入图片上传并裁剪"
+        title={t('packaging.editor.art.slotTitle')}
         onDragOver={(e) => {
           e.preventDefault()
           setOver(true)
@@ -457,7 +475,7 @@ function Slot(p: {
       >
         {p.url ? <img src={p.url} alt="" /> : <Upload size={18} />}
         <span className="ed-slot-up">
-          <Crop size={15} /> 上传并裁剪
+          <Crop size={15} /> {t('packaging.editor.art.uploadAndCrop')}
         </span>
         {p.busy && (
           <div className="ed-slot-busy">
@@ -467,23 +485,39 @@ function Slot(p: {
       </div>
       <div className="ed-slot-foot">
         <span>{p.label}</span>
-        {p.custom && <span className="chip accent">已上传</span>}
-        {p.coverFill && <span className="chip accent">使用封面</span>}
-        {p.generated && <span className="chip">自动生成</span>}
+        {p.custom && <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>}
+        {p.coverFill && <span className="chip accent">{t('packaging.editor.art.usingCover')}</span>}
+        {p.generated && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
         {p.onRecrop && (
-          <button className="icon-btn sm" onClick={p.onRecrop} aria-label="重新裁剪" title="重新裁剪已上传图片">
+          <button
+            className="icon-btn sm"
+            onClick={p.onRecrop}
+            aria-label={t('packaging.editor.art.recrop')}
+            title={t('packaging.editor.art.recropTitle')}
+          >
             <Crop size={13} />
           </button>
         )}
         {p.onRemove && (
-          <button className="icon-btn sm" onClick={p.onRemove} aria-label="删除上传并恢复自动生成" title="删除上传并恢复自动生成">
+          <button
+            className="icon-btn sm"
+            onClick={p.onRemove}
+            aria-label={t('packaging.editor.art.deleteRestore')}
+            title={t('packaging.editor.art.deleteRestore')}
+          >
             <Trash2 size={13} />
           </button>
         )}
       </div>
       {p.onUseCover && (
-        <button type="button" className="btn ghost sm ed-slot-cover" onClick={p.onUseCover} disabled={p.busy} title="直接使用专辑封面填充光盘盘面">
-          <Disc3 size={13} /> 用封面填充
+        <button
+          type="button"
+          className="btn ghost sm ed-slot-cover"
+          onClick={p.onUseCover}
+          disabled={p.busy}
+          title={t('packaging.editor.art.useCoverFillTitle')}
+        >
+          <Disc3 size={13} /> {t('packaging.editor.art.useCoverFill')}
         </button>
       )}
       <input
@@ -509,6 +543,7 @@ const eval1 = (ratio: string) => {
 
 /** Case type, variable outer thickness, tray material, OBI, spine width, disc formats & generated artwork theme. */
 function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a: AlbumDetail) => void }) {
+  const t = useT()
   const p = album.packaging ?? {}
   const timer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
@@ -562,16 +597,16 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
   return (
     <div className="ed-pack">
       <div className="field span2">
-        专辑盒型
+        {t('packaging.editor.pack.caseType')}
         <div className="ed-case-types">
-          {CASE_TYPES.map((t) => {
-            const info = CASE_TYPE_LABELS[t]
+          {CASE_TYPES.map((ct) => {
+            const info = getCaseTypeLabel(ct, t)
             return (
               <button
-                key={t}
+                key={ct}
                 type="button"
-                className={'ed-case-type' + (caseType === t ? ' on' : '')}
-                onClick={() => selectCaseType(t)}
+                className={'ed-case-type' + (caseType === ct ? ' on' : '')}
+                onClick={() => selectCaseType(ct)}
               >
                 <b>{info.name}</b>
                 <small>{info.desc}</small>
@@ -583,27 +618,30 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
 
       <div className="field span2">
         <div className="ed-field-head">
-          <span>专辑外盒厚度</span>
+          <span>{t('packaging.editor.pack.caseThickness')}</span>
           <div className="ed-thickness-presets">
             <button
               type="button"
               className={'crop-preset-chip' + (p.caseThicknessMm === undefined ? ' on' : '')}
               onClick={() => changeThickness(undefined)}
-              title="恢复当前盒型与碟数的默认厚度"
+              title={t('packaging.editor.pack.caseDefaultTitle')}
             >
-              盒型默认
+              {t('packaging.editor.pack.caseDefault')}
             </button>
-            {THICKNESS_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={'crop-preset-chip' + (p.caseThicknessMm !== undefined && Math.abs(thicknessMm - preset.mm) < 0.15 ? ' on' : '')}
-                title={preset.hint}
-                onClick={() => changeThickness(preset.mm)}
-              >
-                {preset.label}
-              </button>
-            ))}
+            {THICKNESS_PRESETS.map((preset) => {
+              const info = getThicknessPresetLabel(preset.id, t)
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={'crop-preset-chip' + (p.caseThicknessMm !== undefined && Math.abs(thicknessMm - preset.mm) < 0.15 ? ' on' : '')}
+                  title={info.hint}
+                  onClick={() => changeThickness(preset.mm)}
+                >
+                  {info.label}
+                </button>
+              )
+            })}
           </div>
         </div>
         <MmRange value={thicknessMm} min={MIN_CASE_THICKNESS_MM} max={MAX_CASE_THICKNESS_MM} step={0.1} onChange={(v) => changeThickness(v)} />
@@ -612,10 +650,10 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       {spec.hasPlasticShell && (
         <div className="field">
           <div className="ed-field-head">
-            <span>内部侧脊纸宽度</span>
+            <span>{t('packaging.editor.pack.spinePaperWidth')}</span>
             {p.spineWidthMm !== undefined && (
               <button type="button" className="crop-preset-chip" onClick={() => set({ spineWidthMm: undefined })}>
-                自动 ({spec.defaultSpinePaperMm} mm)
+                {t('packaging.editor.pack.autoMm', { mm: spec.defaultSpinePaperMm })}
               </button>
             )}
           </div>
@@ -625,7 +663,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
 
       {caseType !== 'sleeve' && (
         <label className="field">
-          托盘材质
+          {t('packaging.editor.pack.trayStyle')}
           <select
             className="select"
             value={p.trayStyle ?? 'auto'}
@@ -634,9 +672,9 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
               set({ trayStyle: v === 'auto' ? undefined : v })
             }}
           >
-            {(Object.keys(TRAY_STYLE_LABELS) as TrayStyle[]).map((k) => (
+            {TRAY_STYLES.map((k) => (
               <option key={k} value={k}>
-                {TRAY_STYLE_LABELS[k]}
+                {getTrayStyleLabel(k, t)}
               </option>
             ))}
           </select>
@@ -644,29 +682,33 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       )}
 
       <div className="field span2">
-        配色
+        {t('packaging.editor.pack.palette')}
         <div className="ed-swatches">
-          <button className={'ed-swatch' + (!p.artworkPalette ? ' on' : '')} onClick={() => set({ artworkPalette: undefined })} title="使用盒身颜色（或封面取色）">
+          <button
+            className={'ed-swatch' + (!p.artworkPalette ? ' on' : '')}
+            onClick={() => set({ artworkPalette: undefined })}
+            title={t('packaging.editor.pack.paletteAutoTitle')}
+          >
             <span style={{ background: `linear-gradient(135deg, ${pack.color} 55%, ${pack.ink} 55%)` }} />
-            自动
+            {t('packaging.editor.meta.auto')}
           </button>
           {palettes.map((x) => (
             <button key={x.id} className={'ed-swatch' + (p.artworkPalette === x.id ? ' on' : '')} onClick={() => set({ artworkPalette: x.id })}>
               <span style={{ background: `linear-gradient(135deg, ${x.color} 55%, ${x.ink} 55% 75%, ${x.accent} 75%)` }} />
-              {PALETTE_LABELS[x.id]}
+              {getPaletteLabel(x.id, t)}
             </button>
           ))}
-          {!swatches?.length && <span className="faint ed-mini">上传封面后可用封面浅色 / 深色</span>}
+          {!swatches?.length && <span className="faint ed-mini">{t('packaging.editor.pack.paletteCoverHint')}</span>}
         </div>
       </div>
 
       <label className="field">
-        生成图案
+        {t('packaging.editor.pack.artworkTheme')}
         <select className="select" value={p.artworkTheme ?? ''} onChange={(e) => set({ artworkTheme: e.target.value || undefined })}>
-          <option value="">自动匹配</option>
-          {artworkThemes.map((t) => (
-            <option key={t} value={t}>
-              {THEME_LABELS[t]}
+          <option value="">{t('packaging.editor.pack.autoMatch')}</option>
+          {artworkThemes.map((th) => (
+            <option key={th} value={th}>
+              {getThemeLabel(th, t)}
             </option>
           ))}
         </select>
@@ -674,7 +716,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
 
       {album.discs.map((d) => (
         <label className="field" key={d.no}>
-          {album.discs.length > 1 ? `DISC ${d.no} 类型` : '光盘类型'}
+          {album.discs.length > 1 ? t('packaging.editor.pack.discFormatNo', { no: d.no }) : t('packaging.editor.pack.discFormat')}
           <select
             className="select"
             value={p.discFormats?.[d.no] ?? 'cd'}
@@ -687,7 +729,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
           >
             {DISC_FORMATS.map((f) => (
               <option key={f} value={f}>
-                {DISC_FORMAT_LABELS[f]}
+                {getDiscFormatLabel(f, t)}
               </option>
             ))}
           </select>
@@ -697,20 +739,25 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       <label className="ed-check span2">
         <input type="checkbox" checked={!!p.obiEnabled} onChange={(e) => set({ obiEnabled: e.target.checked })} />
         <span>
-          OBI 侧封纸带
-          <small className="faint">日版唱片包在盒子左侧的纸带（侧面自动贴合当前 {thicknessMm.toFixed(1)} mm 盒厚，无扫描图时自动生成）。</small>
+          {t('packaging.editor.pack.obiSash')}
+          <small className="faint">{t('packaging.editor.pack.obiDesc', { mm: thicknessMm.toFixed(1) })}</small>
         </span>
       </label>
       {p.obiEnabled && (
         <div className="span2 ed-obi">
           {hasObiScan ? (
             <span className="faint ed-mini">
-              正面 {dims.frontWidthMm.toFixed(1)} mm · 侧面 {dims.spineWidthMm.toFixed(1)} mm · 背面 {dims.backWidthMm.toFixed(1)} mm · 高 {dims.heightMm.toFixed(1)} mm（可在上方 OBI 槽位点击「重新裁剪」微调折痕）。
+              {t('packaging.editor.pack.obiScanSummary', {
+                front: dims.frontWidthMm.toFixed(1),
+                spine: dims.spineWidthMm.toFixed(1),
+                back: dims.backWidthMm.toFixed(1),
+                height: dims.heightMm.toFixed(1),
+              })}
             </span>
           ) : (
             <>
               <div className="field">
-                正面折页
+                {t('packaging.editor.pack.frontFlap')}
                 <MmRange
                   value={dims.frontWidthMm}
                   {...OBI_DIMENSION_LIMITS.frontWidthMm}
@@ -718,7 +765,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
                 />
               </div>
               <div className="field">
-                背面折页
+                {t('packaging.editor.pack.backFlap')}
                 <MmRange
                   value={dims.backWidthMm}
                   {...OBI_DIMENSION_LIMITS.backWidthMm}
@@ -767,6 +814,7 @@ function MmRange({
 }
 
 function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b: BookletPage[]) => void }) {
+  const t = useT()
   const [pages, setPages] = useState(album.booklet)
   const [busy, setBusy] = useState(false)
   const [crop, cropper] = useCropper()
@@ -822,7 +870,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
         apply(last)
         added++
       }
-      if (added) toast(`已添加 ${added} 页`, 'success')
+      if (added) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -850,10 +898,21 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
     <div>
       <div className="ed-row">
         <button className="btn sm" onClick={() => input.current?.click()} disabled={busy}>
-          <ImagePlus size={14} /> 添加图片页
+          <ImagePlus size={14} /> {t('packaging.editor.booklet.addImages')}
         </button>
-        <button className="btn sm" onClick={() => void run(() => api.addBookletPage(album.id, { title: '歌词', text: '在这里输入文字…' }))} disabled={busy}>
-          <Type size={14} /> 添加文字页
+        <button
+          className="btn sm"
+          onClick={() =>
+            void run(() =>
+              api.addBookletPage(album.id, {
+                title: t('packaging.editor.booklet.defaultTitle'),
+                text: t('packaging.editor.booklet.defaultText'),
+              }),
+            )
+          }
+          disabled={busy}
+        >
+          <Type size={14} /> {t('packaging.editor.booklet.addText')}
         </button>
         {busy && <span className="spinner" />}
         <input
@@ -868,7 +927,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
           }}
         />
       </div>
-      {!pages.length && <p className="faint ed-hint">扫描的歌词本可一次选择多张，逐张裁剪；之后可拖动调整页序，也可将页面绑定到指定歌曲，播放时自动翻到对应页。</p>}
+      {!pages.length && <p className="faint ed-hint">{t('packaging.editor.booklet.emptyHint')}</p>}
       {cropper}
       <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
         {pages.map((p, i) => (
@@ -887,30 +946,30 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
               />
             ) : (
               <div className="ed-page-meta" onClick={() => setEditing(p.id)}>
-                <div className="ed-page-title">{p.title || (p.imageUrl ? '图片页' : '文字页')}</div>
-                <div className="faint ed-page-text">{p.text || '点击添加文字'}</div>
+                <div className="ed-page-title">{p.title || (p.imageUrl ? t('packaging.editor.booklet.imagePage') : t('packaging.editor.booklet.textPage'))}</div>
+                <div className="faint ed-page-text">{p.text || t('packaging.editor.booklet.clickToAddText')}</div>
               </div>
             )}
             {tracks.length > 0 && editing !== p.id && (
               <select
                 className="select ed-page-song"
-                aria-label="绑定歌曲"
-                title="绑定到歌曲（播放该歌曲时在歌词本中自动定位到此页）"
+                aria-label={t('packaging.editor.booklet.bindSong')}
+                title={t('packaging.editor.booklet.bindSongTitle')}
                 value={p.songId ?? ''}
                 disabled={busy}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => void run(() => api.updateBookletPage(p.id, { songId: e.target.value }))}
               >
-                <option value="">不绑定歌曲</option>
-                {tracks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                <option value="">{t('packaging.editor.booklet.unbound')}</option>
+                {tracks.map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    {tr.label}
                   </option>
                 ))}
               </select>
             )}
-            <button className="icon-btn sm" onClick={() => void run(() => api.deleteBookletPage(p.id))} aria-label="删除">
+            <button className="icon-btn sm" onClick={() => void run(() => api.deleteBookletPage(p.id))} aria-label={t('common.actions.delete')}>
               <Trash2 size={14} />
             </button>
           </Reorder.Item>
@@ -921,18 +980,19 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
 }
 
 function PageTextEditor({ page, onSave, onCancel }: { page: BookletPage; onSave: (t: string, x: string) => void; onCancel: () => void }) {
+  const t = useT()
   const [title, setTitle] = useState(page.title)
   const [text, setText] = useState(page.text)
   return (
     <div className="ed-page-edit" onPointerDown={(e) => e.stopPropagation()}>
-      <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="标题" />
+      <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('packaging.editor.booklet.titlePlaceholder')} />
       <textarea className="textarea" style={{ fontFamily: 'var(--font)', fontSize: 13.5 }} rows={6} value={text} onChange={(e) => setText(e.target.value)} />
       <div className="ed-row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn sm ghost" onClick={onCancel}>
-          取消
+          {t('common.actions.cancel')}
         </button>
         <button className="btn sm primary" onClick={() => onSave(title, text)}>
-          <Check size={14} /> 保存
+          <Check size={14} /> {t('common.actions.save')}
         </button>
       </div>
     </div>
@@ -940,15 +1000,16 @@ function PageTextEditor({ page, onSave, onCancel }: { page: BookletPage; onSave:
 }
 
 function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const total = album.discs.reduce((n, d) => n + d.tracks.length, 0)
-  const have = album.discs.reduce((n, d) => n + d.tracks.filter((t) => t.hasLyrics).length, 0)
+  const have = album.discs.reduce((n, d) => n + d.tracks.filter((tr) => tr.hasLyrics).length, 0)
   const run = async (overwrite: boolean) => {
     setBusy(true)
     try {
       const r = await api.autoAlbumLyrics(album.id, overwrite)
       const saved = r.results.filter((x) => x.status === 'saved').length
-      toast(`匹配到 ${saved} 首`, saved ? 'success' : 'info')
+      toast(t('packaging.editor.lyrics.matchedCount', { count: saved }), saved ? 'success' : 'info')
       await onChanged()
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -959,18 +1020,18 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
   return (
     <div>
       <p className="muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
-        已有歌词 {have} / {total} 首。自动匹配会在 LRCLIB 与网易云中按歌名、歌手和时长查找，只保存高可信度的结果；其余可在播放页手动搜索。
+        {t('packaging.editor.lyrics.summary', { have, total })}
       </p>
       <div className="ed-row">
         <button className="btn sm" onClick={() => void run(false)} disabled={busy}>
-          {busy ? <span className="spinner" /> : <Sparkles size={14} />} 匹配缺失的歌词
+          {busy ? <span className="spinner" /> : <Sparkles size={14} />} {t('packaging.editor.lyrics.matchMissing')}
         </button>
         <button
           className="btn sm ghost"
-          onClick={() => confirm('重新匹配会覆盖已保存的歌词，继续？') && void run(true)}
+          onClick={() => confirm(t('packaging.editor.lyrics.rematchConfirm')) && void run(true)}
           disabled={busy}
         >
-          <Plus size={14} /> 全部重新匹配
+          <Plus size={14} /> {t('packaging.editor.lyrics.rematchAll')}
         </button>
       </div>
     </div>
@@ -978,9 +1039,10 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
 }
 
 function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const t = useT()
   const tracks = useMemo(() => album.discs.flatMap((d) => d.tracks), [album])
   const [busyId, setBusyId] = useState<string | null>(null)
-  const linkedCount = tracks.filter((t) => t.accompanimentSongId).length
+  const linkedCount = tracks.filter((tr) => tr.accompanimentSongId).length
 
   const syncPlayingIfNeeded = async (songId: string) => {
     if (usePlayer.getState().current()?.id === songId) {
@@ -993,10 +1055,10 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
     try {
       if (!accId) {
         await api.deleteAccompaniment(songId)
-        toast('已取消伴奏关联')
+        toast(t('packaging.editor.acc.unlinked'))
       } else {
         await api.saveAccompaniment(songId, { accompanimentSongId: accId, offsetMs: 0 })
-        toast('已保存伴奏关联', 'success')
+        toast(t('packaging.editor.acc.saved'), 'success')
       }
       await onChanged()
       await syncPlayingIfNeeded(songId)
@@ -1009,11 +1071,11 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
 
   const autoMatch = async () => {
     const pairs = tracks
-      .filter((t) => !t.accompanimentSongId)
-      .map((t) => ({ vocal: t, acc: guessAccompaniment(tracks, t) }))
+      .filter((tr) => !tr.accompanimentSongId)
+      .map((tr) => ({ vocal: tr, acc: guessAccompaniment(tracks, tr) }))
       .filter((p): p is { vocal: (typeof tracks)[number]; acc: (typeof tracks)[number] } => !!p.acc)
     if (!pairs.length) {
-      toast('未在同专辑中找到可自动匹配的伴奏音轨')
+      toast(t('packaging.editor.acc.autoNoneFound'))
       return
     }
     setBusyId('__auto__')
@@ -1026,7 +1088,7 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
       if (curId && pairs.some((p) => p.vocal.id === curId)) {
         await usePlayer.getState().reloadAccompaniment()
       }
-      toast(`已自动关联 ${pairs.length} 首伴奏音轨`, 'success')
+      toast(t('packaging.editor.acc.autoMatched', { count: pairs.length }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -1037,35 +1099,35 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
   return (
     <div className="ed-acc">
       <p className="muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
-        已关联伴奏 {linkedCount} / {tracks.length} 首。为歌曲标记伴奏音轨后，KTV 模式可直接播放真实伴奏音频（也可随时切回算法消声或跨专辑搜索指定）。
+        {t('packaging.editor.acc.summary', { linked: linkedCount, total: tracks.length })}
       </p>
       <div className="ed-row" style={{ marginBottom: 12 }}>
         <button className="btn sm" onClick={() => void autoMatch()} disabled={busyId !== null || tracks.length < 2}>
-          {busyId === '__auto__' ? <span className="spinner" /> : <AudioLines size={14} />} 自动匹配同专辑伴奏
+          {busyId === '__auto__' ? <span className="spinner" /> : <AudioLines size={14} />} {t('packaging.editor.acc.autoMatchBtn')}
         </button>
       </div>
       <div className="ed-acc-list">
-        {tracks.map((t) => {
-          const options = sortAccompanimentCandidates(tracks, t)
-          const externalLinked = !!t.accompanimentSongId && !tracks.some((x) => x.id === t.accompanimentSongId)
+        {tracks.map((tr) => {
+          const options = sortAccompanimentCandidates(tracks, tr)
+          const externalLinked = !!tr.accompanimentSongId && !tracks.some((x) => x.id === tr.accompanimentSongId)
           return (
-            <div key={t.id} className="ed-acc-row">
+            <div key={tr.id} className="ed-acc-row">
               <div className="ed-acc-song">
-                <span className="ed-acc-no">{album.discs.length > 1 ? `${t.discNumber}-${t.track}` : t.track}</span>
-                <span className="ed-acc-title" title={t.title}>
-                  {t.title}
+                <span className="ed-acc-no">{album.discs.length > 1 ? `${tr.discNumber}-${tr.track}` : tr.track}</span>
+                <span className="ed-acc-title" title={tr.title}>
+                  {tr.title}
                 </span>
-                {t.isAccompaniment && <span className="ed-acc-pill">伴奏</span>}
+                {tr.isAccompaniment && <span className="ed-acc-pill">{t('player.trackList.accompanimentBadge')}</span>}
               </div>
               <select
                 className="input ed-acc-select"
-                value={t.accompanimentSongId ?? ''}
+                value={tr.accompanimentSongId ?? ''}
                 disabled={busyId !== null}
-                onChange={(e) => void updateLink(t.id, e.target.value)}
-                aria-label={`${t.title} 的伴奏音轨`}
+                onChange={(e) => void updateLink(tr.id, e.target.value)}
+                aria-label={t('packaging.editor.acc.selectAriaLabel', { title: tr.title })}
               >
-                <option value="">未指定（算法消声）</option>
-                {externalLinked && <option value={t.accompanimentSongId}>已关联其他专辑音轨</option>}
+                <option value="">{t('packaging.editor.acc.unspecified')}</option>
+                {externalLinked && <option value={tr.accompanimentSongId}>{t('packaging.editor.acc.externalLinked')}</option>}
                 {options.map((c) => (
                   <option key={c.id} value={c.id}>
                     {album.discs.length > 1 ? `[D${c.discNumber}-${c.track}] ` : `${c.track}. `}

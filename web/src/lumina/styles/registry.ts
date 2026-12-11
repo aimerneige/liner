@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { StyleId } from '../core/store'
 import type { StyleProps } from './common'
 
@@ -141,3 +142,10 @@ export const STYLES: StyleDef[] = [
 ]
 
 export const styleById = (id: StyleId) => STYLES.find((s) => s.id === id) ?? STYLES[0]
+
+export function styleText(id: StyleId, translate: TranslateFn = defaultT): { name: string; desc: string } {
+  return {
+    name: translate(`lyrics.lumina.styles.${id}.name`),
+    desc: translate(`lyrics.lumina.styles.${id}.desc`),
+  }
+}

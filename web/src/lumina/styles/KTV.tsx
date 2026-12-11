@@ -7,6 +7,7 @@ import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useStore } from '../core/store'
+import { useT } from '../../i18n'
 import { api, type Song } from '../../api/client'
 import { usePlayer } from '../../store/player'
 import { useUI } from '../../store/ui'
@@ -32,6 +33,7 @@ function KtvRow({
   showTr: boolean
   pangu: boolean
 }) {
+  const t = useT()
   const wrap = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
   const fill = useRef<HTMLDivElement>(null)
@@ -90,12 +92,19 @@ function KtvRow({
   })
 
   if (!line) return <div className={`ktv-row ${side}`} ref={wrap} />
-  const singer = line.agent === 'v2' ? '女' : line.agent === 'both' ? '合' : line.agent === 'v1' ? '男' : ''
+  const singer =
+    line.agent === 'v2'
+      ? t('lyrics.lumina.ktv.singerFemale')
+      : line.agent === 'both'
+        ? t('lyrics.lumina.ktv.singerBoth')
+        : line.agent === 'v1'
+          ? t('lyrics.lumina.ktv.singerMale')
+          : ''
   return (
     <div className={`ktv-row ${side}`} ref={wrap} style={{ '--fillc': color } as CSSProperties} onClick={() => seekToLine(line)}>
       {line.background && (
         <div className="ktv-bgv" ref={bgv}>
-          <span className="ktv-bgv-tag">伴</span>
+          <span className="ktv-bgv-tag">{t('lyrics.lumina.ktv.bgVocalTag')}</span>
           <LineText words={line.background.words} pangu={pangu} />
         </div>
       )}
@@ -134,6 +143,7 @@ function KtvAccompanimentPopover({
   onSelectMode: (mode: KaraokeMode) => void
   onClose: () => void
 }) {
+  const t = useT()
   const canEdit = useUI((s) => s.me?.canEdit ?? false)
   const acc = usePlayer((s) => s.accompaniment)
   const toast = useStore((s) => s.toast)
@@ -244,7 +254,7 @@ function KtvAccompanimentPopover({
       albumCache.delete(song.albumId)
       if (candidate.albumId) albumCache.delete(candidate.albumId)
       onSelectMode('track')
-      toast(`已标记「${candidate.title}」为伴奏`)
+      toast(t('lyrics.lumina.ktv.toastMarked', { title: candidate.title }))
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -259,7 +269,7 @@ function KtvAccompanimentPopover({
       await api.deleteAccompaniment(song.id)
       usePlayer.getState().setAccompanimentPayload({ found: false, offsetMs: 0 })
       albumCache.delete(song.albumId)
-      toast('已取消伴奏标记')
+      toast(t('lyrics.lumina.ktv.toastCleared'))
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -280,7 +290,7 @@ function KtvAccompanimentPopover({
       const p = await api.saveAccompaniment(song.id, { accompanimentSongId: linkedId, offsetMs: offsetDraft })
       usePlayer.getState().setAccompanimentPayload(p)
       albumCache.delete(song.albumId)
-      toast(`伴奏偏移已保存 (${offsetDraft > 0 ? '+' : ''}${offsetDraft}ms)`)
+      toast(t('lyrics.lumina.ktv.toastOffsetSaved', { offset: `${offsetDraft > 0 ? '+' : ''}${offsetDraft}` }))
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -293,8 +303,8 @@ function KtvAccompanimentPopover({
   return (
     <div className="ktv-acc-pop" ref={popRef} onWheel={(e) => e.stopPropagation()}>
       <div className="ktv-acc-head">
-        <span>伴唱方式</span>
-        <button className="ktv-acc-close" onClick={onClose} aria-label="关闭">
+        <span>{t('lyrics.lumina.ktv.accompanimentModeTitle')}</span>
+        <button className="ktv-acc-close" onClick={onClose} aria-label={t('common.actions.close')}>
           <X size={15} />
         </button>
       </div>
@@ -304,24 +314,24 @@ function KtvAccompanimentPopover({
           className={'ktv-acc-mode' + (ktvMode === 'algorithm' ? ' on' : '')}
           onClick={() => {
             onSelectMode('algorithm')
-            if (karaoke) toast('伴唱方式：算法消声（中置声道抵消）')
+            if (karaoke) toast(t('lyrics.lumina.ktv.toastAlgorithm'))
           }}
         >
-          <span className="ktv-acc-mode-title">算法消声</span>
-          <small>L−R 中置声道抵消 + 180Hz 低频保留</small>
+          <span className="ktv-acc-mode-title">{t('lyrics.lumina.ktv.algorithmTitle')}</span>
+          <small>{t('lyrics.lumina.ktv.algorithmDesc')}</small>
         </button>
         <button
           className={'ktv-acc-mode' + (ktvMode === 'track' ? ' on' : '')}
           onClick={() => {
             onSelectMode('track')
             if (karaoke) {
-              if (linkedId) toast(`伴唱方式：伴奏音轨「${linkedSong?.title ?? '已关联音轨'}」`)
-              else toast('当前歌曲尚未标记伴奏文件，暂时使用算法消声')
+              if (linkedId) toast(t('lyrics.lumina.ktv.toastTrack', { title: linkedSong?.title ?? t('lyrics.lumina.ktv.linkedTrackFallback') }))
+              else toast(t('lyrics.lumina.ktv.toastNoTrackFallback'))
             }
           }}
         >
-          <span className="ktv-acc-mode-title">指定伴奏</span>
-          <small>{linkedId ? (linkedSong?.title ?? '已标记伴奏音频') : '选择音频文件作为伴奏'}</small>
+          <span className="ktv-acc-mode-title">{t('lyrics.lumina.ktv.trackTitle')}</span>
+          <small>{linkedId ? (linkedSong?.title ?? t('lyrics.lumina.ktv.trackFallbackLabel')) : t('lyrics.lumina.ktv.trackEmptyDesc')}</small>
         </button>
       </div>
 
@@ -343,7 +353,7 @@ function KtvAccompanimentPopover({
                 className="ktv-acc-unlink"
                 onClick={() => void clearTrack()}
                 disabled={busyId !== null}
-                title="取消伴奏标记"
+                title={t('lyrics.lumina.ktv.unlinkTitle')}
               >
                 <Trash2 size={14} />
               </button>
@@ -352,7 +362,7 @@ function KtvAccompanimentPopover({
           {canEdit && (
             <div className="ktv-acc-offset">
               <div className="ktv-acc-offset-top">
-                <span>伴奏同步偏移</span>
+                <span>{t('lyrics.lumina.ktv.syncOffset')}</span>
                 <span className="ktv-acc-offset-val">
                   {offsetDraft > 0 ? '+' : ''}
                   {offsetDraft}ms
@@ -373,7 +383,7 @@ function KtvAccompanimentPopover({
                     {d}
                   </button>
                 ))}
-                <button onClick={() => previewOffset(0)} title="归零">
+                <button onClick={() => previewOffset(0)} title={t('lyrics.panel.resetZero')}>
                   <RotateCcw size={12} />
                 </button>
                 <button
@@ -381,7 +391,7 @@ function KtvAccompanimentPopover({
                   disabled={busyId !== null || offsetDraft === savedOffset}
                   onClick={() => void saveOffset()}
                 >
-                  保存
+                  {t('common.actions.save')}
                 </button>
               </div>
             </div>
@@ -396,60 +406,67 @@ function KtvAccompanimentPopover({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索曲库中任意音频标记为伴奏…"
+              placeholder={t('lyrics.lumina.ktv.searchPlaceholder')}
             />
             {query && (
-              <button className="ktv-acc-clear-q" onClick={() => setQuery('')} aria-label="清空搜索">
+              <button className="ktv-acc-clear-q" onClick={() => setQuery('')} aria-label={t('lyrics.lumina.ktv.clearSearch')}>
                 <X size={13} />
               </button>
             )}
           </div>
           <div className="ktv-acc-subhead">
-            {query.trim() ? (searching ? '搜索中…' : `搜索结果 (${list.length})`) : '同专辑音频文件'}
+            {query.trim()
+              ? searching
+                ? t('lyrics.lumina.ktv.searching')
+                : t('lyrics.lumina.ktv.searchResults', { count: list.length })
+              : t('lyrics.lumina.ktv.sameAlbumTracks')}
           </div>
           <div className="ktv-acc-list">
-            {!query.trim() && albumTracks === null && <div className="ktv-acc-empty">正在载入专辑曲目…</div>}
+            {!query.trim() && albumTracks === null && <div className="ktv-acc-empty">{t('lyrics.lumina.ktv.loadingAlbumTracks')}</div>}
             {list.length === 0 && (query.trim() ? !searching : albumTracks !== null) && (
-              <div className="ktv-acc-empty">{query.trim() ? '未找到匹配的音频文件' : '当前专辑没有其他曲目，可在上方搜索全库'}</div>
+              <div className="ktv-acc-empty">
+                {query.trim() ? t('lyrics.lumina.ktv.noSearchResults') : t('lyrics.lumina.ktv.noOtherAlbumTracks')}
+              </div>
             )}
-            {list.map((t) => {
-              const active = t.id === linkedId
-              const likely = isLikelyAccompaniment(t.title)
+            {list.map((tr) => {
+              const active = tr.id === linkedId
+              const likely = isLikelyAccompaniment(tr.title)
               return (
                 <button
-                  key={t.id}
+                  key={tr.id}
                   className={'ktv-acc-item' + (active ? ' on' : '')}
                   disabled={busyId !== null}
-                  onClick={() => void pickTrack(t)}
+                  onClick={() => void pickTrack(tr)}
                 >
                   <span className="ktv-acc-item-main">
-                    <span className="ktv-acc-item-title">{t.title}</span>
+                    <span className="ktv-acc-item-title">{tr.title}</span>
                     <span className="ktv-acc-item-sub">
-                      {t.artist}
-                      {query.trim() && t.album ? ` · ${t.album}` : ''}
+                      {tr.artist}
+                      {query.trim() && tr.album ? ` · ${tr.album}` : ''}
                     </span>
                   </span>
                   {active ? (
                     <span className="ktv-acc-tag active">
-                      <Check size={11} /> 已标记
+                      <Check size={11} /> {t('lyrics.lumina.ktv.marked')}
                     </span>
                   ) : (
-                    likely && <span className="ktv-acc-tag rec">疑似伴奏</span>
+                    likely && <span className="ktv-acc-tag rec">{t('lyrics.lumina.ktv.likelyAccompaniment')}</span>
                   )}
-                  <span className="ktv-acc-item-dur">{fmtTime(t.duration)}</span>
+                  <span className="ktv-acc-item-dur">{fmtTime(tr.duration)}</span>
                 </button>
               )
             })}
           </div>
         </div>
       ) : (
-        !linkedId && <div className="ktv-acc-empty">当前曲目未标记伴奏音轨，仅管理员/编辑者可指定。</div>
+        !linkedId && <div className="ktv-acc-empty">{t('lyrics.lumina.ktv.editorOnlyHint')}</div>
       )}
     </div>
   )
 }
 
 export default function KTVStyle({ track, lyrics, palette, settings }: StyleProps) {
+  const t = useT()
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const song = usePlayer((s) => s.queue[s.index])
@@ -479,11 +496,11 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
       setAccLoading(engine.accompanimentLoading)
       setAccError(engine.accompanimentError)
       if (engine.accompanimentError && !prevErrRef.current && engine.karaoke) {
-        toast('伴奏音轨加载失败，已自动回退到算法消声')
+        toast(t('lyrics.lumina.ktv.toastLoadFailed'))
       }
       prevErrRef.current = engine.accompanimentError
     })
-  }, [toast])
+  }, [toast, t])
 
   useFrame((f) => {
     const first = lines[0]?.start ?? 6
@@ -505,7 +522,11 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   const rowA = lines[evenIdx]
   const rowB = lines[oddIdx]
 
-  const srcLabel = usingTrack ? (accLoading ? '伴奏加载中…' : '伴奏音轨') : '算法消声'
+  const srcLabel = usingTrack
+    ? accLoading
+      ? t('lyrics.lumina.ktv.srcLoading')
+      : t('lyrics.lumina.ktv.srcTrack')
+    : t('lyrics.lumina.ktv.algorithmTitle')
 
   return (
     <div className="st-ktv">
@@ -541,7 +562,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
           <button
             className={'ktv-src-btn' + (usingTrack ? ' track' : '') + (pickerOpen ? ' open' : '')}
             onClick={() => setPickerOpen((o) => !o)}
-            title="选择伴唱方式或标记伴奏音频"
+            title={t('lyrics.lumina.ktv.srcBtnTitle')}
           >
             {usingTrack ? <AudioLines size={14} /> : <SlidersHorizontal size={14} />}
             <span>{srcLabel}</span>
@@ -554,17 +575,17 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
               setKaraoke(n)
               if (n) {
                 if (usingTrack) {
-                  toast(`伴唱模式：伴奏音轨「${acc?.accompaniment?.title ?? '已关联音轨'}」`)
+                  toast(t('lyrics.lumina.ktv.toastKaraokeTrack', { title: acc?.accompaniment?.title ?? t('lyrics.lumina.ktv.linkedTrackFallback') }))
                 } else {
-                  toast('伴唱模式：算法消除人声（中置声道抵消）')
+                  toast(t('lyrics.lumina.ktv.toastKaraokeAlgo'))
                 }
               } else {
-                toast('原唱模式')
+                toast(t('lyrics.lumina.ktv.toastOriginal'))
               }
             }}
           >
-            <span>原唱</span>
-            <span>伴唱</span>
+            <span>{t('lyrics.lumina.ktv.originalVocal')}</span>
+            <span>{t('lyrics.lumina.ktv.karaokeVocal')}</span>
           </button>
           {pickerOpen && song && (
             <KtvAccompanimentPopover
@@ -582,8 +603,8 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
         <div className="ktv-title-main" data-text={track.title}>
           {track.title}
         </div>
-        <div className="ktv-title-sub">演唱：{track.artist}</div>
-        {track.album && <div className="ktv-title-sub small">专辑：{track.album}</div>}
+        <div className="ktv-title-sub">{t('lyrics.lumina.ktv.artistPrefix', { artist: track.artist })}</div>
+        {track.album && <div className="ktv-title-sub small">{t('lyrics.lumina.ktv.albumPrefix', { album: track.album })}</div>}
       </div>
 
       {!lines.length ? (

@@ -1,5 +1,6 @@
 import { motion, useAnimate } from 'motion/react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useT } from '../i18n'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import type { DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
@@ -96,6 +97,7 @@ export function JewelCase({
   onLid,
   inside,
 }: Props) {
+  const t = useT()
   const mm = H / art.heightMm
   const W = H * (art.widthMm / art.heightMm)
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
@@ -413,7 +415,7 @@ export function JewelCase({
         >
           {/* back of the case: back insert / printed cardboard back */}
           <div className="jc-face jc-rear">
-            <img className="jc-insert" src={art.back} alt="背面" draggable={false} />
+            <img className="jc-insert" src={art.back} alt={t('packaging.views.back')} draggable={false} />
             {art.hasPlasticShell && <div className="jc-rear-creases" aria-hidden="true" />}
             {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
             {art.obi && <ObiPart obi={art.obi} part="back" mm={mm} />}
@@ -548,7 +550,7 @@ export function JewelCase({
                 </div>
               </>
             )}
-            <div className="jc-face jc-lid-front" onClick={onLid} role={onLid ? 'button' : undefined} aria-label="打开 / 合上">
+            <div className="jc-face jc-lid-front" onClick={onLid} role={onLid ? 'button' : undefined} aria-label={t('packaging.caseActions.toggleLid')}>
               <div className="jc-cover">
                 {art.cover ? <img src={art.cover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
               </div>
@@ -651,6 +653,7 @@ function DiscWell({
   onDisc?: (el: HTMLDivElement) => void
   onReturn?: (el: HTMLElement) => void
 }) {
+  const t = useT()
   return (
     <>
       {!sleeve && (
@@ -667,21 +670,21 @@ function DiscWell({
         size="calc(var(--H) * 120 / 125)"
         className={'jc-disc' + (selected && playing ? ' playing' : '') + (hidden ? ' out' : '')}
         onClick={hidden ? undefined : onDisc}
-        label="播放这张光盘"
+        label={t('library.album.playDisc')}
       />
       {!sleeve && <RosetteHub />}
       {hidden && onReturn && (
         <button
           type="button"
           className="jc-tray-return"
-          aria-label="放回光盘"
-          title="点击将光盘放回盒中"
+          aria-label={t('packaging.caseActions.returnDisc')}
+          title={t('packaging.caseActions.returnDiscTitle')}
           onClick={(e) => {
             e.stopPropagation()
             onReturn(e.currentTarget)
           }}
         >
-          <span className="jc-tray-return-hint">放回光盘</span>
+          <span className="jc-tray-return-hint">{t('packaging.caseActions.returnDisc')}</span>
         </button>
       )}
     </>

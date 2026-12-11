@@ -5,10 +5,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, sized, type Album, type Artist, type Song } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { Cover } from '../components/Cover'
+import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 
 export default function SearchPage() {
+  const t = useT()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const [res, setRes] = useState<{ artists: Artist[]; albums: Album[]; songs: Song[] }>()
@@ -44,7 +46,7 @@ export default function SearchPage() {
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="search-box">
         <Search size={20} />
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索歌曲、专辑、艺术家" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('library.search.placeholder')} />
         {loading && <span className="spinner" />}
       </div>
       <AnimatePresence mode="wait">
@@ -52,7 +54,7 @@ export default function SearchPage() {
           <motion.div key={q} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
             {!!res.songs.length && (
               <>
-                <div className="section-title">歌曲</div>
+                <div className="section-title">{t('library.search.songs')}</div>
                 <div className="song-rows">
                   {res.songs.map((s, i) => (
                     <div key={s.id} className="song-row" onClick={() => P.playList(res.songs, i)}>
@@ -71,7 +73,7 @@ export default function SearchPage() {
             )}
             {!!res.albums.length && (
               <>
-                <div className="section-title">专辑</div>
+                <div className="section-title">{t('library.search.albums')}</div>
                 <div className="agrid">
                   {res.albums.map((a, i) => (
                     <AlbumCard key={a.id} album={a} index={i} />
@@ -81,7 +83,7 @@ export default function SearchPage() {
             )}
             {!!res.artists.length && (
               <>
-                <div className="section-title">艺术家</div>
+                <div className="section-title">{t('library.search.artists')}</div>
                 <div className="chips-row">
                   {res.artists.map((a) => (
                     <Link key={a.id} to={`/artist/${a.id}`} className="btn">
@@ -91,7 +93,7 @@ export default function SearchPage() {
                 </div>
               </>
             )}
-            {empty && <div className="empty">没有找到「{q}」</div>}
+            {empty && <div className="empty">{t('library.search.empty', { query: q })}</div>}
           </motion.div>
         )}
       </AnimatePresence>

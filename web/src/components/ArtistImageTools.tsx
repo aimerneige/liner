@@ -3,6 +3,7 @@ import { ImagePlus, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, ApiError, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
+import { useT } from '../i18n'
 import { readArtwork } from '../packaging/readArtwork'
 import { toast } from '../store/ui'
 import { dataBlob, useCropper } from './useCropper'
@@ -12,10 +13,13 @@ interface Props {
   onChanged: (img: ArtistImage | null) => void
 }
 
-const fans = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1)} 万粉丝` : `${n} 粉丝`)
-
 /** Editors' controls for an artist's picture: upload, fetch from Deezer, pick a match, remove. */
 export function ArtistImageTools({ artist, onChanged }: Props) {
+  const t = useT()
+  const fans = (n: number) =>
+    n >= 10000
+      ? t('library.artists.tools.fansTenK', { count: (n / 10000).toFixed(n >= 100000 ? 0 : 1) })
+      : t('library.artists.tools.fans', { count: n })
   const [busy, setBusy] = useState<string | null>(null)
   const [picking, setPicking] = useState<ArtistCandidate[] | null>(null)
   const [crop, cropper] = useCropper()
@@ -40,13 +44,13 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
       if (!res) return
       setBusy('upload')
       onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res.source)))
-      toast('已更新艺术家图片', 'success')
+      toast(t('library.artists.tools.updated'), 'success')
     })
 
   const candidates = () =>
     run('pick', async () => {
       const r = await api.artistImageCandidates(artist.id)
-      if (!r.candidates.length) toast('Deezer 上没有找到这位艺术家的照片，可以手动上传', 'info')
+      if (!r.candidates.length) toast(t('library.artists.tools.notFoundOnDeezer'), 'info')
       else setPicking(r.candidates)
     })
 
@@ -54,13 +58,13 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
     run('auto', async () => {
       try {
         onChanged(await api.fetchArtistImage(artist.id))
-        toast('已从 Deezer 获取艺术家图片', 'success')
+        toast(t('library.artists.tools.fetchedFromDeezer'), 'success')
       } catch (e) {
         // no confident match: let the editor choose
         if (e instanceof ApiError && e.status === 404) {
           const r = await api.artistImageCandidates(artist.id)
           if (r.candidates.length) setPicking(r.candidates)
-          else toast('Deezer 上没有找到这位艺术家的照片，可以手动上传', 'info')
+          else toast(t('library.artists.tools.notFoundOnDeezer'), 'info')
           return
         }
         throw e
@@ -71,7 +75,7 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
     run('pick', async () => {
       onChanged(await api.fetchArtistImage(artist.id, c.picture))
       setPicking(null)
-      toast(`已使用 ${c.name} 的照片`, 'success')
+      toast(t('library.artists.tools.usedPhoto', { name: c.name }), 'success')
     })
 
   const remove = () =>
@@ -85,17 +89,18 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
   return (
     <div className="artist-tools">
       <button className="btn ghost sm" onClick={() => input.current?.click()} disabled={!!busy}>
-        {spin('upload') ?? <ImagePlus size={15} />} 上传图片
+        {spin('upload') ?? <ImagePlus size={15} />} {t('library.artists.tools.upload')}
       </button>
       <button className="btn ghost sm" onClick={() => void auto()} disabled={!!busy}>
-        {spin('auto') ?? <Sparkles size={15} />} 自动获取
+        {spin('auto') ?? <Sparkles size={15} />} {t('library.artists.tools.autoFetch')}
       </button>
       <button className="btn ghost sm" onClick={() => void candidates()} disabled={!!busy}>
-        {spin('pick') ?? <Search size={15} />} 挑选照片
+        {spin('pick') ?? <Search size={15} />} {t('library.artists.tools.pickPhoto')}
       </button>
       {artist.imageSource && (
         <button className="btn ghost sm" onClick={() => void remove()} disabled={!!busy}>
-          {spin('remove') ?? <Trash2 size={15} />} {artist.imageSource === 'deezer' ? '移除获取的图片' : '移除上传'}
+          {spin('remove') ?? <Trash2 size={15} />}{' '}
+          {artist.imageSource === 'deezer' ? t('library.artists.tools.removeFetched') : t('library.artists.tools.removeUploaded')}
         </button>
       )}
       <input
@@ -118,7 +123,7 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
               <motion.div
                 className="pick-modal"
                 role="dialog"
-                aria-label="挑选艺术家照片"
+                aria-label={t('library.artists.tools.pickDialogLabel')}
                 initial={{ opacity: 0, y: 20, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 20, scale: 0.97 }}
@@ -126,11 +131,11 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
               >
                 <div className="pick-head">
                   <div>
-                    <h2>挑选 {artist.name} 的照片</h2>
-                    <div className="faint">来自 Deezer 的搜索结果，点一张使用</div>
+                    <h2>{t('library.artists.tools.pickTitle', { name: artist.name })}</h2>
+                    <div className="faint">{t('library.artists.tools.pickSubtitle')}</div>
                   </div>
                   <span className="spacer" />
-                  <button className="icon-btn sm" onClick={() => setPicking(null)} aria-label="关闭">
+                  <button className="icon-btn sm" onClick={() => setPicking(null)} aria-label={t('common.actions.close')}>
                     <X size={18} />
                   </button>
                 </div>
@@ -141,7 +146,11 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
                       <b>{c.name}</b>
                       <span className="faint">
                         {fans(c.fans)}
-                        {c.exact ? ' · 同名' : c.alias ? ' · 最佳匹配' : ''}
+                        {c.exact
+                          ? ` · ${t('library.artists.tools.exactMatch')}`
+                          : c.alias
+                            ? ` · ${t('library.artists.tools.bestMatch')}`
+                            : ''}
                       </span>
                     </button>
                   ))}

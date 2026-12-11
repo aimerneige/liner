@@ -19,10 +19,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail } from '../api/client'
+import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { fmtLong } from '../lib/format'
 import { caseArt } from '../packaging/caseArt'
-import { CASE_TYPE_LABELS } from '../packaging/labels'
+import { getCaseTypeLabel } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -51,6 +52,7 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
  * free orbit can be inspected; the disc plays from here.
  */
 export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
+  const t = useT()
   const navigate = useNavigate()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const [detail, setDetail] = useState<AlbumDetail>()
@@ -301,7 +303,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               else pick(view === 'open' ? 'closed' : 'open')
             }}
             inside={
-              <button className="liner-inside" onClick={() => setBooklet(0)} aria-label="打开歌词本">
+              <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
                 <img src={art.bookletBack} alt="" />
               </button>
             }
@@ -317,7 +319,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           >
             <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
               {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
-              {freeOpen ? '合盖' : '开盒'}
+              {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
             </button>
             {art.obi && (
               <button
@@ -327,11 +329,11 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 onClick={() => setObiOff((v) => !v)}
               >
                 <Tag size={13} />
-                {obiOff ? '套上纸带' : '取下纸带'}
+                {obiOff ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
               </button>
             )}
             <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
-              <Orbit size={13} /> 自动旋转
+              <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
             </button>
             <button
               type="button"
@@ -340,14 +342,14 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 setAutoRotate(false)
                 setOrbit(DEFAULT_ORBIT)
               }}
-              title="重置视角与缩放"
+              title={t('packaging.caseActions.resetViewZoom')}
             >
-              <RefreshCcw size={13} /> 重置
+              <RefreshCcw size={13} /> {t('common.actions.reset')}
             </button>
-            <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title="打开全屏 360° 检视台">
-              <Maximize2 size={13} /> 全屏检视
+            <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title={t('packaging.caseActions.openFullscreenInspect')}>
+              <Maximize2 size={13} /> {t('packaging.caseActions.fullscreenInspect')}
             </button>
-            <span className="cv-orbit-hint">拖拽 360° 旋转 · 滚轮缩放 ({orbit.zoom.toFixed(1)}×)</span>
+            <span className="cv-orbit-hint">{t('packaging.caseActions.orbitHint', { zoom: orbit.zoom.toFixed(1) })}</span>
           </motion.div>
         )}
       </div>
@@ -364,18 +366,18 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               {base.year ? <span>{base.year}</span> : null}
               {detail && <span>{fmtLong(detail.duration)}</span>}
               <span>
-                {CASE_TYPE_LABELS[art.caseType].name} · {art.thicknessMm.toFixed(1)} mm
+                {getCaseTypeLabel(art.caseType, t).name} · {art.thicknessMm.toFixed(1)} mm
               </span>
             </div>
             <h2 className="cv-title">{base.name}</h2>
             <div className="cv-artist">{base.artist}</div>
           </div>
           {detail?.canEdit && (
-            <button className="icon-btn" onClick={() => openPage(true)} aria-label="编辑" title="编辑唱片">
+            <button className="icon-btn" onClick={() => openPage(true)} aria-label={t('common.actions.edit')} title={t('library.album.editTitle')}>
               <Pencil size={17} />
             </button>
           )}
-          <button className="icon-btn" onClick={() => void close()} aria-label="放回唱片柜">
+          <button className="icon-btn" onClick={() => void close()} aria-label={t('packaging.caseActions.putBackInCabinet')}>
             <X size={18} />
           </button>
         </div>
@@ -383,15 +385,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         <div className="seg cv-views">
           {(
             [
-              ['closed', '正面', Package],
-              ['open', '打开', PackageOpen],
-              ['back', '背面', FlipHorizontal2],
-              ['free', '360°', Rotate3d],
+              ['closed', 'packaging.views.front', Package],
+              ['open', 'packaging.views.open', PackageOpen],
+              ['back', 'packaging.views.back', FlipHorizontal2],
+              ['free', 'packaging.views.free360', Rotate3d],
             ] as const
-          ).map(([k, label, Icon]) => (
+          ).map(([k, labelKey, Icon]) => (
             <button key={k} className={view === k ? 'on' : ''} onClick={() => pick(k)} disabled={closing}>
               {view === k && <motion.span layoutId="cv-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
-              <Icon size={14} /> {label}
+              <Icon size={14} /> {t(labelKey)}
             </button>
           ))}
         </div>
@@ -423,14 +425,18 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         <div className="cv-actions">
           <button className="btn primary" onClick={playDisc} disabled={!songs.length}>
             {discPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-            {discPlaying ? '暂停' : detail && detail.discs.length > 1 ? `播放 DISC ${discNo}` : '播放'}
+            {discPlaying
+              ? t('common.actions.pause')
+              : detail && detail.discs.length > 1
+                ? t('packaging.caseActions.playDisc', { no: discNo })
+                : t('common.actions.play')}
           </button>
           <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
-            <BookOpen size={15} /> 歌词本
+            <BookOpen size={15} /> {t('library.album.booklet')}
           </button>
           <span className="spacer" />
           <button className="btn ghost sm" onClick={() => openPage()}>
-            <ExternalLink size={14} /> 专辑页
+            <ExternalLink size={14} /> {t('library.album.albumPage')}
           </button>
         </div>
       </motion.aside>

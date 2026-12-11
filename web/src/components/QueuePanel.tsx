@@ -2,11 +2,13 @@ import { motion } from 'motion/react'
 import { Trash2, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { sized } from '../api/client'
+import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Cover } from './Cover'
 
 export function QueuePanel({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const queue = usePlayer((s) => s.queue)
   const index = usePlayer((s) => s.index)
   const playing = usePlayer((s) => s.playing)
@@ -29,13 +31,13 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
     >
       <div className="q-head">
-        <strong>播放队列</strong>
-        <span className="faint">{queue.length} 首</span>
+        <strong>{t('player.queue.title')}</strong>
+        <span className="faint">{t('player.queue.count', { count: queue.length })}</span>
         <span className="spacer" />
         <button className="btn sm ghost" onClick={P.clear} disabled={!queue.length}>
-          <Trash2 size={14} /> 清空
+          <Trash2 size={14} /> {t('player.queue.clear')}
         </button>
-        <button className="icon-btn sm" onClick={onClose} aria-label="关闭">
+        <button className="icon-btn sm" onClick={onClose} aria-label={t('common.actions.close')}>
           <X size={16} />
         </button>
       </div>
@@ -60,13 +62,13 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
                 e.stopPropagation()
                 P.removeAt(i)
               }}
-              aria-label="移除"
+              aria-label={t('common.actions.remove')}
             >
               <X size={14} />
             </button>
           </motion.div>
         ))}
-        {!queue.length && <div className="empty">队列是空的</div>}
+        {!queue.length && <div className="empty">{t('player.queue.empty')}</div>}
       </div>
     </motion.aside>
   )

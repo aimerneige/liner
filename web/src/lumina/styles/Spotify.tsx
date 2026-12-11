@@ -2,12 +2,14 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from '
 import { useLyricState } from '../core/hooks'
 import { hexToRgb, hslToRgb, rgbToHsl, toHex } from '../core/color'
 import { formatLabel } from '../core/store'
+import { useT } from '../../i18n'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { Spectrum } from '../visual/Spectrum'
 import { panguSpace } from '../core/text'
 import './spotify.css'
 
 export default function SpotifyStyle({ track, lyrics, palette, settings, accent }: StyleProps) {
+  const t = useT()
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const idx = st.index
@@ -47,7 +49,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
           </header>
           <div className="sp-box" ref={boxRef}>
             {!lines.length ? (
-              <NoLyrics track={track} hint="看起来这首歌没有歌词 · 拖入歌词文件试试" />
+              <NoLyrics track={track} hint={t('lyrics.lumina.spotify.noLyricsHint')} />
             ) : (
               <div className="sp-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>
                 {lines.map((l, i) => (
@@ -66,18 +68,18 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
             )}
           </div>
           <footer className="sp-foot">
-            {lyrics ? `Lyrics · ${formatLabel(lyrics)}` : 'No lyrics'}
+            {lyrics ? `Lyrics · ${formatLabel(lyrics, t)}` : t('lyrics.lumina.stage.noLyrics')}
             {settings.showSpectrum && <Spectrum variant="mirror" bars={28} color="rgba(255,255,255,.9)" className="sp-spec" />}
           </footer>
         </section>
         <aside className="sp-card sp-now">
-          <div className="sp-now-label">正在播放</div>
+          <div className="sp-now-label">{t('lyrics.lumina.spotify.nowPlaying')}</div>
           {track.cover ? <img className="sp-now-cover" src={track.cover} alt="" /> : <div className="sp-now-cover ph" />}
           <div className="sp-now-title">{track.title}</div>
           <div className="sp-now-artist">{track.artist}</div>
           {track.album && <div className="sp-now-album">{track.album}</div>}
           <div className="sp-now-next">
-            <div className="sp-now-label">下一句</div>
+            <div className="sp-now-label">{t('lyrics.lumina.spotify.nextLine')}</div>
             <div className="sp-next-text">{lines[idx + 1]?.text ?? '—'}</div>
           </div>
         </aside>

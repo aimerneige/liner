@@ -5,7 +5,8 @@ import { engine } from '../core/engine'
 import { useFrame, findLineIndex } from '../core/hooks'
 import { currentOffsetMs, useStore } from '../core/store'
 import { fmtTime } from '../core/text'
-import { STYLES, styleById } from '../styles/registry'
+import { STYLES, styleById, styleText } from '../styles/registry'
+import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
 import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume } from './Icons'
@@ -100,6 +101,7 @@ export function Controls({
   hasBooklet?: boolean
   hasBoundPage?: boolean
 }) {
+  const t = useT()
   const song = usePlayer((s) => s.queue[s.index])
   const playing = usePlayer((s) => s.playing)
   const volume = usePlayer((s) => s.volume)
@@ -134,7 +136,7 @@ export function Controls({
               style={{ '--sw': s.swatch } as CSSProperties}
             >
               <span className="sw" />
-              <span className="nm">{s.name}</span>
+              <span className="nm">{styleText(s.id, t).name}</span>
               <span className="en">{s.en}</span>
               <kbd>{s.key}</kbd>
             </button>
@@ -143,41 +145,46 @@ export function Controls({
       )}
       <div className="dock">
         <div className="dock-track" onClick={() => togglePanel('queue')}>
-          <button className="ib dock-collapse" onClick={(e) => {
+          <button
+            className="ib dock-collapse"
+            onClick={(e) => {
               e.stopPropagation()
               onCollapse()
-            }} title="收起 (Esc)" aria-label="收起">
+            }}
+            title={t('lyrics.lumina.controls.collapseTitle')}
+            aria-label={t('lyrics.lumina.controls.collapse')}
+          >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
           {cover ? <img src={cover} alt="" /> : <div className="ph" />}
           <div className="dt-meta">
-            <div className="dt-title">{song?.title ?? '没有正在播放的歌曲'}</div>
+            <div className="dt-title">{song?.title ?? t('player.nowPlaying.empty')}</div>
             <div className="dt-artist">{song ? `${song.artist} — ${song.album}` : ''}</div>
           </div>
         </div>
         <div className="dock-center">
           <div className="dock-btns">
-            <button className="ib" onClick={P.prev} title="上一首">
+            <button className="ib" onClick={P.prev} title={t('player.bar.prev')}>
               <IPrev />
             </button>
-            <button className="ib play" onClick={P.toggle} title="播放 / 暂停 (Space)">
+            <button className="ib play" onClick={P.toggle} title={t('lyrics.lumina.controls.playPauseTitle')}>
               {playing ? <IPause /> : <IPlay />}
             </button>
-            <button className="ib" onClick={() => P.next()} title="下一首">
+            <button className="ib" onClick={() => P.next()} title={t('player.bar.next')}>
               <INext />
             </button>
           </div>
           <Timeline />
         </div>
         <div className="dock-right">
-          <div className="offset" title="个人歌词偏移 ([ / ] 调整，Shift 精调)">
+          <div className="offset" title={t('lyrics.lumina.controls.offsetTitle')}>
             <button onClick={() => setOffset(offset - 100)}>−</button>
             <span
               onClick={() => {
                 setOffset(0)
-                toast('偏移已归零')
+                toast(t('lyrics.lumina.controls.offsetReset'))
               }}
             >
               {offset > 0 ? '+' : ''}
@@ -203,7 +210,15 @@ export function Controls({
             <button
               className={'ib' + (bookletOpen ? ' on' : '') + (hasBoundPage ? ' has-dot' : '')}
               onClick={onToggleBooklet}
-              title={bookletOpen ? '返回歌词 (B)' : hasBoundPage ? '查看歌词本 · 已绑定当前歌曲 (B)' : hasBooklet ? '查看歌词本 (B)' : '查看专辑歌词本 (B)'}
+              title={
+                bookletOpen
+                  ? t('lyrics.lumina.controls.backToLyrics')
+                  : hasBoundPage
+                    ? t('lyrics.lumina.controls.viewBookletBound')
+                    : hasBooklet
+                      ? t('lyrics.lumina.controls.viewBooklet')
+                      : t('lyrics.lumina.controls.viewAlbumBooklet')
+              }
             >
               <IBooklet />
             </button>
@@ -211,26 +226,26 @@ export function Controls({
           <button
             className={'ib' + (settings.showTranslation ? ' on' : '')}
             onClick={() => setSetting('showTranslation', !settings.showTranslation)}
-            title="翻译 (T)"
+            title={t('lyrics.lumina.controls.translationTitle')}
           >
             <ITrans />
           </button>
-          <button className={'ib style-btn' + (picker ? ' on' : '')} onClick={() => setPicker((p) => !p)} title="视觉风格 (1-0)">
+          <button className={'ib style-btn' + (picker ? ' on' : '')} onClick={() => setPicker((p) => !p)} title={t('lyrics.lumina.controls.styleTitle')}>
             <span className="sw" style={{ background: cur.swatch }} />
-            <span className="lbl">{cur.name}</span>
+            <span className="lbl">{styleText(cur.id, t).name}</span>
           </button>
           {canEdit && song && (
-            <button className={'ib' + (panel === 'lyrics' ? ' on' : '')} onClick={() => togglePanel('lyrics')} title="编辑歌词 (L)">
+            <button className={'ib' + (panel === 'lyrics' ? ' on' : '')} onClick={() => togglePanel('lyrics')} title={t('lyrics.lumina.controls.editLyricsTitle')}>
               <ILyrics />
             </button>
           )}
-          <button className={'ib' + (panel === 'queue' ? ' on' : '')} onClick={() => togglePanel('queue')} title="播放队列 (P)">
+          <button className={'ib' + (panel === 'queue' ? ' on' : '')} onClick={() => togglePanel('queue')} title={t('lyrics.lumina.controls.queueTitle')}>
             <IList />
           </button>
-          <button className={'ib' + (panel === 'settings' ? ' on' : '')} onClick={() => togglePanel('settings')} title="设置 (S)">
+          <button className={'ib' + (panel === 'settings' ? ' on' : '')} onClick={() => togglePanel('settings')} title={t('lyrics.lumina.controls.settingsTitle')}>
             <ISettings />
           </button>
-          <button className="ib" onClick={toggleFullscreen} title="全屏 (F)">
+          <button className="ib" onClick={toggleFullscreen} title={t('lyrics.lumina.controls.fullscreenTitle')}>
             {fs ? <IExitFull /> : <IFull />}
           </button>
         </div>

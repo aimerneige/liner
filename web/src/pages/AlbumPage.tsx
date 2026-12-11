@@ -8,6 +8,7 @@ import { CaseInspector } from '../components/CaseInspector'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
+import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { fmtLong } from '../lib/format'
@@ -16,6 +17,7 @@ import { toast } from '../store/ui'
 import './album.css'
 
 export default function AlbumPage() {
+  const t = useT()
   const { id = '' } = useParams()
   const [summary] = useState<Album | undefined>(() => albumCache.get(id))
   const [album, setAlbum] = useState<AlbumDetail>()
@@ -88,7 +90,12 @@ export default function AlbumPage() {
       const r = await api.autoAlbumLyrics(album.id)
       const saved = r.results.filter((x) => x.status === 'saved').length
       const miss = r.results.filter((x) => x.status === 'nomatch' || x.status === 'error').length
-      toast(`自动匹配完成：新增 ${saved} 首${miss ? `，${miss} 首未找到` : ''}`, saved ? 'success' : 'info')
+      toast(
+        miss
+          ? t('library.album.autoLyricsDoneWithMiss', { saved, miss })
+          : t('library.album.autoLyricsDone', { saved }),
+        saved ? 'success' : 'info',
+      )
       await load()
       if (playingAlbum) await P.reloadLyrics()
     } catch (e) {
@@ -112,14 +119,14 @@ export default function AlbumPage() {
     >
       <div className="album-tint" />
       {error ? (
-        <div className="empty">无法加载专辑：{error}</div>
+        <div className="empty">{t('library.album.loadError', { error })}</div>
       ) : (
         <div className="album-layout">
           <section className="album-stage">
             {base && (
               <div className={'acard-art album-sleeve' + (playingAlbum && isPlaying ? ' playing' : '')}>
                 <div className="acard-disc">
-                  <Disc art={discArt} size="100%" onClick={songs.length ? playDisc : undefined} label="播放这张光盘" />
+                  <Disc art={discArt} size="100%" onClick={songs.length ? playDisc : undefined} label={t('library.album.playDisc')} />
                 </div>
                 <div className="acard-cover">
                   <Cover src={cover} alt={base.name} fallback={base.name} />
@@ -128,13 +135,14 @@ export default function AlbumPage() {
             )}
             <div className="case-controls">
               <button className="btn sm ghost" onClick={() => setInspect(true)} disabled={!base}>
-                <Rotate3d size={15} /> 360° 实物检视
+                <Rotate3d size={15} /> {t('library.album.inspect360')}
               </button>
               <button className="btn sm ghost" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
-                <Archive size={15} /> 在唱片柜中查看
+                <Archive size={15} /> {t('library.album.viewInCabinet')}
               </button>
               <button className="btn sm ghost" onClick={() => setBooklet(0)} disabled={!album}>
-                <BookOpen size={15} /> 歌词本{album?.booklet.length ? ` · ${album.booklet.length}` : ''}
+                <BookOpen size={15} /> {t('library.album.booklet')}
+                {album?.booklet.length ? ` · ${album.booklet.length}` : ''}
               </button>
             </div>
             {album && album.discs.length > 1 && (
@@ -160,34 +168,34 @@ export default function AlbumPage() {
               </div>
               {album && (
                 <div className="album-stats faint">
-                  {songs.length} 首 · {fmtLong(album.duration)}
-                  {album.discs.length > 1 && ` · ${album.discs.length} 张碟`}
+                  {t('library.album.stats', { songs: songs.length, duration: fmtLong(album.duration) })}
+                  {album.discs.length > 1 && ` · ${t('library.album.discCount', { count: album.discs.length })}`}
                 </div>
               )}
               <div className="album-actions">
                 <button className="btn primary" onClick={() => songs.length && P.playList(songs)} disabled={!songs.length}>
-                  <Play size={16} fill="currentColor" /> 播放
+                  <Play size={16} fill="currentColor" /> {t('common.actions.play')}
                 </button>
                 <button className="btn" onClick={() => songs.length && P.playList(songs, 0, { shuffle: true })} disabled={!songs.length}>
-                  <Shuffle size={16} /> 随机
+                  <Shuffle size={16} /> {t('common.actions.shuffle')}
                 </button>
-                <button className={'icon-btn' + (album?.starred ? ' on' : '')} onClick={() => void toggleStar()} aria-label="收藏">
+                <button className={'icon-btn' + (album?.starred ? ' on' : '')} onClick={() => void toggleStar()} aria-label={t('library.album.star')}>
                   <Heart size={18} fill={album?.starred ? 'currentColor' : 'none'} />
                 </button>
-                <button className="icon-btn" onClick={() => P.playNext(songs)} disabled={!songs.length} aria-label="下一首播放">
+                <button className="icon-btn" onClick={() => P.playNext(songs)} disabled={!songs.length} aria-label={t('library.album.playNext')}>
                   <ListStart size={18} />
                 </button>
-                <button className="icon-btn" onClick={() => P.enqueue(songs)} disabled={!songs.length} aria-label="加入队列">
+                <button className="icon-btn" onClick={() => P.enqueue(songs)} disabled={!songs.length} aria-label={t('library.album.enqueue')}>
                   <ListPlus size={18} />
                 </button>
                 {album?.canEdit && (
                   <>
                     <span className="spacer" />
                     <button className="btn ghost sm" onClick={() => void autoLyrics()} disabled={autoBusy}>
-                      {autoBusy ? <span className="spinner" /> : <Sparkles size={15} />} 匹配歌词
+                      {autoBusy ? <span className="spinner" /> : <Sparkles size={15} />} {t('library.album.matchLyrics')}
                     </button>
                     <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
-                      <Pencil size={15} /> 编辑
+                      <Pencil size={15} /> {t('common.actions.edit')}
                     </button>
                   </>
                 )}
@@ -205,7 +213,7 @@ export default function AlbumPage() {
             )}
             {album?.notes && (
               <motion.div className="album-notes" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div className="section-title">Liner notes</div>
+                <div className="section-title">{t('library.album.linerNotes')}</div>
                 <p>{album.notes}</p>
               </motion.div>
             )}

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Disc3, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail } from '../api/client'
+import { useT } from '../i18n'
 import './booklet.css'
 
 interface Page {
@@ -56,6 +57,7 @@ export function BookletReader({
   embedded?: boolean
   onClose: () => void
 }) {
+  const t = useT()
   const pages = useMemo<Page[]>(() => {
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
     for (const b of album.booklet)
@@ -178,7 +180,7 @@ export function BookletReader({
       onClick={embedded ? undefined : onClose}
     >
       {!embedded && (
-        <button className="icon-btn bk-close" onClick={onClose} aria-label="关闭">
+        <button className="icon-btn bk-close" onClick={onClose} aria-label={t('common.actions.close')}>
           <X size={22} />
         </button>
       )}
@@ -234,13 +236,13 @@ export function BookletReader({
         )}
       </motion.div>
       <div className="bk-nav" onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn" onClick={() => void flip('prev')} disabled={spread <= 0} aria-label="上一页">
+        <button className="icon-btn" onClick={() => void flip('prev')} disabled={spread <= 0} aria-label={t('player.booklet.prevPage')}>
           <ChevronLeft size={22} />
         </button>
         <span className="bk-count">
           {pageNo} / {pages.length}
         </span>
-        <button className="icon-btn" onClick={() => void flip('next')} disabled={spread >= spreads - 1} aria-label="下一页">
+        <button className="icon-btn" onClick={() => void flip('next')} disabled={spread >= spreads - 1} aria-label={t('player.booklet.nextPage')}>
           <ChevronRight size={22} />
         </button>
         {boundSpread >= 0 && spread !== boundSpread && (
@@ -252,7 +254,7 @@ export function BookletReader({
               setSpread(boundSpread)
             }}
           >
-            <Disc3 size={14} /> 回到当前歌曲页
+            <Disc3 size={14} /> {t('player.booklet.jumpToCurrentSong')}
           </button>
         )}
       </div>

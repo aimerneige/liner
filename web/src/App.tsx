@@ -3,9 +3,11 @@ import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Users } from 'lucid
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { onUnauthorized } from './api/client'
+import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
+import { useT } from './i18n'
 import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
 import AlbumEditPage from './pages/AlbumEditPage'
@@ -17,11 +19,16 @@ import SearchPage from './pages/SearchPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
-const NAV = [
-  { to: '/', label: '专辑', icon: Disc3, end: true },
-  { to: '/cabinet', label: '唱片柜', icon: Archive },
-  { to: '/artists', label: '艺术家', icon: Users },
-  { to: '/search', label: '搜索', icon: SearchIcon },
+const NAV: readonly {
+  to: string
+  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search'
+  icon: typeof Disc3
+  end?: boolean
+}[] = [
+  { to: '/', labelKey: 'common.nav.albums', icon: Disc3, end: true },
+  { to: '/cabinet', labelKey: 'common.nav.cabinet', icon: Archive },
+  { to: '/artists', labelKey: 'common.nav.artists', icon: Users },
+  { to: '/search', labelKey: 'common.nav.search', icon: SearchIcon },
 ]
 
 export default function App() {
@@ -56,6 +63,7 @@ function Shell() {
   const logout = useUI((s) => s.logout)
   const location = useLocation()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
+  const t = useT()
 
   // global keyboard shortcuts (ignored while typing)
   useEffect(() => {
@@ -89,19 +97,22 @@ function Shell() {
                     <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
                   )}
                   <n.icon size={18} />
-                  {n.label}
+                  {t(n.labelKey)}
                 </>
               )}
             </NavLink>
           ))}
           <button className="nav-link" onClick={() => usePlayer.getState().setNowPlaying(true)}>
             <Mic2 size={18} />
-            正在播放
+            {t('common.nav.nowPlaying')}
           </button>
+          <div className="side-lang">
+            <LanguageSwitcher />
+          </div>
           <div className="side-foot">
             <span className="avatar">{me.username.slice(0, 1)}</span>
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{me.username}</span>
-            <button className="icon-btn sm" onClick={() => void logout()} aria-label="退出登录">
+            <button className="icon-btn sm" onClick={() => void logout()} aria-label={t('common.nav.logout')}>
               <LogOut size={16} />
             </button>
           </div>
@@ -115,7 +126,7 @@ function Shell() {
             <Route path="/artists" element={<ArtistsPage />} />
             <Route path="/artist/:id" element={<ArtistPage />} />
             <Route path="/search" element={<SearchPage />} />
-            <Route path="*" element={<div className="empty">页面不存在</div>} />
+            <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />
           </Routes>
         </main>
         <PlayerBar />

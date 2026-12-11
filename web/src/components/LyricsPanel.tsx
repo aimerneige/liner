@@ -4,6 +4,7 @@ import { Check, ChevronDown, Eye, FileUp, RotateCcw, Search, Trash2, X } from 'l
 import { useEffect, useRef, useState } from 'react'
 import { api, type LyricsCandidate, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
+import { useI18n, useT, type TranslateFn } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { lyricOffset } from '../lyrics/load'
 import { usePlayer } from '../store/player'
@@ -13,6 +14,7 @@ import './lyricspanel.css'
 type Tab = 'search' | 'edit' | 'offset'
 
 export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void }) {
+  const t = useT()
   const payload = usePlayer((s) => s.lyricsPayload)
   const [tab, setTab] = useState<Tab>(payload?.found ? 'edit' : 'search')
   const original = useRef(payload)
@@ -45,12 +47,12 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
         transition={{ type: 'spring', stiffness: 300, damping: 34 }}
       >
         <div className="drawer-head">
-          <h2>歌词</h2>
+          <h2>{t('lyrics.panel.title')}</h2>
           <span className="faint lp-song">
             {song.title} · {song.artist}
           </span>
           <span className="spacer" />
-          <button className="icon-btn sm" onClick={close} aria-label="关闭">
+          <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
             <X size={18} />
           </button>
         </div>
@@ -58,9 +60,9 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
           <div className="seg">
             {(
               [
-                ['search', '在线搜索'],
-                ['edit', '编辑 / 导入'],
-                ['offset', '时间校准'],
+                ['search', t('lyrics.panel.tabSearch')],
+                ['edit', t('lyrics.panel.tabEdit')],
+                ['offset', t('lyrics.panel.tabOffset')],
               ] as [Tab, string][]
             ).map(([k, label]) => (
               <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -90,7 +92,11 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
   )
 }
 
-const PROVIDER: Record<string, string> = { lrclib: 'LRCLIB', netease: '网易云' }
+function providerLabel(k: string, t: TranslateFn): string {
+  if (k === 'lrclib') return 'LRCLIB'
+  if (k === 'netease') return t('lyrics.panel.providerNetease')
+  return k
+}
 
 function stripTags(s: string) {
   return s
@@ -115,6 +121,7 @@ function candidatePayload(c: LyricsCandidate): Partial<LyricsPayload> {
 }
 
 function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) => void }) {
+  const t = useT()
   const [q, setQ] = useState({ title: song.title, artist: song.artist, album: song.album })
   const [results, setResults] = useState<LyricsCandidate[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>()
@@ -155,7 +162,7 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
       const p = await api.saveLyrics(song.id, candidatePayload(c))
       onSaved(p)
       setPreviewKey(null)
-      toast('歌词已保存', 'success')
+      toast(t('lyrics.panel.saved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -172,18 +179,18 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
           void run()
         }}
       >
-        <input className="input" value={q.title} onChange={(e) => setQ({ ...q, title: e.target.value })} placeholder="歌名" />
-        <input className="input" value={q.artist} onChange={(e) => setQ({ ...q, artist: e.target.value })} placeholder="歌手" />
-        <input className="input" value={q.album} onChange={(e) => setQ({ ...q, album: e.target.value })} placeholder="专辑（可选）" />
+        <input className="input" value={q.title} onChange={(e) => setQ({ ...q, title: e.target.value })} placeholder={t('lyrics.panel.titlePlaceholder')} />
+        <input className="input" value={q.artist} onChange={(e) => setQ({ ...q, artist: e.target.value })} placeholder={t('lyrics.panel.artistPlaceholder')} />
+        <input className="input" value={q.album} onChange={(e) => setQ({ ...q, album: e.target.value })} placeholder={t('lyrics.panel.albumPlaceholder')} />
         <button className="btn primary" disabled={loading || !q.title.trim()}>
-          {loading ? <span className="spinner" /> : <Search size={16} />} 搜索
+          {loading ? <span className="spinner" /> : <Search size={16} />} {t('common.actions.search')}
         </button>
       </form>
       {errors && (
         <div className="lp-errors">
           {Object.entries(errors).map(([k, v]) => (
             <div key={k}>
-              {PROVIDER[k] ?? k} 暂时不可用：{v}
+              {t('lyrics.panel.providerUnavailable', { provider: providerLabel(k, t), error: v })}
             </div>
           ))}
         </div>
@@ -195,7 +202,7 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
           ))}
         </div>
       )}
-      {results && !results.length && !loading && <div className="empty">没有找到歌词，试试修改歌名或歌手</div>}
+      {results && !results.length && !loading && <div className="empty">{t('lyrics.panel.noResults')}</div>}
       <motion.div className="lp-list" style={{ opacity: loading ? 0.5 : 1 }}>
         {results?.map((c, i) => {
           const isOpen = open === c.key
@@ -217,13 +224,13 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
                     {c.title} <span className="faint">— {c.artist}</span>
                   </div>
                   <div className="lp-card-sub">
-                    <span className="chip">{PROVIDER[c.provider]}</span>
-                    {c.wordSynced && <span className="chip accent">逐字</span>}
-                    {c.synced && !c.wordSynced && <span className="chip">逐行</span>}
-                    {!c.synced && c.plain && <span className="chip">纯文本</span>}
-                    {c.translation && <span className="chip accent">翻译</span>}
-                    {c.romaji && <span className="chip accent">罗马音</span>}
-                    {c.instrumental && <span className="chip">纯音乐</span>}
+                    <span className="chip">{providerLabel(c.provider, t)}</span>
+                    {c.wordSynced && <span className="chip accent">{t('lyrics.panel.wordSynced')}</span>}
+                    {c.synced && !c.wordSynced && <span className="chip">{t('lyrics.panel.lineSynced')}</span>}
+                    {!c.synced && c.plain && <span className="chip">{t('lyrics.panel.plainText')}</span>}
+                    {c.translation && <span className="chip accent">{t('lyrics.panel.translation')}</span>}
+                    {c.romaji && <span className="chip accent">{t('lyrics.panel.romaji')}</span>}
+                    {c.instrumental && <span className="chip">{t('lyrics.panel.instrumental')}</span>}
                     <span className="faint">{c.album}</span>
                     {c.duration > 0 && (
                       <span className={'faint' + (c.durationDiff !== undefined && Math.abs(c.durationDiff) > 3 ? ' lp-warn' : '')}>
@@ -258,10 +265,10 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
               </AnimatePresence>
               <div className="lp-card-actions">
                 <button className="btn sm ghost" onClick={() => preview(c)} disabled={!text}>
-                  <Eye size={14} /> 预览
+                  <Eye size={14} /> {t('lyrics.panel.preview')}
                 </button>
                 <button className="btn sm primary" onClick={() => void use(c)} disabled={busy !== null || (!text && !c.instrumental)}>
-                  {busy === c.key ? <span className="spinner" /> : <Check size={14} />} 使用
+                  {busy === c.key ? <span className="spinner" /> : <Check size={14} />} {t('lyrics.panel.use')}
                 </button>
               </div>
             </motion.div>
@@ -285,6 +292,7 @@ async function readText(file: File): Promise<string> {
 }
 
 function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPayload; onSaved: (p: LyricsPayload) => void }) {
+  const { t, locale } = useI18n()
   const [content, setContent] = useState(payload?.content ?? '')
   const [translation, setTranslation] = useState(payload?.translation ?? '')
   const [romaji, setRomaji] = useState(payload?.romaji ?? '')
@@ -307,7 +315,7 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
         credits: payload?.credits,
       })
       onSaved(p)
-      toast('歌词已保存', 'success')
+      toast(t('lyrics.panel.saved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -316,19 +324,19 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
   }
 
   const remove = async () => {
-    if (!confirm('删除这首歌保存的歌词？')) return
+    if (!confirm(t('lyrics.panel.deleteConfirm'))) return
     try {
       await api.deleteLyrics(song.id)
       usePlayer.getState().patchSong(song.id, { hasLyrics: false })
       await usePlayer.getState().reloadLyrics()
-      toast('已删除')
+      toast(t('common.actions.deleted'))
     } catch (e) {
       toast((e as Error).message, 'error')
     }
   }
 
-  const importFile = (t: typeof target.current) => {
-    target.current = t
+  const importFile = (kind: typeof target.current) => {
+    target.current = kind
     file.current?.click()
   }
 
@@ -336,8 +344,12 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
     <div className="lp-edit">
       {payload?.found && (
         <div className="lp-source faint">
-          来源：{payload.source === 'navidrome' ? 'Navidrome 内嵌歌词（尚未保存到 Liner）' : (PROVIDER[payload.source ?? ''] ?? payload.source)}
-          {payload.updatedBy && ` · ${payload.updatedBy} 更新于 ${new Date(payload.updatedAt!).toLocaleString()}`}
+          {t('lyrics.panel.sourceLabel')}
+          {payload.source === 'navidrome'
+            ? t('lyrics.panel.sourceEmbedded')
+            : providerLabel(payload.source ?? '', t)}
+          {payload.updatedBy &&
+            ` · ${t('lyrics.panel.updatedBy', { user: payload.updatedBy, time: new Date(payload.updatedAt!).toLocaleString(locale) })}`}
         </div>
       )}
       <input
@@ -355,46 +367,46 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
       />
       <label className="field">
         <span className="lp-label">
-          歌词 <span className="faint">LRC / 增强 LRC / TTML / YRC / SRT / VTT / 纯文本</span>
+          {t('lyrics.panel.lyricsLabel')} <span className="faint">{t('lyrics.panel.lyricsFormats')}</span>
           <span className="spacer" />
           <button className="btn sm ghost" onClick={() => importFile('content')}>
-            <FileUp size={14} /> 导入文件
+            <FileUp size={14} /> {t('lyrics.panel.importFile')}
           </button>
         </span>
         <textarea className="textarea" rows={12} value={content} onChange={(e) => setContent(e.target.value)} spellCheck={false} />
       </label>
       <label className="field">
         <span className="lp-label">
-          翻译 <span className="faint">按时间戳对齐的 LRC</span>
+          {t('lyrics.panel.translation')} <span className="faint">{t('lyrics.panel.translationHint')}</span>
           <span className="spacer" />
           <button className="btn sm ghost" onClick={() => importFile('translation')}>
-            <FileUp size={14} /> 导入
+            <FileUp size={14} /> {t('common.actions.import')}
           </button>
         </span>
         <textarea className="textarea" rows={5} value={translation} onChange={(e) => setTranslation(e.target.value)} spellCheck={false} />
       </label>
       <label className="field">
         <span className="lp-label">
-          罗马音
+          {t('lyrics.panel.romaji')}
           <span className="spacer" />
           <button className="btn sm ghost" onClick={() => importFile('romaji')}>
-            <FileUp size={14} /> 导入
+            <FileUp size={14} /> {t('common.actions.import')}
           </button>
         </span>
         <textarea className="textarea" rows={4} value={romaji} onChange={(e) => setRomaji(e.target.value)} spellCheck={false} />
       </label>
       <label className="lp-check">
-        <input type="checkbox" checked={instrumental} onChange={(e) => setInstrumental(e.target.checked)} /> 纯音乐（无歌词）
+        <input type="checkbox" checked={instrumental} onChange={(e) => setInstrumental(e.target.checked)} /> {t('lyrics.panel.instrumentalCheck')}
       </label>
       <div className="lp-actions">
         {payload?.stored && (
           <button className="btn danger ghost" onClick={() => void remove()}>
-            <Trash2 size={15} /> 删除
+            <Trash2 size={15} /> {t('common.actions.delete')}
           </button>
         )}
         <span className="spacer" />
         <button className="btn primary" onClick={() => void save()} disabled={saving || (!content.trim() && !instrumental)}>
-          {saving ? <span className="spinner" /> : <Check size={16} />} 保存
+          {saving ? <span className="spinner" /> : <Check size={16} />} {t('common.actions.save')}
         </button>
       </div>
     </div>
@@ -402,6 +414,7 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
 }
 
 function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPayload; onSaved: (p: LyricsPayload) => void }) {
+  const t = useT()
   const lyrics = usePlayer((s) => s.lyrics)
   const [ms, setMs] = useState(payload?.offsetMs ?? 0)
   const [saving, setSaving] = useState(false)
@@ -415,14 +428,14 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
     [],
   )
 
-  if (!payload?.found) return <div className="empty">先搜索或导入歌词，再校准时间</div>
+  if (!payload?.found) return <div className="empty">{t('lyrics.panel.offsetNeedLyrics')}</div>
 
   const save = async () => {
     setSaving(true)
     try {
       const p = await api.saveLyrics(song.id, { ...payload, offsetMs: ms })
       onSaved(p)
-      toast('偏移已保存', 'success')
+      toast(t('lyrics.panel.offsetSaved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -432,10 +445,11 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
 
   return (
     <div className="lp-offset">
-      <p className="muted">歌词比歌声慢就往右拖（提前显示），比歌声快就往左拖（延后显示）。调整立即生效，可以边听边调。</p>
+      <p className="muted">{t('lyrics.panel.offsetHint')}</p>
       <div className="lp-offset-val">
         {ms > 0 ? '+' : ''}
-        {(ms / 1000).toFixed(2)}s<span className="faint">{ms > 0 ? ' 提前' : ms < 0 ? ' 延后' : ''}</span>
+        {(ms / 1000).toFixed(2)}s
+        <span className="faint">{ms > 0 ? ` ${t('lyrics.panel.earlier')}` : ms < 0 ? ` ${t('lyrics.panel.later')}` : ''}</span>
       </div>
       <input type="range" min={-5000} max={5000} step={50} value={ms} onChange={(e) => setMs(+e.target.value)} className="lp-range" />
       <div className="lp-nudges">
@@ -446,13 +460,13 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
           </button>
         ))}
         <button className="btn sm ghost" onClick={() => setMs(0)}>
-          <RotateCcw size={14} /> 归零
+          <RotateCcw size={14} /> {t('lyrics.panel.resetZero')}
         </button>
       </div>
       <div className="lp-actions">
         <span className="spacer" />
         <button className="btn primary" onClick={() => void save()} disabled={saving || ms === (payload.offsetMs ?? 0)}>
-          {saving ? <span className="spinner" /> : <Check size={16} />} 保存偏移
+          {saving ? <span className="spinner" /> : <Check size={16} />} {t('lyrics.panel.saveOffset')}
         </button>
       </div>
     </div>

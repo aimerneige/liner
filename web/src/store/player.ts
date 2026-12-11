@@ -6,6 +6,7 @@ import { shuffled } from '../lib/format'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
 import { useStore as useLumina } from '../lumina/core/store'
 import type { Lyrics } from '../lyrics/types'
+import { t } from '../i18n'
 import { toast } from './ui'
 
 export type Repeat = 'off' | 'all' | 'one'
@@ -208,12 +209,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const { queue, index } = get()
       if (index < 0) return get().playList(songs)
       set({ queue: [...queue.slice(0, index + 1), ...songs, ...queue.slice(index + 1)] })
-      toast(`已插播 ${songs.length} 首`)
+      toast(t('player.queue.playedNext', { count: songs.length }))
     },
     enqueue(songs) {
       if (get().index < 0) return get().playList(songs)
       set({ queue: [...get().queue, ...songs] })
-      toast(`已加入队列 ${songs.length} 首`)
+      toast(t('player.queue.enqueued', { count: songs.length }))
     },
     jump(i) {
       if (i < 0 || i >= get().queue.length) return
@@ -333,7 +334,7 @@ a.addEventListener('ended', () => usePlayer.getState().next(true))
 a.addEventListener('error', () => {
   if (!a.getAttribute('src')) return
   const s = usePlayer.getState().current()
-  toast(`无法播放「${s?.title ?? ''}」`, 'error')
+  toast(t('player.queue.playError', { title: s?.title ?? '' }), 'error')
   usePlayer.setState({ playing: false })
 })
 let lastT = 0

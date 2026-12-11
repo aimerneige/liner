@@ -1,3 +1,4 @@
+import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { FontId, StyleId } from './store'
 
 interface FontDef {
@@ -78,6 +79,10 @@ export function ensureFont(id: Exclude<FontId, 'auto'>) {
     l.crossOrigin = 'anonymous'
     document.head.appendChild(l)
   }
+}
+
+export function fontLabel(id: Exclude<FontId, 'auto'>, translate: TranslateFn = defaultT): string {
+  return translate(`lyrics.lumina.fonts.${id}`)
 }
 
 export function resolveFont(font: FontId, style: StyleId) {

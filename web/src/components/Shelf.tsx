@@ -4,6 +4,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'motion/react'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { sized, type Album } from '../api/client'
+import { useT } from '../i18n'
 import { getSpineColor, setSpineColor } from '../lib/cache'
 import { extractPalette, mix } from '../lib/color'
 import { caseArt } from '../packaging/caseArt'
@@ -45,6 +46,7 @@ interface SpineProps {
 }
 
 const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: SpineProps) {
+  const t = useT()
   const ref = useRef<HTMLButtonElement | null>(null)
   const colors = useSpineColor(album, ref)
   const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
@@ -90,7 +92,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         }
         onClick={() => !arranging && ref.current && onOpen(album, ref.current)}
         title={`${album.artist} — ${album.name} (${art.thicknessMm.toFixed(1)} mm)`}
-        aria-label={arranging ? `拖动以移动 ${album.name}` : `取出 ${album.name}`}
+        aria-label={arranging ? t('library.cabinet.dragToMove', { name: album.name }) : t('library.cabinet.pullOut', { name: album.name })}
       >
         <SpinePaper art={art} className="spine-paper" />
         {obi && (

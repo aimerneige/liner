@@ -18,6 +18,7 @@ import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { usePlayer } from '../store/player'
 import { useUI } from '../store/ui'
+import { t as translate, useT } from '../i18n'
 import { BookletReader } from './BookletReader'
 import { LyricsPanel } from './LyricsPanel'
 import { QueuePanel } from './QueuePanel'
@@ -26,6 +27,7 @@ import '../lumina/app.css'
 import '../lumina/liner.css'
 
 export function NowPlaying() {
+  const t = useT()
   const song = usePlayer((s) => s.queue[s.index])
   const playing = usePlayer((s) => s.playing)
   const palette = usePlayer((s) => s.palette) ?? DEFAULT_PALETTE
@@ -163,7 +165,7 @@ export function NowPlaying() {
         if (best >= 0) {
           const nv = currentOffsetMs() - (lines[best].start - now) * 1000
           st.setOffset(nv)
-          st.toast(`敲击对齐第 ${best + 1} 行 · 偏移 ${(nv / 1000).toFixed(2)}s`)
+          st.toast(translate('player.nowPlaying.tapSyncToast', { line: best + 1, offset: (nv / 1000).toFixed(2) }))
         }
       } else if (k === 'Escape') {
         if (st.panel) st.set({ panel: null })
@@ -215,7 +217,7 @@ export function NowPlaying() {
         ) : (
           <div className="np-empty">
             <Music2 size={40} strokeWidth={1.4} />
-            <div>没有正在播放的歌曲</div>
+            <div>{t('player.nowPlaying.empty')}</div>
           </div>
         )}
 
@@ -238,17 +240,17 @@ export function NowPlaying() {
 
         <div className="chrome">
           <div className="np-badges">
-            {previewing && <span className="np-badge warn">预览中 · 未保存</span>}
-            {!bookletOpen && status === 'loading' && <span className="np-badge">正在载入歌词…</span>}
-            {!bookletOpen && status === 'error' && <span className="np-badge warn">歌词加载失败</span>}
-            {!bookletOpen && status === 'none' && payload?.instrumental && <span className="np-badge">纯音乐，请欣赏</span>}
+            {previewing && <span className="np-badge warn">{t('player.nowPlaying.previewing')}</span>}
+            {!bookletOpen && status === 'loading' && <span className="np-badge">{t('player.nowPlaying.loadingLyrics')}</span>}
+            {!bookletOpen && status === 'error' && <span className="np-badge warn">{t('player.nowPlaying.lyricsError')}</span>}
+            {!bookletOpen && status === 'none' && payload?.instrumental && <span className="np-badge">{t('player.nowPlaying.instrumental')}</span>}
             {!bookletOpen && status === 'none' && !payload?.instrumental && canEdit && song && (
               <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
-                暂无歌词 · 搜索歌词
+                {t('player.nowPlaying.noLyricsSearch')}
               </button>
             )}
           </div>
-          <button className="ib help-btn" onClick={() => set({ panel: panel === 'help' ? null : 'help' })} title="快捷键 (H)">
+          <button className="ib help-btn" onClick={() => set({ panel: panel === 'help' ? null : 'help' })} title={t('player.nowPlaying.shortcutsTitle')}>
             <IHelp />
           </button>
           <Controls
