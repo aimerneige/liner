@@ -110,6 +110,7 @@ export const packaging = {
       booklet: 'ブックレット',
       lyrics: '歌詞',
       acc: '伴奏トラック',
+      kinds: '伴奏 / インスト',
     },
     meta: {
       hint: '空欄の場合は Navidrome のタグを使用します。ここでの変更は Liner 内のみに保存され、音楽ファイルは書き換えません。',
@@ -193,6 +194,13 @@ export const packaging = {
       rematchAll: 'すべて再取得',
       rematchConfirm: '保存済みの歌詞を上書きして再取得しますか？',
       matchedCount: '{count} 曲の歌詞を取得しました',
+    },
+    kinds: {
+      summary: '指定済み {marked} / {total} 曲。伴奏・インストとして指定した曲は歌詞を表示せず、歌詞の自動取得や検索の対象にもなりません。',
+      suggest: '曲名から伴奏らしい曲を指定',
+      suggestNone: '伴奏らしい曲は見つかりませんでした',
+      suggested: '{count} 曲を伴奏として指定しました',
+      groupLabel: '{title} の種類',
     },
     acc: {
       summary: '伴奏紐付け済み {linked} / {total} 曲。伴奏トラックを指定すると、KTV モードで実際のオフボーカル音源を再生できます（いつでもボーカルキャンセルに切替可能）。',

@@ -2,11 +2,12 @@ import { useStore as useLumina } from '../lumina/core/store'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, Eye, FileUp, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, type LyricsCandidate, type LyricsPayload, type Song } from '../api/client'
+import { api, type LyricsCandidate, type LyricsPayload, type Song, type SongKind } from '../api/client'
 import { engine } from '../audio/engine'
 import { useI18n, useT, type TranslateFn } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { lyricOffset } from '../lyrics/load'
+import { markSongKind } from '../lib/songKind'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './lyricspanel.css'
@@ -34,6 +35,11 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
     original.current = p
     usePlayer.getState().setLyricsPayload(p)
     usePlayer.getState().patchSong(song.id, { hasLyrics: true })
+  }
+
+  const mark = async (kind: SongKind) => {
+    if (usePlayer.getState().previewing) usePlayer.getState().setLyricsPayload(original.current)
+    if (await markSongKind(song, kind)) onClose()
   }
 
   return (
@@ -71,6 +77,15 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
               </button>
             ))}
           </div>
+        </div>
+        <div className="lp-mark">
+          <span className="faint">{t('lyrics.panel.markHint')}</span>
+          <button className="btn sm ghost" onClick={() => void mark('instrumental')}>
+            {t('lyrics.panel.markInstrumental')}
+          </button>
+          <button className="btn sm ghost" onClick={() => void mark('accompaniment')}>
+            {t('lyrics.panel.markAccompaniment')}
+          </button>
         </div>
         <div className="drawer-body">
           <AnimatePresence mode="wait" initial={false}>

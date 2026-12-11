@@ -18,6 +18,7 @@ import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { usePlayer } from '../store/player'
 import { useUI } from '../store/ui'
+import { markSongKind, songKindLabel } from '../lib/songKind'
 import { t as translate, useT } from '../i18n'
 import { BookletReader } from './BookletReader'
 import { LyricsPanel } from './LyricsPanel'
@@ -36,6 +37,8 @@ export function NowPlaying() {
   const payload = usePlayer((s) => s.lyricsPayload)
   const previewing = usePlayer((s) => s.previewing)
   const canEdit = useUI((s) => s.me?.canEdit ?? false)
+  // a song marked as accompaniment / instrumental has no lyrics to fetch
+  const kind = payload?.kind ?? (status === 'loading' ? song?.kind : undefined)
   const settings = useStore((s) => s.settings)
   const panel = useStore((s) => s.panel)
   const set = useStore((s) => s.set)
@@ -147,7 +150,7 @@ export function NowPlaying() {
       else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
       else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
-      else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit)
+      else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit && !P.current()?.kind && !P.lyricsPayload?.kind)
         st.set({ panel: st.panel === 'lyrics' ? null : 'lyrics' })
       else if (k === 'p' || k === 'P') st.set({ panel: st.panel === 'queue' ? null : 'queue' })
       else if (k === 'h' || k === '?') st.set({ panel: st.panel === 'help' ? null : 'help' })
@@ -243,8 +246,20 @@ export function NowPlaying() {
             {previewing && <span className="np-badge warn">{t('player.nowPlaying.previewing')}</span>}
             {!bookletOpen && status === 'loading' && <span className="np-badge">{t('player.nowPlaying.loadingLyrics')}</span>}
             {!bookletOpen && status === 'error' && <span className="np-badge warn">{t('player.nowPlaying.lyricsError')}</span>}
-            {!bookletOpen && status === 'none' && payload?.instrumental && <span className="np-badge">{t('player.nowPlaying.instrumental')}</span>}
-            {!bookletOpen && status === 'none' && !payload?.instrumental && canEdit && song && (
+            {!bookletOpen && kind && song && (
+              <button
+                className={'np-badge' + (canEdit ? ' action' : '')}
+                disabled={!canEdit}
+                title={canEdit ? t('player.songKind.unmarkTitle') : undefined}
+                onClick={() => {
+                  if (confirm(t('player.songKind.unmarkConfirm', { kind: songKindLabel(kind) }))) void markSongKind(song, '')
+                }}
+              >
+                {kind === 'accompaniment' ? t('player.songKind.npAccompaniment') : t('player.songKind.npInstrumental')}
+              </button>
+            )}
+            {!bookletOpen && !kind && status === 'none' && payload?.instrumental && <span className="np-badge">{t('player.nowPlaying.instrumental')}</span>}
+            {!bookletOpen && !kind && status === 'none' && !payload?.instrumental && canEdit && song && (
               <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
                 {t('player.nowPlaying.noLyricsSearch')}
               </button>
@@ -254,7 +269,7 @@ export function NowPlaying() {
             <IHelp />
           </button>
           <Controls
-            canEdit={canEdit}
+            canEdit={canEdit && !kind}
             onCollapse={() => usePlayer.getState().setNowPlaying(false)}
             bookletOpen={bookletOpen}
             onToggleBooklet={() => setBookletOpen((o) => !o)}
@@ -271,7 +286,7 @@ export function NowPlaying() {
       </div>
 
       <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>
-      <AnimatePresence>{panel === 'lyrics' && song && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
+      <AnimatePresence>{panel === 'lyrics' && song && !kind && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
     </motion.div>
   )
 }

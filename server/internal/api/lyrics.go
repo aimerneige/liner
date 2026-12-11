@@ -28,8 +28,11 @@ type LyricsView struct {
 	OffsetMs     int    `json:"offsetMs"`
 	Credits      string `json:"credits,omitempty"`
 	Instrumental bool   `json:"instrumental"`
-	UpdatedAt    string `json:"updatedAt,omitempty"`
-	UpdatedBy    string `json:"updatedBy,omitempty"`
+	// Kind is set when the song is marked as an accompaniment or instrumental:
+	// it then has no lyrics, whatever is stored or embedded.
+	Kind      string `json:"kind,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
+	UpdatedBy string `json:"updatedBy,omitempty"`
 }
 
 func lyricView(l store.Lyric) LyricsView {
@@ -84,6 +87,10 @@ func structuredToLRC(sl subsonic.StructuredLyrics) string {
 
 func (s *Server) getLyrics(c *gin.Context) {
 	id := c.Param("id")
+	if kind := s.songKind(id); kind != "" {
+		c.JSON(200, LyricsView{Found: false, Instrumental: true, Kind: kind})
+		return
+	}
 	var l store.Lyric
 	if err := s.db.First(&l, "song_id = ?", id).Error; err == nil {
 		c.JSON(200, lyricView(l))
@@ -149,6 +156,10 @@ func (s *Server) putLyrics(c *gin.Context) {
 		bad(c, err.Error())
 		return
 	}
+	if kind := s.songKind(c.Param("id")); kind != "" {
+		c.AbortWithStatusJSON(409, gin.H{"error": "song is marked as " + kind + "; remove the mark to add lyrics"})
+		return
+	}
 	if strings.TrimSpace(in.Content) == "" && !in.Instrumental {
 		bad(c, "content required (or mark as instrumental)")
 		return
@@ -200,7 +211,7 @@ func candidateInput(cand lyrics.Candidate) lyricsInput {
 type autoResult struct {
 	SongID string  `json:"songId"`
 	Title  string  `json:"title"`
-	Status string  `json:"status"` // saved | exists | nomatch | error
+	Status string  `json:"status"` // saved | exists | skipped | nomatch | error
 	Source string  `json:"source,omitempty"`
 	Score  float64 `json:"score,omitempty"`
 	Error  string  `json:"error,omitempty"`
@@ -208,6 +219,10 @@ type autoResult struct {
 
 func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, overwrite bool) autoResult {
 	r := autoResult{SongID: so.ID, Title: so.Title}
+	if s.songKind(so.ID) != "" {
+		r.Status = "skipped"
+		return r
+	}
 	if !overwrite {
 		var n int64
 		s.db.Model(&store.Lyric{}).Where("song_id = ?", so.ID).Count(&n)

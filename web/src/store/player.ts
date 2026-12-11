@@ -149,6 +149,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const p = await api.lyrics(s.id, ctrl.signal)
       if (ctrl.signal.aborted) return
       applyLyrics(p, false)
+      // the server knows the song's mark; queue entries may be stale
+      if ((p.kind ?? undefined) !== s.kind) get().patchSong(s.id, { kind: p.kind })
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
       set({ lyricsStatus: 'error' })

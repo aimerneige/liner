@@ -12,6 +12,17 @@
 .lp-tabs {
   padding: 12px 20px 0;
 }
+.lp-mark {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 20px 0;
+  font-size: 12.5px;
+}
+.lp-mark .faint {
+  margin-right: auto;
+}
 .lp-query {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr auto;

@@ -120,3 +120,18 @@ type SongAccompaniment struct {
 	UpdatedAt           time.Time
 	UpdatedBy           string `gorm:"size:191"`
 }
+
+// Song kinds a user can mark by hand. A marked song has no vocals to sing
+// along to, so Liner shows no lyrics for it and never fetches any.
+const (
+	SongKindAccompaniment = "accompaniment" // off-vocal / karaoke version of a song
+	SongKindInstrumental  = "instrumental"  // pure music, never had vocals
+)
+
+// SongMark is a hand-set kind for a Navidrome song.
+type SongMark struct {
+	SongID    string `gorm:"primaryKey;size:64"`
+	Kind      string `gorm:"size:32"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}

@@ -1,9 +1,10 @@
 import { Reorder } from 'motion/react'
 import { AudioLines, Check, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging } from '../api/client'
+import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
-import { guessAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
+import { guessAccompaniment, isLikelyAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
+import { markSongKind } from '../lib/songKind'
 import { fmtTime } from '../lib/format'
 import {
   CASE_TYPES,
@@ -50,6 +51,7 @@ export interface EditorSection {
     | 'packaging.editor.sections.booklet'
     | 'packaging.editor.sections.lyrics'
     | 'packaging.editor.sections.acc'
+    | 'packaging.editor.sections.kinds'
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
@@ -58,6 +60,7 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
   { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
   { id: 'ed-lyrics', titleKey: 'packaging.editor.sections.lyrics' },
+  { id: 'ed-kinds', titleKey: 'packaging.editor.sections.kinds' },
   { id: 'ed-acc', titleKey: 'packaging.editor.sections.acc' },
 ]
 
@@ -76,6 +79,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
     'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
+    'ed-kinds': <KindTools album={album} onChanged={refresh} />,
     'ed-acc': <AccompanimentTools album={album} onChanged={refresh} />,
   }
   return (
@@ -1002,7 +1006,8 @@ function PageTextEditor({ page, onSave, onCancel }: { page: BookletPage; onSave:
 function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const t = useT()
   const [busy, setBusy] = useState(false)
-  const total = album.discs.reduce((n, d) => n + d.tracks.length, 0)
+  // marked accompaniments / instrumentals have no lyrics to match
+  const total = album.discs.reduce((n, d) => n + d.tracks.filter((tr) => !tr.kind).length, 0)
   const have = album.discs.reduce((n, d) => n + d.tracks.filter((tr) => tr.hasLyrics).length, 0)
   const run = async (overwrite: boolean) => {
     setBusy(true)
@@ -1033,6 +1038,87 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
         >
           <Plus size={14} /> {t('packaging.editor.lyrics.rematchAll')}
         </button>
+      </div>
+    </div>
+  )
+}
+
+const KIND_OPTIONS = [
+  ['', 'player.songKind.normal'],
+  ['accompaniment', 'player.songKind.accompaniment'],
+  ['instrumental', 'player.songKind.instrumental'],
+] as const
+
+function KindTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const t = useT()
+  const tracks = useMemo(() => album.discs.flatMap((d) => d.tracks), [album])
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const marked = tracks.filter((tr) => tr.kind).length
+
+  const setKind = async (songId: string, kind: SongKind | '') => {
+    setBusyId(songId)
+    try {
+      if (await markSongKind({ id: songId }, kind)) await onChanged()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const suggest = async () => {
+    const likely = tracks.filter((tr) => !tr.kind && (tr.isAccompaniment || isLikelyAccompaniment(tr.title)))
+    if (!likely.length) {
+      toast(t('packaging.editor.kinds.suggestNone'))
+      return
+    }
+    setBusyId('__suggest__')
+    try {
+      for (const tr of likely) await api.setSongKind(tr.id, 'accompaniment')
+      for (const tr of likely) usePlayer.getState().patchSong(tr.id, { kind: 'accompaniment', hasLyrics: false })
+      if (likely.some((tr) => tr.id === usePlayer.getState().current()?.id)) await usePlayer.getState().reloadLyrics()
+      toast(t('packaging.editor.kinds.suggested', { count: likely.length }), 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      await onChanged()
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="ed-acc">
+      <p className="muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
+        {t('packaging.editor.kinds.summary', { marked, total: tracks.length })}
+      </p>
+      <div className="ed-row" style={{ marginBottom: 12 }}>
+        <button className="btn sm" onClick={() => void suggest()} disabled={busyId !== null}>
+          {busyId === '__suggest__' ? <span className="spinner" /> : <Sparkles size={14} />} {t('packaging.editor.kinds.suggest')}
+        </button>
+      </div>
+      <div className="ed-acc-list">
+        {tracks.map((tr) => (
+          <div key={tr.id} className="ed-acc-row">
+            <div className="ed-acc-song">
+              <span className="ed-acc-no">{album.discs.length > 1 ? `${tr.discNumber}-${tr.track}` : tr.track}</span>
+              <span className="ed-acc-title" title={tr.title}>
+                {tr.title}
+              </span>
+            </div>
+            <div className="seg ed-kind-seg" role="radiogroup" aria-label={t('packaging.editor.kinds.groupLabel', { title: tr.title })}>
+              {KIND_OPTIONS.map(([k, key]) => (
+                <button
+                  key={k}
+                  role="radio"
+                  aria-checked={(tr.kind ?? '') === k}
+                  className={(tr.kind ?? '') === k ? 'on' : ''}
+                  disabled={busyId !== null}
+                  onClick={() => (tr.kind ?? '') !== k && void setKind(tr.id, k)}
+                >
+                  {t(key)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )

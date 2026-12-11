@@ -15,9 +15,14 @@ function normalizeBase(title: string): string {
     .trim()
 }
 
+/** marked as accompaniment by hand, or its title says so */
+function looksLikeAccompaniment(s: Song): boolean {
+  return s.kind === 'accompaniment' || isLikelyAccompaniment(s.title)
+}
+
 function scoreCandidate(candidate: Song, vocal: Song): number {
   let score = 0
-  const likely = isLikelyAccompaniment(candidate.title)
+  const likely = looksLikeAccompaniment(candidate)
   if (likely) score += 100
   const baseV = normalizeBase(vocal.title)
   const baseC = normalizeBase(candidate.title)
@@ -44,12 +49,12 @@ export function sortAccompanimentCandidates(tracks: Song[], vocal: Song): Song[]
 
 /** Guess a confident accompaniment match within the same album (used for batch assist). */
 export function guessAccompaniment(tracks: Song[], vocal: Song): Song | undefined {
-  if (isLikelyAccompaniment(vocal.title)) return undefined
+  if (vocal.kind || isLikelyAccompaniment(vocal.title)) return undefined
   const baseV = normalizeBase(vocal.title)
   if (!baseV) return undefined
   let best: { song: Song; score: number } | undefined
   for (const t of tracks) {
-    if (t.id === vocal.id || !isLikelyAccompaniment(t.title)) continue
+    if (t.id === vocal.id || !looksLikeAccompaniment(t)) continue
     const baseC = normalizeBase(t.title)
     if (!baseC) continue
     if (baseC !== baseV && !baseC.includes(baseV) && !baseV.includes(baseC)) continue

@@ -48,3 +48,18 @@ describe('accompaniment helpers', () => {
     expect(guessAccompaniment(tracks, tracks[2])).toBeUndefined()
   })
 })
+
+describe('hand-set song kinds', () => {
+  const song = (id: string, title: string, kind?: Song['kind']): Song =>
+    ({ id, title, duration: 200, kind }) as Song
+  it('treats a track marked as accompaniment as a likely match', () => {
+    const vocal = song('v', 'Blue Hour')
+    const acc = song('a', 'Blue Hour', 'accompaniment')
+    const other = song('o', 'Something Else')
+    expect(sortAccompanimentCandidates([other, acc, vocal], vocal)[0].id).toBe('a')
+  })
+  it('does not guess an accompaniment for a marked song', () => {
+    const tracks = [song('v', 'Blue Hour', 'instrumental'), song('a', 'Blue Hour (Instrumental)')]
+    expect(guessAccompaniment(tracks, tracks[0])).toBeUndefined()
+  })
+})

@@ -28,7 +28,12 @@ export interface Song {
   accompanimentSongId?: string
   accompanimentOffsetMs?: number
   isAccompaniment?: boolean
+  /** hand-set mark; a marked song shows no lyrics */
+  kind?: SongKind
 }
+
+export type SongKind = 'accompaniment' | 'instrumental'
+
 
 export interface Album {
   id: string
@@ -154,6 +159,8 @@ export interface LyricsPayload {
   offsetMs: number
   credits?: string
   instrumental: boolean
+  /** set when the song is marked: it has no lyrics */
+  kind?: SongKind
   updatedAt?: string
   updatedBy?: string
 }
@@ -190,7 +197,7 @@ export interface LyricsCandidate {
 export interface AutoResult {
   songId: string
   title: string
-  status: 'saved' | 'exists' | 'nomatch' | 'error'
+  status: 'saved' | 'exists' | 'skipped' | 'nomatch' | 'error'
   source?: string
   score?: number
   error?: string
@@ -279,6 +286,8 @@ export const api = {
     request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),
   saveAccompaniment: (songId: string, body: { accompanimentSongId: string; offsetMs?: number }) =>
     request<AccompanimentPayload>('PUT', `/songs/${encodeURIComponent(songId)}/accompaniment`, body),
+  setSongKind: (songId: string, kind: SongKind | '') =>
+    request<{ songId: string; kind: SongKind | '' }>('PUT', `/songs/${encodeURIComponent(songId)}/kind`, { kind }),
   deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
   searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
     request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(

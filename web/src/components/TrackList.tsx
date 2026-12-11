@@ -39,10 +39,19 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                   <span className="track-title">{s.title}</span>
                   {s.artist !== album.artist && <span className="track-artist">{s.artist}</span>}
                 </span>
-                {s.isAccompaniment && (
-                  <span className="track-acc-badge" title={t('player.trackList.accompanimentTitle')}>
-                    {t('player.trackList.accompanimentBadge')}
+                {s.kind === 'instrumental' ? (
+                  <span className="track-acc-badge" title={t('player.songKind.instrumentalTitle')}>
+                    {t('player.songKind.instrumental')}
                   </span>
+                ) : (
+                  (s.kind === 'accompaniment' || s.isAccompaniment) && (
+                    <span
+                      className="track-acc-badge"
+                      title={s.kind ? t('player.songKind.accompanimentTitle') : t('player.trackList.accompanimentTitle')}
+                    >
+                      {t('player.trackList.accompanimentBadge')}
+                    </span>
+                  )
                 )}
                 {s.accompanimentSongId && (
                   <span className="track-lyr" title={t('player.trackList.hasAccompanimentTitle')}>

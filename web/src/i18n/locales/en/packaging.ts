@@ -110,6 +110,7 @@ export const packaging = {
       booklet: 'Booklet',
       lyrics: 'Lyrics',
       acc: 'Accompaniment',
+      kinds: 'Accompaniment / Instrumental',
     },
     meta: {
       hint: 'Leave blank to use tags from Navidrome. Overrides are stored in Liner only and never modify audio files.',
@@ -193,6 +194,13 @@ export const packaging = {
       rematchAll: 'Rematch All',
       rematchConfirm: 'Rematching will overwrite existing saved lyrics. Continue?',
       matchedCount: 'Matched {count} tracks',
+    },
+    kinds: {
+      summary: '{marked} of {total} tracks marked. Tracks marked as accompaniment or instrumental show no lyrics and are skipped by lyric matching and search.',
+      suggest: 'Mark likely accompaniments by title',
+      suggestNone: 'No likely accompaniments found',
+      suggested: 'Marked {count} tracks as accompaniment',
+      groupLabel: 'Kind of {title}',
     },
     acc: {
       summary: '{linked} / {total} tracks linked. Linking an instrumental track lets KTV mode play real accompaniment audio (you can still switch back to vocal cancellation anytime).',

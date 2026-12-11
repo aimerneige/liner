@@ -108,6 +108,7 @@ export const packaging = {
       booklet: '歌词本',
       lyrics: '歌词',
       acc: '伴奏关联',
+      kinds: '伴奏 / 纯音乐',
     },
     meta: {
       hint: '留空表示使用 Navidrome 中的标签。这些修改只保存在 Liner，不会改动音乐文件。',
@@ -191,6 +192,13 @@ export const packaging = {
       rematchAll: '全部重新匹配',
       rematchConfirm: '重新匹配会覆盖已保存的歌词，继续？',
       matchedCount: '匹配到 {count} 首',
+    },
+    kinds: {
+      summary: '已标记 {marked} / {total} 首。标记为伴奏或纯音乐的歌曲不显示歌词，也不会被自动匹配或搜索歌词。',
+      suggest: '按歌名标记疑似伴奏',
+      suggestNone: '没有找到疑似伴奏的歌曲',
+      suggested: '已标记 {count} 首为伴奏',
+      groupLabel: '{title} 的类型',
     },
     acc: {
       summary: '已关联伴奏 {linked} / {total} 首。为歌曲标记伴奏音轨后，KTV 模式可直接播放真实伴奏音频（也可随时切回算法消声或跨专辑搜索指定）。',

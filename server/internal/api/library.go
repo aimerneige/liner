@@ -13,27 +13,29 @@ import (
 )
 
 type SongView struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Album       string `json:"album"`
-	AlbumID     string `json:"albumId"`
-	Artist      string `json:"artist"`
-	ArtistID    string `json:"artistId,omitempty"`
-	Track       int    `json:"track"`
-	DiscNumber  int    `json:"discNumber"`
-	Year        int    `json:"year,omitempty"`
-	Duration    int    `json:"duration"`
-	CoverURL    string `json:"coverUrl"`
-	Suffix      string `json:"suffix,omitempty"`
-	BitRate     int    `json:"bitRate,omitempty"`
-	SampleRate  int    `json:"sampleRate,omitempty"`
-	BitDepth    int    `json:"bitDepth,omitempty"`
-	ContentType string `json:"contentType,omitempty"`
+	ID                    string `json:"id"`
+	Title                 string `json:"title"`
+	Album                 string `json:"album"`
+	AlbumID               string `json:"albumId"`
+	Artist                string `json:"artist"`
+	ArtistID              string `json:"artistId,omitempty"`
+	Track                 int    `json:"track"`
+	DiscNumber            int    `json:"discNumber"`
+	Year                  int    `json:"year,omitempty"`
+	Duration              int    `json:"duration"`
+	CoverURL              string `json:"coverUrl"`
+	Suffix                string `json:"suffix,omitempty"`
+	BitRate               int    `json:"bitRate,omitempty"`
+	SampleRate            int    `json:"sampleRate,omitempty"`
+	BitDepth              int    `json:"bitDepth,omitempty"`
+	ContentType           string `json:"contentType,omitempty"`
 	Starred               bool   `json:"starred"`
 	HasLyrics             bool   `json:"hasLyrics"`
 	AccompanimentSongID   string `json:"accompanimentSongId,omitempty"`
 	AccompanimentOffsetMs int    `json:"accompanimentOffsetMs,omitempty"`
 	IsAccompaniment       bool   `json:"isAccompaniment,omitempty"`
+	// Kind is a hand-set mark: "accompaniment" or "instrumental"; empty = normal song
+	Kind string `json:"kind,omitempty"`
 }
 
 type AlbumView struct {
@@ -304,7 +306,7 @@ func (s *Server) getAlbum(c *gin.Context) {
 		}
 		allSongs = append(allSongs, v)
 	}
-	s.decorateAccompaniments(allSongs)
+	s.decorateSongs(allSongs)
 	byDisc := map[int][]SongView{}
 	for _, v := range allSongs {
 		byDisc[v.DiscNumber] = append(byDisc[v.DiscNumber], v)
@@ -433,7 +435,7 @@ func (s *Server) search(c *gin.Context) {
 	for i, so := range r.Song {
 		songs[i] = songView(so)
 	}
-	s.decorateAccompaniments(songs)
+	s.decorateSongs(songs)
 	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
 }
 
@@ -444,7 +446,7 @@ func (s *Server) getSong(c *gin.Context) {
 		return
 	}
 	songs := []SongView{songView(*so)}
-	s.decorateAccompaniments(songs)
+	s.decorateSongs(songs)
 	c.JSON(200, songs[0])
 }
 
