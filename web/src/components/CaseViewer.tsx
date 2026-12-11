@@ -144,6 +144,16 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     onClosed()
   }
 
+  // pulling up Now Playing (lyrics) puts the case back on the shelf
+  const npOpen = usePlayer((s) => s.nowPlayingOpen)
+  useEffect(() => {
+    if (!npOpen) return
+    setBooklet(null)
+    setInspector(false)
+    void close()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [npOpen])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && booklet === null && !inspector) void close()
