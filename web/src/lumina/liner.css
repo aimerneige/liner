@@ -8,6 +8,22 @@
   background: #000;
   color: #fff;
 }
+/* The shared queue panel anchors above the player bar (bottom: 100% of its
+   parent). Here its parent is the full-screen overlay, which would put it
+   above the viewport, so anchor it above lumina's dock instead. */
+.queue {
+  z-index: 5;
+  right: max(18px, calc((100vw - min(1180px, calc(100vw - 28px))) / 2));
+  bottom: 112px;
+  max-height: min(70vh, calc(100vh - 140px));
+}
+@media (max-width: 860px) {
+  /* the dock wraps onto two rows here */
+  .queue {
+    bottom: 172px;
+    max-height: calc(100vh - 200px);
+  }
+}
 /* lumina's .app is position:fixed; inside the transformed overlay it fills it */
 .dock-collapse {
   flex: none;
