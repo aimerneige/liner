@@ -235,7 +235,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     })
   }
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
-    if (closing || flight) return
+    if (closing || flight || opening.current) return
     const no = detail?.discs[i]?.no
     if (no === undefined || !songs.length) return
     // Clicking a disc already loaded in the player just toggles playback.
@@ -245,33 +245,50 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     }
     flyDiscToPlayer(i, discEl.getBoundingClientRect())
   }
-  /** where disc i leaves from: its tray when the case is open, else the case itself */
-  const discOrigin = (i: number): DOMRect | undefined => {
-    const discEl = scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${i}"]`)
-    const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
-    if (isCaseOpen && discEl) {
-      const r = discEl.getBoundingClientRect()
-      if (r.width && r.height) return r
-    }
-    const c = scope.current?.getBoundingClientRect()
-    if (!c?.width || !c.height) return undefined
-    const size = Math.min(c.width, c.height) * 0.86
-    return new DOMRect(c.left + (c.width - size) / 2, c.top + (c.height - size) / 2, size, size)
+  const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
+  const discEl = (i: number) => scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${i}"]`)
+  // timers read the latest render's state, not the one they were set up in
+  const flyRef = useRef(flyDiscToPlayer)
+  flyRef.current = flyDiscToPlayer
+  const opening = useRef(false)
+  /**
+   * Put disc i in the player the way a real case is used: open the lid if
+   * it is shut, then lift the disc off its tray and fly it to the player.
+   */
+  const openAndPlay = (i: number, startAt?: number) => {
+    if (closing || opening.current) return
+    const el = discEl(i)
+    if (isCaseOpen && el) return flyDiscToPlayer(i, el.getBoundingClientRect(), startAt)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return flyDiscToPlayer(i, undefined, startAt)
+    const no = detail?.discs[i]?.no
+    if (no !== undefined && no !== discNo) setDiscNo(no)
+    // turning round from the back (or out of the slot) takes longer than lifting the lid
+    const wait = view === 'closed' || view === 'free' ? 1000 : 1500
+    if (view === 'free') setFreeOpen(true)
+    else pick('open')
+    opening.current = true
+    flightStart.current = startAt
+    timers.current.push(
+      window.setTimeout(() => {
+        opening.current = false
+        flyRef.current(i, discEl(i)?.getBoundingClientRect(), flightStart.current)
+      }, wait),
+    )
   }
   const playTrack = (song: (typeof songs)[number]) => {
     const at = Math.max(0, songs.indexOf(song))
     const i = detail?.discs.findIndex((d) => d.no === song.discNumber) ?? -1
-    // The disc is already in the player (or flying there): just change track.
-    if (i < 0 || (playingHere && current?.discNumber === song.discNumber) || flight) {
-      // a disc on its way to the player starts on this track when it lands
-      if (flight && !flight.landed && flight.direction === 'out') {
-        flightStart.current = at
-        return
-      }
+    // a disc on its way to the player starts on this track when it lands
+    if (flight?.direction === 'out' || opening.current) {
+      flightStart.current = at
+      return
+    }
+    // the disc is already in the player: just change track
+    if (i < 0 || flight || (playingHere && current?.discNumber === song.discNumber)) {
       P.playList(songs, at)
       return
     }
-    flyDiscToPlayer(i, discOrigin(i), at)
+    openAndPlay(i, at)
   }
   const handleReturnDisc = (i: number, trayEl: HTMLElement) => {
     if (closing || flight) return
@@ -301,15 +318,9 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   }
   const playDisc = () => {
     if (playingHere && current?.discNumber === discNo) return P.toggle()
-    const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
-    if (isCaseOpen && !hiddenDiscs.includes(discIndex)) {
-      const discEl = scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${discIndex}"]`)
-      if (discEl) {
-        handleDiscClick(discIndex, discEl)
-        return
-      }
-    }
-    playDiscNo(discNo)
+    if (closing || flight || opening.current) return
+    if (hiddenDiscs.includes(discIndex)) return playDiscNo(discNo)
+    openAndPlay(discIndex)
   }
   const openPage = (edit = false) => {
     albumCache.set(album.id, detail ?? album)
