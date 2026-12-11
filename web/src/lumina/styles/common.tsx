@@ -1,6 +1,8 @@
 import { useRef, type CSSProperties } from 'react'
 import { useT } from '../../i18n'
-import type { Settings } from '../core/store'
+import { IDLE_VISUALS, useStore, type Settings } from '../core/store'
+import { IdleVisual } from '../visual/IdleVisual'
+import { usePlayer } from '../../store/player'
 import type { LyricLine, Lyrics, Palette, Track } from '../core/types'
 import { engine } from '../core/engine'
 import { useFrame, clamp01 } from '../core/hooks'
@@ -57,13 +59,32 @@ export function agentLabel(a?: LyricLine['agent']) {
   return a === 'v2' ? 'B' : a === 'both' ? 'ALL' : a === 'v1' ? 'A' : ''
 }
 
+/** Shown when a song has no lyrics: title, a live audio visual and a picker for it. */
 export function NoLyrics({ track, hint }: { track: Track; hint?: string }) {
   const t = useT()
+  const mode = useStore((s) => s.settings.idleVisual)
+  const setSetting = useStore((s) => s.setSetting)
+  const kind = usePlayer((s) => s.lyricsPayload?.kind ?? s.queue[s.index]?.kind)
+  const shown =
+    kind === 'instrumental'
+      ? t('lyrics.lumina.stage.instrumental')
+      : kind === 'accompaniment'
+        ? t('lyrics.lumina.stage.accompaniment')
+        : (hint ?? t('lyrics.lumina.stage.noLyrics'))
+  const palette = track.palette ?? usePlayer.getState().palette
   return (
-    <div className="no-lyrics">
+    <div className={'no-lyrics' + (mode !== 'off' ? ' has-visual' : '')}>
       <div className="nl-title">{track.title}</div>
       <div className="nl-artist">{track.artist}</div>
-      <div className="nl-hint">{hint ?? t('lyrics.lumina.stage.noLyrics')}</div>
+      {palette && <IdleVisual mode={mode} palette={palette} />}
+      <div className="nl-hint">{shown}</div>
+      <div className="nl-visuals" role="radiogroup" aria-label={t('lyrics.lumina.stage.visualLabel')}>
+        {IDLE_VISUALS.map((v) => (
+          <button key={v} role="radio" aria-checked={mode === v} className={mode === v ? 'on' : ''} onClick={() => setSetting('idleVisual', v)}>
+            {t(`lyrics.lumina.stage.visual.${v}`)}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

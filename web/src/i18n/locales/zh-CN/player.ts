@@ -46,6 +46,9 @@ export const player = {
     unmarked: '已取消标记',
   },
   nowPlaying: {
+    borrowedLyrics: '歌词来自原曲「{title}」',
+    borrowedLyricsOffTitle: '点击关闭：播放伴奏时不显示歌词',
+    showVocalLyrics: '显示原曲歌词',
     empty: '没有正在播放的歌曲',
     previewing: '预览中 · 未保存',
     loadingLyrics: '正在载入歌词…',

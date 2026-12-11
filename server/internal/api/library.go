@@ -34,6 +34,12 @@ type SongView struct {
 	AccompanimentSongID   string `json:"accompanimentSongId,omitempty"`
 	AccompanimentOffsetMs int    `json:"accompanimentOffsetMs,omitempty"`
 	IsAccompaniment       bool   `json:"isAccompaniment,omitempty"`
+	// VocalSongID: for an accompaniment, the song it is bound to
+	VocalSongID string `json:"vocalSongId,omitempty"`
+	// the link's "show lyrics while the accompaniment plays" switch, seen from
+	// the song (AccompanimentShowLyrics) and from the accompaniment
+	AccompanimentShowLyrics bool `json:"accompanimentShowLyrics,omitempty"`
+	VocalShowLyrics         bool `json:"vocalShowLyrics,omitempty"`
 	// Kind is a hand-set mark: "accompaniment" or "instrumental"; empty = normal song
 	Kind string `json:"kind,omitempty"`
 }

@@ -116,9 +116,12 @@ type Lyric struct {
 type SongAccompaniment struct {
 	SongID              string `gorm:"primaryKey;size:64"`
 	AccompanimentSongID string `gorm:"size:64;index"`
-	OffsetMs            int
-	UpdatedAt           time.Time
-	UpdatedBy           string `gorm:"size:191"`
+	// OffsetMs: accompaniment time = song time + OffsetMs.
+	OffsetMs int
+	// ShowLyrics: playing the accompaniment itself shows this song's lyrics.
+	ShowLyrics bool
+	UpdatedAt  time.Time
+	UpdatedBy  string `gorm:"size:191"`
 }
 
 // Song kinds a user can mark by hand. A marked song has no vocals to sing

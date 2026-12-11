@@ -72,6 +72,10 @@ export const lyrics = {
       reload: 'Reload',
       loading: 'Loading "{name}"…',
       noLyrics: 'No lyrics',
+      instrumental: 'Instrumental',
+      accompaniment: 'Accompaniment',
+      visualLabel: 'Visualizer',
+      visual: { spectrogram: 'Spectrogram', radial: 'Ring', bars: 'Bars', wave: 'Wave', off: 'Off' },
     },
     settings: {
       title: 'Personalize',

@@ -72,6 +72,10 @@ export const lyrics = {
       reload: '再読み込み',
       loading: '「{name}」を読み込み中…',
       noLyrics: '歌詞がありません',
+      instrumental: 'インスト',
+      accompaniment: '伴奏',
+      visualLabel: 'ビジュアライザー',
+      visual: { spectrogram: 'スペクトログラム', radial: 'リング', bars: 'バー', wave: '波形', off: 'オフ' },
     },
     settings: {
       title: '表示設定',

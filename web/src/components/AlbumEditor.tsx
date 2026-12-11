@@ -3,7 +3,13 @@ import { AudioLines, Check, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus
 import { useMemo, useRef, useState } from 'react'
 import { api, sized, type AlbumDetail, type Asset, type BookletPage, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
-import { guessAccompaniment, isLikelyAccompaniment, sortAccompanimentCandidates } from '../lib/accompaniment'
+import {
+  guessAccompaniment,
+  isAccompanimentTrack,
+  isLikelyAccompaniment,
+  sortAccompanimentCandidates,
+  sortVocalCandidates,
+} from '../lib/accompaniment'
 import { markSongKind } from '../lib/songKind'
 import { fmtTime } from '../lib/format'
 import {
@@ -1129,6 +1135,8 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
   const tracks = useMemo(() => album.discs.flatMap((d) => d.tracks), [album])
   const [busyId, setBusyId] = useState<string | null>(null)
   const linkedCount = tracks.filter((tr) => tr.accompanimentSongId).length
+  const discLabel = (c: { discNumber: number; track: number }) =>
+    album.discs.length > 1 ? `[D${c.discNumber}-${c.track}] ` : `${c.track}. `
 
   const syncPlayingIfNeeded = async (songId: string) => {
     if (usePlayer.getState().current()?.id === songId) {
@@ -1148,6 +1156,43 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
       }
       await onChanged()
       await syncPlayingIfNeeded(songId)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const updateVocal = async (accId: string, vocalId: string) => {
+    setBusyId(accId)
+    try {
+      if (!vocalId) {
+        await api.deleteVocal(accId)
+        toast(t('packaging.editor.acc.vocalUnlinked'))
+      } else {
+        await api.setVocal(accId, vocalId)
+        toast(t('packaging.editor.acc.vocalSaved'), 'success')
+      }
+      await onChanged()
+      await syncPlayingIfNeeded(vocalId)
+      if (usePlayer.getState().current()?.id === accId) await usePlayer.getState().reloadLyrics()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /** the link is stored on the song; accId is the accompaniment that plays */
+  const setShowLyrics = async (vocalId: string, accId: string, on: boolean) => {
+    setBusyId(vocalId)
+    try {
+      await api.setAccompanimentShowLyrics(vocalId, on)
+      toast(on ? t('packaging.editor.acc.showLyricsOn') : t('packaging.editor.acc.showLyricsOff'), 'success')
+      await onChanged()
+      const P = usePlayer.getState()
+      P.patchSong(accId, { vocalShowLyrics: on })
+      if (P.current()?.id === accId) await Promise.all([P.reloadLyrics(), P.reloadAccompaniment()])
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -1184,8 +1229,11 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
 
   return (
     <div className="ed-acc">
-      <p className="muted" style={{ fontSize: 13.5, margin: '0 0 10px' }}>
+      <p className="muted" style={{ fontSize: 13.5, margin: '0 0 4px' }}>
         {t('packaging.editor.acc.summary', { linked: linkedCount, total: tracks.length })}
+      </p>
+      <p className="faint" style={{ fontSize: 12.5, margin: '0 0 10px' }}>
+        {t('packaging.editor.acc.bidiHint')}
       </p>
       <div className="ed-row" style={{ marginBottom: 12 }}>
         <button className="btn sm" onClick={() => void autoMatch()} disabled={busyId !== null || tracks.length < 2}>
@@ -1194,6 +1242,46 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
       </div>
       <div className="ed-acc-list">
         {tracks.map((tr) => {
+          const head = (
+            <div className="ed-acc-song">
+              <span className="ed-acc-no">{album.discs.length > 1 ? `${tr.discNumber}-${tr.track}` : tr.track}</span>
+              <span className="ed-acc-title" title={tr.title}>
+                {tr.title}
+              </span>
+              <span className="ed-acc-pill">{t('player.trackList.accompanimentBadge')}</span>
+            </div>
+          )
+          const lyricsSwitch = (vocalId: string, accId: string, on: boolean) => (
+            <label className="ed-acc-lyrics">
+              <input type="checkbox" checked={on} disabled={busyId !== null} onChange={(e) => void setShowLyrics(vocalId, accId, e.target.checked)} />
+              {t('packaging.editor.acc.showLyrics')}
+            </label>
+          )
+          if (isAccompanimentTrack(tr)) {
+            const externalVocal = !!tr.vocalSongId && !tracks.some((x) => x.id === tr.vocalSongId)
+            return (
+              <div key={tr.id} className="ed-acc-row">
+                {head}
+                <select
+                  className="input ed-acc-select"
+                  value={tr.vocalSongId ?? ''}
+                  disabled={busyId !== null}
+                  onChange={(e) => void updateVocal(tr.id, e.target.value)}
+                  aria-label={t('packaging.editor.acc.vocalSelectAriaLabel', { title: tr.title })}
+                >
+                  <option value="">{t('packaging.editor.acc.vocalUnspecified')}</option>
+                  {externalVocal && <option value={tr.vocalSongId}>{t('packaging.editor.acc.externalVocal')}</option>}
+                  {sortVocalCandidates(tracks, tr).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {t('packaging.editor.acc.vocalLabel')} · {discLabel(c)}
+                      {c.title} ({fmtTime(c.duration)})
+                    </option>
+                  ))}
+                </select>
+                {tr.vocalSongId && lyricsSwitch(tr.vocalSongId, tr.id, !!tr.vocalShowLyrics)}
+              </div>
+            )
+          }
           const options = sortAccompanimentCandidates(tracks, tr)
           const externalLinked = !!tr.accompanimentSongId && !tracks.some((x) => x.id === tr.accompanimentSongId)
           return (
@@ -1203,7 +1291,6 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
                 <span className="ed-acc-title" title={tr.title}>
                   {tr.title}
                 </span>
-                {tr.isAccompaniment && <span className="ed-acc-pill">{t('player.trackList.accompanimentBadge')}</span>}
               </div>
               <select
                 className="input ed-acc-select"
@@ -1216,11 +1303,12 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
                 {externalLinked && <option value={tr.accompanimentSongId}>{t('packaging.editor.acc.externalLinked')}</option>}
                 {options.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {album.discs.length > 1 ? `[D${c.discNumber}-${c.track}] ` : `${c.track}. `}
+                    {discLabel(c)}
                     {c.title} ({fmtTime(c.duration)})
                   </option>
                 ))}
               </select>
+              {tr.accompanimentSongId && lyricsSwitch(tr.id, tr.accompanimentSongId, !!tr.accompanimentShowLyrics)}
             </div>
           )
         })}

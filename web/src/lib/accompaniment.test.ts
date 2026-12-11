@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Song } from '../api/client'
-import { guessAccompaniment, isLikelyAccompaniment, sortAccompanimentCandidates } from './accompaniment'
+import {
+  guessAccompaniment,
+  isAccompanimentTrack,
+  isLikelyAccompaniment,
+  sortAccompanimentCandidates,
+  sortVocalCandidates,
+} from './accompaniment'
 
 function song(id: string, title: string, duration = 240): Song {
   return {
@@ -61,5 +67,20 @@ describe('hand-set song kinds', () => {
   it('does not guess an accompaniment for a marked song', () => {
     const tracks = [song('v', 'Blue Hour', 'instrumental'), song('a', 'Blue Hour (Instrumental)')]
     expect(guessAccompaniment(tracks, tracks[0])).toBeUndefined()
+  })
+})
+
+describe('binding from the accompaniment side', () => {
+  const s = (id: string, title: string, extra: Partial<Song> = {}): Song => ({ id, title, duration: 200, ...extra }) as Song
+  it('recognises accompaniment tracks', () => {
+    expect(isAccompanimentTrack(s('a', 'Song (Instrumental)'))).toBe(true)
+    expect(isAccompanimentTrack(s('b', 'Song', { kind: 'accompaniment' }))).toBe(true)
+    expect(isAccompanimentTrack(s('c', 'Song', { vocalSongId: 'x' }))).toBe(true)
+    expect(isAccompanimentTrack(s('d', 'Song'))).toBe(false)
+  })
+  it('puts the matching original first and other accompaniments last', () => {
+    const acc = s('a', 'Blue Hour (off vocal)')
+    const tracks = [s('x', 'Other (Instrumental)'), s('o', 'Other'), s('v', 'Blue Hour'), acc]
+    expect(sortVocalCandidates(tracks, acc).map((t) => t.id)).toEqual(['v', 'o', 'x'])
   })
 })

@@ -48,6 +48,9 @@ export const player = {
     unmarked: '指定を解除しました',
   },
   nowPlaying: {
+    borrowedLyrics: '原曲「{title}」の歌詞',
+    borrowedLyricsOffTitle: 'クリックでオフ：伴奏の再生中は歌詞を表示しない',
+    showVocalLyrics: '原曲の歌詞を表示',
     empty: '再生中の曲はありません',
     previewing: 'プレビュー中 · 未保存',
     loadingLyrics: '歌詞を読み込み中…',

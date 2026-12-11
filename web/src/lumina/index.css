@@ -102,6 +102,65 @@ select {
   font-size: 1.2rem;
   opacity: 0.7;
 }
+.idle-visual {
+  position: relative;
+  width: min(680px, 88%);
+  height: clamp(120px, 26vh, 260px);
+  margin: 14px 0 2px;
+}
+.idle-visual canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.iv-spectrogram canvas {
+  border-radius: 14px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 94%, transparent);
+}
+.iv-radial {
+  width: clamp(180px, 34vh, 320px);
+  height: clamp(180px, 34vh, 320px);
+}
+.iv-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  opacity: calc(0.35 + var(--bass, 0) * 0.5);
+  transform: scale(calc(0.9 + var(--beat, 0) * 0.18));
+  filter: blur(6px);
+}
+.nl-visuals {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: auto;
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+.nl-visuals:hover {
+  opacity: 1;
+}
+.app.idle .nl-visuals {
+  opacity: 0;
+  pointer-events: none;
+}
+.nl-visuals button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: inherit;
+  opacity: 0.75;
+}
+.nl-visuals button.on {
+  background: rgba(255, 255, 255, 0.16);
+  opacity: 1;
+}
 .nl-hint {
   margin-top: 18px;
   font-size: 0.9rem;

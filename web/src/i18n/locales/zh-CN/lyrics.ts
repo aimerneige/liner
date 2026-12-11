@@ -70,6 +70,10 @@ export const lyrics = {
       reload: '刷新重试',
       loading: '正在载入「{name}」…',
       noLyrics: '暂无歌词',
+      instrumental: '纯音乐',
+      accompaniment: '伴奏',
+      visualLabel: '可视化效果',
+      visual: { spectrogram: '频谱图', radial: '环形', bars: '频谱柱', wave: '波形', off: '关闭' },
     },
     settings: {
       title: '个性化设置',

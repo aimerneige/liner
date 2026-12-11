@@ -17,7 +17,7 @@ import { HelpPanel, SettingsPanel } from '../lumina/components/Panels'
 import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { usePlayer } from '../store/player'
-import { useUI } from '../store/ui'
+import { toast, useUI } from '../store/ui'
 import { markSongKind, songKindLabel } from '../lib/songKind'
 import { t as translate, useT } from '../i18n'
 import { BookletReader } from './BookletReader'
@@ -37,8 +37,25 @@ export function NowPlaying() {
   const payload = usePlayer((s) => s.lyricsPayload)
   const previewing = usePlayer((s) => s.previewing)
   const canEdit = useUI((s) => s.me?.canEdit ?? false)
+  const accPayload = usePlayer((s) => s.accompaniment)
+  // an accompaniment showing the lyrics of the song it is bound to
+  const borrowed = !!payload?.borrowedFrom
+  const vocalLink = accPayload?.vocalLink
   // a song marked as accompaniment / instrumental has no lyrics to fetch
-  const kind = payload?.kind ?? (status === 'loading' ? song?.kind : undefined)
+  const kind = borrowed ? undefined : (payload?.kind ?? (status === 'loading' ? song?.kind : undefined))
+  // lyrics can be edited only on the song that owns them
+  const lyricsEditable = canEdit && !kind && !borrowed
+  const setShowVocalLyrics = async (on: boolean) => {
+    if (!vocalLink) return
+    try {
+      await api.setAccompanimentShowLyrics(vocalLink.vocalSongId, on)
+      const P = usePlayer.getState()
+      if (song) P.patchSong(song.id, { vocalShowLyrics: on })
+      await Promise.all([P.reloadAccompaniment(), P.reloadLyrics()])
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
   const settings = useStore((s) => s.settings)
   const panel = useStore((s) => s.panel)
   const set = useStore((s) => s.set)
@@ -150,7 +167,7 @@ export function NowPlaying() {
       else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
       else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
-      else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit && !P.current()?.kind && !P.lyricsPayload?.kind)
+      else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit && !P.current()?.kind && !P.lyricsPayload?.kind && !P.lyricsPayload?.borrowedFrom)
         st.set({ panel: st.panel === 'lyrics' ? null : 'lyrics' })
       else if (k === 'p' || k === 'P') st.set({ panel: st.panel === 'queue' ? null : 'queue' })
       else if (k === 'h' || k === '?') st.set({ panel: st.panel === 'help' ? null : 'help' })
@@ -246,7 +263,22 @@ export function NowPlaying() {
             {previewing && <span className="np-badge warn">{t('player.nowPlaying.previewing')}</span>}
             {!bookletOpen && status === 'loading' && <span className="np-badge">{t('player.nowPlaying.loadingLyrics')}</span>}
             {!bookletOpen && status === 'error' && <span className="np-badge warn">{t('player.nowPlaying.lyricsError')}</span>}
-            {!bookletOpen && kind && song && (
+            {!bookletOpen && borrowed && status === 'ready' && (
+              <button
+                className={'np-badge' + (canEdit ? ' action' : '')}
+                disabled={!canEdit}
+                title={canEdit ? t('player.nowPlaying.borrowedLyricsOffTitle') : undefined}
+                onClick={() => void setShowVocalLyrics(false)}
+              >
+                {t('player.nowPlaying.borrowedLyrics', { title: vocalLink?.vocal?.title ?? '…' })}
+              </button>
+            )}
+            {!bookletOpen && !borrowed && status === 'none' && canEdit && vocalLink && !vocalLink.showLyrics && (
+              <button className="np-badge action" onClick={() => void setShowVocalLyrics(true)}>
+                {t('player.nowPlaying.showVocalLyrics')}
+              </button>
+            )}
+            {!bookletOpen && kind && song && (!vocalLink || !canEdit || vocalLink.showLyrics) && (
               <button
                 className={'np-badge' + (canEdit ? ' action' : '')}
                 disabled={!canEdit}
@@ -259,7 +291,7 @@ export function NowPlaying() {
               </button>
             )}
             {!bookletOpen && !kind && status === 'none' && payload?.instrumental && <span className="np-badge">{t('player.nowPlaying.instrumental')}</span>}
-            {!bookletOpen && !kind && status === 'none' && !payload?.instrumental && canEdit && song && (
+            {!bookletOpen && !kind && !vocalLink && status === 'none' && !payload?.instrumental && canEdit && song && (
               <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
                 {t('player.nowPlaying.noLyricsSearch')}
               </button>
@@ -269,7 +301,7 @@ export function NowPlaying() {
             <IHelp />
           </button>
           <Controls
-            canEdit={canEdit && !kind}
+            canEdit={lyricsEditable}
             onCollapse={() => usePlayer.getState().setNowPlaying(false)}
             bookletOpen={bookletOpen}
             onToggleBooklet={() => setBookletOpen((o) => !o)}
@@ -286,7 +318,7 @@ export function NowPlaying() {
       </div>
 
       <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>
-      <AnimatePresence>{panel === 'lyrics' && song && !kind && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
+      <AnimatePresence>{panel === 'lyrics' && song && lyricsEditable && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
     </motion.div>
   )
 }

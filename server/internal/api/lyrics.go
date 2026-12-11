@@ -30,9 +30,12 @@ type LyricsView struct {
 	Instrumental bool   `json:"instrumental"`
 	// Kind is set when the song is marked as an accompaniment or instrumental:
 	// it then has no lyrics, whatever is stored or embedded.
-	Kind      string `json:"kind,omitempty"`
-	UpdatedAt string `json:"updatedAt,omitempty"`
-	UpdatedBy string `json:"updatedBy,omitempty"`
+	Kind string `json:"kind,omitempty"`
+	// BorrowedFrom: an accompaniment showing the lyrics of the song it is
+	// bound to; OffsetMs then already includes the link's offset.
+	BorrowedFrom string `json:"borrowedFrom,omitempty"`
+	UpdatedAt    string `json:"updatedAt,omitempty"`
+	UpdatedBy    string `json:"updatedBy,omitempty"`
 }
 
 func lyricView(l store.Lyric) LyricsView {
@@ -87,14 +90,33 @@ func structuredToLRC(sl subsonic.StructuredLyrics) string {
 
 func (s *Server) getLyrics(c *gin.Context) {
 	id := c.Param("id")
+	// an accompaniment set to show the lyrics of the song it is bound to
+	if link, ok := s.vocalLink(id); ok && link.ShowLyrics {
+		if v := s.songLyrics(c, link.SongID); v.Found {
+			// accompaniment time = song time + link offset
+			v.OffsetMs -= link.OffsetMs
+			v.Stored = false
+			v.BorrowedFrom = link.SongID
+			v.Kind = s.songKind(id)
+			c.JSON(200, v)
+			return
+		}
+	}
 	if kind := s.songKind(id); kind != "" {
 		c.JSON(200, LyricsView{Found: false, Instrumental: true, Kind: kind})
 		return
 	}
+	c.JSON(200, s.songLyrics(c, id))
+}
+
+// songLyrics is the song's saved lyric, else the one Navidrome has.
+func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 	var l store.Lyric
 	if err := s.db.First(&l, "song_id = ?", id).Error; err == nil {
-		c.JSON(200, lyricView(l))
-		return
+		return lyricView(l)
+	}
+	if s.sub == nil {
+		return LyricsView{Found: false}
 	}
 	// Fall back to lyrics Navidrome knows about (embedded tags / .lrc sidecars).
 	ctx, cancel := context.WithTimeout(c, 8*time.Second)
@@ -112,11 +134,10 @@ func (s *Server) getLyrics(c *gin.Context) {
 			if best.Synced {
 				format = "lrc"
 			}
-			c.JSON(200, LyricsView{Found: true, Source: "navidrome", Format: format, Content: content, OffsetMs: best.Offset})
-			return
+			return LyricsView{Found: true, Source: "navidrome", Format: format, Content: content, OffsetMs: best.Offset}
 		}
 	}
-	c.JSON(200, LyricsView{Found: false})
+	return LyricsView{Found: false}
 }
 
 type lyricsInput struct {

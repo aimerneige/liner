@@ -443,6 +443,15 @@
 .ed-kind-seg button.on {
   background: rgba(255, 255, 255, 0.12);
 }
+.ed-acc-lyrics {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: -2px;
+}
 .ed-acc-select {
   height: 34px;
   font-size: 12.5px;

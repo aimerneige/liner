@@ -48,6 +48,9 @@ export const player = {
     unmarked: 'Mark removed',
   },
   nowPlaying: {
+    borrowedLyrics: 'Lyrics from “{title}”',
+    borrowedLyricsOffTitle: 'Click to stop showing lyrics while the accompaniment plays',
+    showVocalLyrics: 'Show the original’s lyrics',
     empty: 'Nothing playing',
     previewing: 'Preview · Unsaved',
     loadingLyrics: 'Loading lyrics…',

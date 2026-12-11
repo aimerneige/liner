@@ -28,6 +28,11 @@ export interface Song {
   accompanimentSongId?: string
   accompanimentOffsetMs?: number
   isAccompaniment?: boolean
+  /** for an accompaniment: the song it is bound to */
+  vocalSongId?: string
+  /** the link's "show lyrics while the accompaniment plays" switch */
+  accompanimentShowLyrics?: boolean
+  vocalShowLyrics?: boolean
   /** hand-set mark; a marked song shows no lyrics */
   kind?: SongKind
 }
@@ -161,8 +166,17 @@ export interface LyricsPayload {
   instrumental: boolean
   /** set when the song is marked: it has no lyrics */
   kind?: SongKind
+  /** an accompaniment showing the lyrics of this bound song */
+  borrowedFrom?: string
   updatedAt?: string
   updatedBy?: string
+}
+
+export interface VocalLink {
+  vocalSongId: string
+  offsetMs: number
+  showLyrics: boolean
+  vocal?: Song
 }
 
 export interface AccompanimentPayload {
@@ -170,6 +184,9 @@ export interface AccompanimentPayload {
   songId?: string
   accompanimentSongId?: string
   offsetMs: number
+  showLyrics?: boolean
+  /** set when this song is itself an accompaniment */
+  vocalLink?: VocalLink
   accompaniment?: Song
   updatedAt?: string
   updatedBy?: string
@@ -286,6 +303,11 @@ export const api = {
     request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),
   saveAccompaniment: (songId: string, body: { accompanimentSongId: string; offsetMs?: number }) =>
     request<AccompanimentPayload>('PUT', `/songs/${encodeURIComponent(songId)}/accompaniment`, body),
+  setAccompanimentShowLyrics: (songId: string, showLyrics: boolean) =>
+    request<AccompanimentPayload>('PATCH', `/songs/${encodeURIComponent(songId)}/accompaniment`, { showLyrics }),
+  setVocal: (accSongId: string, vocalSongId: string) =>
+    request<AccompanimentPayload>('PUT', `/songs/${encodeURIComponent(accSongId)}/vocal`, { vocalSongId }),
+  deleteVocal: (accSongId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(accSongId)}/vocal`),
   setSongKind: (songId: string, kind: SongKind | '') =>
     request<{ songId: string; kind: SongKind | '' }>('PUT', `/songs/${encodeURIComponent(songId)}/kind`, { kind }),
   deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),

@@ -63,3 +63,33 @@ export function guessAccompaniment(tracks: Song[], vocal: Song): Song | undefine
   }
   return best && best.score >= 140 ? best.song : undefined
 }
+
+/** Is this track an accompaniment: bound to a song, marked, or titled like one? */
+export function isAccompanimentTrack(s: Song): boolean {
+  return !!s.vocalSongId || s.kind === 'accompaniment' || (!s.accompanimentSongId && isLikelyAccompaniment(s.title))
+}
+
+/** Sort candidate original songs for an accompaniment: same title and length first, other accompaniments last. */
+export function sortVocalCandidates(tracks: Song[], acc: Song): Song[] {
+  const base = normalizeBase(acc.title)
+  const score = (t: Song) => {
+    let s = 0
+    if (isAccompanimentTrack(t)) s -= 200
+    const b = normalizeBase(t.title)
+    if (base && b) {
+      if (b === base) s += 80
+      else if (b.includes(base) || base.includes(b)) s += 40
+    }
+    if (acc.duration > 0 && t.duration > 0) {
+      const diff = Math.abs(acc.duration - t.duration)
+      if (diff <= 3) s += 30
+      else if (diff <= 10) s += 15
+    }
+    return s
+  }
+  return tracks
+    .filter((t) => t.id !== acc.id)
+    .map((t, idx) => ({ t, idx, s: score(t) }))
+    .sort((a, b) => b.s - a.s || a.idx - b.idx)
+    .map((x) => x.t)
+}

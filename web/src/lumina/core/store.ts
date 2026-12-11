@@ -23,6 +23,10 @@ export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 
 
 export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
 
+/** what plays in place of lyrics when a song has none */
+export type IdleVisual = 'spectrogram' | 'radial' | 'bars' | 'wave' | 'off'
+export const IDLE_VISUALS: IdleVisual[] = ['spectrogram', 'radial', 'bars', 'wave', 'off']
+
 export interface Settings {
   style: StyleId
   font: FontId
@@ -43,6 +47,7 @@ export interface Settings {
   labMode: 'particles' | 'liquid' | 'kinetic'
   /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
   ktvMode: KaraokeMode
+  idleVisual: IdleVisual
   /** unused in Liner (the player owns volume); kept so lumina code type-checks */
   volume: number
 }
@@ -65,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   perf: 'high',
   labMode: 'particles',
   ktvMode: 'track',
+  idleVisual: 'spectrogram',
   volume: 0.9,
 }
 
