@@ -129,7 +129,7 @@ async function checkNestedLid() {
         Math.abs(grip.x.baseVal.value) < .01 &&
         Math.abs(grip.width.baseVal.value - parseFloat(css(wall).width) / mm) < .01 &&
         gripY >= Math.min(1.2, wallDepth * .12) && gripY <= Math.min(1.5, wallDepth * .16) &&
-        Math.abs(gripY + grip.height.baseVal.value - wallDepth) < .01 &&
+        Math.abs(gripY + grip.height.baseVal.value - wallDepth * .84) < .01 &&
         gradient.gradientUnits.baseVal === SVGUnitTypes.SVG_UNIT_TYPE_USERSPACEONUSE &&
         gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
         gradient.y1.baseVal.value === gradient.y2.baseVal.value
@@ -158,7 +158,7 @@ async function checkNestedLid() {
   for (const wall of shell.walls) {
     assert.ok(wall.continuous, 'flange and hinge arm share one continuous outer surface')
     assert.ok(wall.fits, 'moving pin fits inside the fixed bore')
-    assert.ok(wall.ridged, 'fine grip repeats across X on the outer flange only')
+    assert.ok(wall.ridged, 'outer grip spans the flange and stops before the smooth trapezoidal lip')
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')

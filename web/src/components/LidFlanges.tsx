@@ -74,6 +74,8 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
   const { width, depth } = dimensions
   const { outline, sides, slotRects, gripTop, edge: lip } = useMemo(() => flangeFaces(dimensions), [dimensions])
+  // End the ribs at the long edge so the projecting hinge lip stays smooth.
+  const gripBottom = lip[0][1]
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
       {['outer', 'inner'].map(face => {
@@ -110,7 +112,7 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                     <use href={'#' + sheen + '-profile'} />
                   </clipPath>
                 </defs>
-                <rect className="jc-grip" x={0} y={gripTop} width={width} height={depth - gripTop}
+                <rect className="jc-grip" x={0} y={gripTop} width={width} height={gripBottom - gripTop}
                   clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
                 <g clipPath={`url(#${sheen}-clip)`} fill="none" strokeLinejoin="round">
                   <polyline points={lip.join(' ')} stroke="#0f2437" strokeOpacity=".36" strokeWidth=".78" />
