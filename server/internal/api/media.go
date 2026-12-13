@@ -1,10 +1,12 @@
 package api
 
 import (
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -73,6 +75,42 @@ func (s *Server) coverArt(c *gin.Context) {
 	s.proxy(c, "getCoverArt", q, "private, max-age=86400")
 }
 
+// transcodePoll is the pause between checks that Navidrome has finished
+// writing a transcode it already sent completely.
+const transcodePoll = 150 * time.Millisecond
+
+// awaitTranscode returns once Navidrome can serve the transcode by byte range.
+// While ffmpeg is still running Navidrome answers "Accept-Ranges: none" and
+// ignores Range, so the browser could not seek; after the stream has been read
+// to the end it comes from Navidrome's transcoding cache with range support.
+// Transcoding runs at hundreds of times real time, so this takes about a
+// second, once per song. Errors are left for the real request to report, and
+// with the cache disabled playback still works, only without seeking.
+func (s *Server) awaitTranscode(c *gin.Context, q url.Values) {
+	ctx := c.Request.Context()
+	for try := range 4 {
+		if try > 0 {
+			select {
+			case <-time.After(transcodePoll):
+			case <-ctx.Done():
+				return
+			}
+		}
+		res, err := s.sub.Raw(ctx, creds(c), "stream", q, http.Header{"Range": {"bytes=0-0"}})
+		if err != nil {
+			return
+		}
+		pending := res.StatusCode == http.StatusOK && res.Header.Get("Accept-Ranges") == "none"
+		if pending {
+			_, err = io.Copy(io.Discard, res.Body)
+		}
+		res.Body.Close()
+		if !pending || err != nil {
+			return
+		}
+	}
+}
+
 func (s *Server) stream(c *gin.Context) {
 	q := url.Values{"id": {c.Param("id")}}
 	if v := c.Query("maxBitRate"); v != "" {
@@ -83,6 +121,11 @@ func (s *Server) stream(c *gin.Context) {
 	}
 	if v := c.Query("format"); v == "" || v == "raw" {
 		q.Set("estimateContentLength", "true")
+	} else if c.Request.Method != http.MethodHead {
+		s.awaitTranscode(c, q)
+		if c.Request.Context().Err() != nil {
+			return // client went away
+		}
 	}
 	s.proxy(c, "stream", q, "private, no-transform")
 }

@@ -21,7 +21,7 @@
 ```
 
 - **登录**：直接使用 Navidrome 账号。Liner 用 Subsonic token 方式（`md5(password+salt)`）校验并保存会话，不保存明文密码；浏览器只拿到 HttpOnly cookie，永远看不到 Navidrome 凭据。
-- **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；封面经 `/api/cover/:id` 代理。
+- **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；浏览器不能解码的格式（如 Chrome / Firefox 中的 ALAC `.m4a`）自动改用 `?format=flac` 无损转码，Liner 等 Navidrome 转码缓存就绪后再返回，因此首次播放也能拖动（需要 Navidrome 的转码缓存处于开启状态，默认开启）；封面经 `/api/cover/:id` 代理。
 - **权限**：编辑（图片、歌词本、元数据、歌词）默认只允许 Navidrome 管理员，`LINER_EDITORS=all` 放开。
 - **歌词优先级**：Liner 保存的歌词 → Navidrome 内嵌 / 同名 .lrc 歌词（OpenSubsonic `getLyricsBySongId`）→ 无。
 

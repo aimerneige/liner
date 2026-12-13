@@ -5,6 +5,8 @@
  * whole app does exactly one rAF per frame regardless of the active style.
  */
 
+import { fallbackSource, forgetFallback, playableSource } from '../../audio/source'
+
 export interface FrameInfo {
   /** lyric-time in seconds (media time + offsets) */
   t: number
@@ -100,6 +102,14 @@ class Engine {
     })
     this.accAudio.addEventListener('error', () => {
       if (!this.accLoadedUrl) return
+      const src = this.accAudio.getAttribute('src') ?? ''
+      const alt = fallbackSource(src, this.accAudio.error)
+      if (alt) {
+        this.accAudio.src = alt
+        this.accAudio.load()
+        return
+      }
+      forgetFallback(src)
       console.warn('[engine] Failed to load accompaniment track, falling back to algorithm')
       this.accompanimentError = true
       this.accReady = false
@@ -424,7 +434,7 @@ class Engine {
       if (this.accLoadedUrl !== this.accompanimentUrl) {
         this.accLoadedUrl = this.accompanimentUrl
         this.accReady = false
-        this.accAudio.src = this.accompanimentUrl
+        this.accAudio.src = playableSource(this.accompanimentUrl)
         this.accAudio.load()
       }
       this.syncAccompaniment(true)

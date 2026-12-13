@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { api, sized, streamUrl, type AccompanimentPayload, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
+import { fallbackSource, forgetFallback, playableSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shuffled } from '../lib/format'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
@@ -113,7 +114,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       s.accompanimentSongId ? streamUrl(s.accompanimentSongId) : null,
       (s.accompanimentOffsetMs ?? 0) / 1000,
     )
-    engine.audio.src = streamUrl(s.id)
+    engine.audio.src = playableSource(songSource(s))
     set({ duration: s.duration })
     scrobbled = false
     listened = 0
@@ -358,7 +359,19 @@ a.addEventListener('durationchange', () => {
 })
 a.addEventListener('ended', () => usePlayer.getState().next(true))
 a.addEventListener('error', () => {
-  if (!a.getAttribute('src')) return
+  const src = a.getAttribute('src')
+  if (!src) return
+  // The browser cannot decode this file (e.g. ALAC): play it as FLAC instead.
+  const alt = fallbackSource(src, a.error)
+  if (alt) {
+    const resume = !a.paused
+    const at = a.currentTime
+    a.src = alt
+    if (at > 0) a.addEventListener('loadedmetadata', () => engine.seek(at), { once: true })
+    if (resume) void engine.play()
+    return
+  }
+  forgetFallback(src)
   const s = usePlayer.getState().current()
   toast(t('player.queue.playError', { title: s?.title ?? '' }), 'error')
   usePlayer.setState({ playing: false })
