@@ -85,17 +85,21 @@ async function checkCaseGeometry() {
       const rect = el.getBoundingClientRect()
       return [rect.x + rect.width / 2, rect.y + rect.height / 2]
     }
-    const saved = pivot.style.transform
+    const base = pivot.parentElement
     let max = 0
-    for (const angle of [0, -45, -90, -135, -178]) {
-      pivot.style.transform = 'rotateY(' + angle + 'deg)'
-      for (const edge of ['top', 'bottom']) {
-        const [x, y] = centre(pivot.querySelector('[data-mesh=frontLid] .' + edge + ' .jc-boss'))
-        const [px, py] = centre(pivot.parentElement.querySelector('.jc-' + edge + ' .jc-pin'))
-        max = Math.max(max, Math.hypot(x - px, y - py))
+    // Move one part at a time. The other parts stay where they are.
+    for (const part of [pivot, ...base.querySelectorAll('[data-mesh=flipTray]')]) {
+      const saved = part.style.transform
+      for (const angle of [0, -45, -90, -135, -178]) {
+        part.style.transform = 'rotateY(' + angle + 'deg)'
+        for (const edge of ['top', 'bottom']) {
+          const [x, y] = centre(part.querySelector('.' + edge + ' .jc-boss'))
+          const [px, py] = centre(base.querySelector('.jc-' + edge + ' .jc-pin'))
+          max = Math.max(max, Math.hypot(x - px, y - py))
+        }
       }
+      part.style.transform = saved
     }
-    pivot.style.transform = saved
     return max
   })
   assert.ok(drift < 1, 'hinge arm drifted ' + drift + 'px from its socket')
@@ -288,6 +292,10 @@ try {
   await page.waitForSelector('.jc-leaf .jc-corner.left.top')
   assert.equal(await page.locator('.jc-lid-in .jc-corner').count(), 0, 'a turned tray covers the lid corners')
   await page.waitForTimeout(520)
+  const leafPanel = await page.locator('.jc-leaf-panel').boundingBox()
+  const cover = await page.locator('.jc-lid-in').boundingBox()
+  assert.ok(Math.abs(leafPanel.x + leafPanel.width / 2 - cover.x - cover.width / 2) < cover.width * .03,
+    'turned tray aligns with the open lid')
   await shot('multi')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cv', { state: 'detached' })

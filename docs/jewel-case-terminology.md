@@ -103,7 +103,9 @@ jewelCase (.jc)
 │       ├── disc (.jc-disc)
 │       │   └── discLabel (.cd-art)
 │       └── centerHub (.jc-tray-hub)
-├── flipTray (.jc-leaf, hasFlipTray 时存在，含正反两面 discWell)
+├── flipTray (.jc-leaf, 与前盖同轴，hasFlipTray 时存在)
+│   ├── .jc-leaf-arm（上下铰链臂与轴孔 .jc-boss）
+│   └── .jc-leaf-panel（正反两面各有一个 discWell）
 ├── smoothSpine / ribbedSpine (.jc-hinge, 托盘的固定凸脊，取决于 trayType)
 ├── hingePivot (.jc-pivot)
 │   └── frontLid (.jc-lid)
@@ -117,6 +119,6 @@ jewelCase (.jc)
 ### 几何对齐
 
 - 标准盒采用 142 × 125 mm 外形。右侧 125 mm 方形区域共用一个中心，120 mm 歌词本、直径 120 mm 的光盘和直径 15 mm 的中心孔围绕它定位。托盘与卡扣的 SVG 坐标以毫米为单位。
-- 盖板的转轴与上下轴销共用 `--pivot-x` 和 `--pivot-z`。固定凸脊留在底壳上。双碟翻盘沿凸脊靠光盘一侧的边缘独立翻动。
+- 透明前盖和所有可翻动的光盘托盘共用底壳的上下轴销，绕 `--pivot-x` 和 `--pivot-z` 定义的同一根轴独立旋转。多碟叠放只调整盘板的深度 `--leaf-z`，固定凸脊留在底壳上。
 - 单碟托盘上下各留一个取碟开口，四处半圆缺口对应前盖卡扣。翻盘采用连续薄边和四角减料槽。槽底、支撑环、光盘和卡齿的深度随盒厚压缩。
 - 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查轴孔和轴销在五个开合角度是否对齐，以及透明背卡、多碟翻盘和取放光盘的交互。

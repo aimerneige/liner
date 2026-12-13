@@ -783,31 +783,37 @@
 }
 
 /* ---------- flip trays (multi-disc) ---------- */
-.jc-leaf {
+/* The lid and every leaf rotate in the same case coordinate system. */
+.jc-pivot, .jc-leaf {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: var(--pivot-x) center var(--pivot-z);
+}
+.jc-leaf-panel {
   position: absolute;
   inset: 0 0 0 var(--hinge);
-  translate: 0 0 calc(var(--D) / 2 - var(--leaf-drop));
-  transform-origin: left center var(--leaf-drop);
+  transform: translateZ(var(--leaf-z));
   transform-style: preserve-3d;
 }
-.jc-leaf-joint {
+/* The arm spans the X/Z distance from the shared pin to the panel edge.
+   Rotate about the eye so both ends remain attached throughout the turn. */
+.jc-leaf-arm {
+  --radius: min(var(--mm) * 2, var(--lid-d) * .8);
+  --reach: calc(var(--hinge) - var(--pivot-x));
+  --drop: calc(var(--pivot-z) - var(--leaf-z));
   position: absolute;
-  inset: 1.6% auto;
-  left: 0;
-  width: var(--leaf-drop);
-  transform-origin: left;
-  transform: rotateY(-90deg);
-  background: linear-gradient(90deg, #01132288, #f2ffff42 35%, #080d1c5c 76%, #f4ffff9c), var(--tray-plastic);
-  box-shadow: inset 0 0 0 var(--shell-line) #ffffff8c;
+  left: calc(var(--pivot-x) - var(--radius));
+  top: calc(-1 * var(--radius));
+  width: calc(var(--radius) + hypot(var(--reach), var(--drop)));
+  height: calc(2 * var(--radius));
+  transform-origin: var(--radius) center;
+  transform: translateZ(var(--pivot-z)) rotateX(-90deg) rotateZ(atan2(var(--drop), var(--reach)));
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--rail), var(--tray-plastic);
+  box-shadow: inset 0 0 0 var(--shell-line) #e0f4ffad;
 }
-.jc-leaf-joint::before, .jc-leaf-joint::after {
-  content: '';
-  position: absolute;
-  inset: 16% 0 auto;
-  height: calc(var(--mm) * 3.5);
-  background: var(--rail);
-}
-.jc-leaf-joint::after { top: auto; bottom: 16% }
+.jc-leaf-arm.bottom { top: calc(100% - var(--radius)) }
 .jc-leaf-face {
   position: absolute;
   inset: 0;
@@ -907,13 +913,10 @@
 }
 
 /* ---------- lid ---------- */
-.jc-pivot, .jc-lid {
+.jc-lid {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-}
-.jc-pivot { transform-origin: var(--pivot-x) center var(--pivot-z) }
-.jc-lid {
   --book-depth: calc(var(--lid-d) * .59);
   transform: translateZ(calc(var(--D) / 2));
 }

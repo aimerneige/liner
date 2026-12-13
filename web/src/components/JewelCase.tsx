@@ -585,9 +585,7 @@ export function JewelCase({
             const front = 2 * i
             const back = front + 1
             return (
-              <FlipTray key={i} index={i} turned={i < page} count={flipTrayCount} delay={turnDelay(i)}>
-                <div className="jc-leaf-edge" aria-hidden="true" />
-                <div className="jc-leaf-joint" aria-hidden="true" />
+              <FlipTray key={i} index={i} turned={i < page} count={flipTrayCount} hinged={art.hasHinge} delay={turnDelay(i)}>
                 <div className="jc-leaf-face front">
                   {renderDiscWell(front, back)}
                   {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
@@ -687,31 +685,38 @@ export function JewelCase({
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Swing around the top of the spine. The leaf is recessed below the pin
- * when closed, so the same rotation lifts it clear on the way to the left. */
-function FlipTray({ index, turned, count, delay, children }: {
+/** Each leaf turns independently on the lid pins. Only the panel is
+ * offset in depth, so stacking more discs never moves the axis. */
+function FlipTray({ index, turned, count, hinged, delay, children }: {
   index: number
   turned: boolean
   count: number
+  hinged: boolean
   delay: number
   children: ReactNode
 }) {
   // Fit all leaves between the back well and the booklet, including slim cases.
-  const pitch = .32 / count
+  const pitch = .21 / count
   return (
     <motion.div
       className="jc-leaf"
       data-mesh="flipTray"
       data-flip-tray-index={index}
       style={{
-        '--leaf-drop': `calc(var(--D) * ${.38 + pitch * index})`,
+        '--leaf-z': `calc(var(--D) * ${.02 - pitch * index})`,
         '--leaf-d': `min(var(--D) * ${Math.min(.12, pitch * .9)}, var(--mm) * 1.4)`,
       } as CSSProperties}
       initial={false}
       animate={{ rotateY: turned ? -178 : 0 }}
       transition={{ type: 'spring', stiffness: 112, damping: 21, delay }}
     >
-      {children}
+      {hinged && (['top', 'bottom'] as const).map(edge => (
+        <i className={`jc-leaf-arm ${edge}`} key={edge} aria-hidden="true"><i className="jc-boss" /></i>
+      ))}
+      <div className="jc-leaf-panel">
+        <div className="jc-leaf-edge" aria-hidden="true" />
+        {children}
+      </div>
     </motion.div>
   )
 }
