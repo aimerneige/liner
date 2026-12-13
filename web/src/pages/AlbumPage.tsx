@@ -180,9 +180,11 @@ export default function AlbumPage() {
                 <button className="btn" onClick={() => songs.length && P.playList(songs, 0, { shuffle: true })} disabled={!songs.length}>
                   <Shuffle size={16} /> {t('common.actions.shuffle')}
                 </button>
-                <button className={'icon-btn' + (album?.starred ? ' on' : '')} onClick={() => void toggleStar()} aria-label={t('library.album.star')}>
-                  <Heart size={18} fill={album?.starred ? 'currentColor' : 'none'} />
-                </button>
+                {album?.canEdit && (
+                  <button className={'icon-btn' + (album.starred ? ' on' : '')} onClick={() => void toggleStar()} aria-label={t('library.album.star')}>
+                    <Heart size={18} fill={album.starred ? 'currentColor' : 'none'} />
+                  </button>
+                )}
                 <button className="icon-btn" onClick={() => P.playNext(songs)} disabled={!songs.length} aria-label={t('library.album.playNext')}>
                   <ListStart size={18} />
                 </button>

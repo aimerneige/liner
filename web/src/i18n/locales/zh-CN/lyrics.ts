@@ -189,7 +189,7 @@ export const lyrics = {
       noOtherAlbumTracks: '当前专辑没有其他曲目，可在上方搜索全库',
       marked: '已标记',
       likelyAccompaniment: '疑似伴奏',
-      editorOnlyHint: '当前曲目未标记伴奏音轨，仅管理员/编辑者可指定。',
+      editorOnlyHint: '当前曲目未标记伴奏音轨，仅管理员可指定。',
       srcLoading: '伴奏加载中…',
       srcTrack: '伴奏音轨',
       srcBtnTitle: '选择伴唱方式或标记伴奏音频',

@@ -191,7 +191,7 @@ export const lyrics = {
       noOtherAlbumTracks: 'No other tracks in this album — search your library above',
       marked: 'Linked',
       likelyAccompaniment: 'Likely inst.',
-      editorOnlyHint: 'No backing track linked. Only admins/editors can assign one.',
+      editorOnlyHint: 'No backing track linked. Only administrators can assign one.',
       srcLoading: 'Loading…',
       srcTrack: 'Backing Track',
       srcBtnTitle: 'Choose accompaniment mode or link a backing track',

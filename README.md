@@ -17,13 +17,14 @@
                                        │                          (音乐文件、标签、播放统计)
                                        ▼
                          SQLite / PostgreSQL / MySQL
-                   (元数据覆盖、图片、歌词本、歌词、会话)
+                   (元数据覆盖、图片、歌词本、歌词、用户、设置)
 ```
 
-- **登录**：直接使用 Navidrome 账号。Liner 用 Subsonic token 方式（`md5(password+salt)`）校验并保存会话，不保存明文密码；浏览器只拿到 HttpOnly cookie，永远看不到 Navidrome 凭据。
+- **登录**：Liner 有自己的账号系统，与 Navidrome 账号无关。密码以 bcrypt 哈希保存；浏览器只拿到 HttpOnly cookie，永远看不到 Navidrome 凭据。
+- **Navidrome 连接**：管理员在「设置 → 服务器」中填写地址和一个 Navidrome 账号，验证通过后保存（只存 Subsonic token，不存明文密码）。所有 Liner 用户共用这个连接，收藏和播放统计也记在该账号下。
 - **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；浏览器不能解码的格式（如 Chrome / Firefox 中的 ALAC `.m4a`）自动改用 `?format=flac` 无损转码，Liner 等 Navidrome 转码缓存就绪后再返回，因此首次播放也能拖动（需要 Navidrome 的转码缓存处于开启状态，默认开启）；封面经 `/api/cover/:id` 代理。
-- **用户与权限**：账号在 Navidrome 中创建，首次登录后出现在「设置 → 用户」。**管理员**可以编辑所有内容并管理设置和用户；**只读**用户只能浏览、播放、收藏和更换自己的头像，界面不显示编辑入口，接口同样拒绝。默认跟随 Navidrome（它的管理员即管理员，其他人只读），也可以在 Liner 中单独指定。`LINER_EDITORS=all` 时，未单独指定的用户都可以编辑，但不能管理设置和用户。
-- **设置**：环境变量 / compose 提供默认值，在「设置 → 服务器」中保存的值写入数据库并优先生效，无需重启。更换 Navidrome 地址时会先用当前账号（或新服务器的管理员账号）验证，成功后其他用户需要重新登录。
+- **用户与权限**：管理员在「设置 → 用户」中添加用户、重设密码、修改权限。**管理员**可以编辑所有内容并管理设置和用户；**只读**用户只能浏览、播放和更换自己的头像，界面不显示编辑入口，接口同样拒绝。
+- **设置**：环境变量 / compose 提供默认值，在「设置 → 服务器」中保存的值写入数据库并优先生效，无需重启。
 - **歌词优先级**：Liner 保存的歌词 → Navidrome 内嵌 / 同名 .lrc 歌词（OpenSubsonic `getLyricsBySongId`）→ 无。
 
 ## 快速开始（Docker）
@@ -34,7 +35,16 @@ docker compose up -d --build
 ```
 
 1. 打开 http://localhost:4533 创建 Navidrome 管理员并等待扫描完成；
-2. 打开 http://localhost:8080 用同一账号登录。
+2. 打开 http://localhost:8080，创建 Liner 管理员账号（第一个打开页面的人可以创建，请在部署后立即完成；也可以用 `LINER_ADMIN_USER` / `LINER_ADMIN_PASSWORD` 预先指定）；
+3. 按提示在「设置 → 服务器」中连接 Navidrome：compose 部署时地址为 `http://navidrome:4533`，账号用第 1 步创建的。
+
+忘记管理员密码时，下面的命令会生成新密码：
+
+```bash
+docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
+```
+
+**从使用 Navidrome 账号登录的旧版本升级**：升级后所有人会退出登录，需要按上面第 2、3 步创建管理员并连接 Navidrome，再添加其他用户。唱片、歌词等数据不受影响。
 
 容器以 root 启动，只用来修正 `/data`（`./liner-data`）的所有者，随后降权为普通用户运行。默认 uid/gid 为 1000；想让数据目录属于宿主机上的其他用户，在 compose 里设置 `PUID` / `PGID`（用 `id` 查看）。
 
@@ -80,10 +90,11 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | --- | --- | --- |
 | `LINER_ADDR` | `:8080` | 监听地址 |
 | `LINER_NAVIDROME_URL` | `http://localhost:4533` | Navidrome 地址（默认值，可在设置页覆盖） |
+| `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` | 空 | 连接 Navidrome 的账号（默认值，可在设置页覆盖） |
+| `LINER_ADMIN_USER` / `LINER_ADMIN_PASSWORD` | 空 | 还没有任何账号时，启动时创建这个 Liner 管理员 |
 | `LINER_NAVIDROME_CONCURRENCY` | `4` | 同时发往 Navidrome 的请求上限（实测 2–4 吞吐最高，超过 16 会下降 4–5 倍） |
 | `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
-| `LINER_EDITORS` | `admin` | 未在 Liner 中单独指定权限的用户谁可以编辑：`admin`（Navidrome 管理员）或 `all` |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
 | `LINER_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true` |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true` |
@@ -91,7 +102,6 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音（默认值，可在设置页覆盖） |
 | `LINER_ARTIST_IMAGES` | `true` | 允许编辑者从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传（默认值，可在设置页覆盖） |
-| `LINER_IGNORE_SAVED_SETTINGS` | `false` | 启动时忽略设置页保存的值，只用环境变量。保存的 Navidrome 地址失效、无法登录时用它恢复 |
 
 ## 功能
 
@@ -108,9 +118,13 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/me` | 会话 |
+| GET · POST | `/api/auth/setup` | 是否需要 / 创建第一个管理员 |
+| PUT | `/api/auth/me/password` | 修改自己的密码 |
 | PUT / DELETE | `/api/auth/me/avatar` | 自己的头像 |
-| GET · PUT | `/api/settings` · `/api/settings/:key` | 服务器设置（管理员；`value: null` 恢复默认） |
-| GET · PUT | `/api/users` · `/api/users/role` | 用户与权限（管理员） |
+| GET | `/api/settings` | 服务器设置（管理员） |
+| PUT / DELETE | `/api/settings/navidrome` | 连接 Navidrome / 恢复默认（管理员） |
+| PUT | `/api/settings/switch/:key` | 开关（管理员；`value: null` 恢复默认） |
+| GET / POST / PATCH / DELETE | `/api/users` | 用户、权限与密码（管理员） |
 | GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | 专辑（合并 Liner 元数据） |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | 资料库 |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?rotate=` | 媒体（`rotate` 为顺时针 90 / 180 / 270） |

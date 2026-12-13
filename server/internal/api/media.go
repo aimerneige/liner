@@ -22,7 +22,7 @@ func (s *Server) proxy(c *gin.Context, endpoint string, params url.Values, cache
 			hdr.Set(h, v)
 		}
 	}
-	res, err := s.sub.Raw(c.Request.Context(), creds(c), endpoint, params, hdr)
+	res, err := s.sub.Raw(c.Request.Context(), s.creds(), endpoint, params, hdr)
 	if err != nil {
 		if c.Request.Context().Err() != nil {
 			return // client went away
@@ -101,7 +101,7 @@ func (s *Server) awaitTranscode(c *gin.Context, q url.Values) {
 				return
 			}
 		}
-		res, err := s.sub.Raw(ctx, creds(c), "stream", q, http.Header{"Range": {"bytes=0-0"}})
+		res, err := s.sub.Raw(ctx, s.creds(), "stream", q, http.Header{"Range": {"bytes=0-0"}})
 		if err != nil {
 			return
 		}

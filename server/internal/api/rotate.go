@@ -102,7 +102,7 @@ func (s *Server) uprightSongCovers(songs []SongView) {
 
 // rotatedCover serves a Navidrome cover turned clockwise by deg.
 func (s *Server) rotatedCover(c *gin.Context, q url.Values, deg int, cacheControl string) {
-	res, err := s.sub.Raw(c.Request.Context(), creds(c), "getCoverArt", q, nil)
+	res, err := s.sub.Raw(c.Request.Context(), s.creds(), "getCoverArt", q, nil)
 	if err != nil {
 		if c.Request.Context().Err() == nil {
 			fail(c, err)

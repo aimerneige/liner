@@ -11,10 +11,17 @@ export const common = {
     settings: '设置',
   },
   login: {
-    subtitle: '使用你的 Navidrome 账号登录',
+    subtitle: '使用 Liner 账号登录',
     username: '用户名',
     password: '密码',
     submit: '登录',
+    passwordAgain: '再次输入密码',
+    passwordRule: '密码至少 8 个字符',
+    passwordMismatch: '两次输入的密码不一致',
+    wrongPassword: '用户名或密码错误',
+    tooManyAttempts: '尝试次数过多，请稍后再试',
+    setupSubtitle: '创建管理员账号，开始使用 Liner',
+    setupSubmit: '创建并登录',
   },
   actions: {
     play: '播放',

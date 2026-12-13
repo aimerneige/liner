@@ -1,6 +1,6 @@
 import { ImagePlus, LogOut, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { api } from '../../api/client'
+import { useRef, useState, type FormEvent } from 'react'
+import { api, ApiError } from '../../api/client'
 import { Avatar } from '../../components/Avatar'
 import { useCropper } from '../../components/useCropper'
 import { useT } from '../../i18n'
@@ -45,7 +45,7 @@ export function AccountSection() {
           <div>
             <div className="set-profile-name">{me.username}</div>
             <div className="faint">
-              {me.isAdmin ? t('settings.roles.admin') : me.canEdit ? t('settings.roles.editor') : t('settings.roles.readonly')}
+              {me.isAdmin ? t('settings.roles.admin') : t('settings.roles.readonly')}
             </div>
             <div className="set-buttons">
               <button className="btn sm" disabled={busy} onClick={() => input.current?.click()}>
@@ -61,7 +61,8 @@ export function AccountSection() {
         </div>
       </Group>
       <Group>
-        <Row label={t('settings.account.navidromeAccount')} hint={t('settings.account.accountHint')}>
+        <PasswordForm />
+        <Row label={t('settings.account.thisDevice')}>
           <button className="btn sm" onClick={() => void logout()}>
             <LogOut size={15} /> {t('common.nav.logout')}
           </button>
@@ -80,5 +81,65 @@ export function AccountSection() {
       />
       {cropper}
     </>
+  )
+}
+
+function PasswordForm() {
+  const t = useT()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (next.length < 8) return setError(t('common.login.passwordRule'))
+    if (next !== again) return setError(t('common.login.passwordMismatch'))
+    setBusy(true)
+    setError('')
+    try {
+      await api.changePassword(current, next)
+      setCurrent('')
+      setNext('')
+      setAgain('')
+      toast(t('settings.account.passwordChanged'), 'success')
+    } catch (err) {
+      const wrong = err instanceof ApiError && err.code === 'wrongPassword'
+      setError(wrong ? t('settings.account.wrongPassword') : (err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const field = (label: string, value: string, set: (v: string) => void, autoComplete: string) => (
+    <input
+      className="input"
+      type="password"
+      placeholder={label}
+      aria-label={label}
+      autoComplete={autoComplete}
+      value={value}
+      onChange={(e) => set(e.target.value)}
+    />
+  )
+
+  return (
+    <form onSubmit={(e) => void submit(e)}>
+      <Row stacked label={t('settings.account.changePassword')} hint={t('settings.account.changePasswordHint')}>
+        <div className="set-inline">
+          {field(t('settings.account.currentPassword'), current, setCurrent, 'current-password')}
+          {field(t('settings.account.newPassword'), next, setNext, 'new-password')}
+          {field(t('common.login.passwordAgain'), again, setAgain, 'new-password')}
+          <button className="btn" disabled={busy || !current || !next || !again}>
+            {busy && <span className="spinner" />} {t('settings.account.changePassword')}
+          </button>
+        </div>
+        {error && (
+          <div className="set-error" role="alert">
+            {error}
+          </div>
+        )}
+      </Row>
+    </form>
   )
 }

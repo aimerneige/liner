@@ -13,10 +13,17 @@ export const common = {
     settings: '設定',
   },
   login: {
-    subtitle: 'Navidrome アカウントでログイン',
+    subtitle: 'Liner アカウントでログイン',
     username: 'ユーザー名',
     password: 'パスワード',
     submit: 'ログイン',
+    passwordAgain: 'パスワード（確認）',
+    passwordRule: 'パスワードは 8 文字以上にしてください',
+    passwordMismatch: 'パスワードが一致しません',
+    wrongPassword: 'ユーザー名またはパスワードが違います',
+    tooManyAttempts: '試行回数が多すぎます。しばらくしてからお試しください',
+    setupSubtitle: '管理者アカウントを作成して Liner を始めましょう',
+    setupSubmit: '作成してログイン',
   },
   actions: {
     play: '再生',

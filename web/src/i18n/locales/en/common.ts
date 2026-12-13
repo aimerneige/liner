@@ -13,10 +13,17 @@ export const common = {
     settings: 'Settings',
   },
   login: {
-    subtitle: 'Sign in with your Navidrome account',
+    subtitle: 'Sign in with your Liner account',
     username: 'Username',
     password: 'Password',
     submit: 'Sign in',
+    passwordAgain: 'Repeat password',
+    passwordRule: 'The password must have at least 8 characters',
+    passwordMismatch: 'The passwords do not match',
+    wrongPassword: 'Wrong username or password',
+    tooManyAttempts: 'Too many attempts. Try again later.',
+    setupSubtitle: 'Create an administrator account to start using Liner',
+    setupSubmit: 'Create and sign in',
   },
   actions: {
     play: 'Play',

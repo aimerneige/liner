@@ -13,7 +13,9 @@ B=http://127.0.0.1:8091/api
 JAR=$(mktemp)
 LOG=$(mktemp)
 
-LINER_ADDR=127.0.0.1:8091 LINER_DB_DRIVER=$DRIVER LINER_DB_DSN=$DSN LINER_WEB_DIR=/nonexistent "$BIN" >"$LOG" 2>&1 &
+# the Navidrome account doubles as Liner's first administrator
+LINER_NAVIDROME_USER=$USER_ LINER_NAVIDROME_PASSWORD=$PASS LINER_ADMIN_USER=$USER_ LINER_ADMIN_PASSWORD=$PASS \
+  LINER_ADDR=127.0.0.1:8091 LINER_DB_DRIVER=$DRIVER LINER_DB_DSN=$DSN LINER_WEB_DIR=/nonexistent "$BIN" >"$LOG" 2>&1 &
 PID=$!
 trap 'kill $PID 2>/dev/null || true; rm -f "$JAR"' EXIT
 for _ in $(seq 1 50); do curl -sf $B/health >/dev/null && break; sleep 0.2; done
@@ -55,9 +57,9 @@ done
 curl -sf -b "$JAR" -X DELETE "$B/auth/me/avatar" >/dev/null || fail "avatar delete"
 rm -f "$IMG"
 for v in false true null; do
-  curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d "{\"value\":$v}" "$B/settings/netease" >/dev/null || fail "setting $v"
+  curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d "{\"value\":$v}" "$B/settings/switch/netease" >/dev/null || fail "setting $v"
 done
-[ "$(curl -sf -b "$JAR" "$B/settings" | json '[s["saved"] for s in d["settings"] if s["key"]=="netease"]')" = '[False]' ] || fail "setting reset"
+[ "$(curl -sf -b "$JAR" "$B/settings" | json 'd["netease"]["saved"]')" = 'False' ] || fail "setting reset"
 
 # booklet: add three, reverse order
 for t in A B C; do curl -sf -b "$JAR" -F "title=$t" -F 'text=x' "$B/albums/$AID/booklet" >/dev/null || fail booklet; done

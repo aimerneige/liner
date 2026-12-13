@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
 	"liner/internal/config"
 	"liner/internal/store"
@@ -23,51 +22,42 @@ import (
 // Server settings an administrator can change at runtime. The environment
 // (compose file, .env) gives the default; a value saved in the database wins.
 //
-// To add one: add its key and an entry in settingDefs, then a control in
+// To add a switch: add its key and an entry in switches, then a control in
 // web/src/pages/settings/ServerSection.tsx.
 const (
-	setNavidromeURL = "navidromeUrl"
 	setNetEase      = "netease"
 	setArtistImages = "artistImages"
+
+	// The Navidrome connection is saved as a whole, see putNavidrome.
+	setNavidromeURL   = "navidromeUrl"
+	setNavidromeUser  = "navidromeUser"
+	setNavidromeToken = "navidromeToken" // token + ":" + salt, never the password
 )
 
-type settingDef struct {
+type switchDef struct {
 	key string
 	// def is the environment's value.
-	def func(config.Config) string
-	// normalize checks a new value and returns the form to store.
-	normalize func(string) (string, error)
-	isBool    bool
+	def func(config.Config) bool
 	// apply puts a changed value into effect; nil when it is read on use.
-	apply func(*Server, string)
+	apply func(*Server, bool)
 }
 
-var settingDefs = []settingDef{
+var switches = []switchDef{
 	{
-		key:       setNavidromeURL,
-		def:       func(c config.Config) string { return c.NavidromeURL },
-		normalize: normalizeBaseURL,
-		apply:     func(s *Server, v string) { s.sub.SetBase(v) },
+		key:   setNetEase,
+		def:   func(c config.Config) bool { return c.EnableNetEase },
+		apply: func(s *Server, on bool) { s.lyrics.SetNetEase(on) },
 	},
 	{
-		key:       setNetEase,
-		def:       func(c config.Config) string { return strconv.FormatBool(c.EnableNetEase) },
-		normalize: normalizeBool,
-		isBool:    true,
-		apply:     func(s *Server, v string) { s.lyrics.SetNetEase(v == "true") },
-	},
-	{
-		key:       setArtistImages,
-		def:       func(c config.Config) string { return strconv.FormatBool(c.EnableArtistLookup) },
-		normalize: normalizeBool,
-		isBool:    true,
+		key: setArtistImages,
+		def: func(c config.Config) bool { return c.EnableArtistLookup },
 	},
 }
 
-func findSetting(key string) *settingDef {
-	for i := range settingDefs {
-		if settingDefs[i].key == key {
-			return &settingDefs[i]
+func findSwitch(key string) *switchDef {
+	for i := range switches {
+		if switches[i].key == key {
+			return &switches[i]
 		}
 	}
 	return nil
@@ -86,216 +76,187 @@ func (ss *savedSettings) get(key string) (string, bool) {
 	return v, ok
 }
 
-func (ss *savedSettings) set(key string, v *string) {
+func (ss *savedSettings) set(values map[string]*string) {
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
-	if v == nil {
-		delete(ss.m, key)
-	} else {
-		ss.m[key] = *v
+	for k, v := range values {
+		if v == nil {
+			delete(ss.m, k)
+		} else {
+			ss.m[k] = *v
+		}
 	}
 }
 
-// loadSettings reads the saved settings at startup. LINER_IGNORE_SAVED_SETTINGS
-// starts from the environment alone, the way back in when a saved Navidrome
-// address stopped working and nobody can log in to change it.
+// loadSettings reads the saved settings at startup.
 func (s *Server) loadSettings() {
 	s.saved = &savedSettings{m: map[string]string{}}
-	if s.cfg.IgnoreSavedSettings {
-		log.Print("ignoring settings saved in the database (LINER_IGNORE_SAVED_SETTINGS)")
-		return
+	if s.cfg.NavidromeUser != "" {
+		s.envCreds = subsonic.NewCreds(s.cfg.NavidromeUser, s.cfg.NavidromePassword)
 	}
 	m, err := store.Settings(s.db)
 	if err != nil {
 		log.Printf("read saved settings: %v (using the environment)", err)
-		return
+	} else {
+		s.saved.m = m
 	}
-	for k, raw := range m {
-		d := findSetting(k)
-		if d == nil {
-			continue
-		}
-		v, err := d.normalize(raw)
-		if err != nil {
-			log.Printf("saved setting %s is invalid: %v (using the environment)", k, err)
-			continue
-		}
-		s.saved.m[k] = v
+	for _, d := range switches {
 		if d.apply != nil {
-			d.apply(s, v)
-		}
-		if k == setNavidromeURL {
-			log.Printf("navidrome address from settings: %s", v)
+			d.apply(s, s.settingOn(d.key))
 		}
 	}
+	s.applyNavidrome()
 }
 
-// setting is the value in effect: saved, else the environment's.
-func (s *Server) setting(key string) string {
+// settingOn is the switch's value in effect: saved, else the environment's.
+func (s *Server) settingOn(key string) bool {
 	if v, ok := s.saved.get(key); ok {
-		return v
+		return v == "true"
 	}
-	return findSetting(key).def(s.cfg)
+	return findSwitch(key).def(s.cfg)
 }
 
-func (s *Server) settingOn(key string) bool { return s.setting(key) == "true" }
+// --- Navidrome connection ------------------------------------------------------
 
-type settingView struct {
-	Key     string `json:"key"`
-	Value   any    `json:"value"`
-	Default any    `json:"default"` // from the environment
-	Saved   bool   `json:"saved"`   // the value comes from the database
+// applyNavidrome puts the connection from the settings into effect. Address
+// and account change in one step, so no request mixes old and new.
+func (s *Server) applyNavidrome() {
+	cr := s.envCreds
+	cr.Base = s.cfg.NavidromeURL
+	if v, ok := s.saved.get(setNavidromeURL); ok {
+		cr.Base = v
+	}
+	if user, ok := s.saved.get(setNavidromeUser); ok {
+		v, _ := s.saved.get(setNavidromeToken)
+		token, salt, _ := strings.Cut(v, ":")
+		cr.User, cr.Token, cr.Salt = user, token, salt
+	}
+	s.navidrome.Store(&cr)
+}
+
+// creds is the one Navidrome account every Liner user is served through.
+func (s *Server) creds() subsonic.Creds { return *s.navidrome.Load() }
+
+type navidromeView struct {
+	URL      string `json:"url"`
+	Username string `json:"username"`
+	// Saved: the connection comes from the database, not the environment.
+	Saved           bool   `json:"saved"`
+	DefaultURL      string `json:"defaultUrl"`
+	DefaultUsername string `json:"defaultUsername"`
+}
+
+type switchView struct {
+	Value   bool `json:"value"`
+	Default bool `json:"default"` // from the environment
+	Saved   bool `json:"saved"`   // the value comes from the database
 }
 
 func (s *Server) settingsBody() gin.H {
-	out := make([]settingView, len(settingDefs))
-	for i, d := range settingDefs {
+	cr := s.creds()
+	_, savedURL := s.saved.get(setNavidromeURL)
+	_, savedUser := s.saved.get(setNavidromeUser)
+	out := gin.H{"navidrome": navidromeView{
+		URL: cr.Base, Username: cr.User, Saved: savedURL || savedUser,
+		DefaultURL: s.cfg.NavidromeURL, DefaultUsername: s.cfg.NavidromeUser,
+	}}
+	for _, d := range switches {
 		_, saved := s.saved.get(d.key)
-		out[i] = settingView{Key: d.key, Value: d.json(s.setting(d.key)), Default: d.json(d.def(s.cfg)), Saved: saved}
+		out[d.key] = switchView{Value: s.settingOn(d.key), Default: d.def(s.cfg), Saved: saved}
 	}
-	return gin.H{"settings": out}
-}
-
-func (d *settingDef) json(v string) any {
-	if d.isBool {
-		return v == "true"
-	}
-	return v
+	return out
 }
 
 func (s *Server) getSettings(c *gin.Context) { c.JSON(200, s.settingsBody()) }
 
-// putSetting saves one setting; a null value returns to the environment's.
-func (s *Server) putSetting(c *gin.Context) {
-	d := findSetting(c.Param("key"))
+func (s *Server) saveSettings(c *gin.Context, values map[string]*string) bool {
+	if err := store.SaveSettings(s.db, values, session(c).Username); err != nil {
+		fail(c, err)
+		return false
+	}
+	s.saved.set(values)
+	return true
+}
+
+// putSwitch saves one switch; a null value returns to the environment's.
+func (s *Server) putSwitch(c *gin.Context) {
+	d := findSwitch(c.Param("key"))
 	if d == nil {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "unknown setting"})
 		return
 	}
 	var body struct {
-		Value any `json:"value"`
-		// navidromeUrl only: an account on the new server
-		Username string `json:"username"`
-		Password string `json:"password"`
+		Value *bool `json:"value"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		bad(c, "value required")
+		bad(c, "value must be true, false or null")
 		return
 	}
-	var value *string
+	var v *string
 	if body.Value != nil {
-		v, err := d.normalize(fmt.Sprint(body.Value))
-		if err != nil {
-			bad(c, err.Error())
-			return
-		}
-		value = &v
+		str := strconv.FormatBool(*body.Value)
+		v = &str
 	}
-	effective := d.def(s.cfg)
-	if value != nil {
-		effective = *value
-	}
-
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
-	if d.key == setNavidromeURL && effective != s.sub.Base() {
-		if !s.switchNavidrome(c, effective, value, strings.TrimSpace(body.Username), body.Password) {
-			return
-		}
-	} else if err := store.SaveSetting(s.db, d.key, value, session(c).Username); err != nil {
-		fail(c, err)
+	if !s.saveSettings(c, map[string]*string{d.key: v}) {
 		return
 	}
-	s.saved.set(d.key, value)
 	if d.apply != nil {
-		d.apply(s, effective)
+		d.apply(s, s.settingOn(d.key))
 	}
 	c.JSON(200, s.settingsBody())
 }
 
-// switchNavidrome moves Liner to another Navidrome address. The caller must be
-// an administrator there too, proven with the current login or the given
-// account; otherwise a typo would lock everyone out. Every other session is
-// ended, because its token and admin flag belong to the previous server.
-// The caller holds settingsMu and puts the new address into effect.
-func (s *Server) switchNavidrome(c *gin.Context, base string, value *string, username, password string) bool {
-	refuse := func(code, msg string) bool {
-		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": msg, "code": code})
-		return false
+// putNavidrome connects Liner to a Navidrome server with one account there.
+// Nothing is saved unless that login works. The password is always required:
+// the stored token is never sent to a newly entered address.
+func (s *Server) putNavidrome(c *gin.Context) {
+	var body struct {
+		URL      string `json:"url"`
+		Username string `json:"username"`
+		Password string `json:"password"`
 	}
-	cur := session(c)
-	cr := creds(c)
-	if username != "" {
-		cr = subsonic.NewCreds(username, password)
+	if err := c.ShouldBindJSON(&body); err != nil || strings.TrimSpace(body.Username) == "" || body.Password == "" {
+		bad(c, "url, username and password are required")
+		return
 	}
+	base, err := normalizeBaseURL(body.URL)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	cr := subsonic.NewCreds(strings.TrimSpace(body.Username), body.Password)
 	ctx, cancel := context.WithTimeout(c, 10*time.Second)
 	defer cancel()
-	u, err := identify(ctx, subsonic.New(base, 1), &cr)
-	if subsonic.IsCode(err, subsonic.ErrCodeWrongCreds) {
-		if username != "" {
-			return refuse("wrongCredentials", "wrong username or password for the new server")
+	if err := subsonic.New(base, 1).Ping(ctx, cr); err != nil {
+		code := "unreachable"
+		if subsonic.IsCode(err, subsonic.ErrCodeWrongCreds) {
+			code = "wrongCredentials"
 		}
-		return refuse("needCredentials", "the current login does not work on the new server")
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": code})
+		return
 	}
-	if err != nil {
-		return refuse("unreachable", err.Error())
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	token := cr.Token + ":" + cr.Salt
+	if !s.saveSettings(c, map[string]*string{setNavidromeURL: &base, setNavidromeUser: &cr.User, setNavidromeToken: &token}) {
+		return
 	}
-	var row store.User
-	if err := s.db.Limit(1).Find(&row, "user_key = ?", store.UserKey(cr.User)).Error; err != nil {
-		fail(c, err)
-		return false
-	}
-	row.NavidromeAdmin = u.AdminRole
-	if !row.Admin() {
-		return refuse("notAdmin", "this account is not an administrator on the new server")
-	}
-
-	next := *cur
-	next.Username, next.SubToken, next.SubSalt, next.IsAdmin = cr.User, cr.Token, cr.Salt, u.AdminRole
-	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := store.SaveSetting(tx, setNavidromeURL, value, cur.Username); err != nil {
-			return err
-		}
-		if err := tx.Delete(&store.Session{}, "id <> ?", cur.ID).Error; err != nil {
-			return err
-		}
-		if err := tx.Save(&next).Error; err != nil {
-			return err
-		}
-		return store.RecordLogin(tx, cr.User, u.AdminRole)
-	})
-	if err != nil {
-		fail(c, err)
-		return false
-	}
-	s.sessions.clear()
-	s.users.drop(cr.User)
-	log.Printf("navidrome address changed to %s by %s", base, cur.Username)
-	return true
+	s.applyNavidrome()
+	log.Printf("navidrome connection changed to %s as %s by %s", base, cr.User, session(c).Username)
+	c.JSON(200, s.settingsBody())
 }
 
-// identify checks the credentials and returns the account. cr.User becomes
-// the name as Navidrome spells it, since it accepts other spellings.
-func identify(ctx context.Context, sub *subsonic.Client, cr *subsonic.Creds) (*subsonic.User, error) {
-	if err := sub.Ping(ctx, *cr); err != nil {
-		return nil, err
+// resetNavidrome returns to the environment's connection.
+func (s *Server) resetNavidrome(c *gin.Context) {
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	if !s.saveSettings(c, map[string]*string{setNavidromeURL: nil, setNavidromeUser: nil, setNavidromeToken: nil}) {
+		return
 	}
-	u, err := sub.GetUser(ctx, *cr)
-	if err != nil {
-		return nil, err
-	}
-	if u.Username != "" {
-		cr.User = u.Username
-	}
-	return u, nil
-}
-
-func normalizeBool(v string) (string, error) {
-	b, err := strconv.ParseBool(v)
-	if err != nil {
-		return "", errors.New("value must be true or false")
-	}
-	return strconv.FormatBool(b), nil
+	s.applyNavidrome()
+	c.JSON(200, s.settingsBody())
 }
 
 // normalizeBaseURL accepts what people paste: without a scheme, with a
@@ -313,5 +274,5 @@ func normalizeBaseURL(v string) (string, error) {
 		return "", errors.New("the address must not contain a username or password")
 	}
 	path := strings.TrimSuffix(strings.TrimRight(u.Path, "/"), "/app")
-	return u.Scheme + "://" + u.Host + strings.TrimRight(path, "/"), nil
+	return fmt.Sprintf("%s://%s%s", u.Scheme, u.Host, strings.TrimRight(path, "/")), nil
 }

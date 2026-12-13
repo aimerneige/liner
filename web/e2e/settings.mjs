@@ -1,8 +1,7 @@
-// Settings page, roles and avatars, against two Navidrome servers:
-//   LINER_URL      Liner, started with LINER_NAVIDROME_URL = the first server
-//   ND2_URL        the second server, as Liner reaches it
-//   LINER_PASS     "admin" on the first server;  ND2_PASS: "admin" on the second
-//   READER, READER_PASS   a non-admin account on the first server
+// First-run setup, settings page, roles and avatars on a Liner with an empty
+// database:
+//   LINER_URL                Liner, started without LINER_NAVIDROME_USER
+//   ND_URL, ND_USER, ND_PASS a Navidrome server, as Liner reaches it
 // node e2e/settings.mjs out/
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
@@ -15,15 +14,19 @@ mkdirSync(out, { recursive: true })
 
 const browser = await chromium.launch()
 const errors = []
-async function open(user, pass, viewport = { width: 1440, height: 900 }) {
+async function blank(user, viewport = { width: 1440, height: 900 }) {
   const ctx = await browser.newContext({ viewport, locale: 'zh-CN' })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${user}: ${e.message}`))
   await page.goto(base)
+  return page
+}
+async function open(user, pass, viewport = { width: 1440, height: 900 }) {
+  const page = await blank(user, viewport)
   await page.fill('input[autocomplete=username]', user)
   await page.fill('input[type=password]', pass)
   await page.click('.login-card .btn.primary')
-  await page.waitForSelector('.acard')
+  await page.waitForSelector('.shell')
   return page
 }
 const shot = async (page, name) => {
@@ -38,8 +41,58 @@ const status = (page, method, path, body) =>
   )
 const editLinks = (page) => page.locator('button:has-text("编辑"), button:has-text("匹配歌词")').count()
 
-const admin = await open('admin', env.LINER_PASS)
-const reader = await open(env.READER, env.READER_PASS)
+const ADMIN = 'liner-admin-pass'
+const READER = 'mika-password'
+const toastText = (page, text) => page.waitForSelector(`.toast:has-text("${text}")`)
+
+// --- first run: create the administrator, then connect Navidrome ---
+const admin = await blank('admin')
+await admin.waitForSelector('button:has-text("创建并登录")')
+const pw = admin.locator('.login-card input[type=password]')
+await admin.fill('input[autocomplete=username]', 'Admin')
+await pw.nth(0).fill(ADMIN)
+await pw.nth(1).fill('something else')
+await admin.click('.login-card .btn.primary')
+await admin.waitForSelector('.login-error:has-text("不一致")')
+await shot(admin, 'setup')
+await pw.nth(1).fill(ADMIN)
+await admin.click('.login-card .btn.primary')
+await admin.waitForSelector('.empty:has-text("还没有连接 Navidrome")')
+await shot(admin, 'not-connected')
+await admin.click('a:has-text("连接 Navidrome")')
+const addr = admin.getByLabel('地址', { exact: true })
+const ndPass = admin.getByLabel('Navidrome 密码')
+await addr.fill('127.0.0.1:1')
+await admin.getByLabel('Navidrome 用户名').fill(env.ND_USER)
+await ndPass.fill('wrong')
+await admin.click('button:has-text("验证并保存")')
+await admin.waitForSelector('.set-error:has-text("无法连接")')
+await addr.fill(env.ND_URL + '/app/#/login')
+await admin.click('button:has-text("验证并保存")')
+await admin.waitForSelector('.set-error:has-text("用户名或密码错误")')
+await shot(admin, 'server-error')
+await ndPass.fill(env.ND_PASS)
+await Promise.all([admin.waitForEvent('load'), admin.click('button:has-text("验证并保存")')])
+await admin.waitForSelector('button:has-text("恢复默认")')
+assert.equal(await addr.inputValue(), env.ND_URL)
+await admin.click('[role=switch][aria-label="网易云歌词"]')
+await admin.waitForSelector('.set-link')
+await shot(admin, 'server')
+await admin.click('.set-link')
+await admin.waitForSelector('.set-link', { state: 'detached' })
+await admin.click('.sidebar a:has-text("专辑")')
+await admin.waitForSelector('.acard')
+
+// --- add a read-only user ---
+await admin.goto(`${base}/settings/users`)
+await admin.getByLabel('用户名').fill('Mika')
+await admin.getByLabel('密码', { exact: true }).fill(READER)
+await admin.click('button:has-text("添加用户")')
+const row = admin.locator('.set-user', { hasText: 'Mika' })
+await row.waitFor()
+assert.ok(await admin.locator('.set-user', { hasText: 'Admin' }).locator('select').isDisabled())
+const reader = await open('mika', READER)
+await reader.waitForSelector('.acard')
 
 // --- own account: avatar ---
 await admin.click('.side-user')
@@ -80,6 +133,7 @@ await shot(admin, 'account')
 await reader.click('.acard-art >> nth=0')
 await reader.waitForSelector('.track')
 assert.equal(await editLinks(reader), 0)
+assert.equal(await reader.locator('button[aria-label="收藏"]').count(), 0)
 const album = reader.url().split('/').pop()
 await shot(reader, 'reader-album')
 await reader.click('.track >> nth=0')
@@ -97,23 +151,40 @@ await reader.goto(`${base}/album/${album}/edit`)
 await reader.waitForSelector('.empty')
 await reader.goto(`${base}/settings/server`) // not theirs: falls back to the first section
 await reader.waitForURL('**/settings/account')
+await reader.waitForSelector('.settings-nav a.on')
 assert.equal(await reader.locator('.settings-nav a').count(), 3)
 assert.equal(await status(reader, 'PUT', `/albums/${album}/meta`, { title: 'x' }), 403)
 assert.equal(await status(reader, 'GET', '/settings'), 403)
 
 // --- roles ---
-await admin.click('.settings-nav a:has-text("用户")')
-const row = admin.locator('.set-user', { hasText: env.READER })
-await row.waitFor()
-assert.ok(await admin.locator('.set-user', { hasText: 'admin' }).first().locator('select').isDisabled())
+await admin.goto(`${base}/settings/users`)
 await row.locator('select').selectOption('admin')
-await row.locator('.chip:has-text("管理员")').waitFor()
-await shot(admin, 'users')
+await toastText(admin, '已保存')
 await reader.goto(`${base}/album/${album}`)
 await reader.waitForSelector('.track')
 assert.equal(await editLinks(reader), 2)
 await row.locator('select').selectOption('readonly')
-await row.locator('.chip:has-text("只读")').waitFor()
+await admin.waitForTimeout(300)
+assert.equal(await status(reader, 'GET', '/settings'), 403)
+
+// --- passwords ---
+await reader.goto(`${base}/settings/account`)
+await reader.getByLabel('当前密码').fill('not it')
+await reader.getByLabel('新密码（至少 8 个字符）').fill(READER + '2')
+await reader.getByLabel('再次输入密码').fill(READER + '2')
+await reader.click('button:has-text("修改密码")')
+await reader.waitForSelector('.set-error:has-text("当前密码错误")')
+await reader.getByLabel('当前密码').fill(READER)
+await reader.click('button:has-text("修改密码")')
+await toastText(reader, '密码已修改')
+await shot(reader, 'reader-account')
+await row.locator('[aria-label="重设密码"]').click()
+await row.locator('input[type=password]').fill(READER + '3')
+await shot(admin, 'users')
+await row.locator('button:has-text("保存")').click()
+await toastText(admin, '已重设密码')
+assert.equal(await status(reader, 'GET', '/auth/me'), 401)
+await open('MIKA', READER + '3')
 
 // --- interface / playback ---
 await admin.click('.settings-nav a:has-text("播放")')
@@ -125,44 +196,8 @@ await admin.selectOption('.settings-body .lang-switch-select', 'en')
 await admin.waitForSelector('h1:has-text("Settings")')
 await admin.selectOption('.settings-body .lang-switch-select', 'zh-CN')
 
-// --- server ---
-await admin.click('.settings-nav a:has-text("服务器")')
-const addr = admin.locator('input[aria-label="服务器地址"]')
-await addr.waitFor()
-const first = await addr.inputValue()
-await admin.click('[role=switch][aria-label="网易云歌词"]')
-await admin.waitForSelector('.set-link')
-await shot(admin, 'server')
-await addr.fill('127.0.0.1:1')
-await admin.click('button:has-text("验证并保存")')
-await admin.waitForSelector('.set-error:has-text("无法连接")')
-await addr.fill(env.ND2_URL + '/app/#/login')
-await admin.click('button:has-text("验证并保存")')
-await admin.waitForSelector('.set-error:has-text("当前账号无法登录")')
-await shot(admin, 'server-credentials')
-await admin.fill('.set-inline input[aria-label="用户名"]', 'admin')
-await admin.fill('.set-inline input[type=password]', env.ND2_PASS)
-await Promise.all([admin.waitForEvent('load'), admin.click('button:has-text("验证并保存")')])
-await admin.waitForSelector('button:has-text("恢复默认")')
-assert.equal(await addr.inputValue(), env.ND2_URL)
-assert.equal(await status(reader, 'GET', '/auth/me'), 401) // everyone else is signed out
-await admin.click('.sidebar a:has-text("专辑")')
-await admin.waitForSelector('.acard')
-
-// back to the environment's address
-await admin.goto(`${base}/settings/server`)
-await admin.click('.set-inline button:has-text("恢复默认")')
-await admin.waitForSelector('.set-error')
-await admin.fill('.set-inline input[aria-label="用户名"]', 'admin')
-await admin.fill('.set-inline input[type=password]', env.LINER_PASS)
-await Promise.all([admin.waitForEvent('load'), admin.click('button:has-text("验证并保存")')])
-await addr.waitFor()
-assert.equal(await addr.inputValue(), first)
-await admin.click('.set-link')
-await admin.waitForSelector('.set-link', { state: 'detached' })
-
 // --- phone ---
-const phone = await open('admin', env.LINER_PASS, { width: 390, height: 844 })
+const phone = await open('admin', ADMIN, { width: 390, height: 844 })
 await phone.click('.sidebar a:has-text("设置")')
 for (const s of ['account', 'server', 'users']) {
   await phone.goto(`${base}/settings/${s}`)
@@ -171,6 +206,12 @@ for (const s of ['account', 'server', 'users']) {
   assert.equal(over, 0, `${s} scrolls sideways`)
   await shot(phone, `phone-${s}`)
 }
+
+// --- delete ---
+await admin.goto(`${base}/settings/users`)
+admin.once('dialog', (d) => d.accept())
+await row.locator('[aria-label="删除用户"]').click()
+await row.waitFor({ state: 'detached' })
 
 assert.deepEqual(errors, [])
 console.log('settings e2e ok')

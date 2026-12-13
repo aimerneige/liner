@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,9 +31,14 @@ type Server struct {
 	limiter   *failLimiter
 
 	saved *savedSettings
-	// settingsMu is held while a setting changes. Logins hold it for reading,
-	// so a session made with the previous Navidrome cannot survive a switch.
-	settingsMu sync.RWMutex
+	// settingsMu is held while a setting changes.
+	settingsMu sync.Mutex
+	// navidrome is the connection in effect; envCreds the environment's account.
+	navidrome atomic.Pointer[subsonic.Creds]
+	envCreds  subsonic.Creds
+	// accountsMu is held while accounts change. Logins hold it for reading, so
+	// none can finish with a password that was just replaced.
+	accountsMu sync.RWMutex
 }
 
 func New(cfg config.Config, db *gorm.DB) *Server {
@@ -47,6 +53,7 @@ func New(cfg config.Config, db *gorm.DB) *Server {
 		limiter:   newFailLimiter(10),
 	}
 	s.loadSettings()
+	s.createFirstAdmin()
 	go s.pruneRemoteCache()
 	return s
 }
@@ -66,9 +73,12 @@ func (s *Server) Router() *gin.Engine {
 	api.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
 	api.POST("/auth/login", s.login)
 	api.POST("/auth/logout", s.logout)
+	api.GET("/auth/setup", s.setupStatus)
+	api.POST("/auth/setup", s.setup)
 
 	a := api.Group("", s.requireAuth)
 	a.GET("/auth/me", s.me)
+	a.PUT("/auth/me/password", s.changePassword)
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)
 
@@ -78,7 +88,6 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/artists/:id", s.getArtist)
 	a.GET("/search", s.search)
 	a.GET("/songs/:id", s.getSong)
-	a.POST("/star", s.star)
 	a.POST("/songs/:id/scrobble", s.scrobble)
 
 	a.GET("/cover/:id", s.coverArt)
@@ -90,6 +99,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/lyrics/search", s.searchLyrics)
 
 	e := a.Group("", s.requireEditor)
+	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
 	e.POST("/albums/:id/assets", s.uploadAsset)
 	e.DELETE("/assets/:id", s.deleteAsset)
@@ -117,9 +127,13 @@ func (s *Server) Router() *gin.Engine {
 
 	adm := a.Group("", s.requireAdmin)
 	adm.GET("/settings", s.getSettings)
-	adm.PUT("/settings/:key", s.putSetting)
+	adm.PUT("/settings/navidrome", s.putNavidrome)
+	adm.DELETE("/settings/navidrome", s.resetNavidrome)
+	adm.PUT("/settings/switch/:key", s.putSwitch)
 	adm.GET("/users", s.listUsers)
-	adm.PUT("/users/role", s.putUserRole)
+	adm.POST("/users", s.createUser)
+	adm.PATCH("/users", s.updateUser)
+	adm.DELETE("/users", s.deleteUser)
 
 	s.mountWeb(r)
 	return r
@@ -176,10 +190,15 @@ func securityHeaders() gin.HandlerFunc {
 func fail(c *gin.Context, err error) {
 	status := http.StatusBadGateway
 	switch {
+	case errors.Is(err, subsonic.ErrNotConnected):
+		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": err.Error(), "code": "notConnected"})
+		return
 	case subsonic.IsCode(err, subsonic.ErrCodeNotFound), errors.Is(err, gorm.ErrRecordNotFound):
 		status = http.StatusNotFound
 	case subsonic.IsCode(err, subsonic.ErrCodeWrongCreds):
-		status = http.StatusUnauthorized
+		// Liner's own login is fine (no 401): its Navidrome account is not
+		c.AbortWithStatusJSON(status, gin.H{"error": "Navidrome refused Liner's account; check the connection in the settings", "code": "navidromeLogin"})
+		return
 	}
 	c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
 }

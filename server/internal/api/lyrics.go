@@ -121,7 +121,7 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 	// Fall back to lyrics Navidrome knows about (embedded tags / .lrc sidecars).
 	ctx, cancel := context.WithTimeout(c, 8*time.Second)
 	defer cancel()
-	if list, err := s.sub.LyricsBySongID(ctx, creds(c), id); err == nil && len(list) > 0 {
+	if list, err := s.sub.LyricsBySongID(ctx, s.creds(), id); err == nil && len(list) > 0 {
 		best := list[0]
 		for _, sl := range list {
 			if sl.Synced && !best.Synced {
@@ -278,7 +278,7 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 }
 
 func (s *Server) autoLyrics(c *gin.Context) {
-	so, err := s.sub.Song(c, creds(c), c.Param("id"))
+	so, err := s.sub.Song(c, s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -294,7 +294,7 @@ func (s *Server) autoLyrics(c *gin.Context) {
 }
 
 func (s *Server) autoAlbumLyrics(c *gin.Context) {
-	a, err := s.sub.Album(c, creds(c), c.Param("id"))
+	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return

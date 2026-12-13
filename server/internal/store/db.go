@@ -64,6 +64,9 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &AssetBlob{}, &BookletPage{}, &Lyric{}, &SongAccompaniment{}, &SongMark{}, &RemoteSearch{}, &RemoteImage{}); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
+	if err := dropNavidromeLogins(db); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
 	return db, nil
 }
 

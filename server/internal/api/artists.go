@@ -97,7 +97,7 @@ func (s *Server) artistName(c *gin.Context) (string, bool) {
 		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings"})
 		return "", false
 	}
-	a, err := s.sub.Artist(c, creds(c), c.Param("id"))
+	a, err := s.sub.Artist(c, s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return "", false

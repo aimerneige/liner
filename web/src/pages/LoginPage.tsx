@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { LogIn } from 'lucide-react'
-import { useState } from 'react'
-import { api } from '../api/client'
+import { useEffect, useState } from 'react'
+import { api, ApiError } from '../api/client'
 import { Disc } from '../components/Disc'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useT } from '../i18n'
@@ -14,15 +14,26 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // a new installation: the form creates the first administrator instead
+  const [setup, setSetup] = useState(false)
+  const [again, setAgain] = useState('')
+  useEffect(() => {
+    api.setupRequired().then(setSetup, () => {})
+  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (setup && password.length < 8) return setError(t('common.login.passwordRule'))
+    if (setup && password !== again) return setError(t('common.login.passwordMismatch'))
     setBusy(true)
     setError('')
     try {
-      setMe(await api.login(username, password))
+      setMe(await (setup ? api.setup : api.login)(username, password))
     } catch (err) {
-      setError((err as Error).message)
+      const code = err instanceof ApiError ? err.code : undefined
+      if (code === 'setupDone') setSetup(false)
+      if (code === 'wrongPassword' || code === 'tooManyAttempts') setError(t(`common.login.${code}`))
+      else setError((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -53,7 +64,7 @@ export default function LoginPage() {
           Liner
         </div>
         <p className="muted" style={{ margin: '4px 0 26px' }}>
-          {t('common.login.subtitle')}
+          {setup ? t('common.login.setupSubtitle') : t('common.login.subtitle')}
         </p>
         <label className="field">
           {t('common.login.username')}
@@ -64,11 +75,17 @@ export default function LoginPage() {
           <input
             className="input"
             type="password"
-            autoComplete="current-password"
+            autoComplete={setup ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
+        {setup && (
+          <label className="field" style={{ marginTop: 14 }}>
+            {t('common.login.passwordAgain')}
+            <input className="input" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          </label>
+        )}
         <motion.div
           className="login-error"
           animate={error ? { height: 'auto', opacity: 1, x: [0, -8, 8, -5, 5, 0] } : { height: 0, opacity: 0 }}
@@ -77,7 +94,7 @@ export default function LoginPage() {
           {error}
         </motion.div>
         <button className="btn primary" style={{ width: '100%', height: 44, marginTop: 18 }} disabled={busy || !username || !password}>
-          {busy ? <span className="spinner" /> : <LogIn size={17} />} {t('common.login.submit')}
+          {busy ? <span className="spinner" /> : <LogIn size={17} />} {setup ? t('common.login.setupSubmit') : t('common.login.submit')}
         </button>
       </motion.form>
     </motion.div>

@@ -1,6 +1,7 @@
 # Liner + Navidrome. Put your music in ./music, then: docker compose up -d
 # Create the first Navidrome admin at http://localhost:4533, then open
-# http://localhost:8080 and log in with that Navidrome account.
+# http://localhost:8080, create Liner's own administrator and connect Navidrome
+# with that Navidrome account under Settings > Server.
 services:
   navidrome:
     image: deluan/navidrome:latest
@@ -16,8 +17,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Default address; one saved in Liner under Settings > Server wins
+      # Defaults for the connection; one saved under Settings > Server wins
       LINER_NAVIDROME_URL: http://navidrome:4533
+      # LINER_NAVIDROME_USER: admin
+      # LINER_NAVIDROME_PASSWORD: ...
+      # First Liner administrator, instead of creating it in the browser
+      # LINER_ADMIN_USER: admin
+      # LINER_ADMIN_PASSWORD: ...
       # Owner of ./liner-data on the host (run `id` to see yours); default 1000
       # PUID: 1000
       # PGID: 1000

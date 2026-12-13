@@ -242,7 +242,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 		extra.Set("fromYear", "0")
 		extra.Set("toYear", "3000")
 	}
-	albums, err := s.sub.AlbumList(c, creds(c), typ, size, max(offset, 0), extra)
+	albums, err := s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
 	if err != nil {
 		fail(c, err)
 		return
@@ -261,7 +261,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 
 func (s *Server) getAlbum(c *gin.Context) {
 	id := c.Param("id")
-	a, err := s.sub.Album(c, creds(c), id)
+	a, err := s.sub.Album(c, s.creds(), id)
 	if err != nil {
 		fail(c, err)
 		return
@@ -384,7 +384,7 @@ func artistView(a subsonic.Artist) ArtistView {
 }
 
 func (s *Server) listArtists(c *gin.Context) {
-	as, err := s.sub.Artists(c, creds(c))
+	as, err := s.sub.Artists(c, s.creds())
 	if err != nil {
 		fail(c, err)
 		return
@@ -398,7 +398,7 @@ func (s *Server) listArtists(c *gin.Context) {
 }
 
 func (s *Server) getArtist(c *gin.Context) {
-	a, err := s.sub.Artist(c, creds(c), c.Param("id"))
+	a, err := s.sub.Artist(c, s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -424,7 +424,7 @@ func (s *Server) search(c *gin.Context) {
 		c.JSON(200, gin.H{"artists": []any{}, "albums": []any{}, "songs": []any{}})
 		return
 	}
-	r, err := s.sub.Search(c, creds(c), q, 20)
+	r, err := s.sub.Search(c, s.creds(), q, 20)
 	if err != nil {
 		fail(c, err)
 		return
@@ -452,7 +452,7 @@ func (s *Server) search(c *gin.Context) {
 }
 
 func (s *Server) getSong(c *gin.Context) {
-	so, err := s.sub.Song(c, creds(c), c.Param("id"))
+	so, err := s.sub.Song(c, s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -471,7 +471,7 @@ func (s *Server) star(c *gin.Context) {
 		bad(c, "id required")
 		return
 	}
-	if err := s.sub.Star(c, creds(c), body.ID, body.On); err != nil {
+	if err := s.sub.Star(c, s.creds(), body.ID, body.On); err != nil {
 		fail(c, err)
 		return
 	}
@@ -480,7 +480,7 @@ func (s *Server) star(c *gin.Context) {
 
 func (s *Server) scrobble(c *gin.Context) {
 	submission := c.DefaultQuery("submission", "true") == "true"
-	if err := s.sub.Scrobble(c, creds(c), c.Param("id"), submission); err != nil {
+	if err := s.sub.Scrobble(c, s.creds(), c.Param("id"), submission); err != nil {
 		fail(c, err)
 		return
 	}

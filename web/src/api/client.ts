@@ -7,37 +7,42 @@ export interface Me {
   isAdmin: boolean
   canEdit: boolean
   netease: boolean
-  navidrome?: string
+  /** a Navidrome account is configured; without one there is no library */
+  connected: boolean
 }
 
-/** '' follows the account's admin flag in Navidrome */
-export type Role = '' | 'admin' | 'readonly'
+export type Role = 'admin' | 'readonly'
 
 export interface User {
   username: string
   role: Role
-  navidromeAdmin: boolean
-  isAdmin: boolean
-  canEdit: boolean
   avatarUrl?: string
-  lastLoginAt: string
+  /** false: cannot log in until an administrator sets a password */
+  hasPassword: boolean
+  lastLoginAt?: string
 }
 
-export interface ServerSetting<T> {
-  value: T
+export interface ServerSwitch {
+  value: boolean
   /** from the server's environment (compose / .env) */
-  default: T
+  default: boolean
   /** saved in the database, which wins over the environment */
   saved: boolean
 }
 
-export interface ServerSettings {
-  navidromeUrl: ServerSetting<string>
-  netease: ServerSetting<boolean>
-  artistImages: ServerSetting<boolean>
+export interface NavidromeConnection {
+  url: string
+  username: string
+  saved: boolean
+  defaultUrl: string
+  defaultUsername: string
 }
 
-const byKey = (r: { settings: { key: string }[] }) => Object.fromEntries(r.settings.map((s) => [s.key, s])) as unknown as ServerSettings
+export interface ServerSettings {
+  navidrome: NavidromeConnection
+  netease: ServerSwitch
+  artistImages: ServerSwitch
+}
 
 export interface Song {
   id: string
@@ -374,12 +379,23 @@ export const api = {
   },
   deleteAvatar: () => request<Me>('DELETE', '/auth/me/avatar'),
 
-  settings: () => request<{ settings: { key: string }[] }>('GET', '/settings').then(byKey),
-  /** null returns to the environment's value; account: a login for a new Navidrome address */
-  saveSetting: (key: keyof ServerSettings, value: string | boolean | null, account?: { username: string; password: string }) =>
-    request<{ settings: { key: string }[] }>('PUT', `/settings/${key}`, { value, ...account }).then(byKey),
+  changePassword: (current: string, password: string) => request<void>('PUT', '/auth/me/password', { current, password }),
+  /** whether the first administrator has yet to be created */
+  setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
+  setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),
+
+  settings: () => request<ServerSettings>('GET', '/settings'),
+  /** null returns to the environment's value */
+  saveSwitch: (key: 'netease' | 'artistImages', value: boolean | null) =>
+    request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
+  connectNavidrome: (c: { url: string; username: string; password: string }) =>
+    request<ServerSettings>('PUT', '/settings/navidrome', c),
+  resetNavidrome: () => request<ServerSettings>('DELETE', '/settings/navidrome'),
   users: () => request<{ users: User[] }>('GET', '/users'),
-  setUserRole: (username: string, role: Role) => request<User>('PUT', '/users/role', { username, role }),
+  createUser: (u: { username: string; password: string; role: Role }) => request<User>('POST', '/users', u),
+  updateUser: (username: string, change: { role?: Role; password?: string }) =>
+    request<User>('PATCH', '/users', { username, ...change }),
+  deleteUser: (username: string) => request<void>('DELETE', '/users' + q({ username })),
 
   albums: (type: AlbumListType, size = 60, offset = 0, signal?: AbortSignal) =>
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),

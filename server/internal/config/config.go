@@ -17,15 +17,18 @@ type Config struct {
 	DBDriver string
 	DBDSN    string
 
-	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533
-	NavidromeURL string
-	// Navidrome URL as seen from browsers, used only for links; optional.
-	NavidromePublicURL string
+	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533, and the
+	// account Liner uses there. Defaults for the connection on the settings page.
+	NavidromeURL      string
+	NavidromeUser     string
+	NavidromePassword string
 	// Max requests in flight to Navidrome (0 = subsonic.DefaultConcurrency).
 	NavidromeConcurrency int
 
-	// Who may edit without a role set in Liner: "admin" (Navidrome admins) or "all".
-	Editors string
+	// First administrator, created at startup while there are no accounts.
+	// Without it the web client asks the first visitor to create one.
+	AdminUser     string
+	AdminPassword string
 
 	SessionTTL    time.Duration
 	CookieSecure  bool
@@ -35,8 +38,6 @@ type Config struct {
 	// Look artist pictures up in Deezer's public catalogue (sends artist names to Deezer).
 	EnableArtistLookup bool
 	TrustProxy         bool
-	// Start from the environment even where the settings page saved a value.
-	IgnoreSavedSettings bool
 }
 
 func Load() Config {
@@ -46,9 +47,11 @@ func Load() Config {
 		DBDriver:             strings.ToLower(env("LINER_DB_DRIVER", "sqlite")),
 		DBDSN:                env("LINER_DB_DSN", "data/liner.db"),
 		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
-		NavidromePublicURL:   strings.TrimRight(env("LINER_NAVIDROME_PUBLIC_URL", ""), "/"),
 		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),
-		Editors:              strings.ToLower(env("LINER_EDITORS", "admin")),
+		NavidromeUser:        env("LINER_NAVIDROME_USER", ""),
+		NavidromePassword:    env("LINER_NAVIDROME_PASSWORD", ""),
+		AdminUser:            env("LINER_ADMIN_USER", ""),
+		AdminPassword:        env("LINER_ADMIN_PASSWORD", ""),
 		SessionTTL:           time.Duration(envInt("LINER_SESSION_DAYS", 30)) * 24 * time.Hour,
 		CookieSecure:         envBool("LINER_COOKIE_SECURE", false),
 		MaxUploadMB:          int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
@@ -56,7 +59,6 @@ func Load() Config {
 		EnableNetEase:        envBool("LINER_NETEASE", true),
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
-		IgnoreSavedSettings:  envBool("LINER_IGNORE_SAVED_SETTINGS", false),
 	}
 }
 

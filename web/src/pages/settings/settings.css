@@ -58,6 +58,7 @@
   padding: 15px 18px;
 }
 .set-row + .set-row,
+form + .set-row,
 .set-user + .set-user {
   border-top: 1px solid var(--line);
 }
@@ -102,7 +103,9 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.set-inline .input {
+.set-inline > .input,
+.set-inline > .select,
+.set-inline > .field {
   flex: 1 1 180px;
   width: auto;
 }
@@ -162,11 +165,21 @@ ul.set-note {
   gap: 8px;
   margin-top: 12px;
 }
-.set-user .select {
-  flex: none;
-  width: 168px;
+.set-user {
+  flex-wrap: wrap;
 }
-.set-user .select option {
+.set-user > .select {
+  flex: none;
+  width: 130px;
+}
+.set-user-acts {
+  display: flex;
+  gap: 4px;
+}
+.set-user-password {
+  flex-basis: 100%;
+}
+.settings-body .select option {
   background: #14141c;
 }
 @media (max-width: 860px) {

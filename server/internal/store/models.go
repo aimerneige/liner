@@ -2,15 +2,10 @@ package store
 
 import "time"
 
-// Session is a logged-in browser. Navidrome is authenticated with the
-// Subsonic token scheme (md5(password+salt)), so the plain password is never
-// stored; the token/salt pair is only valid against that Navidrome server.
+// Session is a logged-in browser.
 type Session struct {
 	ID        string `gorm:"primaryKey;size:64"`
-	Username  string `gorm:"size:191;index"`
-	SubToken  string `gorm:"size:64"`
-	SubSalt   string `gorm:"size:64"`
-	IsAdmin   bool
+	Username  string `gorm:"size:191;index"` // User.Key
 	CreatedAt time.Time
 	ExpiresAt time.Time `gorm:"index"`
 }

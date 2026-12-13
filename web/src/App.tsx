@@ -61,6 +61,22 @@ export default function App() {
   )
 }
 
+/** there is no library until an administrator connects Navidrome */
+function NotConnected() {
+  const t = useT()
+  const isAdmin = useUI((s) => s.me?.isAdmin)
+  return (
+    <div className="empty" style={{ minHeight: '100%', alignContent: 'center', gap: 18 }}>
+      {isAdmin ? t('settings.server.notConnected') : t('settings.server.notConnectedReader')}
+      {isAdmin && (
+        <Link className="btn primary" to="/settings/server">
+          {t('settings.server.connect')}
+        </Link>
+      )}
+    </div>
+  )
+}
+
 function Shell() {
   const me = useUI((s) => s.me)!
   const logout = useUI((s) => s.logout)
@@ -131,18 +147,22 @@ function Shell() {
           </div>
         </nav>
         <main className="main" id="main-scroll">
-          <Routes location={location}>
-            <Route path="/" element={<LibraryPage />} />
-            <Route path="/cabinet" element={<CabinetPage />} />
-            <Route path="/album/:id" element={<AlbumPage />} />
-            <Route path="/album/:id/edit" element={<AlbumEditPage />} />
-            <Route path="/artists" element={<ArtistsPage />} />
-            <Route path="/artist/:id" element={<ArtistPage />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings/:section" element={<SettingsPage />} />
-            <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />
-          </Routes>
+          {!me.connected && !location.pathname.startsWith('/settings') ? (
+            <NotConnected />
+          ) : (
+            <Routes location={location}>
+              <Route path="/" element={<LibraryPage />} />
+              <Route path="/cabinet" element={<CabinetPage />} />
+              <Route path="/album/:id" element={<AlbumPage />} />
+              <Route path="/album/:id/edit" element={<AlbumEditPage />} />
+              <Route path="/artists" element={<ArtistsPage />} />
+              <Route path="/artist/:id" element={<ArtistPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/:section" element={<SettingsPage />} />
+              <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />
+            </Routes>
+          )}
         </main>
         <PlayerBar />
       </LayoutGroup>

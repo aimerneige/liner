@@ -32,8 +32,8 @@ import (
 
 var (
 	base    = flag.String("url", "http://127.0.0.1:8080", "Liner base URL")
-	user    = flag.String("user", "admin", "Navidrome user")
-	pass    = flag.String("pass", "", "Navidrome password")
+	user    = flag.String("user", "admin", "Liner administrator")
+	pass    = flag.String("pass", "", "Liner password")
 	conc    = flag.Int("c", 64, "concurrent clients")
 	dur     = flag.Duration("d", 60*time.Second, "test duration")
 	writes  = flag.Float64("writes", 1, "multiplier for write-operation weights (0 = read only)")

@@ -191,7 +191,7 @@ export const lyrics = {
       noOtherAlbumTracks: '同じアルバムに他の曲はありません。上からライブラリ全体を検索できます',
       marked: '設定済',
       likelyAccompaniment: '伴奏候補',
-      editorOnlyHint: 'この曲には伴奏トラックが未設定です。管理者または編集者のみ設定できます。',
+      editorOnlyHint: 'この曲には伴奏トラックが未設定です。管理者のみ設定できます。',
       srcLoading: '伴奏読込中…',
       srcTrack: '伴奏トラック',
       srcBtnTitle: '伴奏方式の選択・伴奏トラックの指定',

@@ -95,7 +95,8 @@ for d in $DRIVERS; do
   for c in $LEVELS; do
     log "load: $d, $c clients, $DURATION"
     reset_db "$d"
-    LINER_ADDR=127.0.0.1:$LINER_PORT LINER_NAVIDROME_URL=http://127.0.0.1:$ND_PORT LINER_DB_DRIVER=$d \
+    LINER_NAVIDROME_USER=admin LINER_NAVIDROME_PASSWORD="$PASS" LINER_ADMIN_USER=admin LINER_ADMIN_PASSWORD="$PASS" \
+      LINER_ADDR=127.0.0.1:$LINER_PORT LINER_NAVIDROME_URL=http://127.0.0.1:$ND_PORT LINER_DB_DRIVER=$d \
       LINER_DB_DSN="$(dsn "$d" "$c")" LINER_WEB_DIR=/nonexistent LINER_NETEASE=false \
       server/liner >"$OUT/server-$d-$c.log" 2>&1 &
     LINER_PID=$!

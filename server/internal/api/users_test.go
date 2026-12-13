@@ -118,59 +118,97 @@ func openTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+// newLiner starts a server with the administrator root / root-pass.
+func newLiner(t *testing.T, db *gorm.DB, cfg config.Config) (*Server, http.Handler, *browser) {
+	t.Helper()
+	cfg.SessionTTL, cfg.AdminUser, cfg.AdminPassword = time.Hour, "root", "root-pass"
+	s := New(cfg, db)
+	h := s.Router()
+	return s, h, login(t, h, "root", "root-pass")
+}
+
+func TestSetupCreatesFirstAdministratorOnce(t *testing.T) {
+	h := New(config.Config{SessionTTL: time.Hour}, openTestDB(t)).Router()
+	b := &browser{t: t, h: h}
+	if m := b.want(200, "GET", "/api/auth/setup", nil); m["required"] != true {
+		t.Fatalf("setup: %v", m)
+	}
+	b.want(400, "POST", "/api/auth/setup", gin.H{"username": "root", "password": "short"})
+	b.want(400, "POST", "/api/auth/setup", gin.H{"username": " ", "password": "long enough"})
+	if m := b.want(200, "POST", "/api/auth/setup", gin.H{"username": "Root", "password": "long enough"}); m["isAdmin"] != true || m["username"] != "Root" {
+		t.Fatalf("me: %v", m)
+	}
+	b.want(409, "POST", "/api/auth/setup", gin.H{"username": "evil", "password": "long enough"})
+	if m := b.want(200, "GET", "/api/auth/setup", nil); m["required"] != false {
+		t.Fatalf("setup: %v", m)
+	}
+	login(t, h, "root", "long enough")
+	b.want(401, "POST", "/api/auth/login", gin.H{"username": "root", "password": "long enougH"})
+	b.want(401, "POST", "/api/auth/login", gin.H{"username": "nobody", "password": "long enough"})
+}
+
 func TestRoles(t *testing.T) {
-	nd := fakeAccounts(t, map[string]account{"root": {"r", true}, "boss": {"b", true}, "bob": {"o", false}})
-	h := New(config.Config{SessionTTL: time.Hour, Editors: "admin", MaxUploadMB: 8, NavidromeURL: nd.URL}, openTestDB(t)).Router()
-	root, boss, bob := login(t, h, "root", "r"), login(t, h, "boss", "b"), login(t, h, "bob", "o")
+	_, h, root := newLiner(t, openTestDB(t), config.Config{})
+	root.want(201, "POST", "/api/users", gin.H{"username": "Bob", "password": "bob-pass", "role": "readonly"})
+	root.want(409, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "admin"})
+	root.want(400, "POST", "/api/users", gin.H{"username": "eve", "password": "eve-pass", "role": "owner"})
+	bob := login(t, h, "BOB", "bob-pass")
 	edit := func(b *browser, code int) {
 		t.Helper()
 		b.want(code, "PUT", "/api/albums/a/meta", gin.H{"title": "x"})
 	}
 
-	// by default Navidrome's admins edit and everyone else only reads
 	edit(root, 200)
 	edit(bob, 403)
-	for _, path := range []string{"/api/settings", "/api/users"} {
-		bob.want(403, "GET", path, nil)
-		root.want(200, "GET", path, nil)
-	}
-	bob.want(403, "PUT", "/api/users/role", gin.H{"username": "bob", "role": "admin"})
+	bob.want(403, "POST", "/api/star", gin.H{"id": "a", "on": true})
+	bob.want(403, "GET", "/api/settings", nil)
+	bob.want(403, "GET", "/api/users", nil)
+	bob.want(403, "PATCH", "/api/users", gin.H{"username": "bob", "role": "admin"})
+	bob.want(403, "DELETE", "/api/users?username=root", nil)
 
 	// a role takes effect on sessions that are already open
-	root.want(200, "PUT", "/api/users/role", gin.H{"username": "bob", "role": "admin"})
+	root.want(200, "PATCH", "/api/users", gin.H{"username": "bob", "role": "admin"})
 	edit(bob, 200)
-	root.want(200, "PUT", "/api/users/role", gin.H{"username": "bob", "role": ""})
+	root.want(200, "PATCH", "/api/users", gin.H{"username": "bob", "role": "readonly"})
 	edit(bob, 403)
-	root.want(200, "PUT", "/api/users/role", gin.H{"username": "boss", "role": "readonly"})
-	edit(boss, 403)
 
-	// and cannot be shed by logging in again with another spelling
-	again := login(t, h, "BOSS", "b")
-	edit(again, 403)
-	if me := again.want(200, "GET", "/api/auth/me", nil); me["canEdit"] != false || me["isAdmin"] != false || me["username"] != "boss" {
-		t.Fatalf("me: %v", me)
-	}
+	// administrators cannot lock themselves out
+	root.want(400, "PATCH", "/api/users", gin.H{"username": "Root", "role": "readonly"})
+	root.want(400, "DELETE", "/api/users?username=root", nil)
+	root.want(404, "PATCH", "/api/users", gin.H{"username": "nobody", "role": "admin"})
 
-	root.want(400, "PUT", "/api/users/role", gin.H{"username": "Root", "role": "readonly"})
-	root.want(400, "PUT", "/api/users/role", gin.H{"username": "bob", "role": "owner"})
-	root.want(404, "PUT", "/api/users/role", gin.H{"username": "nobody", "role": "admin"})
+	// deleting ends the sessions, also for a later account of the same name
+	root.want(204, "DELETE", "/api/users?username=bob", nil)
+	bob.want(401, "GET", "/api/auth/me", nil)
+	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "new-pass", "role": "admin"})
+	bob.want(401, "GET", "/api/auth/me", nil)
 }
 
-func TestEditorsAllDoesNotGiveAdministration(t *testing.T) {
-	nd := fakeAccounts(t, map[string]account{"root": {"r", true}, "bob": {"o", false}})
-	h := New(config.Config{SessionTTL: time.Hour, Editors: "all", NavidromeURL: nd.URL}, openTestDB(t)).Router()
-	root, bob := login(t, h, "root", "r"), login(t, h, "bob", "o")
-	bob.want(200, "PUT", "/api/albums/a/meta", gin.H{"title": "x"})
-	bob.want(403, "GET", "/api/settings", nil)
-	root.want(200, "PUT", "/api/users/role", gin.H{"username": "bob", "role": "readonly"})
-	bob.want(403, "PUT", "/api/albums/a/meta", gin.H{"title": "x"})
+func TestPasswords(t *testing.T) {
+	_, h, root := newLiner(t, openTestDB(t), config.Config{})
+	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	here, there := login(t, h, "bob", "bob-pass"), login(t, h, "bob", "bob-pass")
+
+	here.want(409, "PUT", "/api/auth/me/password", gin.H{"current": "wrong", "password": "bob-pass-2"})
+	here.want(400, "PUT", "/api/auth/me/password", gin.H{"current": "bob-pass", "password": "short"})
+	here.want(204, "PUT", "/api/auth/me/password", gin.H{"current": "bob-pass", "password": "bob-pass-2"})
+	here.want(200, "GET", "/api/auth/me", nil)
+	there.want(401, "GET", "/api/auth/me", nil)
+	here.want(401, "POST", "/api/auth/login", gin.H{"username": "bob", "password": "bob-pass"})
+
+	root.want(200, "PATCH", "/api/users", gin.H{"username": "bob", "password": "bob-pass-3"})
+	here.want(401, "GET", "/api/auth/me", nil)
+	login(t, h, "bob", "bob-pass-3")
+	if w := root.do("GET", "/api/users", nil); strings.Contains(w.Body.String(), "$2") {
+		t.Fatalf("password hash in %s", w.Body)
+	}
 }
 
 func TestAvatar(t *testing.T) {
-	nd := fakeAccounts(t, map[string]account{"bob": {"o", false}})
 	db := openTestDB(t)
-	h := New(config.Config{SessionTTL: time.Hour, Editors: "admin", NavidromeURL: nd.URL}, db).Router()
-	bob := login(t, h, "bob", "o")
+	_, h, root := newLiner(t, db, config.Config{})
+	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	bob := login(t, h, "bob", "bob-pass")
 	count := func() (n int64) {
 		db.Model(&store.AssetBlob{}).Count(&n)
 		return
@@ -181,73 +219,78 @@ func TestAvatar(t *testing.T) {
 		t.Fatalf("avatar %q after %q, %d stored", url, first, count())
 	}
 	bob.want(200, "GET", url, nil)
-	login(t, h, "bob", "o") // logging in keeps it
-	if me := bob.want(200, "GET", "/api/auth/me", nil); me["avatarUrl"] != url {
-		t.Fatalf("me: %v", me)
-	}
 	bob.want(400, "PUT", "/api/auth/me/avatar", gin.H{})
 	if me := bob.want(200, "DELETE", "/api/auth/me/avatar", nil); me["avatarUrl"] != "" || count() != 0 {
 		t.Fatalf("after delete: %v", me)
 	}
+	bob.want(200, "PUT", "/api/auth/me/avatar", pngUpload())
+	root.want(204, "DELETE", "/api/users?username=bob", nil)
+	if count() != 0 {
+		t.Fatal("a deleted user's picture is still stored")
+	}
 }
 
-func TestSavedSettingsWinOverEnvironment(t *testing.T) {
-	old := fakeAccounts(t, map[string]account{"root": {"r", true}, "bob": {"o", false}})
-	next := fakeAccounts(t, map[string]account{"root": {"r", true}, "bob": {"o", true}})
-	other := fakeAccounts(t, map[string]account{"chief": {"c", true}, "guest": {"g", false}})
+func TestNavidromeConnection(t *testing.T) {
+	one := fakeAccounts(t, map[string]account{"svc": {"one", false}})
+	two := fakeAccounts(t, map[string]account{"music": {"two", false}})
 	db := openTestDB(t)
-	cfg := config.Config{SessionTTL: time.Hour, Editors: "admin", NavidromeURL: old.URL, EnableNetEase: true}
-	s := New(cfg, db)
-	h := s.Router()
-	root, bob := login(t, h, "root", "r"), login(t, h, "bob", "o")
-	const path = "/api/settings/navidromeUrl"
+	cfg := config.Config{NavidromeURL: one.URL, EnableNetEase: true}
+	s, _, root := newLiner(t, db, cfg)
+	const path = "/api/settings/navidrome"
 
-	code := func(body gin.H, want string) {
-		t.Helper()
-		if m := root.want(409, "PUT", path, body); m["code"] != want {
-			t.Fatalf("got %v, want code %s", m, want)
-		}
-		if s.sub.Base() != old.URL {
-			t.Fatal("a refused address was put into effect")
-		}
-	}
-	code(gin.H{"value": "http://127.0.0.1:1"}, "unreachable")
-	code(gin.H{"value": other.URL}, "needCredentials")
-	code(gin.H{"value": other.URL, "username": "chief", "password": "no"}, "wrongCredentials")
-	code(gin.H{"value": other.URL, "username": "guest", "password": "g"}, "notAdmin")
-	root.want(400, "PUT", path, gin.H{"value": "ftp://x"})
-
-	// same account on the new address: stays logged in, everyone else is out
-	root.want(200, "PUT", path, gin.H{"value": next.URL + "/"})
-	if s.sub.Base() != next.URL {
-		t.Fatalf("base %s", s.sub.Base())
-	}
-	root.want(200, "GET", "/api/settings", nil)
-	bob.want(401, "GET", "/api/auth/me", nil)
-
-	root.want(200, "PUT", "/api/settings/netease", gin.H{"value": false})
-	root.want(400, "PUT", "/api/settings/netease", gin.H{"value": "maybe"})
-	root.want(404, "PUT", "/api/settings/dsn", gin.H{"value": "x"})
-
-	// both survive a restart, unless told to ignore them
-	r2 := New(cfg, db)
-	if r2.sub.Base() != next.URL || r2.settingOn(setNetEase) {
-		t.Fatalf("after restart: %s netease=%v", r2.sub.Base(), r2.settingOn(setNetEase))
-	}
-	safe := cfg
-	safe.IgnoreSavedSettings = true
-	if r3 := New(safe, db); r3.sub.Base() != old.URL || !r3.settingOn(setNetEase) {
-		t.Fatal("saved settings were not ignored")
-	}
-
-	// another account, then back to the environment's address
-	root.want(200, "PUT", path, gin.H{"value": other.URL, "username": "Chief", "password": "c"})
-	if me := root.want(200, "GET", "/api/auth/me", nil); me["username"] != "chief" || me["isAdmin"] != true {
+	// an address alone is no connection; Liner itself still works
+	if me := root.want(200, "GET", "/api/auth/me", nil); me["connected"] != false {
 		t.Fatalf("me: %v", me)
 	}
-	root.want(200, "PUT", path, gin.H{"value": nil, "username": "root", "password": "r"})
-	if _, saved := s.saved.get(setNavidromeURL); saved || s.sub.Base() != old.URL {
-		t.Fatalf("after reset: saved=%v base=%s", saved, s.sub.Base())
+	if m := root.want(503, "GET", "/api/albums", nil); m["code"] != "notConnected" {
+		t.Fatalf("albums: %v", m)
+	}
+
+	refuse := func(body gin.H, want string) {
+		t.Helper()
+		if m := root.want(409, "PUT", path, body); m["code"] != want || strings.Contains(fmt.Sprint(m["error"]), "t=") {
+			t.Fatalf("got %v, want code %s", m, want)
+		}
+		if s.creds().User != "" {
+			t.Fatal("a refused connection was put into effect")
+		}
+	}
+	refuse(gin.H{"url": "http://127.0.0.1:1", "username": "svc", "password": "one"}, "unreachable")
+	refuse(gin.H{"url": one.URL, "username": "svc", "password": "no"}, "wrongCredentials")
+	root.want(400, "PUT", path, gin.H{"url": one.URL, "username": "svc"})
+	root.want(400, "PUT", path, gin.H{"url": "ftp://x", "username": "svc", "password": "one"})
+
+	root.want(200, "PUT", path, gin.H{"url": two.URL + "/app/", "username": "music", "password": "two"})
+	if cr := s.creds(); cr.Base != two.URL || cr.User != "music" {
+		t.Fatalf("creds %+v", cr)
+	}
+	root.want(200, "GET", "/api/albums", nil)
+	if w := root.do("GET", "/api/settings", nil); strings.Contains(w.Body.String(), s.creds().Token) {
+		t.Fatalf("token in %s", w.Body)
+	}
+
+	root.want(200, "PUT", "/api/settings/switch/netease", gin.H{"value": false})
+	root.want(400, "PUT", "/api/settings/switch/netease", gin.H{"value": "maybe"})
+	root.want(404, "PUT", "/api/settings/switch/dsn", gin.H{"value": true})
+
+	// saved values survive a restart and win over the environment
+	env := cfg
+	env.NavidromeUser, env.NavidromePassword = "svc", "one"
+	s2, _, root2 := newLiner(t, db, env)
+	if s2.creds().Base != two.URL || s2.creds().User != "music" || s2.settingOn(setNetEase) {
+		t.Fatalf("after restart: %+v", s2.creds())
+	}
+	root2.want(200, "DELETE", path, nil)
+	if s2.creds().Base != one.URL || s2.creds().User != "svc" {
+		t.Fatalf("after reset: %+v", s2.creds())
+	}
+	root2.want(200, "GET", "/api/albums", nil)
+
+	// Navidrome refusing Liner's account must not log the Liner user out
+	env.NavidromePassword = "changed"
+	_, _, root3 := newLiner(t, db, env)
+	if m := root3.want(502, "GET", "/api/albums", nil); m["code"] != "navidromeLogin" {
+		t.Fatalf("albums: %v", m)
 	}
 }
 

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"sync"
 	"time"
@@ -27,9 +28,10 @@ func (uc *userCache) drop(name string) {
 	delete(uc.m, store.UserKey(name))
 }
 
-// user returns the session's user row (shared: do not modify). Sessions from
-// before Liner kept users create theirs here. Must not be called inside a
-// transaction: SQLite has a single connection.
+var errNoUser = errors.New("no such user")
+
+// user returns the session's user row (shared: do not modify). Must not be
+// called inside a transaction: SQLite has a single connection.
 func (s *Server) user(sess *store.Session) (*store.User, error) {
 	s.users.mu.Lock()
 	defer s.users.mu.Unlock()
@@ -37,30 +39,25 @@ func (s *Server) user(sess *store.Session) (*store.User, error) {
 	if u := s.users.m[key]; u != nil {
 		return u, nil
 	}
-	u, err := store.EnsureUser(s.db, store.User{Name: sess.Username, NavidromeAdmin: sess.IsAdmin, LastLoginAt: sess.CreatedAt})
+	u, err := store.FindUser(s.db, key)
 	if err != nil {
 		return nil, err
+	}
+	if u == nil {
+		return nil, errNoUser
 	}
 	s.users.m[key] = u
 	return u, nil
 }
 
-// isAdmin and canEdit refuse when the user cannot be read.
+// isAdmin refuses when the user cannot be read.
 func (s *Server) isAdmin(sess *store.Session) bool {
 	u, err := s.user(sess)
 	return err == nil && u.Admin()
 }
 
-func (s *Server) canEdit(sess *store.Session) bool {
-	u, err := s.user(sess)
-	return err == nil && s.userCanEdit(u)
-}
-
-// userCanEdit: LINER_EDITORS=all lets everyone edit who was not explicitly
-// made read-only.
-func (s *Server) userCanEdit(u *store.User) bool {
-	return u.Admin() || (u.Role == store.RoleAuto && s.cfg.Editors == "all")
-}
+// canEdit: administrators write, everyone else reads.
+func (s *Server) canEdit(sess *store.Session) bool { return s.isAdmin(sess) }
 
 func (s *Server) requireEditor(c *gin.Context) {
 	if !s.canEdit(session(c)) {
@@ -86,20 +83,20 @@ func avatarURL(u *store.User) string {
 }
 
 type userView struct {
-	Username       string    `json:"username"`
-	Role           string    `json:"role"` // "" | admin | readonly
-	NavidromeAdmin bool      `json:"navidromeAdmin"`
-	IsAdmin        bool      `json:"isAdmin"`
-	CanEdit        bool      `json:"canEdit"`
-	AvatarURL      string    `json:"avatarUrl,omitempty"`
-	LastLoginAt    time.Time `json:"lastLoginAt"`
+	Username  string `json:"username"`
+	Role      string `json:"role"` // admin | readonly
+	AvatarURL string `json:"avatarUrl,omitempty"`
+	// HasPassword is false for accounts that cannot log in yet.
+	HasPassword bool       `json:"hasPassword"`
+	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 }
 
-func (s *Server) userView(u *store.User) userView {
-	return userView{
-		Username: u.Name, Role: u.Role, NavidromeAdmin: u.NavidromeAdmin,
-		IsAdmin: u.Admin(), CanEdit: s.userCanEdit(u), AvatarURL: avatarURL(u), LastLoginAt: u.LastLoginAt,
+func viewUser(u *store.User) userView {
+	role := store.RoleReadOnly
+	if u.Admin() {
+		role = store.RoleAdmin
 	}
+	return userView{Username: u.Name, Role: role, AvatarURL: avatarURL(u), HasPassword: u.PasswordHash != "", LastLoginAt: u.LastLoginAt}
 }
 
 func (s *Server) listUsers(c *gin.Context) {
@@ -110,61 +107,206 @@ func (s *Server) listUsers(c *gin.Context) {
 	}
 	out := make([]userView, len(rows))
 	for i := range rows {
-		out[i] = s.userView(&rows[i])
+		out[i] = viewUser(&rows[i])
 	}
 	c.JSON(200, gin.H{"users": out})
 }
 
-// putUserRole changes another user's role. Nobody changes their own, so there
-// is always an administrator left.
-func (s *Server) putUserRole(c *gin.Context) {
+func validRole(r string) bool { return r == store.RoleAdmin || r == store.RoleReadOnly }
+
+func (s *Server) createUser(c *gin.Context) {
 	var body struct {
 		Username string `json:"username"`
+		Password string `json:"password"`
 		Role     string `json:"role"`
 	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		bad(c, "username and role are required")
+	if err := c.ShouldBindJSON(&body); err != nil || !validRole(body.Role) {
+		bad(c, "username, password and role (admin or readonly) are required")
 		return
 	}
-	switch body.Role {
-	case store.RoleAuto, store.RoleAdmin, store.RoleReadOnly:
-	default:
-		bad(c, "role must be admin, readonly or empty (follow Navidrome)")
-		return
-	}
-	key := store.UserKey(body.Username)
-	if key == store.UserKey(session(c).Username) {
-		bad(c, "you cannot change your own role")
-		return
-	}
-	var row store.User
-	if err := s.db.First(&row, "user_key = ?", key).Error; err != nil {
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+	old, err := store.FindUser(s.db, body.Username)
+	if err != nil {
 		fail(c, err)
 		return
 	}
-	if err := s.db.Model(&store.User{}).Where("user_key = ?", key).Update("role", body.Role).Error; err != nil {
-		fail(c, err)
+	if old != nil {
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": "this username is taken", "code": "userExists"})
 		return
 	}
-	s.users.drop(key)
-	row.Role = body.Role
-	c.JSON(200, s.userView(&row))
+	u, err := store.PutUser(s.db, body.Username, body.Password, body.Role)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	s.users.drop(u.Key)
+	c.JSON(201, viewUser(u))
 }
 
-// --- own picture -------------------------------------------------------------
+// otherUser finds the user an administrator is about to change. Nobody does
+// this to their own account, so an administrator always remains; the caller
+// holds accountsMu, and the check that the actor still is one is repeated
+// under it.
+func (s *Server) otherUser(c *gin.Context, name string) *store.User {
+	if !s.isAdmin(session(c)) {
+		s.requireAdmin(c)
+		return nil
+	}
+	if store.UserKey(name) == store.UserKey(session(c).Username) {
+		bad(c, "you cannot do this to your own account")
+		return nil
+	}
+	u, err := store.FindUser(s.db, name)
+	if err != nil {
+		fail(c, err)
+		return nil
+	}
+	if u == nil {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": errNoUser.Error()})
+		return nil
+	}
+	return u
+}
+
+// updateUser changes another user's role and / or password. A new password
+// ends that user's sessions.
+func (s *Server) updateUser(c *gin.Context) {
+	var body struct {
+		Username string  `json:"username"`
+		Role     *string `json:"role"`
+		Password *string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || (body.Role != nil && !validRole(*body.Role)) {
+		bad(c, "username and role (admin or readonly) or password are required")
+		return
+	}
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+	u := s.otherUser(c, body.Username)
+	if u == nil {
+		return
+	}
+	set := map[string]any{}
+	if body.Role != nil {
+		set["role"], u.Role = *body.Role, *body.Role
+	}
+	if body.Password != nil {
+		hash, err := store.HashPassword(*body.Password)
+		if err != nil {
+			bad(c, err.Error())
+			return
+		}
+		set["password_hash"], u.PasswordHash = hash, hash
+	}
+	if len(set) == 0 {
+		bad(c, "nothing to change")
+		return
+	}
+	if err := s.changeUser(u.Key, set, body.Password != nil, ""); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, viewUser(u))
+}
+
+// changeUser updates the row, and with endSessions logs the user out
+// everywhere except in the session keep. The caller holds accountsMu.
+func (s *Server) changeUser(key string, set map[string]any, endSessions bool, keep string) error {
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&store.User{}).Where("user_key = ?", key).Updates(set).Error; err != nil {
+			return err
+		}
+		if !endSessions {
+			return nil
+		}
+		return tx.Delete(&store.Session{}, "username = ? AND id <> ?", key, keep).Error
+	})
+	s.users.drop(key)
+	if endSessions {
+		s.sessions.clear()
+	}
+	return err
+}
+
+func (s *Server) deleteUser(c *gin.Context) {
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+	u := s.otherUser(c, c.Query("username"))
+	if u == nil {
+		return
+	}
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if u.AvatarID != nil {
+			if err := deleteAssets(tx, []uint{*u.AvatarID}); err != nil {
+				return err
+			}
+		}
+		if err := tx.Delete(&store.Session{}, "username = ?", u.Key).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&store.User{}, "user_key = ?", u.Key).Error
+	})
+	s.users.drop(u.Key)
+	s.sessions.clear()
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// --- own account ---------------------------------------------------------------
+
+// changePassword replaces the session user's password and ends their other
+// sessions.
+func (s *Server) changePassword(c *gin.Context) {
+	var body struct {
+		Current  string `json:"current"`
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		bad(c, "current and new password are required")
+		return
+	}
+	ip := c.ClientIP()
+	if s.limiter.blocked(ip) {
+		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many failed attempts, try again later", "code": "tooManyAttempts"})
+		return
+	}
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+	u, err := store.FindUser(s.db, session(c).Username)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	if !store.CheckPassword(u, body.Current) {
+		s.limiter.fail(ip)
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": "the current password is wrong", "code": "wrongPassword"})
+		return
+	}
+	hash, err := store.HashPassword(body.Password)
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	if err := s.changeUser(u.Key, map[string]any{"password_hash": hash}, true, session(c).ID); err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
 
 const maxAvatarMB = 4 // the web client sends a 512 px crop
 
 // setAvatar replaces the session user's picture; a nil asset removes it.
 func (s *Server) setAvatar(sess *store.Session, a *store.Asset, data []byte) error {
-	u, err := s.user(sess) // make sure the row exists
-	if err != nil {
-		return err
-	}
-	defer s.users.drop(u.Key)
+	key := store.UserKey(sess.Username)
+	defer s.users.drop(key)
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var row store.User
-		if err := tx.First(&row, "user_key = ?", u.Key).Error; err != nil {
+		if err := tx.First(&row, "user_key = ?", key).Error; err != nil {
 			return err
 		}
 		if row.AvatarID != nil {
@@ -180,7 +322,7 @@ func (s *Server) setAvatar(sess *store.Session, a *store.Asset, data []byte) err
 			}
 			id = &a.ID
 		}
-		return tx.Model(&store.User{}).Where("user_key = ?", u.Key).Update("avatar_id", id).Error
+		return tx.Model(&store.User{}).Where("user_key = ?", key).Update("avatar_id", id).Error
 	})
 }
 

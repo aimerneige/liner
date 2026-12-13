@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"sync/atomic"
 	"time"
 )
 
@@ -27,6 +26,8 @@ type Creds struct {
 	User  string
 	Token string // md5(password + salt)
 	Salt  string
+	// Base is the server these belong to; empty means the client's own.
+	Base string
 }
 
 // NewCreds derives token credentials from a plain password.
@@ -39,7 +40,7 @@ func NewCreds(user, password string) Creds {
 }
 
 type Client struct {
-	base atomic.Pointer[string]
+	Base string
 	HTTP *http.Client
 	// Streaming has no overall timeout; only connection/header timeouts.
 	Stream *http.Client
@@ -65,21 +66,13 @@ func New(base string, concurrency int) *Client {
 		IdleConnTimeout:       90 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
 	}
-	c := &Client{
+	return &Client{
+		Base:   base,
 		HTTP:   &http.Client{Transport: tr, Timeout: 30 * time.Second},
 		Stream: &http.Client{Transport: tr},
 		gate:   make(chan struct{}, concurrency),
 	}
-	c.SetBase(base)
-	return c
 }
-
-// Base is the server's address, without a trailing slash.
-func (c *Client) Base() string { return *c.base.Load() }
-
-// SetBase points the client at another server; requests in flight finish on
-// the old one.
-func (c *Client) SetBase(base string) { c.base.Store(&base) }
 
 func (c *Client) acquire(ctx context.Context) error {
 	select {
@@ -106,6 +99,9 @@ const (
 	ErrCodeNotFound   = 70
 )
 
+// ErrNotConnected is returned when no Navidrome account is configured.
+var ErrNotConnected = errors.New("no Navidrome account is configured")
+
 func IsCode(err error, code int) bool {
 	var e *Error
 	return errors.As(err, &e) && e.Code == code
@@ -123,12 +119,19 @@ func (c *Client) URL(cr Creds, endpoint string, params url.Values) string {
 	q.Set("v", apiVersion)
 	q.Set("c", clientName)
 	q.Set("f", "json")
-	return c.Base() + "/rest/" + endpoint + "?" + q.Encode()
+	base := c.Base
+	if cr.Base != "" {
+		base = cr.Base
+	}
+	return base + "/rest/" + endpoint + "?" + q.Encode()
 }
 
 // Call performs a JSON request and decodes the "subsonic-response" payload
 // into out (which receives the whole response object).
 func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url.Values, out any) error {
+	if cr.User == "" {
+		return ErrNotConnected
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL(cr, endpoint, params), nil)
 	if err != nil {
 		return err
@@ -139,7 +142,7 @@ func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url
 	defer c.release()
 	res, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("navidrome unreachable: %w", err)
+		return unreachable(err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
@@ -177,6 +180,9 @@ func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url
 // Raw opens a binary endpoint (stream, getCoverArt, download), forwarding the
 // given request headers (Range, If-None-Match, ...). Caller closes the body.
 func (c *Client) Raw(ctx context.Context, cr Creds, endpoint string, params url.Values, hdr http.Header) (*http.Response, error) {
+	if cr.User == "" {
+		return nil, ErrNotConnected
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL(cr, endpoint, params), nil)
 	if err != nil {
 		return nil, err
@@ -193,5 +199,19 @@ func (c *Client) Raw(ctx context.Context, cr Creds, endpoint string, params url.
 		return nil, err
 	}
 	defer c.release()
-	return c.Stream.Do(req)
+	res, err := c.Stream.Do(req)
+	if err != nil {
+		return nil, unreachable(err)
+	}
+	return res, nil
+}
+
+// unreachable drops the request URL from a transport error: it carries the
+// login token, and errors are shown to people who must not see it.
+func unreachable(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
+	}
+	return fmt.Errorf("navidrome unreachable: %w", err)
 }
