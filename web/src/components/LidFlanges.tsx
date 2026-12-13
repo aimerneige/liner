@@ -3,7 +3,6 @@ import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 
 const SLOT_HEIGHT_MM = 1.15
-const SLOT_FRONT_MM = .65
 const GRIP_PITCH_MM = .86
 const CURVE_SEGMENTS = 4
 
@@ -34,8 +33,10 @@ function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions
   profile.lineTo(width, 0)
   profile.closePath()
 
-  // Hug the inner edge of the front lid panel, staying slightly flatter.
-  const slotFront = Math.min(SLOT_FRONT_MM, Math.max(.05, depth * .12))
+  // Leave a smooth front rim; start both the grip ridges and the relief slots
+  // right at its inner edge so the smooth rim stays unbroken.
+  const gripTop = Math.min(1.4, depth * .14)
+  const slotFront = gripTop
   const slotBack = slotFront + SLOT_HEIGHT_MM
   const slotRects: { x: number, y: number, width: number, height: number }[] = []
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
@@ -73,14 +74,13 @@ function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions
     })
   }
   geometry.dispose()
-  return { outline, sides, slotRects }
+  return { outline, sides, slotRects, gripTop }
 }
 
 export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
   const { width, depth } = dimensions
-  const gripTop = Math.min(1.4, depth * .14)
-  const { outline, sides, slotRects } = useMemo(() => flangeFaces(dimensions), [dimensions])
+  const { outline, sides, slotRects, gripTop } = useMemo(() => flangeFaces(dimensions), [dimensions])
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
       {['outer', 'inner'].map(face => {

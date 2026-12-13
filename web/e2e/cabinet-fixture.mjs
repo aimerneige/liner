@@ -101,7 +101,7 @@ async function checkNestedLid() {
         [...tabs].map(tab => {
           const x = (parseFloat(css(wall).width) - parseFloat(css(tab).left)) / mm
           const radius = parseFloat(css(tab).width) / (2 * mm)
-          const y = Math.min(.65, Math.max(.05, height(wall) * .12)) + 1.15 / 2
+          const y = Math.min(1.4, height(wall) * .14) + 1.15 / 2
           const filled = (dx, dy) => path.isPointInFill(new DOMPoint(x + dx, y + dy))
           return [-1, 1].every(sign =>
             !filled(0, sign * .55) && filled(0, sign * .6) &&
