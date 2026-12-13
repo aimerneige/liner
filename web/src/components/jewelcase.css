@@ -616,7 +616,7 @@
   border-radius: 3px 0 0 3px;
 }
 
-/* corners of a flip tray: click to turn the page */
+/* corners of a flip tray (turn the page) and of the open lid (close the case) */
 .jc-corner {
   background: transparent;
   padding: 0;
@@ -1025,3 +1025,6 @@
 }
 .cv .jc-corner.left::after { transform: rotate(-135deg) }
 .cv .jc-corner:hover::after { opacity: 1 }
+/* the lid's corners lie over the booklet, which may be white */
+.cv .jc-lid-in .jc-corner::after { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0008); opacity: .6 }
+.cv .jc-lid-in .jc-corner:hover::after { opacity: 1 }

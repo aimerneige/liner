@@ -569,11 +569,11 @@ export function JewelCase({
               <FlipTray key={i} index={i} turned={i < page} D={D} delay={turnDelay(i)}>
                 <div className="jc-leaf-face front">
                   {renderDiscWell(front, back)}
-                  {i === page && next && <Corners side="right" onTurn={next} />}
+                  {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
                 </div>
                 <div className="jc-leaf-face back">
                   {renderDiscWell(back, front)}
-                  {i === page - 1 && prev && <Corners side="left" onTurn={prev} />}
+                  {i === page - 1 && prev && <Corners side="left" label={t('player.booklet.prevPage')} onTurn={prev} />}
                 </div>
               </FlipTray>
             )
@@ -647,6 +647,8 @@ export function JewelCase({
                 </>
               )}
               <div className="jc-glare" />
+              {/* once a tray is turned it covers the lid, and its own corners turn it back */}
+              {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}
             </div>
           </motion.div>
         </motion.div>
@@ -692,9 +694,8 @@ function FlipTray({ index, turned, D, delay, children }: { index: number; turned
   )
 }
 
-/** One keyboard stop per tray, with two physical corners to grab. */
-function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void }) {
-  const t = useT()
+/** One keyboard stop per tray (or lid), with two physical corners to grab. */
+function Corners({ side, label, onTurn }: { side: 'left' | 'right'; label: string; onTurn: () => void }) {
   return (
     <>
       {(['top', 'bottom'] as const).map((edge) => (
@@ -703,7 +704,7 @@ function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void 
           key={edge}
           className={`jc-corner ${side} ${edge}`}
           tabIndex={edge === 'top' ? 0 : -1}
-          aria-label={t(side === 'right' ? 'player.booklet.nextPage' : 'player.booklet.prevPage')}
+          aria-label={label}
           onClick={(e) => {
             e.stopPropagation()
             onTurn()

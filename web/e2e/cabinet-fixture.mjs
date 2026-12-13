@@ -135,6 +135,18 @@ try {
   await shot('open')
   assert.ok(frontWidth > (await page.locator('.jc-lid-in').boundingBox()).width)
   assert.equal(await page.locator('.jc.is-open').count(), 1)
+  // the lid's outer corners close the case; the rest of it still opens the booklet
+  for (const edge of ['top', 'bottom']) {
+    const corner = await page.locator('.jc-lid-in .jc-corner.left.' + edge).boundingBox()
+    const lid = await page.locator('.jc-lid-in').boundingBox()
+    assert.ok(corner.x + corner.width / 2 < lid.x + lid.width * .2, edge + ' corner is on the outer edge')
+    await page.mouse.click(corner.x + corner.width / 2, corner.y + corner.height / 2)
+    await page.waitForSelector('.jc:not(.is-open)')
+    await page.waitForTimeout(1300)
+    assert.equal(await page.locator('.jc-corner').count(), 0)
+    await page.locator('.cv-views button').nth(1).click()
+    await page.waitForTimeout(1500)
+  }
   await checkOrbitEntry('.jc-tray')
   await shot('open-orbit')
   const views = page.locator('.cv-views button')
@@ -231,7 +243,8 @@ try {
   await page.locator('.jc-tray-return').click()
   await readSide.waitFor({ state: 'detached' })
   await page.locator('.jc-corner.right.top').click()
-  await page.waitForSelector('.jc-corner.left.top')
+  await page.waitForSelector('.jc-leaf .jc-corner.left.top')
+  assert.equal(await page.locator('.jc-lid-in .jc-corner').count(), 0, 'a turned tray covers the lid corners')
   await page.waitForTimeout(520)
   await shot('multi')
   await page.keyboard.press('Escape')
