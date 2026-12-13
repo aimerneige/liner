@@ -3,13 +3,32 @@ import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 
 const SLOT_HEIGHT_MM = 1.5
+const GRIP_PITCH_MM = .86
+const CURVE_SEGMENTS = 4
+
+interface FlangeDimensions {
+  width: number
+  depth: number
+  hinge: number
+  pivotX: number
+  pinDepth: number
+}
 
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
-function flangeFaces(width: number, depth: number) {
+function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions) {
+  // One continuous outer plane all the way to the spine. Only the rear
+  // edge tapers around the pivot, leaving the front silhouette straight.
+  const earDepth = pinDepth * 1.8
+  const corner = Math.min(.65, pinDepth * .3)
+  const shoulder = (pivotX + hinge) / 2
   const profile = new Shape()
-  profile.moveTo(0, 0)
-  profile.lineTo(0, depth)
+  profile.moveTo(corner, 0)
+  profile.quadraticCurveTo(0, 0, 0, corner)
+  profile.lineTo(0, earDepth - corner)
+  profile.quadraticCurveTo(0, earDepth, corner, earDepth)
+  profile.lineTo(pivotX, earDepth)
+  profile.bezierCurveTo(shoulder, earDepth, shoulder, depth, hinge, depth)
   profile.lineTo(width, depth)
   profile.lineTo(width, 0)
   profile.closePath()
@@ -18,7 +37,7 @@ function flangeFaces(width: number, depth: number) {
   const slotFront = Math.max(.05, depth * .35 - SLOT_HEIGHT_MM / 2)
   const slotBack = slotFront + SLOT_HEIGHT_MM
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
-    const x = width / 2 + offset
+    const x = (width + hinge) / 2 + offset
     const radius = BOOKLET_TAB_DIAMETER_MM / 2 + .6
     const slot = new Path()
     slot.moveTo(x - radius, slotFront)
@@ -28,11 +47,11 @@ function flangeFaces(width: number, depth: number) {
     slot.closePath()
     profile.holes.push(slot)
   }
-  const geometry = new ExtrudeGeometry(profile, { depth: LID_WALL_MM, bevelEnabled: false })
+  const geometry = new ExtrudeGeometry(profile, { depth: LID_WALL_MM, bevelEnabled: false, curveSegments: CURVE_SEGMENTS })
 
   // One compound path per cap avoids seams between transparent triangles.
   const outline = [profile, ...profile.holes].map(path =>
-    'M' + path.getPoints().map(p => p.x + ' ' + p.y).join('L') + 'Z'
+    'M' + path.getPoints(CURVE_SEGMENTS).map(p => p.x + ' ' + p.y).join('L') + 'Z'
   ).join('')
   const sides = []
   const p = geometry.getAttribute('position')
@@ -54,9 +73,10 @@ function flangeFaces(width: number, depth: number) {
   return { outline, sides }
 }
 
-export default memo(function LidFlanges({ width, depth }: { width: number, depth: number }) {
+export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
-  const { outline, sides } = useMemo(() => flangeFaces(width, depth), [width, depth])
+  const { width, depth, hinge } = dimensions
+  const { outline, sides } = useMemo(() => flangeFaces(dimensions), [dimensions])
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
       {['outer', 'inner'].map(face => {
@@ -73,12 +93,34 @@ export default memo(function LidFlanges({ width, depth }: { width: number, depth
                 <stop offset="1" stopColor="#effaff" stopOpacity=".82" />
               </linearGradient>
             </defs>
-            <path d={outline} fillRule="evenodd" fill={`url(#${sheen})`} stroke="#f3ffffb8" strokeWidth=".23" />
+            <path id={sheen + '-profile'} d={outline} fillRule="evenodd" clipRule="evenodd"
+              fill={`url(#${sheen})`} stroke="#f3ffffb8" strokeWidth=".23" />
+            {face === 'outer' && (
+              <>
+                {/* The SVG viewBox is in mm. Repeat across X independently of
+                    wall depth and of the extrusion's world-space UVs. */}
+                <defs>
+                  <linearGradient id={sheen + '-grip'} gradientUnits="userSpaceOnUse"
+                    x1="0" x2={GRIP_PITCH_MM} y1="0" y2="0" spreadMethod="repeat">
+                    <stop stopColor="#112537" stopOpacity=".54" />
+                    <stop offset=".26" stopColor="#172e43" stopOpacity=".26" />
+                    <stop offset=".45" stopColor="#f3ffff" stopOpacity=".76" />
+                    <stop offset=".72" stopColor="#d5efff" stopOpacity=".12" />
+                    <stop offset="1" stopColor="#112537" stopOpacity=".54" />
+                  </linearGradient>
+                  <clipPath id={sheen + '-clip'}>
+                    <use href={'#' + sheen + '-profile'} />
+                  </clipPath>
+                </defs>
+                <rect className="jc-grip" x={hinge} width={width - hinge} height={depth}
+                  clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
+              </>
+            )}
           </svg>
         )
       })}
       {sides.map((style, i) => <i className="jc-flange-edge" key={i} style={style} />)}
-      <i className="jc-arm"><i className="jc-boss" /></i>
+      <i className="jc-boss jc-pin" />
     </div>
   ))
 })

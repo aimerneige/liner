@@ -549,7 +549,7 @@ export function JewelCase({
             <div className="jc-glare" />
           </div>
 
-          {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge pins & mould seam) */}
+          {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge sockets & mould seam) */}
           <div className="jc-edge jc-left">
             <SpinePaper art={art} className="jc-spine-paper" />
             {art.hasPlasticShell && <div className="jc-edge-seam left" aria-hidden="true" />}
@@ -571,13 +571,13 @@ export function JewelCase({
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
           <div className="jc-edge jc-top">
             {art.hasPlasticShell && <div className="jc-edge-long-seam" aria-hidden="true" />}
-            {art.hasHinge && <i className="jc-pin" />}
-            {isFatbox && <i className="jc-pin rear" />}
+            {art.hasHinge && <i className="jc-socket" />}
+            {isFatbox && <i className="jc-socket rear" />}
           </div>
           <div className="jc-edge jc-bottom">
             {art.hasPlasticShell && <div className="jc-edge-long-seam" aria-hidden="true" />}
-            {art.hasHinge && <i className="jc-pin" />}
-            {isFatbox && <i className="jc-pin rear" />}
+            {art.hasHinge && <i className="jc-socket" />}
+            {isFatbox && <i className="jc-socket rear" />}
           </div>
 
           {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
@@ -616,8 +616,6 @@ export function JewelCase({
           {art.hasHinge && (
             <div className="jc-face jc-hinge" data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'}>
               <i className="jc-spine-wall" />
-              <i className="jc-knuckle top" />
-              <i className="jc-knuckle bottom" />
             </div>
           )}
 
@@ -642,7 +640,13 @@ export function JewelCase({
               {art.hasPlasticShell && (
                 <>
                   <Suspense fallback={null}>
-                    <LidFlanges width={art.heightMm} depth={flangeDepth / mm} />
+                    <LidFlanges
+                      width={art.widthMm}
+                      depth={flangeDepth / mm}
+                      hinge={hingeWidth / mm}
+                      pivotX={hingePivotOffset / mm}
+                      pinDepth={pinDepth / mm}
+                    />
                   </Suspense>
                   <div className="jc-booklet-edge" aria-hidden="true" />
                   <div className="jc-booklet-edge fold" aria-hidden="true" />

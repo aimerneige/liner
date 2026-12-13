@@ -481,10 +481,17 @@
 }
 /* The socket is full depth. The rest of the inset rail clears the booklet
    and runs behind the outer flange when closed. */
-.jc-top:has(.jc-pin) {
+.jc-top:has(.jc-socket), .jc-bottom:has(.jc-socket) {
+  /* The rails face opposite directions. Bore each one on the pin axis. */
+  mask-image: radial-gradient(circle at var(--pivot-x) var(--socket-y),
+    transparent calc(var(--socket-r) - .25px), black calc(var(--socket-r) + .25px));
+}
+.jc-top:has(.jc-socket) {
+  --socket-y: calc(50% + var(--pivot-z));
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lip-d)), var(--hinge) calc(100% - var(--lip-d)), var(--hinge) 100%, 0 100%);
 }
-.jc-bottom:has(.jc-pin) {
+.jc-bottom:has(.jc-socket) {
+  --socket-y: calc(50% - var(--pivot-z));
   clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lip-d), 100% var(--lip-d), 100% 100%, 0 100%);
 }
 .jc:is([data-case-type=jewel], [data-case-type=slim]):not(.has-slip:not(.slip-off)) .jc-right {
@@ -492,7 +499,7 @@
 }
 .jc-edge-long-seam {
   position: absolute;
-  left: 0;
+  left: var(--hinge);
   right: 0;
   top: calc(100% - var(--lip-d) - var(--mm));
   height: var(--mm);
@@ -502,25 +509,42 @@
 .jc-bottom .jc-edge-long-seam {
   top: var(--lip-d);
 }
-/* The fixed pin and the eye of the rotating arm share one axis. Top and
-   bottom have opposite local Y directions in the shell's depth dimension. */
-.jc-pin, .jc-boss {
+/* The fixed socket is an annulus. The smaller pin is moulded into the
+   moving flange and projects inward through the clearance into the bore. */
+.jc-socket, .jc-boss {
   position: absolute;
-  width: min(var(--mm) * 3.1, var(--D) * .46);
+  left: var(--pivot-x);
+  top: var(--socket-y);
+  width: calc(2 * var(--socket-r));
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(circle at 39% 34%, #f8ffffde, #92a8ba94 38%, #223245ad 56%, #f5ffffa8 66%, #0a111bb0);
   box-shadow: 0 0 0 var(--shell-line) #1425368f, 0 0 0 calc(var(--shell-line) * 2) #effaff82;
 }
-.jc-pin { left: var(--pivot-x); top: calc(50% + var(--pivot-z)) }
-.jc-bottom .jc-pin { top: calc(50% - var(--pivot-z)) }
-.jc-pin.rear { top: var(--lip-d) }
-.jc-bottom .jc-pin.rear { top: calc(100% - var(--lip-d)) }
+.jc-socket.rear { top: var(--lip-d) }
+.jc-bottom .jc-socket.rear { top: calc(100% - var(--lip-d)) }
+.jc-pin {
+  top: var(--pin-depth);
+  width: calc(2 * (var(--socket-r) - var(--mm) * .12));
+  transform-style: preserve-3d;
+  background: radial-gradient(circle at 39% 34%, #f8ffffde, #92a8ba94 38%, #223245ad 56%, #f5ffffa8 66%, #0a111bb0);
+  box-shadow: inset 0 0 0 var(--shell-line) #e8faff91;
+}
+.top > .jc-pin { transform: translateZ(var(--base-inset)) }
+.bottom > .jc-pin { transform: translateZ(calc(var(--wall) - var(--base-inset))) rotateY(180deg) }
+.jc-pin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateZ(calc(var(--wall) - var(--base-inset)));
+  box-shadow: inset 0 0 0 var(--shell-line) #09203a88;
+}
 
 /* The back card, floor, hub seat, label and spring tips sit at different
    depths. Compress the stack for slim cases and under additional leaves. */
 .jc {
+  --socket-r: min(var(--mm) * 1.55, var(--D) * .23);
   --tray-plastic: transparent;
   --tray-tooth: #e5f5ff99;
   --hub-glint: #edfaffba;
@@ -819,6 +843,7 @@
   background: var(--rail), var(--tray-plastic);
   box-shadow: inset 0 0 0 var(--shell-line) #e0f4ffad;
 }
+.jc-leaf-arm .jc-boss { left: var(--radius); top: 50% }
 .jc-leaf-arm.bottom { top: calc(100% - var(--radius)) }
 .jc-leaf-face {
   position: absolute;
@@ -870,7 +895,7 @@
 .jc-hinge {
   right: auto;
   width: var(--hinge);
-  inset-block: calc(var(--mm) * 1.5);
+  inset-block: var(--base-inset);
   transform: translateZ(calc(var(--D) / 2));
   transform-style: preserve-3d;
   background:
@@ -899,25 +924,6 @@
       #0007 0, #fff5 calc(var(--pitch) * 0.23), transparent calc(var(--pitch) * 0.52),
       #0002 calc(var(--pitch) * 0.76), #0007 var(--pitch));
 }
-.jc-knuckle {
-  position: absolute;
-  left: var(--pivot-x);
-  width: calc(var(--mm) * 10.5);
-  height: calc(var(--mm) * 2.25);
-  translate: -50% 0;
-  border-radius: 1px;
-  background: var(--rail);
-  box-shadow: 0 0 0 var(--shell-line) #07122678;
-}
-.jc-knuckle.top { top: 0 }
-.jc-knuckle.bottom { bottom: 0; rotate: 180deg }
-.jc-knuckle::before {
-  content: '';
-  position: absolute;
-  inset: 0 27%;
-  background: linear-gradient(90deg, #0005, #fffa 18%, #ffffff15 56%, #17233373 90%, #fffa);
-}
-
 /* ---------- lid ---------- */
 .jc-lid {
   position: absolute;
@@ -932,7 +938,7 @@
 /* Both profiles start at the front panel and run towards -Z. Their local
    extrusion axis points down (+Y), so the bottom starts one wall higher. */
 .jc-lid-flange.top, .jc-lid-flange.bottom {
-  left: var(--hinge);
+  left: 0;
   right: 0;
   height: var(--flange-d);
   transform-style: preserve-3d;
@@ -976,29 +982,6 @@
   border: var(--shell-line) solid #ffffff73;
 }
 
-/* The arm meets the inner wall, with the eye extending to the socket. */
-.jc-arm {
-  --radius: min(var(--mm) * 3.15, var(--pin-depth) * .88);
-  transform-style: preserve-3d;
-  position: absolute;
-  left: calc(var(--pivot-x) - var(--hinge) - var(--radius));
-  width: calc(var(--hinge) - var(--pivot-x) + var(--radius));
-  height: calc(var(--radius) * 2);
-  top: calc(var(--pin-depth) - var(--radius));
-  border-radius: var(--radius) 0 20% var(--radius);
-  background: var(--rail), linear-gradient(103deg, #c4e4ff66, #fff2 38%, #17263580 41%, #fff8 47%, #1425334d);
-  box-shadow: inset 0 0 0 var(--shell-line) #fff8, 0 0 0 var(--shell-line) #08142280;
-}
-.top > .jc-arm { transform: translateZ(var(--wall)) }
-.top > .jc-arm .jc-boss { transform: translateZ(calc(var(--base-inset) - var(--wall))) }
-.bottom > .jc-arm .jc-boss { transform: translateZ(calc(var(--wall) - var(--base-inset))) }
-.jc-boss { left: var(--radius); top: 50% }
-.jc-arm::after {
-  content: '';
-  position: absolute;
-  inset: 24% -23% 50% 54%;
-  background: var(--rail);
-}
 .jc-booklet-edge {
   position: absolute;
   top: 2%;

@@ -107,13 +107,38 @@ async function checkNestedLid() {
             !filled(0, sign * .74) && filled(0, sign * .76) &&
             !filled(sign * (radius + .2), 0) && filled(sign * (radius + 1), 0))
         }))
+      // The outer cap is a single uninterrupted plane across the hinge.
+      const outer = wall.querySelector('svg.outer')
+      const profile = outer.querySelector('path')
+      const hinge = parseFloat(css(root).getPropertyValue('--hinge')) / mm
+      const pin = wall.querySelector('.jc-pin')
+      const socket = root.querySelector('.jc-' + edge + ' .jc-socket')
+      const pinDepth = parseFloat(css(pin).top) / mm
+      const continuous = parseFloat(css(wall).left) === 0 &&
+        [pinDepth, .15].every(y => {
+          for (let x = 1; x < hinge + 1; x += .25) {
+            if (!profile.isPointInFill(new DOMPoint(x, y))) return false
+          }
+          return true
+        })
+      const grip = outer.querySelector('.jc-grip')
+      const gradient = outer.querySelector('linearGradient[spreadMethod=repeat]')
+      const ridged = !wall.querySelector('svg.inner .jc-grip') &&
+        Math.abs(grip.x.baseVal.value - hinge) < .01 &&
+        gradient.gradientUnits.baseVal === SVGUnitTypes.SVG_UNIT_TYPE_USERSPACEONUSE &&
+        gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
+        gradient.y1.baseVal.value === gradient.y2.baseVal.value
+      const fits = parseFloat(css(pin).width) < parseFloat(css(socket).width) && css(socket.parentElement).maskImage !== 'none'
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
-      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, depth: -matrix(wall).m23 * height(wall) }
+      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, depth: -matrix(wall).m23 * height(wall) }
     })
     return { type: root.dataset.caseType, thickness: front - rear, walls }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
   for (const wall of shell.walls) {
+    assert.ok(wall.continuous, 'flange and hinge arm share one continuous outer surface')
+    assert.ok(wall.fits, 'moving pin fits inside the fixed bore')
+    assert.ok(wall.ridged, 'fine grip repeats across X on the outer flange only')
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
@@ -140,7 +165,7 @@ async function checkCaseGeometry() {
         part.style.transform = 'rotateY(' + angle + 'deg)'
         for (const edge of ['top', 'bottom']) {
           const [x, y] = centre(part.querySelector('.' + edge + ' .jc-boss'))
-          const [px, py] = centre(base.querySelector('.jc-' + edge + ' .jc-pin'))
+          const [px, py] = centre(base.querySelector('.jc-' + edge + ' .jc-socket'))
           max = Math.max(max, Math.hypot(x - px, y - py))
         }
       }
