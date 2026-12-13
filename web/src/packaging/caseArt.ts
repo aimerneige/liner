@@ -5,6 +5,7 @@ import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UN
 import { getDiscFormat } from './disc'
 import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
 import { getObiLayout } from './obi'
+import { estimateLines, getSheet, layoutWidthMm, SLIPCASE_WALL_MM } from './sheets'
 import type { Album as PackAlbum, AlbumArtwork, CaseType, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
 
 export interface ObiArt {
@@ -14,6 +15,14 @@ export interface ObiArt {
   depthMm: number
   frontMm: number
   heightMm: number
+}
+
+/** a paper case around the whole case, open on the right: back | spine | front */
+export interface SlipcaseArt {
+  /** the unfolded scan; without one the cover, spine and back are repeated on it */
+  url?: string
+  folds: [number, number]
+  wallMm: number
 }
 
 export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
@@ -49,6 +58,7 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   discFormats: DiscFormat[]
   obiStrip?: string
   obi?: ObiArt
+  slipcase?: SlipcaseArt
   color: string
   ink: string
 }
@@ -67,6 +77,15 @@ export function resolveTray({ trayType, trayColor }: Partial<TrayConfig>): TrayC
     trayType: trayType === 'solid' ? 'solid' : 'clear',
     trayColor: isTrayColor(trayColor) ? trayColor : DEFAULT_TRAY_COLOR,
   }
+}
+
+function slipcaseArt(album: PackAlbum): SlipcaseArt | undefined {
+  if (!album.slipcaseEnabled) return undefined
+  const [a, b] = album.slipcaseFolds ?? []
+  if (a !== undefined && b !== undefined && a > 0 && b > a && b < 1) return { url: album.slipcaseUrl, folds: [a, b], wallMm: SLIPCASE_WALL_MM }
+  const { layouts, heightMm } = getSheet('slipcase', album)
+  const lines = estimateLines(layouts[0], layoutWidthMm(layouts[0]) / heightMm, heightMm)
+  return { url: album.slipcaseUrl, folds: [lines[1], lines[2]], wallMm: SLIPCASE_WALL_MM }
 }
 
 /** Only resolve the parts visible on a shelf. Disc and insert SVGs can wait until the case is opened. */
@@ -95,6 +114,7 @@ export function spineArt(album: PackAlbum) {
     artist: album.artist,
     title: album.title,
     obi,
+    slipcase: slipcaseArt(album),
     color: album.color,
     ink: album.ink,
   }

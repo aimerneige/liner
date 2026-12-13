@@ -3,6 +3,8 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"image"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +17,7 @@ import (
 
 	"liner/internal/config"
 	"liner/internal/store"
+	"liner/internal/subsonic"
 )
 
 func testServer(t *testing.T) (*Server, *gin.Engine) {
@@ -30,6 +33,7 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)
 	r.PUT("/shelf/order", s.putShelfOrder)
 	r.PUT("/albums/:id/packaging", s.putPackaging)
+	r.POST("/albums/:id/assets", s.uploadAsset)
 	r.POST("/albums/:id/booklet", s.createBookletPage)
 	r.PATCH("/booklet/:pageId", s.updateBookletPage)
 	return s, r
@@ -97,6 +101,31 @@ func doForm(r http.Handler, method, path string, fields map[string]string) *http
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	r.ServeHTTP(w, req)
 	return w
+}
+
+func TestSlipcaseAsset(t *testing.T) {
+	s, r := testServer(t)
+	var img bytes.Buffer
+	if err := png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 30, 12))); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("kind", "slipcase")
+	f, _ := mw.CreateFormFile("file", "slip.png")
+	_, _ = f.Write(img.Bytes())
+	_ = mw.Close()
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/albums/a/assets", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	r.ServeHTTP(w, req)
+	if w.Code != 201 {
+		t.Fatalf("upload slipcase: %d %s", w.Code, w.Body)
+	}
+	// the cabinet list needs it for the spine on the shelf
+	if v := s.loadExtras([]string{"a"}).view(subsonic.Album{ID: "a"}); v.SlipcaseURL == "" {
+		t.Fatalf("slipcase missing from album view: %+v", v)
+	}
 }
 
 func TestBookletPageSongBinding(t *testing.T) {

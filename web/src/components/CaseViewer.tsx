@@ -1,6 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
 import {
   BookOpen,
+  Box,
   ExternalLink,
   FlipHorizontal2,
   Maximize2,
@@ -62,6 +63,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const [view, setView] = useState<CaseView>('spine')
   const [freeOpen, setFreeOpen] = useState(false)
   const [obiOff, setObiOff] = useState(false)
+  const [slipcaseOff, setSlipcaseOff] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [inspector, setInspector] = useState(false)
@@ -414,6 +416,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 view={view}
                 freeOpen={freeOpen}
                 obiOff={obiOff}
+                slipcaseOff={slipcaseOff}
                 orbit={orbit}
                 autoRotate={autoRotate}
                 allowDragOrbit={!closing && !flight && view !== 'spine'}
@@ -454,6 +457,18 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
             {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
           </button>
+          {art.slipcase && (
+            <button
+              type="button"
+              className={'cv-orbit-btn' + (!slipcaseOff && !freeOpen ? ' on' : '')}
+              disabled={freeOpen}
+              title={freeOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
+              onClick={() => setSlipcaseOff((v) => !v)}
+            >
+              <Box size={13} />
+              {slipcaseOff ? t('packaging.caseActions.attachSlipcase') : t('packaging.caseActions.removeSlipcase')}
+            </button>
+          )}
           {art.obi && (
             <button
               type="button"

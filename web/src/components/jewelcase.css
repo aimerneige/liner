@@ -171,6 +171,94 @@
   opacity: 0;
 }
 
+/* ---------- paper outer case ---------- */
+.jc-slip {
+  /* clears the OBI strip, which stays on the case inside */
+  --gap: max(2.4px, calc(var(--mm) * 0.8));
+  --deep: calc(var(--D) + var(--gap) * 2);
+  position: absolute;
+  inset: calc(var(--gap) * -1) 0 calc(var(--gap) * -1) calc(var(--gap) * -1);
+  transform-style: preserve-3d;
+  transition: transform 0.55s var(--ease);
+}
+.jc-slip-face {
+  position: absolute;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background-color: color-mix(in srgb, var(--case-bg) 88%, #e8e2d5);
+  transition: opacity 0.2s ease;
+}
+.jc-slip-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.16);
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 38% 70%, rgba(0, 0, 0, 0.12));
+}
+.jc-slip-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jc-slip-face.front,
+.jc-slip-face.back {
+  inset: 0;
+}
+.jc-slip-face.front {
+  transform: translateZ(calc(var(--deep) / 2));
+}
+.jc-slip-face.back {
+  transform: rotateY(180deg) translateZ(calc(var(--deep) / 2));
+}
+.jc-slip-face.spine {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--deep) / -2);
+  width: var(--deep);
+  transform: rotateY(-90deg);
+}
+.jc-slip-face.top,
+.jc-slip-face.bottom {
+  left: 0;
+  right: 0;
+  height: var(--deep);
+}
+.jc-slip-face.top {
+  top: calc(var(--deep) / -2);
+  transform: rotateX(90deg);
+}
+.jc-slip-face.bottom {
+  bottom: calc(var(--deep) / -2);
+  transform: rotateX(-90deg);
+}
+.jc-slip-face .jc-slip-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Nothing but the opening on the right can be seen of a case inside its outer
+   case. Painting it anyway lets paper-thin gaps show through; opacity (not
+   visibility) keeps the lid underneath clickable. */
+.jc.has-slip:not(.slip-off) > :not(.jc-slip):not(.jc-right),
+.jc.has-slip:not(.slip-off) .jc-obi {
+  opacity: 0;
+  transition: opacity 0s 0.55s;
+}
+.jc.has-slip.slip-off:not(.obi-off) .jc-obi {
+  transition-delay: 0.22s;
+}
+/* the case comes out on the right: the outer case leaves to the left, then fades */
+.jc.slip-off .jc-slip {
+  transform: translateX(-55%);
+}
+.jc.slip-off .jc-slip-face {
+  opacity: 0;
+  transition-delay: 0.22s;
+}
+
 /* ---------- edges ---------- */
 .jc-left,
 .jc-right {

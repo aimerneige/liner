@@ -1,4 +1,4 @@
-/* ArtworkCropper: adaptive physical album cropper & unfolded scan splitter */
+/* ArtworkCropper (square pictures) and SheetCutter (printed sheets) */
 .artwork-cropper {
   width: min(840px, calc(100vw - 24px));
   height: min(820px, calc(100dvh - 28px));
@@ -18,9 +18,6 @@
   flex-direction: column;
   gap: 11px;
 }
-.artwork-cropper.has-obi-controls {
-  gap: 9px;
-}
 .artwork-cropper::backdrop {
   background: rgba(0, 0, 0, 0.66);
   backdrop-filter: blur(8px);
@@ -33,17 +30,6 @@
 }
 .artwork-cropper header > div:first-child {
   min-width: 0;
-}
-.crop-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.btn.accent-outline {
-  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--text);
 }
 .artwork-cropper h2 {
   font-size: 17.5px;
@@ -58,20 +44,6 @@
   white-space: nowrap;
   font-size: 12px;
   color: var(--text-3);
-}
-.crop-information,
-.crop-unfolded-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-.crop-preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
 }
 .crop-preset-chip {
   display: inline-flex;
@@ -100,11 +72,6 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
-.crop-preset-chip.accent {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  color: color-mix(in srgb, var(--accent) 35%, white);
-}
-
 .crop-stage {
   position: relative;
   flex: 1;
@@ -118,50 +85,6 @@
 .crop-stage .reactEasyCrop_CropArea {
   color: rgba(5, 5, 9, 0.68);
   border-color: rgba(255, 255, 255, 0.78);
-}
-
-/* Interactive left & right edge resize handles on spine crop box */
-.crop-spine-overlay {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 4;
-}
-.crop-edge-handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 18px;
-  cursor: ew-resize;
-  pointer-events: auto;
-  touch-action: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.crop-edge-handle.left {
-  left: -9px;
-}
-.crop-edge-handle.right {
-  right: -9px;
-}
-.crop-edge-handle i {
-  width: 5px;
-  height: 44px;
-  border-radius: 99px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.55);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  transition:
-    transform 0.15s,
-    background 0.15s;
-}
-.crop-edge-handle:hover i,
-.crop-edge-handle:active i {
-  transform: scaleY(1.2) scaleX(1.15);
-  background: var(--accent);
 }
 
 .crop-disc-hole {
@@ -185,78 +108,168 @@
   pointer-events: none;
 }
 
-/* Draggable fold crease handles for OBI & Unfolded Sheet Splitter */
-.crop-obi-folds {
+/* ---------- SheetCutter: the whole scan with its paper edges and folds ---------- */
+.cut-layouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.cut-layouts .crop-preset-chip {
+  height: 28px;
+  padding: 0 11px;
+}
+.cut-stage {
+  display: grid;
+  place-items: center;
+}
+.cut-view {
+  position: relative;
+  user-select: none;
+}
+.cut-view img {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 4;
+  max-width: none;
 }
-.crop-fold-handle {
+.cut-veil {
   position: absolute;
+  background: rgba(5, 5, 9, 0.72);
+  pointer-events: none;
+}
+.cut-panel {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.cut-panel:nth-of-type(even) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.cut-panel span {
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(8, 8, 14, 0.78);
+}
+.cut-panel small {
+  margin-left: 6px;
+  font-weight: 400;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+/* a spine is far narrower than its label: set it along the spine */
+.cut-panel span.narrow {
+  writing-mode: vertical-rl;
+  padding: 9px 2px;
+  font-size: 11px;
+}
+.cut-panel span.narrow small {
+  margin: 6px 0 0;
+}
+.cut-line {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  outline: none;
+}
+.cut-line.across {
   top: 0;
   bottom: 0;
-  width: 18px;
-  margin-left: -9px;
+  width: 22px;
+  margin-left: -11px;
   cursor: ew-resize;
-  pointer-events: auto;
-  touch-action: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
-.crop-fold-handle::before {
+.cut-line.down {
+  left: 0;
+  right: 0;
+  height: 22px;
+  margin-top: -11px;
+  cursor: ns-resize;
+}
+.cut-line.fold {
+  z-index: 3;
+}
+.cut-line::before {
   content: '';
   position: absolute;
+  border: 0 solid #fff;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+.cut-line.across::before {
   top: 0;
   bottom: 0;
-  left: 50%;
-  border-left: 1.5px dashed rgba(255, 255, 255, 0.92);
-  box-shadow: 1px 0 rgba(0, 0, 0, 0.55);
+  left: calc(50% - 1px);
+  border-left-width: 2px;
 }
-.crop-fold-handle i {
+.cut-line.down::before {
+  left: 0;
+  right: 0;
+  top: calc(50% - 1px);
+  border-top-width: 2px;
+}
+.cut-line.fold::before {
+  border-left-style: dashed;
+  border-color: var(--accent);
+}
+.cut-line i {
   position: relative;
-  width: 7px;
-  height: 36px;
+  width: 8px;
+  height: 40px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.95);
+  background: #fff;
   border: 1px solid rgba(0, 0, 0, 0.55);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-  transition:
-    transform 0.15s,
-    background 0.15s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
-.crop-fold-handle:hover i,
-.crop-fold-handle:active i {
-  transform: scale(1.18);
+.cut-line.down i {
+  width: 40px;
+  height: 8px;
+}
+.cut-line.fold i {
   background: var(--accent);
 }
-.crop-fold-handle:hover::before {
-  border-left-color: var(--accent);
+.artwork-cropper .cut-line:focus-visible {
+  outline: none;
 }
-
-.crop-obi-panel {
+.cut-line:focus-visible i,
+.cut-line:hover i,
+.cut-line.on i {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.cut-loupe {
   position: absolute;
-  top: 6px;
-  padding: 0 3px;
+  z-index: 5;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
-  text-shadow:
-    0 1px 3px #000,
-    0 0 6px rgba(0, 0, 0, 0.85);
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #08080c;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
 }
-.crop-obi-folds.is-unfolded .spine-highlight {
-  top: 0;
-  bottom: 0;
-  padding-top: 6px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+.cut-loupe > div {
+  position: absolute;
+}
+.cut-loupe::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 0.5px);
+  width: 1px;
+  background: var(--accent);
+}
+.cut-loupe.down::after {
+  inset: calc(50% - 0.5px) 0 auto 0;
+  width: auto;
+  height: 1px;
 }
 
 .crop-guidance {
@@ -264,24 +277,6 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-3);
-}
-.crop-spine-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-.crop-sync-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--text-2);
-  cursor: pointer;
-}
-.crop-sync-toggle input {
-  accent-color: var(--accent);
 }
 .crop-control {
   display: flex;
@@ -294,68 +289,8 @@
   flex-shrink: 0;
   width: 98px;
 }
-.artwork-cropper .crop-rotation .crop-rotate {
+.artwork-cropper .crop-rotate {
   flex-shrink: 0;
-}
-
-.artwork-cropper .obi-size-controls {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px 12px;
-  margin: 0;
-  padding: 8px 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-.obi-size-controls legend {
-  padding: 0 6px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.obi-size-presets {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-}
-.obi-size-field {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 4px;
-  min-width: 0;
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-.obi-size-bottom {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-}
-.obi-height-ctl {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.obi-height-input {
-  width: 58px;
-  height: 25px;
-  padding: 0 6px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.28);
-  color: var(--text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 .crop-error {
@@ -373,9 +308,6 @@
 @media (max-width: 720px) {
   .artwork-cropper {
     padding: 14px;
-  }
-  .artwork-cropper .obi-size-controls {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 440px) {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { getObiDimensions, getObiLayout } from './obi'
-import { getArtworkCrop } from './cropArtwork'
 import { getObiArtwork } from './generatedCover'
 import { getCaseDepth } from './album'
 
@@ -53,8 +52,6 @@ describe('OBI dimensions', () => {
     expect(layout.height).toBeCloseTo((125 * 300) / 118, 5)
     expect(layout.depth).toBeCloseTo((18 * 300) / 118, 5)
     expect(layout.width).toBeCloseTo(layout.backWidth + layout.depth + layout.frontWidth, 5)
-    const crop = getArtworkCrop('obi', album)
-    expect(crop.width / crop.height).toBeCloseTo(layout.width / layout.height, 5)
     const source = decodeURIComponent(getObiArtwork(album))
     expect(source).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`)
     expect(source).toContain('初回生産限定盤')
@@ -66,7 +63,7 @@ describe('OBI dimensions', () => {
     for (const backWidthMm of [NaN, Infinity, 0, 145]) {
       expect(getObiDimensions({ obiDimensions: { backWidthMm } })).toEqual(getObiDimensions({}))
     }
-    for (const frontWidthMm of [NaN, 9, 90]) {
+    for (const frontWidthMm of [NaN, 4, 145]) {
       expect(getObiDimensions({ obiDimensions: { frontWidthMm } })).toEqual(getObiDimensions({}))
     }
     expect(getObiDimensions({ obiDimensions: { backWidthMm: 140 } }).backWidthMm).toBe(140)

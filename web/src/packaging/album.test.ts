@@ -7,12 +7,6 @@ import {
   getSpineHeightMm,
   getSpineWidthMm,
 } from './album'
-import {
-  detectSpineWidthMm,
-  estimateUnfoldedFolds,
-  getArtworkCrop,
-  isWideUnfoldedScan,
-} from './cropArtwork'
 
 describe('real-world album case types & variable thickness', () => {
   it('provides accurate physical defaults across all 5 case types', () => {
@@ -49,47 +43,5 @@ describe('real-world album case types & variable thickness', () => {
     expect(clampCaseThicknessMm(0.5)).toBe(2)
     expect(clampCaseThicknessMm(80)).toBe(60)
     expect(clampSpineWidthMm(55.44)).toBe(55.4)
-  })
-})
-
-describe('adaptive crop profiles & unfolded scan detection', () => {
-  it('adapts cover, back and spine crop ratios to the selected case type and thickness', () => {
-    const jewelCover = getArtworkCrop('cover', { caseType: 'jewel' })
-    expect(jewelCover).toEqual({ width: 1, height: 1, round: false })
-    const jewelBack = getArtworkCrop('back', { caseType: 'jewel' })
-    expect(jewelBack.width / jewelBack.height).toBeCloseTo(138 / 118, 6)
-
-    const digipakCover = getArtworkCrop('cover', { caseType: 'digipak' })
-    expect(digipakCover.width / digipakCover.height).toBeCloseTo(140 / 125, 6)
-    const digipakBack = getArtworkCrop('back', { caseType: 'digipak' })
-    expect(digipakBack.width / digipakBack.height).toBeCloseTo(140 / 125, 6)
-
-    const fatboxSpine = getArtworkCrop('spine', { caseType: 'fatbox', spineWidthMm: 22 })
-    expect(fatboxSpine.width / fatboxSpine.height).toBeCloseTo(22 / 118, 6)
-  })
-
-  it('auto-detects physical spine width from narrow vertical spine strips while ignoring full scans', () => {
-    // 220 × 1180 px vertical strip -> 22.0 mm on 118 mm inlay height
-    expect(detectSpineWidthMm(220, 1180, 118)).toBe(22)
-    // 40 × 1250 px Mini-LP spine -> 4.0 mm on 125 mm jacket height
-    expect(detectSpineWidthMm(40, 1250, 125)).toBe(4)
-    // Square cover or wide unfolded scan returns null
-    expect(detectSpineWidthMm(1200, 1200, 118)).toBeNull()
-    expect(detectSpineWidthMm(1780, 1390, 118)).toBeNull()
-  })
-
-  it('recognizes wide unfolded scans and estimates sensible symmetric fold positions', () => {
-    expect(isWideUnfoldedScan(1780, 1390)).toBe(true)
-    expect(isWideUnfoldedScan(1000, 1000)).toBe(false)
-
-    // Standard 151 × 118 mm inlay (6.5 + 138 + 6.5): folds near 6.5 / 151 ≈ 0.043
-    const [inlayL, inlayR] = estimateUnfoldedFolds('inlay', 151 / 118)
-    expect(inlayL).toBeCloseTo(6.5 / 151, 2)
-    expect(inlayR).toBeCloseTo(1 - 6.5 / 151, 2)
-
-    // Digipak 292 × 125 mm (140 + 12 + 140): folds near 140 / 292 ≈ 0.4795
-    const [jL, jR] = estimateUnfoldedFolds('jacket', 292 / 125)
-    expect(jL).toBeCloseTo(140 / 292, 2)
-    expect(jR).toBeCloseTo(152 / 292, 2)
   })
 })

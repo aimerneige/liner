@@ -2,6 +2,7 @@ import { motion, useAnimate } from 'motion/react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useT } from '../i18n'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
+import { panelBackground } from '../packaging/sheets'
 import type { DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
 import { SpinePaper } from './SpinePaper'
@@ -54,6 +55,8 @@ interface Props {
   freeOpen?: boolean
   /** explicitly hide/remove the OBI strip even when closed */
   obiOff?: boolean
+  /** take the paper outer case off even when closed */
+  slipcaseOff?: boolean
   /** controlled 360° orbit angles & zoom */
   orbit?: OrbitState
   /** turntable showcase spin in 'free' mode */
@@ -104,6 +107,7 @@ export function JewelCase({
   frameHeight = Infinity,
   freeOpen = false,
   obiOff = false,
+  slipcaseOff = false,
   orbit: controlledOrbit,
   autoRotate = false,
   allowDragOrbit = false,
@@ -131,6 +135,7 @@ export function JewelCase({
   const open = isFree ? freeOpen : view === 'open'
   const hingePivotOffset = art.hasHinge ? hingeWidth / 2 - 1.5 * mm : 0
   const hideObi = open || obiOff
+  const hideSlipcase = open || slipcaseOff
 
   const [internalOrbit, setInternalOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const orbit = controlledOrbit ?? internalOrbit
@@ -498,7 +503,7 @@ export function JewelCase({
           data-mesh="jewelCase"
           data-case-type={art.caseType}
           data-tray-type={art.trayType}
-          className={'jc' + (hideObi ? ' obi-off' : '') + (open ? ' is-open' : '')}
+          className={'jc' + (hideObi ? ' obi-off' : '') + (art.slipcase ? ' has-slip' : '') + (hideSlipcase ? ' slip-off' : '') + (open ? ' is-open' : '')}
           initial={false}
           animate={body}
           onUpdate={({ rotateX, rotateY }) => {
@@ -600,8 +605,8 @@ export function JewelCase({
               style.setProperty('--lid-glint', (-48 * Math.sin(2 * angle)).toFixed(1) + '%')
               style.setProperty('--lid-shade', Math.max(0, Math.cos(angle) * .84 + .16).toFixed(2))
             }}
-            // with an attached OBI, the strip slides off first
-            transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: open ? (art.obi && !obiOff ? 0.26 : 0.06) : 0 }}
+            // an outer case or an attached OBI slides off first
+            transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: open ? (art.slipcase && !slipcaseOff ? 0.42 : art.obi && !obiOff ? 0.26 : 0.06) : 0 }}
             style={{ z: D / 2 }}
           >
             {art.hasHinge && <div className="jc-arms" />}
@@ -651,6 +656,8 @@ export function JewelCase({
               {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}
             </div>
           </motion.div>
+
+          {art.slipcase && <Slipcase art={art} />}
         </motion.div>
       </div>
     </div>
@@ -850,5 +857,30 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
         backgroundPosition: `${width >= total ? 0 : (offset / (total - width)) * 100}% 0`,
       }}
     />
+  )
+}
+
+/**
+ * The paper outer case: closed on the spine, top and bottom, open on the right
+ * where the case slides out. The front, spine and back show the unfolded scan;
+ * without one they repeat the album's own cover, spine and back.
+ */
+function Slipcase({ art }: { art: CaseArt }) {
+  const { url, folds } = art.slipcase!
+  const [a, b] = folds
+  return (
+    <div className="jc-slip" data-mesh="slipcase" aria-hidden="true">
+      <div className="jc-slip-face back" style={url ? panelBackground(url, 0, a) : undefined}>
+        {!url && <img src={art.backInlay} alt="" draggable={false} />}
+      </div>
+      <div className="jc-slip-face top" />
+      <div className="jc-slip-face bottom" />
+      <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b) : undefined}>
+        {!url && <SpinePaper art={art} className="jc-slip-paper" />}
+      </div>
+      <div className="jc-slip-face front" style={url ? panelBackground(url, b, 1) : undefined}>
+        {!url && art.frontCover && <img src={art.frontCover} alt="" draggable={false} />}
+      </div>
+    </div>
   )
 }

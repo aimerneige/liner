@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react'
-import type { ArtworkCropResult } from '../packaging/cropArtwork'
+import type { SheetCut } from '../packaging/sheets'
 import { ArtworkCropper, type CropRequest } from './ArtworkCropper'
+import { SheetCutter, type CutRequest } from './SheetCutter'
 
-/** Ask for a crop; resolves null when cancelled. */
+/** Ask for a square crop; resolves to the picture, or null when cancelled. */
 export function useCropper() {
-  const [req, setReq] = useState<(CropRequest & { resolve: (r: ArtworkCropResult | null) => void }) | null>(null)
-  const crop = useCallback((r: CropRequest) => new Promise<ArtworkCropResult | null>((resolve) => setReq({ ...r, resolve })), [])
+  const [req, setReq] = useState<(CropRequest & { resolve: (r: string | null) => void }) | null>(null)
+  const crop = useCallback((r: CropRequest) => new Promise<string | null>((resolve) => setReq({ ...r, resolve })), [])
   const el = req && (
     <ArtworkCropper
-      key={`${req.name}-${req.current ?? 0}`}
       {...req}
       onComplete={(res) => {
         req.resolve(res)
@@ -17,6 +17,23 @@ export function useCropper() {
     />
   )
   return [crop, el] as const
+}
+
+/** Ask how to cut a scanned sheet into its panels; resolves null when cancelled. */
+export function useSheetCutter() {
+  const [req, setReq] = useState<(CutRequest & { resolve: (r: SheetCut | null) => void }) | null>(null)
+  const cut = useCallback((r: CutRequest) => new Promise<SheetCut | null>((resolve) => setReq({ ...r, resolve })), [])
+  const el = req && (
+    <SheetCutter
+      key={`${req.name}-${req.current ?? 0}`}
+      {...req}
+      onComplete={(res) => {
+        req.resolve(res)
+        setReq(null)
+      }}
+    />
+  )
+  return [cut, el] as const
 }
 
 export const dataBlob = async (url: string) => (await fetch(url)).blob()

@@ -220,13 +220,13 @@ func deleteAssets(tx *gorm.DB, ids []uint) error {
 	return tx.Where("id IN ?", ids).Delete(&store.Asset{}).Error
 }
 
-// uploadAsset stores cover/back/spine/disc/obi artwork, replacing any
+// uploadAsset stores cover/back/spine/disc/obi/slipcase artwork, replacing any
 // previous image of the same kind (and disc number).
 func (s *Server) uploadAsset(c *gin.Context) {
 	albumID := c.Param("id")
 	kind := c.PostForm("kind")
 	if !store.AlbumAssetKinds[kind] {
-		bad(c, "kind must be one of cover, back, spine, spine_right, back_inside, booklet_back, disc, obi")
+		bad(c, "kind must be one of cover, back, spine, spine_right, back_inside, booklet_back, disc, obi, slipcase")
 		return
 	}
 	disc := 0

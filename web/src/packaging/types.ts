@@ -88,6 +88,9 @@ export interface Album extends Partial<TrayConfig> {
   obiEnabled?: boolean
   obiText?: string
   obiDimensions?: ObiDimensions
+  slipcaseEnabled?: boolean
+  slipcaseUrl?: string
+  slipcaseFolds?: [number, number]
   color: string
   ink: string
   artworkTheme?: ArtworkTheme

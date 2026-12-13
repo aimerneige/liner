@@ -130,8 +130,11 @@
   font-weight: 700;
 }
 @media (max-width: 1000px) {
+  .edit-head {
+    flex-wrap: wrap;
+  }
   .edit-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .edit-side {
     position: static;

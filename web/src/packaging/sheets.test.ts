@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import type { Album } from '../api/client'
+import { caseArt } from './caseArt'
+import { packAlbum } from './liner'
+import { estimateLines, getSheet, guessLayout, initialLines, measurePanels, moveLine, panelBackground, sheetPackaging, type SheetCut, type SheetKind } from './sheets'
+
+const cutOf = (kind: SheetKind, widthsMm: number[], heightMm: number, album = {}): SheetCut => {
+  const total = widthsMm.reduce((a, b) => a + b, 0)
+  return { layout: getSheet(kind, album).layouts[0], parts: [], shares: widthsMm.map((w) => w / total), widthsMm, heightMm }
+}
+const ids = (kind: SheetKind, album = {}) => getSheet(kind, album).layouts[0].map((p) => p.id)
+
+describe('printed sheets', () => {
+  it('cuts the booklet into 2, the back insert into 3 + 1 and the OBI and outer case into 3', () => {
+    expect(ids('booklet')).toEqual(['booklet_back', 'cover'])
+    expect([...ids('inlay'), ...ids('inlayInside')]).toEqual(['spine', 'back', 'spine_right', 'back_inside'])
+    expect(ids('obi')).toEqual(['flap_back', 'flap_spine', 'flap_front'])
+    expect(ids('slipcase')).toEqual(ids('obi'))
+    expect(ids('jacket', { caseType: 'digipak' })).toEqual(['back', 'spine', 'cover'])
+  })
+
+  it('recognises a spread, a single side and an insert without its spines by shape', () => {
+    const booklet = getSheet('booklet', {})
+    expect(booklet.layouts[guessLayout(booklet, 2)]).toHaveLength(2)
+    expect(booklet.layouts[guessLayout(booklet, 1)].map((p) => p.id)).toEqual(['cover'])
+    const inlay = getSheet('inlay', {})
+    expect(guessLayout(inlay, 151 / 118)).toBe(0)
+    expect(guessLayout(inlay, 138 / 118)).toBe(1)
+  })
+
+  it('estimates the folds from the scan, whatever the thickness', () => {
+    const inlay = getSheet('inlay', {})
+    const at = (mm: number) => estimateLines(inlay.layouts[0], (138 + 2 * mm) / 118, 118)
+    expect(at(6.5)[1]).toBeCloseTo(6.5 / 151, 4)
+    expect(at(12)[2]).toBeCloseTo(150 / 162, 4)
+    const digipak = { caseType: 'digipak' as const }
+    const jacket = estimateLines(getSheet('jacket', digipak).layouts[0], 292 / 125, 125)
+    expect(jacket[1]).toBeCloseTo(140 / 292, 4)
+    expect(jacket[2]).toBeCloseTo(152 / 292, 4)
+    // a trimmed scan too narrow for its panels still gives rising lines from 0 to 1
+    const narrow = estimateLines(inlay.layouts[0], 1, 118)
+    expect(narrow[0]).toBe(0)
+    expect(narrow[3]).toBe(1)
+    expect([...narrow].sort((a, b) => a - b)).toEqual(narrow)
+  })
+
+  it('leaves the folded strips out of the inside of the back insert', () => {
+    const inside = getSheet('inlayInside', {})
+    const [a, b] = initialLines(inside, 0, 151 / 118, {})
+    expect(a).toBeCloseTo(6.5 / 151, 4)
+    expect(b).toBeCloseTo(1 - 6.5 / 151, 4)
+    expect(initialLines(inside, 0, 138 / 118, {})).toEqual([0, 1])
+  })
+
+  it('never lets lines cross or leave the scan', () => {
+    const lines = [0, 0.4, 0.6, 1]
+    expect(moveLine(lines, 1, 0.9)[1]).toBeLessThan(0.6)
+    expect(moveLine(lines, 2, 0.1)[2]).toBeGreaterThan(0.4)
+    expect(moveLine(lines, 0, -1)[0]).toBe(0)
+    expect(moveLine(lines, 3, 2)[3]).toBe(1)
+  })
+
+  it('measures panels in mm from the height of the sheet', () => {
+    const mm = measurePanels([0.1, 0.2, 0.9], { width: 2000, height: 1250 }, 125)
+    expect(mm[0]).toBeCloseTo(20)
+    expect(mm[1]).toBeCloseTo(140)
+  })
+
+  it('sets spine width, thickness, OBI size and outer case folds from the cut', () => {
+    expect(sheetPackaging('inlay', cutOf('inlay', [6.4, 138, 6.6], 118), {})).toEqual({ spineWidthMm: 6.5 })
+    expect(sheetPackaging('inlay', cutOf('inlay', [14, 138, 14], 118), {})).toEqual({ spineWidthMm: 14, caseThicknessMm: 14 })
+    // a fatbox is already thicker than its spine paper
+    expect(sheetPackaging('inlay', cutOf('inlay', [21, 138, 21], 118), { caseType: 'fatbox' })).toEqual({ spineWidthMm: 21 })
+    expect(sheetPackaging('jacket', cutOf('jacket', [140, 9, 140], 125), { caseType: 'digipak' })).toEqual({ spineWidthMm: 9, caseThicknessMm: 9 })
+    expect(sheetPackaging('obi', cutOf('obi', [25, 10.4, 60], 121), {})).toEqual({
+      obiDimensions: { backWidthMm: 25, spineWidthMm: 10.4, frontWidthMm: 60, heightMm: 121 },
+    })
+    const { slipcaseFolds } = sheetPackaging('slipcase', cutOf('slipcase', [140, 20, 140], 126), {})
+    expect(slipcaseFolds![0]).toBeCloseTo(140 / 300)
+    expect(slipcaseFolds![1]).toBeCloseTo(160 / 300)
+    expect(sheetPackaging('booklet', cutOf('booklet', [120, 120], 120), {})).toEqual({})
+  })
+
+  it('shows one panel of a whole sheet as a background', () => {
+    expect(panelBackground('/s.png', 0.5, 1)).toMatchObject({ backgroundSize: '200% 100%', backgroundPosition: '100% 0' })
+    expect(panelBackground('/s.png', 0, 1)).toMatchObject({ backgroundSize: '100% 100%', backgroundPosition: '0% 0' })
+  })
+})
+
+describe('paper outer case', () => {
+  const album: Album = {
+    id: 'a', name: 'A', artist: 'B', songCount: 1, duration: 1, starred: false, coverUrl: '/c', sourceCoverUrl: '/c', slipcaseUrl: '/api/assets/5',
+  }
+  it('is absent until it is switched on, even with a scan stored', () => {
+    expect(caseArt(packAlbum(album)).slipcase).toBeUndefined()
+    const on = caseArt(packAlbum({ ...album, packaging: { slipcaseEnabled: true, slipcaseFolds: [0.46, 0.54] } })).slipcase
+    expect(on).toMatchObject({ url: '/api/assets/5', folds: [0.46, 0.54] })
+  })
+  it('falls back to the usual folds when none are stored', () => {
+    const [a, b] = caseArt(packAlbum({ ...album, packaging: { slipcaseEnabled: true } })).slipcase!.folds
+    expect(a).toBeGreaterThan(0.45)
+    expect(a + b).toBeCloseTo(1)
+  })
+})

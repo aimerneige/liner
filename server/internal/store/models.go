@@ -38,6 +38,7 @@ const (
 	KindSpine       = "spine"
 	KindDisc        = "disc"
 	KindObi         = "obi"
+	KindSlipcase    = "slipcase"     // paper outer case, unfolded: back | spine | front
 	KindBooklet     = "booklet"      // booklet page image, referenced by BookletPage
 	KindBookletBack = "booklet_back" // back of the booklet, seen inside the lid
 	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
@@ -48,7 +49,7 @@ const (
 
 var AlbumAssetKinds = map[string]bool{
 	KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true,
-	KindBookletBack: true, KindBackInside: true, KindSpineRight: true,
+	KindBookletBack: true, KindBackInside: true, KindSpineRight: true, KindSlipcase: true,
 }
 
 // Asset is an uploaded image. Bytes live in AssetBlob so listing assets never

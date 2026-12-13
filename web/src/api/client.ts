@@ -96,6 +96,8 @@ export interface Album {
   sourceCoverUrl: string
   spineUrl?: string
   obiUrl?: string
+  /** paper outer case, unfolded */
+  slipcaseUrl?: string
   /** uploaded label of the first disc */
   discUrl?: string
   color?: string
@@ -117,6 +119,10 @@ export interface Packaging extends Partial<TrayConfig> {
   spineWidthMm?: number
   obiEnabled?: boolean
   obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }
+  /** the case comes in a paper outer case that can be taken off */
+  slipcaseEnabled?: boolean
+  /** back|spine and spine|front folds, as fractions of the uploaded sheet's width */
+  slipcaseFolds?: [number, number]
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]
@@ -141,7 +147,7 @@ export interface ExtraDisc {
 
 export interface Asset {
   id: number
-  kind: 'cover' | 'back' | 'spine' | 'spine_right' | 'back_inside' | 'booklet_back' | 'disc' | 'obi'
+  kind: 'cover' | 'back' | 'spine' | 'spine_right' | 'back_inside' | 'booklet_back' | 'disc' | 'obi' | 'slipcase'
   discNo?: number
   url: string
   width: number

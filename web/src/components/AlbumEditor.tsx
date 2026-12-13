@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, Reorder } from 'motion/react'
-import { AudioLines, Check, ChevronLeft, ChevronRight, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, RotateCw, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { AudioLines, Check, ChevronLeft, ChevronRight, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, RotateCw, Scissors, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
@@ -18,7 +18,6 @@ import {
   getCaseSpec,
   getCaseThicknessMm,
   getCaseType,
-  getSpineHeightMm,
   getSpineWidthMm,
   MAX_CASE_THICKNESS_MM,
   MAX_SPINE_WIDTH_MM,
@@ -28,7 +27,6 @@ import {
 } from '../packaging/album'
 import { caseArt, DEFAULT_TRAY_COLOR, isTrayColor, resolveTray } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
-import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
 import {
@@ -41,11 +39,22 @@ import {
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
+import {
+  getSheet,
+  joinPanels,
+  panelBackground,
+  sheetPackaging,
+  type PanelId,
+  type Sheet,
+  type SheetCut,
+  type SheetKind,
+  type SlicedPanel,
+} from '../packaging/sheets'
 import type { CaseType } from '../packaging/types'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './editor.css'
-import { dataBlob, useCropper } from './useCropper'
+import { dataBlob, useCropper, useSheetCutter } from './useCropper'
 
 export interface EditorSection {
   id: string
@@ -84,7 +93,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
   }
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
-    'ed-art': <ArtworkSlots album={album} onChanged={refresh} />,
+    'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
     'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
@@ -207,73 +216,104 @@ function ColorInput({ value, onChange, defaultColor }: { value: string; onChange
   )
 }
 
-interface SlotDef {
-  key: string
-  kind: Asset['kind']
-  crop: ArtworkKind
-  label: string
-  ratio: string
-  preview: string
-  disc?: number
-  round?: boolean
-  asset?: Asset
-}
+/** the sheets an album is printed on; a paper case replaces the booklet cover and back insert */
+type CardKind = Exclude<SheetKind, 'page'>
+const PLASTIC_SHEETS: CardKind[] = ['booklet', 'inlay', 'inlayInside']
+const PAPER_SHEETS: CardKind[] = ['jacket', 'jacketInside']
 
-function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
-  const unfoldedInput = useRef<HTMLInputElement>(null)
   const [crop, cropper] = useCropper()
+  const [cut, cutter] = useSheetCutter()
   const pack = useMemo(() => packAlbum(album), [album])
-  const spec = useMemo(() => getCaseSpec(pack), [pack])
   const art = useMemo(() => caseArt(pack), [pack])
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
-  const spineRatio = `${getSpineWidthMm(pack)} / ${getSpineHeightMm(pack)}`
-  const coverRatio = `${spec.coverAspect[0]} / ${spec.coverAspect[1]}`
-  const backRatio = `${spec.backAspect[0]} / ${spec.backAspect[1]}`
-  const obi = art.obi
-
-  const defs: Omit<SlotDef, 'asset'>[] = [
-    { key: 'cover', kind: 'cover', crop: 'cover', label: t('packaging.editor.art.slotCover'), ratio: coverRatio, preview: sized(album.coverUrl, 400) ?? '' },
-    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: t('packaging.editor.art.slotBookletBack'), ratio: '1', preview: art.insideFrontCover },
-    { key: 'back', kind: 'back', crop: 'back', label: t('packaging.editor.art.slotBack'), ratio: backRatio, preview: art.backInlay },
-    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: t('packaging.editor.art.slotBackInside'), ratio: backRatio, preview: art.innerInlay },
-    { key: 'spine', kind: 'spine', crop: 'spine', label: t('packaging.editor.art.slotSpine'), ratio: spineRatio, preview: art.spineInlay },
-    ...(spec.hasPlasticShell
-      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: t('packaging.editor.art.slotSpineRight'), ratio: spineRatio, preview: art.rightSpineInlay }]
-      : []),
-    ...(obi
-      ? [
-          {
-            key: 'obi',
-            kind: 'obi' as const,
-            crop: 'obi' as const,
-            label: t('packaging.editor.art.slotObi'),
-            ratio: `${obi.backMm + obi.depthMm + obi.frontMm} / ${obi.heightMm}`,
-            preview: obi.url,
-          },
-        ]
-      : []),
-    ...(pack.discs ?? []).map((d, i) => {
-      const no = album.discs[i]?.no ?? i + 1
-      return {
-        key: 'disc' + no,
-        kind: 'disc' as const,
-        crop: 'disc' as const,
-        label:
-          (album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')) +
-          (d.format && d.format !== 'cd' ? ` · ${d.format.toUpperCase()}` : ''),
-        ratio: '1',
-        round: true,
-        disc: no,
-        preview: getDiscArtwork(pack, d),
-      }
-    }),
-  ]
-  const slots: SlotDef[] = defs.map((s) => ({ ...s, asset: find(s.kind, s.disc) }))
 
   const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
-  const isCoverFill = (s: SlotDef) => s.kind === 'disc' && !s.asset && !!album.packaging?.discCoverFill?.[String(s.disc ?? 1)] && !!album.coverUrl
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key)
+    try {
+      await fn()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const previews: Record<SlicedPanel, string> = {
+    cover: sized(album.coverUrl, 400) ?? '',
+    booklet_back: art.insideFrontCover,
+    back: art.backInlay,
+    back_inside: art.innerInlay,
+    spine: art.spineInlay,
+    spine_right: art.rightSpineInlay,
+  }
+
+  const saveCut = async (kind: SheetKind, res: SheetCut) => {
+    const patch = sheetPackaging(kind, res, pack)
+    if (res.whole) await api.uploadAsset(album.id, kind as 'obi' | 'slipcase', await dataBlob(res.whole))
+    for (const [i, part] of res.parts.entries()) {
+      const id = res.layout[i].id as SlicedPanel
+      await api.uploadAsset(album.id, id, await dataBlob(part))
+      if (id === 'cover') {
+        const palette = await readCoverPalette(part).catch(() => null)
+        if (palette) patch.coverSwatches = palette.swatches
+      }
+    }
+    if (Object.keys(patch).length) await savePack(patch)
+    await onChanged()
+  }
+
+  const upload = (kind: SheetKind, file: File) =>
+    run(kind, async () => {
+      const source = await readArtwork(file)
+      const res = await cut({ source, name: file.name, sheet: getSheet(kind, pack), album: pack })
+      if (res) await saveCut(kind, res)
+    })
+
+  /** a sheet can be cut again when all panels of one of its layouts were uploaded */
+  const uploadedLayout = (sheet: Sheet) =>
+    sheet.whole ? (find(sheet.kind as 'obi' | 'slipcase') ? 0 : -1) : sheet.layouts.findIndex((l) => l.every((p) => find(p.id as SlicedPanel)))
+
+  const recut = (sheet: Sheet) =>
+    run(sheet.kind, async () => {
+      const layout = uploadedLayout(sheet)
+      let initial: { source: string; lines: number[] }
+      if (sheet.kind === 'obi' && art.obi) {
+        const { backMm, depthMm, frontMm } = art.obi
+        const total = backMm + depthMm + frontMm
+        initial = { source: find('obi')!.url, lines: [0, backMm / total, (backMm + depthMm) / total, 1] }
+      } else if (sheet.kind === 'slipcase' && art.slipcase) {
+        initial = { source: find('slipcase')!.url, lines: [0, ...art.slipcase.folds, 1] }
+      } else {
+        initial = await joinPanels(sheet.layouts[layout].map((p) => find(p.id as SlicedPanel)!.url))
+      }
+      const name = t('packaging.editor.art.recutName', { label: t(`packaging.sheets.names.${sheet.kind}`) })
+      const res = await cut({ source: initial.source, name, sheet, album: pack, initial: { layout, lines: initial.lines } })
+      if (res) await saveCut(sheet.kind, res)
+    })
+
+  const removeAsset = (key: string, asset: Asset) =>
+    run(key, async () => {
+      await api.deleteAsset(asset.id)
+      await onChanged()
+    })
+
+  const toggle = (key: 'obi' | 'slipcase', on: boolean) =>
+    run(key, async () => {
+      await savePack(key === 'obi' ? { obiEnabled: on } : { slipcaseEnabled: on })
+      await onChanged()
+    })
+
+  const turnCover = (by: 90 | -90) =>
+    run('cover', async () => {
+      const next = (((album.packaging?.coverRotation ?? 0) + by + 360) % 360) as NonNullable<Packaging['coverRotation']>
+      await savePack({ coverRotation: next || undefined })
+      await onChanged()
+    })
+
   const setDiscCoverFill = (discNo: number, on: boolean) => {
     const next = { ...album.packaging?.discCoverFill }
     if (on) next[String(discNo)] = true
@@ -281,222 +321,277 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
     return savePack({ discCoverFill: Object.keys(next).length ? next : undefined })
   }
 
-  const applyUnfoldedResult = async (res: ArtworkCropResult) => {
-    const u = res.unfolded
-    if (!u) return
-    await api.uploadAsset(album.id, 'back', await dataBlob(u.back))
-    await api.uploadAsset(album.id, 'spine', await dataBlob(u.spine))
-    if (u.rightSpine) {
-      await api.uploadAsset(album.id, 'spine_right', await dataBlob(u.rightSpine))
+  const renderSheet = (kind: CardKind, hidden = false) => {
+    const sheet = getSheet(kind, pack)
+    const layout = sheet.layouts[0]
+    const switchable = kind === 'obi' || kind === 'slipcase'
+    const whole = switchable ? find(kind) : undefined
+    let shown: SheetPanelView[]
+    if (kind === 'obi' && art.obi) {
+      const { url, backMm, depthMm, frontMm } = art.obi
+      const total = backMm + depthMm + frontMm
+      const [a, b] = [backMm / total, (backMm + depthMm) / total]
+      shown = [
+        { id: 'flap_back', mm: backMm, background: panelBackground(url, 0, a) },
+        { id: 'flap_spine', mm: depthMm, background: panelBackground(url, a, b) },
+        { id: 'flap_front', mm: frontMm, background: panelBackground(url, b, 1) },
+      ]
+    } else if (kind === 'slipcase') {
+      const [a, b] = art.slipcase?.folds ?? [0.45, 0.55]
+      const url = art.slipcase?.url
+      const spans = [[0, a], [a, b], [b, 1]]
+      const same = [previews.back, previews.spine, previews.cover]
+      shown = layout.map((p, i) => ({ ...p, ...(url ? { background: panelBackground(url, spans[i][0], spans[i][1]) } : { url: same[i] }) }))
+    } else {
+      shown = layout.map((p) => ({ ...p, url: previews[p.id as SlicedPanel] }))
     }
-    const packPatch: Packaging = {
-      spineWidthMm: u.spineWidthMm,
-      ...(u.caseThicknessMm !== undefined ? { caseThicknessMm: u.caseThicknessMm } : {}),
-    }
-    if (u.cover) {
-      await api.uploadAsset(album.id, 'cover', await dataBlob(u.cover))
-      const p = await readCoverPalette(u.cover).catch(() => null)
-      if (p) packPatch.coverSwatches = p.swatches
-    }
-    await savePack(packPatch)
-    await onChanged()
-    toast(t('packaging.editor.art.unfoldedSuccess'), 'success')
-  }
-
-  const uploadUnfoldedSheet = async (file: File) => {
-    setBusy('__unfolded__')
-    try {
-      const source = await readArtwork(file)
-      setBusy(null)
-      const defaultMode = spec.hasPlasticShell ? 'inlay' : 'jacket'
-      const res = await crop({
-        source,
-        name: file.name,
-        profile: getArtworkCrop('back', pack),
-        albumContext: pack,
-        unfoldedMode: defaultMode,
-        allowUnfolded: true,
-      })
-      if (!res?.unfolded) return
-      setBusy('__unfolded__')
-      await applyUnfoldedResult(res)
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const processSlotSource = async (s: SlotDef, source: string, name: string) => {
-    const res = await crop({
-      source,
-      name,
-      kind: s.crop,
-      profile: getArtworkCrop(s.crop, pack),
-      albumContext: pack,
-      resizeWidth: s.kind === 'spine' || s.kind === 'spine_right',
-      obi: s.kind === 'obi' ? pack : undefined,
-      allowUnfolded: s.kind === 'back' || s.kind === 'spine' || s.kind === 'spine_right' || s.kind === 'cover',
-    })
-    if (!res) return
-    setBusy(s.key)
-    if (res.unfolded) {
-      await applyUnfoldedResult(res)
-      return
-    }
-    await api.uploadAsset(album.id, s.kind, await dataBlob(res.source), s.disc)
-    if (s.kind === 'disc' && album.packaging?.discCoverFill?.[String(s.disc ?? 1)]) {
-      await setDiscCoverFill(s.disc ?? 1, false)
-    }
-    const patch: Packaging = {}
-    if (res.spineWidthMm !== undefined) patch.spineWidthMm = res.spineWidthMm
-    if (res.caseThicknessMm !== undefined) patch.caseThicknessMm = res.caseThicknessMm
-    if (res.obiDimensions !== undefined) patch.obiDimensions = res.obiDimensions
-    if (s.kind === 'cover') {
-      const p = await readCoverPalette(res.source).catch(() => null)
-      if (p) patch.coverSwatches = p.swatches
-    }
-    if (Object.keys(patch).length) await savePack(patch)
-    await onChanged()
-  }
-
-  const upload = async (s: SlotDef, file: File) => {
-    setBusy(s.key)
-    try {
-      const source = await readArtwork(file)
-      setBusy(null)
-      await processSlotSource(s, source, file.name)
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const recrop = async (s: SlotDef) => {
-    if (!s.asset) return
-    setBusy(s.key)
-    try {
-      const blob = await (await fetch(s.asset.url)).blob()
-      const file = new File([blob], `${s.kind}.png`, { type: blob.type || 'image/png' })
-      const source = await readArtwork(file)
-      setBusy(null)
-      await processSlotSource(s, source, t('packaging.editor.art.recropName', { label: s.label }))
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const turnCover = async (by: 90 | -90) => {
-    setBusy('cover')
-    try {
-      const next = (((album.packaging?.coverRotation ?? 0) + by + 360) % 360) as NonNullable<Packaging['coverRotation']>
-      await savePack({ coverRotation: next || undefined })
-      await onChanged()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const useCoverForDisc = async (s: SlotDef) => {
-    if (s.kind !== 'disc' || !album.coverUrl) return
-    setBusy(s.key)
-    try {
-      if (s.asset) await api.deleteAsset(s.asset.id)
-      await setDiscCoverFill(s.disc ?? 1, true)
-      await onChanged()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
-  }
-  const remove = async (s: SlotDef) => {
-    if (!s.asset && !isCoverFill(s)) return
-    setBusy(s.key)
-    try {
-      if (s.asset) await api.deleteAsset(s.asset.id)
-      else await setDiscCoverFill(s.disc ?? 1, false)
-      await onChanged()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(null)
-    }
+    return (
+      <SheetCard
+        key={kind}
+        kind={kind}
+        heightMm={sheet.heightMm}
+        panels={shown}
+        busy={busy === kind}
+        disabled={busy !== null}
+        hidden={hidden}
+        onToggle={switchable ? (on) => void toggle(kind, on) : undefined}
+        onFile={(f) => void upload(kind, f)}
+        onRecut={uploadedLayout(sheet) >= 0 ? () => void recut(sheet) : undefined}
+      >
+        {switchable ? (
+          <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
+        ) : (
+          layout.map((p) => {
+            const id = p.id as SlicedPanel
+            const asset = find(id)
+            return (
+              <PanelState
+                key={id}
+                label={t(`packaging.sheets.panels.${id}`)}
+                uploaded={!!asset}
+                source={id === 'cover' && !asset ? 'library' : undefined}
+                onRemove={asset ? () => void removeAsset(kind, asset) : undefined}
+              />
+            )
+          })
+        )}
+        {(kind === 'booklet' || kind === 'jacket') && album.coverUrl && (
+          <UprightCover turned={!!album.packaging?.coverRotation} busy={busy !== null} onTurn={(by) => void turnCover(by)} />
+        )}
+      </SheetCard>
+    )
   }
 
   return (
     <>
-      <div className="ed-art-head">
-        <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
-        <button
-          type="button"
-          className="btn sm"
-          disabled={busy !== null}
-          onClick={() => unfoldedInput.current?.click()}
-          title={t('packaging.editor.art.unfoldedTitle')}
-        >
-          {busy === '__unfolded__' ? <span className="spinner" /> : <Columns3 size={14} />} {t('packaging.editor.art.unfoldedBtn')}
-        </button>
-        <input
-          ref={unfoldedInput}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void uploadUnfoldedSheet(f)
-          }}
-        />
+      <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
+      <div className="ed-sheets">
+        {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
+        {renderSheet('obi', !album.packaging?.obiEnabled)}
+        {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
       </div>
       <div className="ed-slots">
-        {slots.map((s) => {
-          const coverFill = isCoverFill(s)
+        {(pack.discs ?? []).map((d, i) => {
+          const no = album.discs[i]?.no ?? i + 1
+          const key = 'disc' + no
+          const asset = find('disc', no)
+          const filled = !!album.packaging?.discCoverFill?.[String(no)]
+          const coverFill = !asset && filled && !!album.coverUrl
           return (
-            <Slot
-              key={s.key}
-              label={s.label}
-              ratio={s.ratio}
-              round={s.round}
-              url={s.preview}
-              custom={!!s.asset}
+            <DiscSlot
+              key={key}
+              label={
+                (album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')) +
+                (d.format && d.format !== 'cd' ? ` · ${d.format.toUpperCase()}` : '')
+              }
+              url={getDiscArtwork(pack, d)}
+              custom={!!asset}
               coverFill={coverFill}
-              generated={!s.asset && !coverFill && s.kind !== 'cover'}
-              busy={busy === s.key}
-              turned={s.kind === 'cover' && !!album.packaging?.coverRotation}
-              onTurn={s.kind === 'cover' && album.coverUrl ? (by) => void turnCover(by) : undefined}
-              onFile={(f) => void upload(s, f)}
-              onRecrop={s.asset ? () => void recrop(s) : undefined}
-              onUseCover={s.kind === 'disc' && album.coverUrl && !coverFill ? () => void useCoverForDisc(s) : undefined}
-              onRemove={s.asset || coverFill ? () => void remove(s) : undefined}
+              busy={busy === key}
+              onFile={(file) =>
+                void run(key, async () => {
+                  const res = await crop({ source: await readArtwork(file), name: file.name, round: true })
+                  if (!res) return
+                  await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
+                  if (filled) await setDiscCoverFill(no, false)
+                  await onChanged()
+                })
+              }
+              onUseCover={
+                album.coverUrl && !coverFill
+                  ? () =>
+                      void run(key, async () => {
+                        if (asset) await api.deleteAsset(asset.id)
+                        await setDiscCoverFill(no, true)
+                        await onChanged()
+                      })
+                  : undefined
+              }
+              onRemove={
+                asset || coverFill
+                  ? () =>
+                      void run(key, async () => {
+                        if (asset) await api.deleteAsset(asset.id)
+                        else await setDiscCoverFill(no, false)
+                        await onChanged()
+                      })
+                  : undefined
+              }
             />
           )
         })}
       </div>
       {cropper}
+      {cutter}
     </>
   )
 }
 
-function Slot(p: {
-  label: string
-  ratio: string
-  round?: boolean
+interface SheetPanelView {
+  id: PanelId
+  mm: number
   url?: string
-  custom: boolean
-  coverFill?: boolean
-  generated: boolean
+  background?: React.CSSProperties
+}
+
+/** One printed sheet: its panels side by side as on the scan, and one button to upload it. */
+function SheetCard(p: {
+  kind: CardKind
+  heightMm: number
+  panels: SheetPanelView[]
   busy: boolean
-  /** the cover is printed sideways: shown upright except in the cabinet */
-  turned?: boolean
-  onTurn?: (by: 90 | -90) => void
+  disabled: boolean
+  /** an optional part that is switched off: only the switch is shown */
+  hidden: boolean
+  onToggle?: (on: boolean) => void
   onFile: (f: File) => void
-  onRecrop?: () => void
+  onRecut?: () => void
+  children: React.ReactNode
+}) {
+  const t = useT()
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const aspect = p.panels.reduce((sum, x) => sum + x.mm, 0) / p.heightMm
+  const name = t(`packaging.sheets.names.${p.kind}`)
+  return (
+    <div className={'ed-sheet' + (p.hidden ? ' off' : '')} data-sheet={p.kind}>
+      <div className="ed-sheet-head">
+        {p.onToggle ? (
+          <label className="ed-check">
+            <input type="checkbox" checked={!p.hidden} disabled={p.disabled} onChange={(e) => p.onToggle?.(e.target.checked)} />
+            <span>
+              <b>{name}</b>
+              <small className="faint">{t(`packaging.sheets.hints.${p.kind}`)}</small>
+            </span>
+          </label>
+        ) : (
+          <span>
+            <b>{name}</b>
+            <small className="faint">{t(`packaging.sheets.hints.${p.kind}`)}</small>
+          </span>
+        )}
+        {!p.hidden && (
+          <div className="ed-sheet-actions">
+            {p.onRecut && (
+              <button type="button" className="btn ghost sm" disabled={p.disabled} onClick={p.onRecut}>
+                <Scissors size={14} /> {t('packaging.editor.art.recut')}
+              </button>
+            )}
+            <button type="button" className="btn sm" disabled={p.disabled} onClick={() => input.current?.click()}>
+              {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t('packaging.editor.art.uploadSheet')}
+            </button>
+          </div>
+        )}
+      </div>
+      {!p.hidden && (
+        <>
+          <div
+            className={'ed-sheet-art' + (over ? ' over' : '')}
+            style={{ aspectRatio: aspect, width: `min(100%, ${Math.round(170 * aspect)}px)` }}
+            title={t('packaging.editor.art.dropTitle')}
+            onClick={() => !p.disabled && input.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setOver(true)
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setOver(false)
+              const f = e.dataTransfer.files[0]
+              if (f && !p.disabled) p.onFile(f)
+            }}
+          >
+            {p.panels.map((x) => (
+              <div key={x.id} className="ed-sheet-panel" data-panel={x.id} style={{ flexGrow: x.mm, ...x.background }}>
+                {x.url && <img src={x.url} alt="" />}
+              </div>
+            ))}
+          </div>
+          <div className="ed-sheet-foot">{p.children}</div>
+        </>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) p.onFile(f)
+        }}
+      />
+    </div>
+  )
+}
+
+function PanelState({ label, uploaded, source, onRemove }: { label: string; uploaded: boolean; source?: 'library'; onRemove?: () => void }) {
+  const t = useT()
+  return (
+    <span className="ed-panel-state">
+      {label}
+      <span className={'chip' + (uploaded ? ' accent' : '')}>
+        {t(uploaded ? 'packaging.editor.art.uploaded' : source ? 'packaging.editor.art.fromLibrary' : 'packaging.editor.art.autoGenerated')}
+      </span>
+      {onRemove && (
+        <button
+          type="button"
+          className="icon-btn sm"
+          onClick={onRemove}
+          aria-label={t('packaging.editor.art.deleteRestore')}
+          title={t('packaging.editor.art.deleteRestore')}
+        >
+          <Trash2 size={13} />
+        </button>
+      )}
+    </span>
+  )
+}
+
+/** the cover is printed sideways: show it upright except in the cabinet */
+function UprightCover({ turned, busy, onTurn }: { turned: boolean; busy: boolean; onTurn: (by: 90 | -90) => void }) {
+  const t = useT()
+  return (
+    <div className="ed-slot-turn" title={t('packaging.editor.art.uprightTitle')}>
+      <button type="button" className="icon-btn sm" onClick={() => onTurn(-90)} disabled={busy} aria-label={t('packaging.editor.art.uprightCcw')}>
+        <RotateCcw size={13} />
+      </button>
+      <span>{t(turned ? 'packaging.editor.art.uprightOn' : 'packaging.editor.art.upright')}</span>
+      <button type="button" className="icon-btn sm" onClick={() => onTurn(90)} disabled={busy} aria-label={t('packaging.editor.art.uprightCw')}>
+        <RotateCw size={13} />
+      </button>
+    </div>
+  )
+}
+
+function DiscSlot(p: {
+  label: string
+  url: string
+  custom: boolean
+  coverFill: boolean
+  busy: boolean
+  onFile: (f: File) => void
   onUseCover?: () => void
   onRemove?: () => void
 }) {
@@ -506,8 +601,7 @@ function Slot(p: {
   return (
     <div className="ed-slot">
       <div
-        className={'ed-slot-art' + (p.round ? ' round' : '') + (p.coverFill ? ' cover-fill' : '') + (over ? ' over' : '') + (eval1(p.ratio) < 0.6 ? ' tall' : '')}
-        style={{ aspectRatio: p.ratio }}
+        className={'ed-slot-art round' + (p.coverFill ? ' cover-fill' : '') + (over ? ' over' : '')}
         onClick={() => input.current?.click()}
         title={t('packaging.editor.art.slotTitle')}
         onDragOver={(e) => {
@@ -522,10 +616,7 @@ function Slot(p: {
           if (f) p.onFile(f)
         }}
       >
-        {p.url ? <img src={p.url} alt="" /> : <Upload size={18} />}
-        <span className="ed-slot-up">
-          <Crop size={15} /> {t('packaging.editor.art.uploadAndCrop')}
-        </span>
+        <img src={p.url} alt="" />
         {p.busy && (
           <div className="ed-slot-busy">
             <span className="spinner" />
@@ -536,17 +627,7 @@ function Slot(p: {
         <span>{p.label}</span>
         {p.custom && <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>}
         {p.coverFill && <span className="chip accent">{t('packaging.editor.art.usingCover')}</span>}
-        {p.generated && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
-        {p.onRecrop && (
-          <button
-            className="icon-btn sm"
-            onClick={p.onRecrop}
-            aria-label={t('packaging.editor.art.recrop')}
-            title={t('packaging.editor.art.recropTitle')}
-          >
-            <Crop size={13} />
-          </button>
-        )}
+        {!p.custom && !p.coverFill && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
         {p.onRemove && (
           <button
             className="icon-btn sm"
@@ -558,17 +639,6 @@ function Slot(p: {
           </button>
         )}
       </div>
-      {p.onTurn && (
-        <div className="ed-slot-turn" title={t('packaging.editor.art.uprightTitle')}>
-          <button type="button" className="icon-btn sm" onClick={() => p.onTurn?.(-90)} disabled={p.busy} aria-label={t('packaging.editor.art.uprightCcw')}>
-            <RotateCcw size={13} />
-          </button>
-          <span>{t(p.turned ? 'packaging.editor.art.uprightOn' : 'packaging.editor.art.upright')}</span>
-          <button type="button" className="icon-btn sm" onClick={() => p.onTurn?.(90)} disabled={p.busy} aria-label={t('packaging.editor.art.uprightCw')}>
-            <RotateCw size={13} />
-          </button>
-        </div>
-      )}
       {p.onUseCover && (
         <button
           type="button"
@@ -593,12 +663,6 @@ function Slot(p: {
       />
     </div>
   )
-}
-
-/** "a / b" → a/b */
-const eval1 = (ratio: string) => {
-  const [a, b = '1'] = ratio.split('/')
-  return Number(a) / Number(b)
 }
 
 /**
@@ -884,44 +948,19 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
 
       <ExtraDiscs album={album} set={set} onChanged={onChanged} />
 
-      <label className="ed-check span2">
-        <input type="checkbox" checked={!!p.obiEnabled} onChange={(e) => set({ obiEnabled: e.target.checked })} />
-        <span>
-          {t('packaging.editor.pack.obiSash')}
-          <small className="faint">{t('packaging.editor.pack.obiDesc', { mm: thicknessMm.toFixed(1) })}</small>
-        </span>
-      </label>
-      {p.obiEnabled && (
+      {p.obiEnabled && !hasObiScan && (
         <div className="span2 ed-obi">
-          {hasObiScan ? (
-            <span className="faint ed-mini">
-              {t('packaging.editor.pack.obiScanSummary', {
-                front: dims.frontWidthMm.toFixed(1),
-                spine: dims.spineWidthMm.toFixed(1),
-                back: dims.backWidthMm.toFixed(1),
-                height: dims.heightMm.toFixed(1),
-              })}
-            </span>
-          ) : (
-            <>
-              <div className="field">
-                {t('packaging.editor.pack.frontFlap')}
-                <MmRange
-                  value={dims.frontWidthMm}
-                  {...OBI_DIMENSION_LIMITS.frontWidthMm}
-                  onChange={(v) => set({ obiDimensions: { ...p.obiDimensions, frontWidthMm: v } })}
-                />
-              </div>
-              <div className="field">
-                {t('packaging.editor.pack.backFlap')}
-                <MmRange
-                  value={dims.backWidthMm}
-                  {...OBI_DIMENSION_LIMITS.backWidthMm}
-                  onChange={(v) => set({ obiDimensions: { ...p.obiDimensions, backWidthMm: v } })}
-                />
-              </div>
-            </>
-          )}
+          {(
+            [
+              ['frontWidthMm', 'packaging.editor.pack.frontFlap'],
+              ['backWidthMm', 'packaging.editor.pack.backFlap'],
+            ] as const
+          ).map(([key, label]) => (
+            <div className="field" key={key}>
+              {t(label)}
+              <MmRange value={dims[key]} {...OBI_DIMENSION_LIMITS[key]} onChange={(v) => set({ obiDimensions: { ...p.obiDimensions, [key]: v } })} />
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -965,7 +1004,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
   const t = useT()
   const [pages, setPages] = useState(album.booklet)
   const [busy, setBusy] = useState(false)
-  const [crop, cropper] = useCropper()
+  const [cut, cutter] = useSheetCutter()
   const [editing, setEditing] = useState<number | null>(null)
   const [viewing, setViewing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -1005,19 +1044,19 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
       let last: BookletPage[] = pages
       let added = 0
       for (const [i, f] of files.entries()) {
-        const res = await crop({
+        const res = await cut({
           source: await readArtwork(f),
           name: f.name,
-          kind: 'page',
-          profile: getArtworkCrop('page', pack),
-          albumContext: pack,
+          sheet: getSheet('page', pack),
+          album: pack,
           current: i + 1,
           total: files.length,
         })
-        if (!res) continue
-        last = (await api.addBookletPage(album.id, { file: await dataBlob(res.source) })).booklet
-        apply(last)
-        added++
+        for (const part of res?.parts ?? []) {
+          last = (await api.addBookletPage(album.id, { file: await dataBlob(part) })).booklet
+          apply(last)
+          added++
+        }
       }
       if (added) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
     } catch (e) {
@@ -1086,7 +1125,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
         />
       </div>
       {!pages.length && <p className="faint ed-hint">{t('packaging.editor.booklet.emptyHint')}</p>}
-      {cropper}
+      {cutter}
       <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
         {pages.map((p, i) => (
           <Reorder.Item key={p.id} value={p} className="ed-page" whileDrag={{ scale: 1.02, boxShadow: '0 16px 40px -10px rgba(0,0,0,.6)' }}>

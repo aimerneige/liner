@@ -1,5 +1,5 @@
 // Walks the cabinet: shelf, pulling a case out (mid-flight, front, open,
-// back), putting it back, the album page, and the editor's cropper.
+// back), putting it back, the album page, and the editor's sheet cutter.
 // Fails on page errors.
 //   LINER_PASS=... node e2e/cabinet.mjs out/   (see lib.mjs)
 import { base, login, start } from './lib.mjs'
@@ -82,25 +82,25 @@ await step('editor', async () => {
   await page.waitForTimeout(900)
   await shot('11-editor')
   const png = await page.screenshot()
-  await page.locator('.editor .ed-slot input[type=file]').first().setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: png })
-  await page.waitForSelector('.cropper', { timeout: 10000 })
+  await page.locator('.ed-sheet[data-sheet=booklet] input[type=file]').setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: png })
+  await page.waitForSelector('.cutter .cut-line', { timeout: 10000 })
   await page.waitForTimeout(900)
-  await shot('12-cropper')
-  await page.click('.cropper button:has-text("取消")')
-  await page.waitForSelector('.cropper', { state: 'detached' })
+  await shot('12-cutter')
+  await page.click('.cutter button:has-text("取消")')
+  await page.waitForSelector('.cutter', { state: 'detached' })
 
-  // back insert: crop 138:118 and upload
-  const back = page.locator('.ed-slot', { has: page.locator('.ed-slot-foot span:text-is("背面")') })
-  await back.locator('input[type=file]').setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: png })
-  await page.waitForSelector('.cropper')
+  // back insert: one scan gives both spines and the back
+  const inlay = page.locator('.ed-sheet[data-sheet=inlay]')
+  await inlay.locator('input[type=file]').setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: png })
+  await page.waitForSelector('.cutter .cut-line')
   await page.waitForTimeout(600)
-  await shot('13-cropper-back')
-  await page.click('.cropper button:has-text("使用裁剪结果")')
-  await back.locator('.chip:has-text("已上传")').waitFor({ timeout: 15000 })
+  await shot('13-cutter-back')
+  await page.click('.cutter .crop-apply')
+  await inlay.locator('.chip:has-text("已上传")').nth(2).waitFor({ timeout: 15000 })
 
-  // OBI on, wider front flap
-  await page.click('.ed-check:has-text("OBI")')
-  await page.waitForSelector('.ed-slot-foot span:text-is("OBI")')
+  // OBI on: its card opens
+  await page.click('.ed-sheet[data-sheet=obi] .ed-check')
+  await page.waitForSelector('.ed-sheet[data-sheet=obi] .ed-sheet-art')
   await page.waitForTimeout(800)
   await page.locator('#ed-pack').scrollIntoViewIfNeeded()
   await page.waitForTimeout(500)
@@ -186,11 +186,14 @@ await step('editor', async () => {
   await page.click('.cv-head button[aria-label="编辑"]')
   await page.waitForSelector('.edit-page .editor', { timeout: 10000 })
   await page.waitForTimeout(600)
-  for (const slot of [back, disc]) {
-    await slot.locator('button[aria-label^="删除上传"]').click()
-    await slot.locator('.chip:has-text("自动生成")').waitFor({ timeout: 15000 })
+  await disc.locator('button[aria-label^="删除上传"]').click()
+  await disc.locator('.chip:has-text("自动生成")').waitFor({ timeout: 15000 })
+  for (let left = 3; left > 0; left--) {
+    await inlay.locator('button[aria-label^="删除上传"]').first().click()
+    await page.waitForFunction((n) => document.querySelectorAll('.ed-sheet[data-sheet=inlay] .chip.accent').length === n, left - 1)
+    await page.waitForFunction(() => !document.querySelector('.ed-sheet .spinner'))
   }
-  await page.click('.ed-check:has-text("OBI")')
+  await page.click('.ed-sheet[data-sheet=obi] .ed-check')
   await page.waitForTimeout(800)
 })
 

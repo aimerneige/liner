@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { BookOpen, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BookOpen, Box, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -53,6 +53,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [lidOpen, setLidOpen] = useState(false)
   const [obiOff, setObiOff] = useState(false)
+  const [slipcaseOff, setSlipcaseOff] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
   const [discNo, setDiscNo] = useState(initialDiscNo)
   const [booklet, setBooklet] = useState<number | null>(null)
@@ -331,6 +332,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
           view="free"
           freeOpen={lidOpen}
           obiOff={obiOff}
+          slipcaseOff={slipcaseOff}
           orbit={orbit}
           autoRotate={autoRotate}
           onOrbitChange={(next) => {
@@ -375,6 +377,18 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
             {lidOpen ? t('packaging.caseActions.closeCaseLid') : t('packaging.caseActions.openCaseLid')}
           </button>
 
+          {art.slipcase && (
+            <button
+              type="button"
+              className={'ci-chip' + (!slipcaseOff && !lidOpen ? ' on' : '')}
+              disabled={lidOpen}
+              title={lidOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
+              onClick={() => setSlipcaseOff((v) => !v)}
+            >
+              <Box size={14} />
+              {slipcaseOff ? t('packaging.caseActions.attachSlipcase') : t('packaging.caseActions.removeSlipcase')}
+            </button>
+          )}
           {art.obi && (
             <button
               type="button"

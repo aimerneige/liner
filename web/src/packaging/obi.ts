@@ -6,7 +6,7 @@ import { getCaseSpec, getCaseThicknessMm, MAX_CASE_THICKNESS_MM, MIN_CASE_THICKN
 export const OBI_HEIGHT_MM = 121
 export const CARDBOARD_OBI_HEIGHT_MM = 125
 export const OBI_DIMENSION_LIMITS = {
-  frontWidthMm: { min: 10, max: 85, default: 30 },
+  frontWidthMm: { min: 5, max: 142, default: 30 },
   backWidthMm: { min: 5, max: 142, default: 30 },
   spineWidthMm: { min: MIN_CASE_THICKNESS_MM, max: MAX_CASE_THICKNESS_MM, default: 10.4 },
   heightMm: { min: 60, max: 125, default: OBI_HEIGHT_MM },

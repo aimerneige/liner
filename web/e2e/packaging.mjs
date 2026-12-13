@@ -1,0 +1,267 @@
+// Cutting printed sheets: one scan of the back insert becomes three pictures, a
+// booklet spread two, and the paper outer case appears only when switched on.
+import assert from 'node:assert/strict'
+import { base, login, start } from './lib.mjs'
+
+const { page, open, shot, step, finish } = await start()
+
+/** a scan with a white margin and a solid colour per panel; sizes in mm, 8 px each */
+const scan = (p, panels, height, margin = 0) =>
+  p
+    .evaluate(
+      ({ panels, height, margin }) => {
+        const px = 8
+        const c = document.createElement('canvas')
+        c.width = (panels.reduce((a, [w]) => a + w, 0) + margin * 2) * px
+        c.height = (height + margin * 2) * px
+        const g = c.getContext('2d')
+        g.fillStyle = '#fff'
+        g.fillRect(0, 0, c.width, c.height)
+        let x = margin * px
+        for (const [w, color, text] of panels) {
+          g.fillStyle = color
+          g.fillRect(x, margin * px, w * px, height * px)
+          g.fillStyle = '#fff'
+          g.font = 'bold 70px sans-serif'
+          if (w > 40) g.fillText(text, x + 60, c.height / 2)
+          x += w * px
+        }
+        return c.toDataURL('image/png').split(',')[1]
+      },
+      { panels, height, margin },
+    )
+    .then((s) => Buffer.from(s, 'base64'))
+
+/** colour of a stored picture near its left edge, right edge and at its top, plus its shape */
+const sample = (url) =>
+  page.evaluate(async (url) => {
+    const i = new Image()
+    i.src = url
+    await i.decode()
+    const c = document.createElement('canvas')
+    c.width = i.naturalWidth
+    c.height = i.naturalHeight
+    const g = c.getContext('2d')
+    g.drawImage(i, 0, 0)
+    const at = (x, y) => '#' + [...g.getImageData(Math.round(x * (c.width - 1)), Math.round(y * (c.height - 1)), 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')
+    return { left: at(0.08, 0.1), right: at(0.92, 0.1), top: at(0.5, 0.02), aspect: c.width / c.height }
+  }, url)
+
+const detail = () => page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
+const asset = async (kind) => (await detail()).assets.find((a) => a.kind === kind)
+const choose = async (kind, buffer, p = page) => {
+  await p.locator(`.ed-sheet[data-sheet=${kind}] input[type=file]`).setInputFiles({ name: kind + '.png', mimeType: 'image/png', buffer })
+  await p.waitForSelector('.cutter .cut-line')
+  await p.waitForTimeout(400)
+}
+/** drag a line to a fraction of the whole scan */
+const drag = async (line, to, p = page) => {
+  const view = await p.locator('.cut-view').boundingBox()
+  const h = await p.locator(`.cut-line[data-line="${line}"]`).boundingBox()
+  const down = line === 'top' || line === 'bottom'
+  await p.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+  await p.mouse.down()
+  await p.mouse.move(down ? view.x + view.width / 2 : view.x + view.width * to, down ? view.y + view.height * to : view.y + view.height / 2, { steps: 6 })
+}
+const apply = async () => {
+  await page.click('.cutter .crop-apply')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+  await page.waitForFunction(() => !document.querySelector('.ed-sheet .spinner'))
+  await page.waitForTimeout(300)
+}
+
+await login(page)
+await page.click('.acard-art >> nth=0')
+await page.waitForSelector('.album-page')
+const id = page.url().split('/album/')[1]
+await page.goto(`${base}/album/${id}/edit`)
+await page.waitForSelector('.ed-sheet')
+await page.locator('#ed-art').scrollIntoViewIfNeeded()
+await page.waitForTimeout(600)
+
+await step('switches', async () => {
+  await shot('1-sheets')
+  assert.equal(await page.locator('.ed-sheet[data-sheet=slipcase] .ed-sheet-art').count(), 0, 'no outer case upload until it is switched on')
+  assert.equal(await page.locator('.jc-slip').count(), 0)
+})
+
+await step('inlay', async () => {
+  // 10 mm of white around the insert: the edges have to be dragged in
+  const [w, h] = [154 + 20, 118 + 20]
+  await choose('inlay', await scan(page, [[8, '#cc2222', ''], [138, '#225599', 'BACK'], [8, '#22aa55', '']], 118, 10))
+  assert.equal(await page.locator('.cut-line.fold').count(), 2)
+  await drag(0, 10 / w)
+  await page.mouse.up()
+  await drag(3, 164 / w)
+  await page.mouse.up()
+  await drag('top', 10 / h)
+  await page.mouse.up()
+  await drag('bottom', 128 / h)
+  await page.mouse.up()
+  await drag(1, 18 / w)
+  await page.waitForSelector('.cut-loupe')
+  await shot('2-cut-inlay')
+  await page.mouse.up()
+  await drag(2, 156 / w)
+  await page.mouse.up()
+  await apply()
+  const [left, back, right] = [await sample((await asset('spine')).url), await sample((await asset('back')).url), await sample((await asset('spine_right')).url)]
+  assert.deepEqual([left.left, left.right, left.top], ['#cc2222', '#cc2222', '#cc2222'])
+  assert.deepEqual([back.left, back.right, back.top], ['#225599', '#225599', '#225599'])
+  assert.deepEqual([right.left, right.right, right.top], ['#22aa55', '#22aa55', '#22aa55'])
+  assert.ok(Math.abs(back.aspect - 138 / 118) < 0.03, 'back aspect ' + back.aspect)
+  const mm = (await detail()).packaging.spineWidthMm
+  assert.ok(Math.abs(mm - 8) < 0.6, 'spine width from the folds, got ' + mm)
+})
+
+await step('recut', async () => {
+  await page.click('.ed-sheet[data-sheet=inlay] button:has-text("调整切线")')
+  await page.waitForSelector('.cutter .cut-line')
+  await page.waitForTimeout(400)
+  const at = await page.locator('.cut-line[data-line="1"]').evaluate((e) => parseFloat(e.style.left))
+  assert.ok(Math.abs(at - (8 / 154) * 100) < 0.6, 'fold where it was, got ' + at)
+  await shot('3-recut')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+})
+
+await step('booklet', async () => {
+  await choose('booklet', await scan(page, [[120, '#884400', 'BOOKLET BACK'], [120, '#330066', 'COVER']], 120))
+  await shot('4-cut-booklet')
+  await apply()
+  assert.equal((await sample((await asset('booklet_back')).url)).right, '#884400')
+  assert.equal((await sample((await asset('cover')).url)).left, '#330066')
+  // a single square scan is the cover alone
+  await choose('booklet', await scan(page, [[120, '#006655', 'COVER 2']], 120))
+  assert.equal(await page.locator('.cut-line.fold').count(), 0)
+  await apply()
+  assert.equal((await sample((await asset('cover')).url)).left, '#006655')
+  assert.equal((await sample((await asset('booklet_back')).url)).left, '#884400')
+})
+
+await step('obi-and-slipcase', async () => {
+  await page.click('.ed-sheet[data-sheet=obi] .ed-check')
+  await page.waitForSelector('.ed-sheet[data-sheet=obi] .ed-sheet-art')
+  await choose('obi', await scan(page, [[25, '#f2e3a0', ''], [10, '#d04040', ''], [45, '#2b6cb0', 'OBI']], 121))
+  await drag(1, 25 / 80)
+  await page.mouse.up()
+  await drag(2, 35 / 80)
+  await page.mouse.up()
+  await shot('5-cut-obi')
+  await apply()
+  const obi = (await detail()).packaging.obiDimensions
+  assert.ok(Math.abs(obi.backWidthMm - 25) < 1 && Math.abs(obi.spineWidthMm - 10) < 1 && Math.abs(obi.frontWidthMm - 45) < 1, JSON.stringify(obi))
+
+  await page.click('.ed-sheet[data-sheet=slipcase] .ed-check')
+  await page.waitForSelector('.ed-sheet[data-sheet=slipcase] .ed-sheet-art')
+  await page.waitForTimeout(700)
+  await shot('6-slipcase-no-scan')
+  await choose('slipcase', await scan(page, [[143, '#551133', 'SLIP BACK'], [12, '#ffcc00', ''], [143, '#117788', 'SLIP FRONT']], 126))
+  await shot('7-cut-slipcase')
+  await apply()
+  const p = (await detail()).packaging
+  assert.equal(p.slipcaseEnabled, true)
+  assert.ok(Math.abs(p.slipcaseFolds[0] - 143 / 298) < 0.01, JSON.stringify(p.slipcaseFolds))
+  assert.ok(Math.abs(p.spineWidthMm - 8) < 0.6, 'other settings kept')
+  await page.waitForTimeout(700)
+  await shot('8-editor-done')
+})
+
+await step('pages', async () => {
+  const spread = await scan(page, [[120, '#aa0000', 'LEFT'], [120, '#0000aa', 'RIGHT']], 120)
+  const single = await scan(page, [[120, '#00aa00', 'SINGLE']], 120)
+  const before = (await detail()).booklet.length
+  await page.locator('#ed-booklet input[type=file]').setInputFiles([
+    { name: 'spread.png', mimeType: 'image/png', buffer: spread },
+    { name: 'single.png', mimeType: 'image/png', buffer: single },
+  ])
+  await page.waitForSelector('.cutter .cut-line.fold')
+  await page.waitForTimeout(400)
+  await shot('9-cut-pages')
+  await page.click('.cutter .crop-apply')
+  await page.waitForSelector('.cutter header p:text-is("single.png")')
+  await page.waitForTimeout(400)
+  await page.click('.cutter .crop-apply')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+  await page.waitForTimeout(800)
+  const pages = (await detail()).booklet.slice(before)
+  assert.equal(pages.length, 3)
+  const colours = []
+  for (const x of pages) colours.push((await sample(x.imageUrl)).top)
+  assert.deepEqual(colours, ['#aa0000', '#0000aa', '#00aa00'])
+})
+
+await step('cabinet', async () => {
+  await page.goto(`${base}/album/${id}`)
+  await page.click('button:has-text("在唱片柜中查看")')
+  await page.waitForSelector('.cv')
+  await page.waitForTimeout(900)
+  await shot('10-flying-out')
+  await page.waitForTimeout(2200)
+  await shot('11-open')
+  await page.click('.cv-views button:has-text("正面")')
+  await page.waitForTimeout(1600)
+  await shot('12-slipcase-front')
+  await page.locator('.cv .jc-lid-front').click()
+  await page.waitForSelector('.cv .jc.is-open')
+  await page.waitForTimeout(500)
+  await shot('12b-opening')
+  await page.waitForTimeout(900)
+  await page.click('.cv-views button:has-text("正面")')
+  await page.waitForTimeout(1600)
+  await page.click('.cv-views button:has-text("360°")')
+  await page.waitForTimeout(700)
+  const button = page.locator('.cv-orbit-bar button:has-text("取下外壳")')
+  assert.equal(await button.count(), 1)
+  const box = await page.locator('.cv-frame').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 30, { steps: 6 })
+  await page.waitForTimeout(150)
+  await page.mouse.up()
+  await page.waitForTimeout(600)
+  await shot('13-slipcase-orbit')
+  await button.click()
+  await page.waitForTimeout(220)
+  await shot('14-sliding-off')
+  await page.waitForTimeout(800)
+  assert.equal(await page.locator('.cv .jc-slip-face.front').evaluate((e) => getComputedStyle(e).opacity), '0')
+  await shot('15-slipcase-off')
+  await page.click('.cv-views button:has-text("背面")')
+  await page.waitForTimeout(1300)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  await page.waitForTimeout(500)
+  assert.equal(await page.locator('.spine-slip').count(), 1)
+  await shot('16-shelf')
+})
+
+await step('switched-off', async () => {
+  await page.goto(`${base}/album/${id}/edit`)
+  await page.click('.ed-sheet[data-sheet=slipcase] .ed-check')
+  await page.waitForSelector('.ed-sheet[data-sheet=slipcase].off')
+  assert.ok(await asset('slipcase'), 'the scan is kept for later')
+  await page.goto(`${base}/album/${id}`)
+  await page.click('button:has-text("在唱片柜中查看")')
+  await page.waitForSelector('.cv')
+  await page.waitForTimeout(2500)
+  await page.click('.cv-views button:has-text("360°")')
+  assert.equal(await page.locator('.cv button:has-text("外壳")').count(), 0, 'no button without an outer case')
+})
+
+await step('phone', async () => {
+  const phone = await open({ width: 390, height: 844 })
+  await login(phone)
+  await phone.goto(`${base}/album/${id}/edit`)
+  await phone.waitForSelector('.ed-sheet')
+  await phone.locator('.ed-sheet[data-sheet=inlay]').scrollIntoViewIfNeeded()
+  await shot('17-phone-sheets', phone)
+  await choose('inlay', await scan(phone, [[7, '#cc2222', ''], [138, '#225599', 'BACK'], [7, '#22aa55', '']], 118), phone)
+  await drag(1, 7 / 152, phone)
+  await shot('18-phone-cut', phone)
+  await phone.mouse.up()
+  const off = await phone.evaluate(() => document.querySelector('.cutter').scrollWidth - document.querySelector('.cutter').clientWidth)
+  assert.ok(off <= 1, 'the dialog does not scroll sideways: ' + off)
+})
+
+await finish()

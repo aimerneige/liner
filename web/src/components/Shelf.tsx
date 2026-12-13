@@ -9,6 +9,7 @@ import { getSpineColor, setSpineColor } from '../lib/cache'
 import { extractPalette, mix } from '../lib/color'
 import { spineArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
+import { panelBackground } from '../packaging/sheets'
 import { usePlayer } from '../store/player'
 import { SpinePaper } from './SpinePaper'
 import { ShelfLens } from './CabinetControls'
@@ -55,12 +56,16 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
   // the left spine as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
   const art = useMemo(() => spineArt(packAlbum({ ...album, ...colors })), [album, colors])
-  const obi = album.packaging?.obiEnabled ? art.obi : undefined
+  // a paper outer case hides both: the shelf shows its own spine
+  const slip = art.slipcase
+  const obi = !slip && album.packaging?.obiEnabled ? art.obi : undefined
+  const paper = slip ? 1 : art.spinePaper
+  const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)
   return (
     <motion.div
       className="spine-slot"
       data-case-type={art.caseType}
-      style={{ '--thick-mm': art.thicknessMm } as CSSProperties}
+      style={{ '--thick-mm': thickMm } as CSSProperties}
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 40) * 0.012, type: 'spring', stiffness: 260, damping: 24 }}
@@ -82,11 +87,11 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         }
         style={
           {
-            '--thick-mm': art.thicknessMm,
+            '--thick-mm': thickMm,
             '--sbg': colors.color,
             '--sink': colors.ink,
-            '--paper': `${art.spinePaper * 100}%`,
-            '--paper-f': art.spinePaper,
+            '--paper': `${paper * 100}%`,
+            '--paper-f': paper,
             transform: CSS.Translate.toString(sortable.transform),
             transition: sortable.transition,
           } as CSSProperties
@@ -95,6 +100,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
         aria-label={arranging ? t('library.cabinet.dragToMove', { name: album.name }) : t('library.cabinet.pullOut', { name: album.name })}
       >
         <SpinePaper art={art} className="spine-paper" />
+        {slip?.url && <span className="spine-obi spine-slip" style={panelBackground(slip.url, ...slip.folds)} />}
         {obi && (
           <span
             className="spine-obi"

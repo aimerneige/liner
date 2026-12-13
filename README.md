@@ -123,12 +123,13 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
+| `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）与外壳的开关、取下 |
 | `styles` | 正在播放的十种视觉风格 |
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
 | `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印封面的细节，接口全部模拟 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet`、`packaging` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -165,6 +166,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找和按流派筛选，管理员可拖动侧脊调整摆放顺序，对所有人生效。
 - **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
+- **包装扫描图**：每张印刷品整张扫描上传一次，把线对准纸边和折痕即可切成各个面：歌词本正反面 2 张，封底背卡 3 + 1 张，OBI 纸带 3 张；内页跨页切成两页。纸盒（Digipak / 纸套）改为外侧 3 张、内侧 2 张。没上传的面自动生成。
+- **纸质外壳**：少数专辑在盒子外还有一层纸壳。在编辑页打开「纸质外壳」后才会出现上传入口，唱片柜和 360° 查看中才会出现「取下外壳」。
 - **横印封面**：有些封面是横着印的。在编辑页的封面图稿下把它「转正」后，唱片柜仍按实物方向显示，其他地方都用转正的封面；360° 查看时可用按钮或 Q / E 键把盒子逆 / 顺时针旋转 90°。
 - **歌词本**：图片页 + 文字页，拖动排序；阅读器为双页跨页、真实 3D 翻页，窄屏单页滑动。
 - **正在播放**：十种视觉风格（流光、经典 KTV、卡片、深空、银幕、演唱会、赛博霓虹、黑胶、禅、实验室），逐字歌词、翻译、罗马音，可调字体、色彩与背景；没有歌词时显示可视化效果。
@@ -193,7 +196,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
-| POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 封面 / 背面 / 侧脊 / 碟面 / OBI |
+| POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 封面 / 背面 / 侧脊 / 碟面 / OBI / 纸质外壳 |
 | POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本 |
 | POST / DELETE | `/api/artists/:id/image` · POST `/api/artists/:id/image/fetch` | 管理员 | 艺术家照片 |
 | PUT / DELETE | `/api/songs/:id/lyrics` | 管理员 | 保存 / 删除歌词 |

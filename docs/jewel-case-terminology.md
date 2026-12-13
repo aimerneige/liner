@@ -42,6 +42,7 @@
 | **Inner Inlay** | `innerInlay` | 封底背卡内侧（透过 `Clear Tray` 看到的底图） |
 | **Spine Inlay** | `spineInlay` | 背卡左右折起 90° 的侧脊印刷条（印有专辑名/编号） |
 | **Obi Strip**（可选） | `obiStrip` | 日版 CD 常见的左侧纸质侧标/腰封 |
+| **Slipcase**（可选） | `slipcase` | 套在整个盒子外的纸质外壳，右侧开口；`slipcaseEnabled` 打开后才显示 |
 
 ---
 
@@ -102,8 +103,9 @@ jewelCase (.jc)
 │       └── centerHub (.jc-tray-hub)
 ├── flipTray (.jc-leaf, hasFlipTray 时存在，含正反两面 discWell)
 ├── hingePivot (.jc-hinge)
-└── frontLid (.jc-lid)
-    ├── frontCover (.jc-cover)
-    ├── bookletTabs (.jc-tabs)
-    └── insideFrontCover (.jc-lid-in-paper)
+├── frontLid (.jc-lid)
+│   ├── frontCover (.jc-cover)
+│   ├── bookletTabs (.jc-tabs)
+│   └── insideFrontCover (.jc-lid-in-paper)
+└── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图)
 ```
