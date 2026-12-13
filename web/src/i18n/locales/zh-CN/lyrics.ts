@@ -38,6 +38,8 @@ export const lyrics = {
     later: '延后',
     resetZero: '归零',
     saveOffset: '保存偏移',
+    songMoved: '正在播放「{playing}」，这里仍是「{editing}」未保存的修改。',
+    discardDraft: '放弃修改',
     offsetPersonal: '其中 {offset}s 是你的个人偏移（敲击对齐或 [ / ] 调整），目前只在本浏览器生效；保存后并入歌词，对所有人生效。',
     offsetPersonalClear: '清除个人偏移',
   },

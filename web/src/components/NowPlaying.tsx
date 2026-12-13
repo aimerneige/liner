@@ -46,6 +46,8 @@ export function NowPlaying() {
   const kind = borrowed ? undefined : (payload?.kind ?? (status === 'loading' ? song?.kind : undefined))
   // lyrics can be edited only on the song that owns them
   const lyricsEditable = canEdit && !kind && !borrowed
+  // unsaved changes keep the panel open when the next song has no lyrics to edit
+  const [lyricsDraft, setLyricsDraft] = useState(false)
   const setShowVocalLyrics = async (on: boolean) => {
     if (!vocalLink) return
     try {
@@ -325,7 +327,11 @@ export function NowPlaying() {
       </div>
 
       <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>
-      <AnimatePresence>{panel === 'lyrics' && song && lyricsEditable && <LyricsPanel song={song} onClose={closePanel} />}</AnimatePresence>
+      <AnimatePresence>
+        {panel === 'lyrics' && song && (lyricsEditable || (canEdit && lyricsDraft)) && (
+          <LyricsPanel song={song} onClose={closePanel} onDraft={setLyricsDraft} />
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }

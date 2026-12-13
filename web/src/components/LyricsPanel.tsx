@@ -14,11 +14,29 @@ import './lyricspanel.css'
 
 type Tab = 'search' | 'edit' | 'offset'
 
-export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void }) {
+const isCurrent = (song: Song) => usePlayer.getState().current()?.id === song.id
+
+/**
+ * Follows the playing song, except while the edit tab has unsaved changes:
+ * then it stays with the song they belong to, also when playback moves on.
+ * onDraft tells the owner, which must keep the panel open meanwhile.
+ */
+export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; onClose: () => void; onDraft: (draft: boolean) => void }) {
   const t = useT()
   const payload = usePlayer((s) => s.lyricsPayload)
+  const previewing = usePlayer((s) => s.previewing)
+  const status = usePlayer((s) => s.lyricsStatus)
   const [tab, setTab] = useState<Tab>(payload?.found ? 'edit' : 'search')
+  // the playing song's lyrics without a preview
   const original = useRef(payload)
+  if (!previewing) original.current = payload
+  const [draft, setDraft] = useState<{ song: Song; payload?: LyricsPayload } | null>(null)
+  const song = draft?.song ?? current
+  const songPayload = draft ? draft.payload : original.current
+  const loading = !draft && status === 'loading'
+
+  useEffect(() => onDraft(!!draft), [draft, onDraft])
+  useEffect(() => () => onDraft(false), [onDraft])
 
   // leaving while previewing restores the saved lyrics
   useEffect(() => {
@@ -31,10 +49,11 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
     onClose()
   }
 
+  // playback may have moved on while it was being saved
   const saved = (p: LyricsPayload) => {
-    original.current = p
-    usePlayer.getState().setLyricsPayload(p)
+    if (isCurrent(song)) usePlayer.getState().setLyricsPayload(p)
     usePlayer.getState().patchSong(song.id, { hasLyrics: true })
+    setDraft(null)
   }
 
   const mark = async (kind: SongKind) => {
@@ -71,13 +90,24 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
                 ['offset', t('lyrics.panel.tabOffset')],
               ] as [Tab, string][]
             ).map(([k, label]) => (
-              <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+              <button key={k} className={tab === k ? 'on' : ''} onClick={() => {
+                setDraft(null)
+                setTab(k)
+              }}>
                 {tab === k && <motion.span layoutId="lp-tab" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
                 {label}
               </button>
             ))}
           </div>
         </div>
+        {song.id !== current.id && (
+          <div className="lp-moved" role="status">
+            <span>{t('lyrics.panel.songMoved', { playing: current.title, editing: song.title })}</span>
+            <button className="btn sm ghost" onClick={() => setDraft(null)}>
+              {t('lyrics.panel.discardDraft')}
+            </button>
+          </div>
+        )}
         <div className="lp-mark">
           <span className="faint">{t('lyrics.panel.markHint')}</span>
           <button className="btn sm ghost" onClick={() => void mark('instrumental')}>
@@ -90,15 +120,24 @@ export function LyricsPanel({ song, onClose }: { song: Song; onClose: () => void
         <div className="drawer-body">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={tab}
+              // the tabs start from the song's lyrics, so a new song needs new ones
+              key={`${song.id}:${loading ? 'loading' : tab}`}
               initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
               transition={{ duration: 0.18 }}
             >
-              {tab === 'search' && <SearchTab song={song} onSaved={saved} />}
-              {tab === 'edit' && <EditTab song={song} payload={original.current} onSaved={saved} />}
-              {tab === 'offset' && <OffsetTab song={song} payload={original.current} onSaved={saved} />}
+              {loading && <span className="spinner" />}
+              {!loading && tab === 'search' && <SearchTab song={song} onSaved={saved} />}
+              {!loading && tab === 'edit' && (
+                <EditTab
+                  song={song}
+                  payload={songPayload}
+                  onSaved={saved}
+                  onDirty={(dirty) => setDraft(dirty ? { song, payload: songPayload } : null)}
+                />
+              )}
+              {!loading && tab === 'offset' && <OffsetTab song={song} payload={songPayload} onSaved={saved} />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -165,6 +204,7 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
   useEffect(() => void run(), [])
 
   const preview = (c: LyricsCandidate) => {
+    if (!isCurrent(song)) return
     const p = { found: true, stored: false, ...candidatePayload(c) } as LyricsPayload
     usePlayer.getState().setLyricsPayload(p, true)
     setPreviewKey(c.key)
@@ -306,7 +346,17 @@ async function readText(file: File): Promise<string> {
   return new TextDecoder().decode(buf)
 }
 
-function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPayload; onSaved: (p: LyricsPayload) => void }) {
+function EditTab({
+  song,
+  payload,
+  onSaved,
+  onDirty,
+}: {
+  song: Song
+  payload?: LyricsPayload
+  onSaved: (p: LyricsPayload) => void
+  onDirty: (dirty: boolean) => void
+}) {
   const { t, locale } = useI18n()
   const [content, setContent] = useState(payload?.content ?? '')
   const [translation, setTranslation] = useState(payload?.translation ?? '')
@@ -315,6 +365,15 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
   const [saving, setSaving] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const target = useRef<'content' | 'translation' | 'romaji'>('content')
+  // the server trims what it saves
+  const changed = (a: string, b = '') => a.trim() !== b.trim()
+  const dirty =
+    changed(content, payload?.content) ||
+    changed(translation, payload?.translation) ||
+    changed(romaji, payload?.romaji) ||
+    instrumental !== (payload?.instrumental ?? false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => onDirty(dirty), [dirty])
 
   const save = async () => {
     setSaving(true)
@@ -443,8 +502,9 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    if (!isCurrent(song)) return // playback has moved on and this tab is closing
     useLumina.setState({ baseOffset: lyricOffset({ ...(payload as LyricsPayload), offsetMs: shared }, lyrics) })
-  }, [shared, payload, lyrics])
+  }, [song, shared, payload, lyrics])
   // restore on unmount if not saved
   useEffect(
     () => () => void useLumina.setState({ baseOffset: lyricOffset(usePlayer.getState().lyricsPayload, usePlayer.getState().lyrics) }),

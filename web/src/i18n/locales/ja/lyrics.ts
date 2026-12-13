@@ -40,6 +40,8 @@ export const lyrics = {
     later: '遅らせる',
     resetZero: '0 に戻す',
     saveOffset: 'オフセットを保存',
+    songMoved: '再生中は「{playing}」ですが、ここには「{editing}」の未保存の変更が残っています。',
+    discardDraft: '変更を破棄',
     offsetPersonal: 'うち {offset}s は個人オフセット（タップ同期または [ / ]）で、このブラウザのみに適用されています。保存すると歌詞に統合され、全員に反映されます。',
     offsetPersonalClear: '個人オフセットを消去',
   },

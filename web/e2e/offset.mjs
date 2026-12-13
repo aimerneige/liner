@@ -1,5 +1,6 @@
 // Lyric timing: tap sync (Y) lines the lyrics up, can be undone, shows up in
-// the editor's timing tab, and saving there moves it into the lyrics.
+// the editor's timing tab, and saving there moves it into the lyrics. The
+// editor never saves one song's lyrics to another when playback moves on.
 //   LINER_PASS=... node e2e/offset.mjs out/   (see lib.mjs)
 import assert from 'node:assert/strict'
 import { login, mockLyrics, start } from './lib.mjs'
@@ -82,6 +83,70 @@ await step('save', async () => {
   await page.waitForFunction(() => window.__engine.offset === 0)
   await page.waitForTimeout(300)
   assert.deepEqual(saves.map((s) => s.offsetMs), [ms, 0])
+})
+
+// The panel is open while the queue moves on: nothing may be saved to the
+// wrong song. Each song gets lyrics of its own here.
+await step('next song', async () => {
+  const put = []
+  await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) => {
+    const id = route.request().url().split('/').at(-2)
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      put.push({ id, ...body })
+      return route.fulfill({ json: { ...body, found: true, stored: true, updatedAt: new Date().toISOString() } })
+    }
+    return route.fulfill({ json: { found: true, stored: true, source: 'manual', format: 'lrc', content: `[00:01.00]words of ${id}`, offsetMs: 0, instrumental: false } })
+  })
+  const skip = () => page.evaluate(() => document.querySelector('.dock-btns button:last-child').click())
+  const text = page.locator('.lp-edit textarea').first()
+  const shown = async () => (await text.inputValue()).split('words of ')[1]
+
+  // timing tab: follows, and saves the new song's own lyrics
+  await skip()
+  await page.waitForTimeout(1200)
+  await page.click('.lp-nudges button:has-text("+0.5s")')
+  await page.click('.lp-offset .lp-actions .btn')
+  await page.waitForTimeout(400)
+  assert.equal(put.length, 1)
+  assert.equal(put[0].content, `[00:01.00]words of ${put[0].id}`)
+  assert.equal(put[0].offsetMs, 500)
+
+  // edit tab without changes: follows
+  await page.click('.lp-tabs button:has-text("编辑 / 导入")')
+  await page.waitForTimeout(600)
+  const second = await shown()
+  assert.equal(second, put[0].id)
+  await skip()
+  await page.waitForTimeout(1200)
+  const third = await shown()
+  assert.notEqual(third, second)
+
+  // edit tab with changes: stays, saves to its own song, then follows
+  await text.fill(`[00:01.00]edited\n[00:02.00]words of ${third}`)
+  await skip()
+  await page.waitForSelector('.lp-moved')
+  await page.waitForTimeout(1200)
+  assert.equal(await shown(), third)
+  await shot('moved-on')
+  await page.click('.lp-edit .lp-actions .btn.primary')
+  await page.waitForSelector('.lp-moved', { state: 'detached' })
+  await page.waitForTimeout(600)
+  assert.equal(put.length, 2)
+  assert.equal(put[1].id, third)
+  assert.match(put[1].content, /edited/)
+  const fourth = await shown()
+  assert.notEqual(fourth, third)
+  assert.ok(!(await page.locator('.lumina .stage').innerText()).includes('edited'))
+
+  // discarding follows too
+  await text.fill('[00:01.00]dropped')
+  await skip()
+  await page.click('.lp-moved button')
+  await page.waitForTimeout(1200)
+  assert.notEqual(await shown(), fourth)
+  assert.doesNotMatch(await text.inputValue(), /dropped/)
+  assert.equal(put.length, 2)
 })
 
 await finish()

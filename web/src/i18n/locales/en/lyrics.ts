@@ -40,6 +40,8 @@ export const lyrics = {
     later: 'later',
     resetZero: 'Reset to 0',
     saveOffset: 'Save Offset',
+    songMoved: 'Now playing "{playing}". These are still your unsaved changes to "{editing}".',
+    discardDraft: 'Discard changes',
     offsetPersonal: '{offset}s of this is your personal offset (tap sync or [ / ]), applied only in this browser. Saving moves it into the lyrics for everyone.',
     offsetPersonalClear: 'Clear personal offset',
   },

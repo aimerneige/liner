@@ -12,6 +12,20 @@
 .lp-tabs {
   padding: 12px 20px 0;
 }
+.lp-moved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 20px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.lp-moved .btn {
+  flex: none;
+}
 .lp-mark {
   display: flex;
   align-items: center;
