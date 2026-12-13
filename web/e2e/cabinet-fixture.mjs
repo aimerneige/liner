@@ -1,0 +1,194 @@
+// Self-contained cabinet regression check. All API traffic is intercepted,
+// including shelf edits. Run with node e2e/cabinet-fixture.mjs [screenshot-directory].
+import { chromium } from '@playwright/test'
+import { createServer } from 'vite'
+import { strict as assert } from 'node:assert'
+import { readFileSync, mkdirSync } from 'node:fs'
+
+const out = process.argv[2]
+if (out) mkdirSync(out, { recursive: true })
+const titles = ['Parallel Lines', 'Sea Glass', '花束', 'Fragments', '春の庭', 'After Hours', 'Wind Chimes', 'Polaroid', '陽炎', 'A Room of One’s Own', 'Slow Motion', 'Silver Lake', '蓝色时刻', 'On the Train', 'Time Lapse', '星屑', 'Northern Lights']
+const palette = ['ocean', 'cream', 'clay', 'forest', 'midnight', 'mustard', 'charcoal', 'rose', 'sage']
+const albums = Array.from({ length: 95 }, (_, i) => ({
+  id: String(i), name: titles[i % titles.length], year: 1990 + i % 34, genre: i % 2 ? 'Jazz' : 'Ambient',
+  artist: ['North Atlantic', '島田 光', 'June Garden', '水辺', 'The Rain', 'Nina Blake', 'Sofia'][i % 7],
+  packaging: {
+    caseType: ({ 1: 'fatbox', 3: 'digipak', 5: 'slim', 8: 'sleeve' })[i % 14] ?? 'jewel',
+    artworkPalette: palette[(i * 7 + Math.floor(i / 3)) % palette.length],
+    obiEnabled: i % 11 === 2,
+  },
+  coverUrl: '/api/cover/' + i, duration: 2200,
+}))
+const tracks = Array.from({ length: 10 }, (_, i) => ({
+  title: ['Departure', 'Bluer Than Blue', 'An Empty Street', 'Last Summer', 'Northbound', 'Offshore', 'Two Moons', 'A Long Way', 'Dawn', 'Epilogue'][i],
+  duration: 220, track: i + 1, discNumber: 1, albumId: '0', id: 'track-' + i,
+}))
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' })
+await server.listen()
+const browser = await chromium.launch()
+const errors = []
+let savedOrder
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
+page.setDefaultTimeout(12000)
+page.on('console', m => { if (m.type() === 'error') console.error(m.text().slice(0,200)) })
+page.on('pageerror', error => { errors.push(error.message); console.error(error.message) })
+await page.route(url => url.pathname.startsWith('/api/'), route => {
+  const path = new URL(route.request().url()).pathname
+  const id = Number(path.split('/').at(-1))
+  if (path === '/api/shelf/order') {
+    savedOrder = route.request().postDataJSON().ids
+    return route.fulfill({ json: {} })
+  }
+  if (path.startsWith('/api/cover/')) {
+    const body = process.env.CABINET_SVG_DIR
+      ? readFileSync(process.env.CABINET_SVG_DIR + '/album-' + String((id + 2) % 24 + 1).padStart(2, '0') + '.svg')
+      : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><rect width="500" height="500" fill="#26344b"/><circle cx="250" cy="250" r="145" fill="#d5af76"/></svg>'
+    return route.fulfill({ contentType: 'image/svg+xml', body })
+  }
+  const json = path === '/api/auth/me' ? { username: 'test', canEdit: true }
+    : path === '/api/albums' ? { albums, hasMore: false }
+    : path.startsWith('/api/albums/') ? { ...albums[id], assets: [], booklet: [], discs: [{ no: 1, tracks }, ...(id === 1 ? [{ no: 2, tracks: [] }] : [])] }
+    : {}
+  return route.fulfill({ json })
+})
+const shot = async name => {
+  if (out) await page.screenshot({ path: out + '/' + name + '.png' })
+}
+try {
+  await page.goto(server.resolvedUrls.local[0] + 'cabinet')
+  await page.waitForSelector('.spine')
+  await page.waitForTimeout(1300)
+  await shot('shelf')
+  const spine = page.locator('.spine')
+  const slots = page.locator('.spine-slot')
+  const rows = await slots.evaluateAll(elements => [...new Set(elements.map(el => el.offsetTop))])
+  assert.ok(rows.length >= 2)
+  const pitch = await page.locator('.shelf-row').evaluate(el => {
+    const css = getComputedStyle(el)
+    return parseFloat(css.getPropertyValue('--row')) + parseFloat(css.getPropertyValue('--plank'))
+  })
+  assert.equal(rows[1] - rows[0], pitch)
+  assert.ok((await spine.nth(1).boundingBox()).width > (await spine.nth(5).boundingBox()).width * 3)
+  await spine.first().focus()
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.evaluate(() => document.activeElement.parentElement.offsetTop), rows[1])
+  await page.keyboard.press('Home')
+  await spine.nth(12).hover()
+  await page.waitForSelector('.cab-lens')
+  await page.waitForTimeout(320)
+  assert.equal(await page.locator('.cab-lens strong').textContent(), albums[12].name)
+  await shot('preview')
+  await spine.first().click()
+  await page.waitForSelector('.cv')
+  await page.waitForTimeout(930)
+  await shot('front')
+  const frontWidth = (await page.locator('.jc-lid-front').boundingBox()).width
+  await page.waitForTimeout(1750)
+  await shot('open')
+  assert.ok(frontWidth > (await page.locator('.jc-lid-in').boundingBox()).width)
+  assert.equal(await page.locator('.jc.is-open').count(), 1)
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(1300)
+  await shot('back')
+  const stage = page.locator('.jc-stage')
+  const r = await stage.boundingBox()
+  const x = r.x + r.width / 2
+  const y = r.y + r.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 76, y - 48, { steps: 15 })
+  await page.waitForTimeout(140)
+  await page.mouse.up()
+  await page.waitForSelector('.jc-stage.is-free')
+  await page.waitForTimeout(600)
+  await shot('orbit')
+  const rear = await page.locator('.jc-rear').boundingBox()
+  const toolbar = await page.locator('.cv-orbit-bar').boundingBox()
+  assert.ok(rear.y > 0 && rear.y + rear.height < toolbar.y, 'free orbit clears the controls')
+  assert.equal(await page.locator('.cv-flying-disc').count(), 0)
+  await page.mouse.wheel(0, -110)
+  await page.waitForTimeout(350)
+  assert.match(await page.locator('.cv-orbit-hint').textContent(), /1\.[1-9]/)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  await page.locator('.page-head button').click()
+  await spine.nth(2).hover()
+  await page.waitForTimeout(250)
+  assert.equal(await page.locator('.cab-lens').count(), 0)
+  const a = await spine.nth(6).boundingBox()
+  const b = await spine.nth(9).boundingBox()
+  await page.mouse.move(a.x + a.width / 2, a.y + 90)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + 90, { steps: 18 })
+  await page.waitForTimeout(250)
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  assert.equal(savedOrder?.[9], '6')
+  assert.equal(await spine.nth(9).getAttribute('data-spine'), '6')
+  await page.locator('.page-head button').click()
+  await spine.nth(3).click()
+  await page.waitForSelector('.cv')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForTimeout(500)
+  await shot('mobile-shelf')
+  await spine.first().click()
+  await page.waitForSelector('.jc.is-open')
+  await page.waitForTimeout(500)
+  await shot('mobile-open')
+  const play = await page.locator('.pb-play').boundingBox()
+  assert.ok(play.y + play.height <= (await page.locator('.sidebar').boundingBox()).y)
+  for (const face of ['.jc-lid-in', '.jc-tray', '.cv-panel']) {
+    const box = await page.locator(face).boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, face + ' fits the viewport')
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  await spine.nth(1).click()
+  await page.waitForSelector('.jc.is-open')
+  await page.locator('.jc-corner.right.top').click()
+  await page.waitForSelector('.jc-corner.left.top')
+  await page.waitForTimeout(520)
+  await shot('multi')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  assert.equal(await page.locator('.spine.pulled').count(), 0)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+  })
+  const target = await spine.nth(2).boundingBox()
+  await touch('touchStart', target.x + target.width / 2, target.y + 60)
+  await touch('touchEnd')
+  await page.waitForSelector('.jc.is-open')
+  assert.equal(await page.locator('.cab-lens').count(), 0)
+  const disc = await page.locator('.jc-disc').first().boundingBox()
+  const cx = disc.x + disc.width / 2
+  const cy = disc.y + disc.height / 2
+  await touch('touchStart', cx, cy)
+  await touch('touchMove', cx - 45, cy + 15)
+  await touch('touchEnd')
+  await page.waitForSelector('.jc-stage.is-free')
+  assert.equal(await page.locator('.jc-disc.out').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
+  await page.setViewportSize({ width: 844, height: 390 })
+  await spine.first().click()
+  await page.waitForSelector('.jc.is-open')
+  await page.waitForTimeout(480)
+  await shot('landscape')
+  const tray = await page.locator('.jc-tray').boundingBox()
+  const panel = await page.locator('.cv-panel').boundingBox()
+  assert.ok(tray.x + tray.width <= panel.x && tray.y >= 0, 'landscape case clears track list')
+  assert.deepEqual(errors, [])
+  console.log('Cabinet fixture passed')
+} catch (err) {
+  await shot('failure')
+  throw err
+} finally {
+  await browser.close()
+  await server.close()
+}

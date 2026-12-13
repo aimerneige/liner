@@ -4,7 +4,11 @@ import type { CaseArt } from '../packaging/caseArt'
  * The spine fold of the back insert: the uploaded scan, or the artist and
  * title set vertically in the album's colours.
  */
-export function SpinePaper({ art, side = 'left', className }: { art: CaseArt; side?: 'left' | 'right'; className: string }) {
+export function SpinePaper({ art, side = 'left', className }: {
+  art: Pick<CaseArt, 'title' | 'year' | 'artist' | 'ink' | 'color' | 'spineUpload' | 'spineRightUpload'>
+  side?: 'left' | 'right'
+  className: string
+}) {
   const src = side === 'left' ? art.spineUpload : art.spineRightUpload
   if (src) return <img className={className} src={src} alt="" draggable={false} />
   return (
@@ -12,6 +16,7 @@ export function SpinePaper({ art, side = 'left', className }: { art: CaseArt; si
       <span>
         <b>{art.title}</b>
         <i>{art.artist}</i>
+        {art.year > 0 && <small>{art.year}</small>}
       </span>
     </span>
   )

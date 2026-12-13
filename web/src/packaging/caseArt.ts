@@ -35,6 +35,7 @@ export interface CaseArt {
   /** uploaded spine scans; without one the spine is set as text (SVG vertical text mangles mixed scripts) */
   spineUpload?: string
   spineRightUpload?: string
+  year: number
   artist: string
   title: string
   disc: string
@@ -60,9 +61,8 @@ export function resolveTrayFinish(album: Pick<PackAlbum, 'trayStyle' | 'backInsi
   return 'clear'
 }
 
-export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
-  const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
-  const disc = discs[Math.min(discIndex, discs.length - 1)]
+/** Only resolve the parts visible on a shelf. Disc and insert SVGs can wait until the case is opened. */
+export function spineArt(album: PackAlbum) {
   const caseType = getCaseType(album)
   const spec = getCaseSpec(album)
   const thicknessMm = getCaseThicknessMm(album)
@@ -74,30 +74,39 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
   }
   return {
     caseType,
-    trayFinish: resolveTrayFinish(album),
     hasPlasticShell: spec.hasPlasticShell,
     hasHinge: spec.hasHinge,
     widthMm: spec.widthMm,
     heightMm: spec.heightMm,
     thicknessMm,
     spineWidthMm,
+    spinePaper: spec.hasPlasticShell ? Math.min(1, spineWidthMm / Math.max(0.1, thicknessMm)) : 1,
+    spineUpload: album.spineUrl,
+    spineRightUpload: album.rightSpineUrl,
+    year: album.year,
+    artist: album.artist,
+    title: album.title,
+    obi,
+    color: album.color,
+    ink: album.ink,
+  }
+}
+
+export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
+  const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
+  const labels = discs.map((disc) => getDiscArtwork(album, disc))
+  return {
+    ...spineArt(album),
+    trayFinish: resolveTrayFinish(album),
     cover: album.coverUrl,
     back: getBackCoverArtwork(album),
     spine: getSpineArtwork(album, 'left'),
     spineRight: getSpineArtwork(album, 'right'),
-    spinePaper: spec.hasPlasticShell ? Math.min(1, spineWidthMm / Math.max(0.1, thicknessMm)) : 1,
-    spineUpload: album.spineUrl,
-    spineRightUpload: album.rightSpineUrl,
-    artist: album.artist,
-    title: album.title,
-    disc: getDiscArtwork(album, disc),
-    discs: discs.map((d) => getDiscArtwork(album, d)),
+    disc: labels[Math.min(discIndex, labels.length - 1)],
+    discs: labels,
     discFormats: discs.map((d) => getDiscFormat(d)),
     backInside: getInnerArtwork(album, 'back'),
     hasBackInsideUpload: Boolean(album.backInsideUrl),
     bookletBack: getInnerArtwork(album, 'booklet'),
-    obi,
-    color: album.color,
-    ink: album.ink,
   }
 }

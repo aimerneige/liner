@@ -31,6 +31,7 @@ import { BookletReader } from './BookletReader'
 import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from './JewelCase'
+import { useCaseSize } from './CabinetControls'
 import './caseviewer.css'
 
 interface Props {
@@ -70,7 +71,9 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   /** track (index into songs) the disc in flight should start on */
   const flightStart = useRef<number | undefined>(undefined)
   const timers = useRef<number[]>([])
-  const H = Math.round(Math.max(170, Math.min(340, window.innerHeight * 0.4, window.innerWidth / 2.6)))
+  const opening = useRef(false)
+  const { height: H, faceZoom } = useCaseSize(scope, view === 'free', freeOpen)
+  const ready = H > 0
 
   const current = usePlayer((s) => s.queue[s.index])
   const isPlaying = usePlayer((s) => s.playing)
@@ -95,28 +98,46 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     if (playingHere && current) setDiscNo(current.discNumber)
   }, [playingHere, current])
 
+  useLayoutEffect(() => {
+    const prior = document.activeElement
+    scope.current.closest<HTMLElement>('.cv')?.focus({ preventScroll: true })
+    return () => {
+      if (prior instanceof HTMLElement && prior.isConnected) prior.focus({ preventScroll: true })
+    }
+  }, [scope])
+
   // fly out of the slot: start at the spine, edge-on and shelf-sized
   useLayoutEffect(() => {
+    if (!ready) return
     const el = scope.current
-    const to = el.getBoundingClientRect()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setView('open')
+      return
+    }
+    const to = el.parentElement!.getBoundingClientRect()
     const dx = from.x + from.width / 2 - (to.x + to.width / 2)
     const dy = from.y + from.height / 2 - (to.y + to.height / 2)
     const s = from.height / H
-    void animate(el, { x: [dx, 0], y: [dy, 0], scale: [s, 1] }, fly)
+    const flight = animate(el, { x: [dx, 0], y: [dy, 0], scale: [s, 1] }, fly)
     timers.current.push(
-      window.setTimeout(() => setView('closed'), 380),
-      window.setTimeout(() => setView((v) => (v === 'closed' ? 'open' : v)), 1250),
+      window.setTimeout(() => setView('closed'), 230),
+      window.setTimeout(() => setView((v) => (v === 'closed' ? 'open' : v)), 1180),
     )
     const t = timers.current
-    return () => t.forEach(clearTimeout)
+    return () => {
+      t.forEach(clearTimeout)
+      flight.stop()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ready])
 
   // a view picked by hand ends the entrance sequence
   const pick = (v: CaseView) => {
+    if (closing || opening.current) return
     timers.current.forEach(clearTimeout)
     if (v === 'free' && view !== 'free') {
       setFreeOpen(view === 'open')
+      setOrbit(DEFAULT_ORBIT)
     } else if (v !== 'free') {
       setAutoRotate(false)
     }
@@ -138,18 +159,22 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     opening.current = false
     setView('spine')
     const el = scope.current
-    const slot = findSlot() ?? from
-    const to = el.getBoundingClientRect()
-    await new Promise((r) => setTimeout(r, 420))
-    await animate(
-      el,
-      {
-        x: slot.x + slot.width / 2 - (to.x + to.width / 2),
-        y: slot.y + slot.height / 2 - (to.y + to.height / 2),
-        scale: slot.height / H,
-      },
-      { type: 'spring', stiffness: 220, damping: 28 },
-    )
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 440))
+      if (!el.isConnected) return
+      const slot = findSlot() ?? from
+      const to = el.parentElement!.getBoundingClientRect()
+      const height = el.querySelector<HTMLElement>('.jc')?.offsetHeight || H
+      await animate(
+        el,
+        {
+          x: slot.x + slot.width / 2 - (to.x + to.width / 2),
+          y: slot.y + slot.height / 2 - (to.y + to.height / 2),
+          scale: slot.height / height,
+        },
+        { type: 'spring', stiffness: 220, damping: 29 },
+      )
+    }
     onClosed()
   }
 
@@ -167,7 +192,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && booklet === null && !inspector) void close()
+      if (booklet !== null || inspector || closing || e.defaultPrevented) return
+      if (e.key === 'Escape') return void close()
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || opening.current || flight) return
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+      if ((e.target as Element).closest('input, select, textarea, [contenteditable]')) return
+      e.preventDefault()
+      const faces: CaseView[] = ['closed', 'open', 'back']
+      const i = Math.max(0, faces.indexOf(view))
+      pick(faces[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3])
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -267,7 +300,6 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   // timers read the latest render's state, not the one they were set up in
   const flyRef = useRef(flyDiscToPlayer)
   flyRef.current = flyDiscToPlayer
-  const opening = useRef(false)
   /**
    * Put disc i in the player the way a real case is used: open the lid if
    * it is shut, then lift the disc off its tray and fly it to the player.
@@ -346,7 +378,16 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   }
 
   return createPortal(
-    <div className={'cv' + (closing ? ' closing' : '')} style={{ '--cv-bg': art.color } as CSSProperties}>
+    <div
+      className={'cv' + (closing ? ' closing' : '')}
+      role="dialog"
+      tabIndex={-1}
+      aria-label={base.name}
+      onKeyDown={(e) => {
+        if (e.key === ' ' && (e.target as Element).closest('button, [role="button"]')) e.stopPropagation()
+      }}
+      style={{ '--cv-bg': art.color } as CSSProperties}
+    >
       <motion.div
         className="cv-scrim"
         initial={{ opacity: 0 }}
@@ -356,41 +397,45 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       />
       <div className="cv-stage">
         <div ref={scope} className="cv-case">
-          <JewelCase
-            height={H}
-            view={view}
-            freeOpen={freeOpen}
-            obiOff={obiOff}
-            orbit={orbit}
-            autoRotate={autoRotate}
-            allowDragOrbit={!closing && view !== 'spine'}
-            onOrbitChange={(next, enteredFree) => {
-              timers.current.forEach(clearTimeout)
-              setOrbit(next)
-              if (enteredFree) {
-                setFreeOpen(view === 'open')
-                setView('free')
+          {ready && (
+            <JewelCase
+              height={H}
+              faceZoom={faceZoom}
+              view={view}
+              freeOpen={freeOpen}
+              obiOff={obiOff}
+              orbit={orbit}
+              autoRotate={autoRotate}
+              allowDragOrbit={!closing && !flight && view !== 'spine'}
+              onOrbitChange={(next, enteredFree) => {
+                if (opening.current || closing || flight) return
+                timers.current.forEach(clearTimeout)
+                setOrbit(next)
+                if (enteredFree) {
+                  setFreeOpen(view === 'open')
+                  setView('free')
+                }
+              }}
+              art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
+              title={base.name}
+              discIndex={discIndex}
+              onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
+              playing={discPlaying}
+              hiddenDisc={hiddenDiscs}
+              returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
+              onDisc={handleDiscClick}
+              onReturnDisc={handleReturnDisc}
+              onLid={() => {
+                if (view === 'free') setFreeOpen((v) => !v)
+                else pick(view === 'open' ? 'closed' : 'open')
+              }}
+              inside={
+                <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
+                  <img src={art.bookletBack} alt="" />
+                </button>
               }
-            }}
-            art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
-            title={base.name}
-            discIndex={discIndex}
-            onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
-            playing={discPlaying}
-            hiddenDisc={hiddenDiscs}
-            returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
-            onDisc={handleDiscClick}
-            onReturnDisc={handleReturnDisc}
-            onLid={() => {
-              if (view === 'free') setFreeOpen((v) => !v)
-              else pick(view === 'open' ? 'closed' : 'open')
-            }}
-            inside={
-              <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
-                <img src={art.bookletBack} alt="" />
-              </button>
-            }
-          />
+            />
+          )}
         </div>
 
         {view === 'free' && !closing && (

@@ -567,7 +567,7 @@ img {
 @media (max-width: 860px) {
   :root {
     --sidebar: 0px;
-    --playerbar: 132px;
+    --playerbar: 148px;
   }
   .sidebar {
     position: fixed;

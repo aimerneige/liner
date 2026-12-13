@@ -100,8 +100,8 @@ function text(value: string, y: number, size: number, font = 'sans-serif', x = 4
 }
 
 function centeredText(value: string, y: number, size: number, maxWidth: number, font = 'sans-serif'): string {
-  // 采用保守字宽，避免 W 等宽字母被低估后超出印刷区域。
-  const fit = Array.from(value).length * size > maxWidth ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : ''
+  const width = Array.from(value).reduce((sum, ch) => sum + (/^[a-z0-9 .·]$/.test(ch) ? 0.58 : 1), 0) * size
+  const fit = width > maxWidth ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : ''
   return `<text x="0" y="${y}" font-family="${font}" font-size="${size}"${fit}>${escapeXml(value)}</text>`
 }
 
@@ -243,12 +243,21 @@ export function getDiscArtwork(
   // 只在实物的印刷范围内着色：内径 23 mm、外径 116 mm，其余保持透明。
   const inner = Math.round(LABEL_INNER_RATIO * 300 * 1000) / 1000
   const outer = Math.round(LABEL_OUTER_RATIO * 300 * 1000) / 1000
+  // Put the real track sequence around the label, leaving the mirror band clear.
+  const legend = disc.tracks.map((track, i) => String(i + 1).padStart(2, '0') + '  ' + track.title).join('   •   ')
+  const chars = Array.from(legend)
+  const line = chars.length > 148 ? chars.slice(0, 147).join('') + '…' : legend
+  const arc = legend ? `<path id="credits" d="M 300 21 A 279 279 0 1 1 299.99 21" fill="none"/>
+    <text font-family="sans-serif" font-size="10" letter-spacing="1" fill="${ink}" opacity=".87" text-anchor="middle">
+      <textPath href="#credits" startOffset="50%">${escapeXml(line)}</textPath>
+    </text>` : ''
   return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" data-cd-disc="${style.custom ? 'custom' : style.id}" width="1000" height="1000" viewBox="0 0 600 600">
     <defs><mask id="disc-print"><circle cx="300" cy="300" r="${outer}" fill="white"/><circle cx="300" cy="300" r="${inner}" fill="black"/></mask></defs>
     <g mask="url(#disc-print)">
       <circle cx="300" cy="300" r="${outer}" fill="${color}"/>
       <g fill="none" stroke="${accent}" stroke-width="3" opacity=".35">${packagingPattern(style.id)}</g>
       <g fill="none" stroke="${ink}" opacity=".4"><circle cx="300" cy="300" r="265"/><circle cx="300" cy="300" r="82"/></g>
+      ${arc}
       <g fill="${ink}" text-anchor="middle" transform="translate(300 0)">
         ${centeredText(album.artist, 150, 17, 330)}
         ${centeredText(album.title, 195, 32, 360, 'serif')}

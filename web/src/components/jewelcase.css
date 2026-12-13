@@ -309,13 +309,9 @@
 .jc-bottom {
   height: var(--D);
   width: 100%;
-  background: linear-gradient(
-    180deg,
-    rgba(210, 224, 230, 0.42),
-    rgba(250, 254, 255, 0.62) 46%,
-    rgba(170, 186, 194, 0.38) 54%,
-    rgba(198, 212, 218, 0.4)
-  );
+  background:
+    linear-gradient(#edffff9c, #62747e8a 9%, #20293294 45%, #0a1017bc 46% 50%, #d0e6fa70 52%, #79858d59 85%, #edfaff85),
+    repeating-linear-gradient(90deg, #14191d68 0 1px, transparent 1px 14%);
   box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.35);
 }
 .jc[data-case-type='digipak'] .jc-top,
@@ -377,6 +373,16 @@
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.22),
     inset 0 0 36px rgba(0, 0, 0, 0.48);
+}
+/* The moving lid cuts off light first at the hinge, last at the outer rim. */
+.jc-tray, .jc-leaf-face { overflow: clip }
+.jc-tray::after, .jc-leaf-face.front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(95deg, #05070bce, #05070b7a 65%, transparent);
+  opacity: var(--lid-shade, 0);
 }
 /* Classic charcoal opaque polystyrene tray */
 .jc[data-tray-finish='dark'] .jc-tray {
@@ -570,7 +576,7 @@
 }
 .jc-finger-scoop {
   position: absolute;
-  top: 50%;
+  top: 25%;
   width: calc(var(--mm) * 8.5);
   height: calc(var(--mm) * 20);
   translate: -50% -50%;
@@ -584,10 +590,13 @@
   border-color: rgba(160, 156, 145, 0.45);
 }
 .jc-finger-scoop.left {
-  left: 0;
+  left: 6%;
+  rotate: 30deg;
 }
 .jc-finger-scoop.right {
-  left: 100%;
+  top: 75%;
+  left: 94%;
+  rotate: 30deg;
 }
 
 .jc-disc {
@@ -702,6 +711,9 @@
 
 /* corners of a flip tray: click to turn the page */
 .jc-corner {
+  background: transparent;
+  padding: 0;
+  border: 0;
   position: absolute;
   width: calc(var(--H) * 0.16);
   height: calc(var(--H) * 0.16);
@@ -729,11 +741,9 @@
   border-right-width: 1px;
   border-color: rgba(240, 245, 234, 0.44) rgba(143, 164, 161, 0.36) rgba(130, 153, 149, 0.34) rgba(227, 236, 222, 0.42);
   background:
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0 1px, transparent 1px calc(var(--mm) * 2.2)),
-    linear-gradient(120deg, rgba(255, 255, 255, 0.11), transparent 45% 80%, rgba(233, 241, 234, 0.06));
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.38),
-    inset -1px 0 0 rgba(98, 118, 107, 0.24);
+    repeating-linear-gradient(0deg, #d4e6ee69, #eaf4ff17 1px, #03080ab0 2px, #2635434a calc(1px + var(--mm))),
+    linear-gradient(90deg, #242a30, #59646c 15%, #23262e 35%, #181c21 89%, #778389);
+  box-shadow: inset 1px 1px 1px #fff8, inset -2px 0 #0006, 1px 0 1px #0009;
   border-radius: 3px 0 0 3px;
 }
 .jc-knuckle {
@@ -915,18 +925,18 @@
   inset: 0;
   pointer-events: none;
   border-radius: 3px;
+  --reflect: calc(43% + var(--glare-shift, 0%) + var(--observer, 0%));
   background:
-    linear-gradient(
-      115deg,
-      transparent calc(26% + var(--glare-shift, 0%)),
-      rgba(255, 255, 255, 0.17) calc(40% + var(--glare-shift, 0%)),
-      rgba(255, 255, 255, 0.045) calc(47% + var(--glare-shift, 0%)),
-      transparent calc(56% + var(--glare-shift, 0%))
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 28%);
+    linear-gradient(113deg, #fff1, transparent calc(var(--reflect) - 16%),
+      #d7edfc0d calc(var(--reflect) - 5%), #eff9ff38 var(--reflect),
+      #effaff1e calc(var(--reflect) + 1%), transparent calc(var(--reflect) + 15%)),
+    linear-gradient(179deg, #fff2, transparent 7% 91%, #0002);
+  box-shadow: inset 0 1px 0 #f9ffffb3, inset 1px 0 #eaffff7a, inset -1px -1px #0a182758,
+    inset 0 0 0 3px #a6c5d023, inset 0 -4px 7px -4px #07132488;
 }
 .jc[data-case-type='digipak'] .jc-glare,
 .jc[data-case-type='sleeve'] .jc-glare {
+  box-shadow: none;
   border-radius: 2px;
   background:
     linear-gradient(
@@ -1056,3 +1066,48 @@
 .jc-shadow.open {
   width: calc(var(--W) * 1.9);
 }
+
+.cv .jc-shadow {
+  translate: var(--cast, 0px) calc((var(--case-scale, 1) - 1) * var(--H) * .5);
+  transition: width .65s var(--ease), translate .6s var(--ease);
+  scale: calc(var(--foreshorten, 1) * var(--case-scale, 1)) 1;
+  transform-origin: left;
+  bottom: -2%;
+  background: radial-gradient(closest-side, #000d, #0007 45%, transparent);
+  height: calc(var(--H) * .12);
+}
+.cv .jc-lid-in-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fff1, transparent 5% 89%, #40210c09 95%, #5736223d 99%, #fff3);
+  box-shadow: inset 0 -1px #3627185e, inset 0 -2px #fff6, inset 0 -3px #38261329;
+}
+.jc .jc-lid .jc-face .jc-glare {
+  --reflect: calc(43% + var(--glare-shift, 0%) + var(--observer, 0%) + var(--lid-glint, 0%));
+}
+.jc .jc-lid-in .jc-glare { opacity: .48 }
+.jc .jc-lid-front:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+.cv .jc-tray-ring {
+  box-shadow: inset 0 3px 6px #000b, inset 0 -2px 1px #f4feff6e, 0 1px 1px #fff5, 0 0 0 3px #101b223d;
+}
+.jc .jc-disc .cd-sheen {
+  background:
+    conic-gradient(from calc(208deg + var(--light-deg, 0deg)), transparent, #b1d5ff85 19deg, #f9abff82 31deg, #ffdda480 42deg,
+      transparent 62deg 171deg, #ffe8aa88 190deg, #adfff28a 208deg, #aab4ff88 222deg, transparent 246deg),
+    radial-gradient(closest-side, #fff5, transparent 31% 87%, #fff4);
+  mask: radial-gradient(closest-side, transparent 12%, #000 14% 19%, #0003 21% 95%, #000 97%);
+}
+.cv .jc-disc[role=button]:hover { transform: none; filter: brightness(1.06) }
+.cv .jc-corner::after {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  border-top: 2px solid #fff9;
+  border-right: 2px solid #fff9;
+  transform: rotate(45deg);
+  opacity: .38;
+}
+.cv .jc-corner.left::after { transform: rotate(-135deg) }
+.cv .jc-corner:hover::after { opacity: 1 }

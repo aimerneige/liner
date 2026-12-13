@@ -7,10 +7,11 @@ import { sized, type Album } from '../api/client'
 import { useT } from '../i18n'
 import { getSpineColor, setSpineColor } from '../lib/cache'
 import { extractPalette, mix } from '../lib/color'
-import { caseArt } from '../packaging/caseArt'
+import { spineArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { SpinePaper } from './SpinePaper'
+import { ShelfLens } from './CabinetControls'
 
 /** Lazily derive a spine colour from the cover the first time it scrolls into view. */
 function useSpineColor(album: Album, ref: React.RefObject<HTMLElement | null>) {
@@ -53,7 +54,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
   const sortable = useSortable({ id: album.id, disabled: !arranging })
   // the left spine as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
-  const art = useMemo(() => caseArt(packAlbum({ ...album, ...colors })), [album, colors])
+  const art = useMemo(() => spineArt(packAlbum({ ...album, ...colors })), [album, colors])
   const obi = album.packaging?.obiEnabled ? art.obi : undefined
   return (
     <motion.div
@@ -91,7 +92,6 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
           } as CSSProperties
         }
         onClick={() => !arranging && ref.current && onOpen(album, ref.current)}
-        title={`${album.artist} — ${album.name} (${art.thicknessMm.toFixed(1)} mm)`}
         aria-label={arranging ? t('library.cabinet.dragToMove', { name: album.name }) : t('library.cabinet.pullOut', { name: album.name })}
       >
         <SpinePaper art={art} className="spine-paper" />
@@ -108,6 +108,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
           />
         )}
         <span className="spine-gloss" />
+        <span className="spine-hit" aria-hidden="true" />
       </button>
     </motion.div>
   )
@@ -123,6 +124,7 @@ interface ShelfProps {
 }
 
 export function Shelf({ albums, arranging = false, pulledId, onOpen, onMove }: ShelfProps) {
+  const root = useRef<HTMLDivElement>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -131,7 +133,8 @@ export function Shelf({ albums, arranging = false, pulledId, onOpen, onMove }: S
     if (e.over && e.active.id !== e.over.id) onMove?.(String(e.active.id), String(e.over.id))
   }
   return (
-    <div className={'shelf' + (arranging ? ' arranging' : '')}>
+    <div ref={root} className={'shelf' + (arranging ? ' arranging' : '')}>
+      {!arranging && !pulledId && <ShelfLens root={root} albums={albums} />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={end}>
         <SortableContext items={albums.map((a) => a.id)} strategy={rectSortingStrategy}>
           <div className="shelf-row">

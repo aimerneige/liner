@@ -35,6 +35,8 @@ interface Props {
   returnableDisc?: number | null
   /** first entrance: start flat so the shared-layout cover can land on it */
   entering?: boolean
+  /** Frame one face more tightly than an open spread when the stage has room. */
+  faceZoom?: number
   /** in 'free' 360° mode, whether the case lid is opened */
   freeOpen?: boolean
   /** explicitly hide/remove the OBI strip even when closed */
@@ -85,6 +87,7 @@ export function JewelCase({
   hiddenDisc = null,
   returnableDisc = null,
   entering,
+  faceZoom = 1,
   freeOpen = false,
   obiOff = false,
   orbit: controlledOrbit,
@@ -112,6 +115,7 @@ export function JewelCase({
 
   const isFree = view === 'free'
   const open = isFree ? freeOpen : view === 'open'
+  const pivot = art.hasHinge ? hinge / 2 - 1.5 * mm : 0
   const hideObi = open || obiOff
 
   const [internalOrbit, setInternalOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
@@ -148,6 +152,8 @@ export function JewelCase({
   let targetRotY: number
   let targetX: number
   let targetScale = 1
+  let targetY = 0
+  let targetZ = 0
 
   if (entering) {
     targetRotX = 0
@@ -157,14 +163,20 @@ export function JewelCase({
     targetRotX = orbit.rotX
     targetRotY = orbit.rotY
     const rad = (orbit.rotY * Math.PI) / 180
-    targetX = open ? (W / 2) * Math.cos(rad) : 0
+    // Orbit around the centre of the spread, including its depth and vertical offset.
+    const offset = open ? (W / 2 - pivot) * orbit.zoom : 0
+    const tilt = orbit.rotX * Math.PI / 180
+    targetX = offset * Math.cos(rad)
+    targetY = offset * Math.sin(rad) * Math.sin(tilt)
+    targetZ = -offset * Math.sin(rad) * Math.cos(tilt)
     targetScale = orbit.zoom
     lastYaw.current = orbit.rotY
   } else {
     const p = presetPose(view, W)
     targetRotX = p.rotX
     targetRotY = nearestAngle(lastYaw.current, p.rotY)
-    targetX = p.x
+    targetX = open ? p.x - pivot : p.x
+    if (view === 'closed' || view === 'back') targetScale = faceZoom
     lastYaw.current = targetRotY
   }
 
@@ -189,7 +201,7 @@ export function JewelCase({
     return () => {
       if (inertiaRaf.current !== null) cancelAnimationFrame(inertiaRaf.current)
     }
-  }, [])
+  }, [isFree, autoRotate])
 
   const stageRef = useRef<HTMLDivElement>(null)
   const canInteractiveOrbit = isFree || allowDragOrbit
@@ -210,7 +222,7 @@ export function JewelCase({
   }, [isFree])
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canInteractiveOrbit || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if (!canInteractiveOrbit || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
     if (inertiaRaf.current !== null) {
       cancelAnimationFrame(inertiaRaf.current)
       inertiaRaf.current = null
@@ -230,12 +242,21 @@ export function JewelCase({
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const st = dragState.current
-    if (!st || st.id !== e.pointerId) return
+    if (!st || st.id !== e.pointerId) {
+      if (canInteractiveOrbit && !isFree && e.pointerType === 'mouse' && !e.buttons && !reducedMotion()) {
+        const box = e.currentTarget.getBoundingClientRect()
+        const x = (e.clientX - box.left) / box.width - .5
+        const y = (e.clientY - box.top) / box.height - .5
+        e.currentTarget.style.setProperty('--observer', (x * 34 - y * 12).toFixed(1) + '%')
+      }
+      return
+    }
     const totalDx = e.clientX - st.startX
     const totalDy = e.clientY - st.startY
     if (!st.moved) {
       if (Math.hypot(totalDx, totalDy) < 5) return
       st.moved = true
+      e.currentTarget.style.removeProperty('--observer')
       suppressedClick.current = true
       setDragging(true)
       try {
@@ -289,6 +310,8 @@ export function JewelCase({
       suppressedClick.current = false
     }, 40)
 
+    // A deliberate pause before releasing the case should hold that angle.
+    if (e.type !== 'pointerup' || performance.now() - st.lastT > 90 || autoRotate) return
     // Coast gently with rotational momentum
     let vx = clamp(-420, 420, st.velX)
     let vy = clamp(-560, 560, st.velY)
@@ -355,13 +378,23 @@ export function JewelCase({
     rotateX: targetRotX,
     rotateY: targetRotY,
     x: targetX,
+    y: targetY,
+    z: targetZ,
     scale: targetScale,
   }
 
-  // Dynamic light response: glare & disc diffraction shift smoothly as the case turns
-  const normY = ((((targetRotY % 360) + 540) % 360) - 180)
-  const lightDeg = Math.round((targetRotY * 0.85 + targetRotX * 0.5) * 10) / 10
-  const glareShift = Math.round(clamp(-42, 42, normY * 0.45 - targetRotX * 0.35) * 10) / 10
+  // Drive reflections from the animated pose, including intermediate spring frames.
+  // A half-turn swaps the visible face. The sine response keeps the highlight continuous.
+  function lightPose(yaw: number, pitch: number) {
+    const y = yaw * Math.PI / 180
+    const x = pitch * Math.PI / 180
+    return {
+      '--light-deg': (yaw + pitch * .55).toFixed(1) + 'deg',
+      '--glare-shift': (Math.sin(2 * y) * 44 - Math.sin(x) * 20).toFixed(1) + '%',
+      '--cast': (-Math.sin(y) * H * .045).toFixed(1) + 'px',
+      '--foreshorten': (.14 + .86 * Math.abs(Math.cos(y))).toFixed(3),
+    }
+  }
 
   const vars = {
     '--W': `${W}px`,
@@ -372,10 +405,10 @@ export function JewelCase({
     '--mm': `${mm}px`,
     '--paper': `${art.spinePaper * 100}%`,
     '--paper-w': `${D * art.spinePaper}px`,
+    '--case-scale': targetScale,
     '--case-bg': art.color,
     '--case-ink': art.ink,
-    '--light-deg': `${lightDeg}deg`,
-    '--glare-shift': `${glareShift}%`,
+    ...lightPose(targetRotY, targetRotX),
   } as CSSProperties
 
   const isSleeve = art.caseType === 'sleeve'
@@ -394,6 +427,10 @@ export function JewelCase({
       style={{ ...vars, width: W * 2, height: H * 1.14 }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.removeProperty('--observer')
+        if (!dragState.current?.moved) dragState.current = null
+      }}
       onPointerUp={finishPointer}
       onPointerCancel={finishPointer}
       onClickCapture={(e) => {
@@ -403,6 +440,7 @@ export function JewelCase({
         }
       }}
     >
+      <div className={'jc-shadow' + (open ? ' open' : '')} />
       <div ref={lift} className="jc-lift">
         <motion.div
           data-case-type={art.caseType}
@@ -410,6 +448,11 @@ export function JewelCase({
           className={'jc' + (hideObi ? ' obi-off' : '') + (open ? ' is-open' : '')}
           initial={false}
           animate={body}
+          onUpdate={({ rotateX, rotateY }) => {
+            const style = stageRef.current?.style
+            if (!style || typeof rotateX !== 'number' || typeof rotateY !== 'number') return
+            for (const [name, value] of Object.entries(lightPose(rotateY, rotateX))) style.setProperty(name, value)
+          }}
           transition={dragging || (isFree && autoRotate) ? { duration: 0 } : isFree ? fastSpring : spring}
           style={{ width: W, height: H }}
         >
@@ -536,8 +579,15 @@ export function JewelCase({
             className="jc-lid"
             initial={false}
             animate={{ rotateY: open ? (art.hasPlasticShell ? -178 : -174) : 0 }}
+            onUpdate={({ rotateY }) => {
+              if (typeof rotateY !== 'number' || !stageRef.current) return
+              const angle = -rotateY * Math.PI / 180
+              const style = stageRef.current.style
+              style.setProperty('--lid-glint', (-48 * Math.sin(2 * angle)).toFixed(1) + '%')
+              style.setProperty('--lid-shade', Math.max(0, Math.cos(angle) * .84 + .16).toFixed(2))
+            }}
             // with an attached OBI, the strip slides off first
-            transition={{ type: 'spring', stiffness: 70, damping: 15, mass: 1.1, delay: open ? (art.obi && !obiOff ? 0.26 : 0.06) : 0 }}
+            transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: open ? (art.obi && !obiOff ? 0.26 : 0.06) : 0 }}
             style={{ z: D / 2 }}
           >
             {art.hasHinge && <div className="jc-arms" />}
@@ -550,7 +600,19 @@ export function JewelCase({
                 </div>
               </>
             )}
-            <div className="jc-face jc-lid-front" onClick={onLid} role={onLid ? 'button' : undefined} aria-label={t('packaging.caseActions.toggleLid')}>
+            <div
+              className="jc-face jc-lid-front"
+              onClick={onLid}
+              role={onLid ? 'button' : undefined}
+              tabIndex={onLid && !open && view !== 'back' && view !== 'spine' ? 0 : -1}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onLid?.()
+                }
+              }}
+              aria-label={t('packaging.caseActions.toggleLid')}
+            >
               <div className="jc-cover">
                 {art.cover ? <img src={art.cover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
               </div>
@@ -559,7 +621,7 @@ export function JewelCase({
               <div className="jc-glare" />
             </div>
             <div className="jc-face jc-lid-in">
-              <div className="jc-lid-in-paper">{inside}</div>
+              <div className="jc-lid-in-paper" inert={!open || page > 0}>{inside}</div>
               {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
               {art.hasPlasticShell && (
                 <>
@@ -575,7 +637,6 @@ export function JewelCase({
           </motion.div>
         </motion.div>
       </div>
-      <div className={'jc-shadow' + (open ? ' open' : '')} />
     </div>
   )
 }
@@ -585,12 +646,17 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 /** a flip tray: turns on its pin, lifting mid-turn and settling onto its layer */
 function Leaf({ index, turned, D, delay, children }: { index: number; turned: boolean; D: number; delay: number; children: ReactNode }) {
   const [scope, animate] = useAnimate<HTMLDivElement>()
-  const pose = (t: boolean) => ({ rotateY: t ? -164 : 0, z: t ? D * (0.12 + index * 0.1) : D * (0.12 - index * 0.1) })
-  const first = useRef(true)
+  // A turned leaf must clear the front cover at z = D/2, even on a thick fatbox.
+  const pose = (t: boolean) => ({
+    rotateY: t ? -170 : 0,
+    z: t ? D * (0.55 + index * 0.08) : D * (0.12 - index * 0.08),
+  })
+  const previous = useRef(turned)
   useEffect(() => {
     const to = pose(turned)
-    if (first.current || reducedMotion()) {
-      first.current = false
+    const changed = previous.current !== turned
+    previous.current = turned
+    if (!changed || reducedMotion()) {
       void animate(scope.current, to, { duration: 0 })
       return
     }
@@ -604,7 +670,7 @@ function Leaf({ index, turned, D, delay, children }: { index: number; turned: bo
       },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turned])
+  }, [turned, D])
   return (
     <div ref={scope} className="jc-leaf">
       {children}
@@ -612,15 +678,18 @@ function Leaf({ index, turned, D, delay, children }: { index: number; turned: bo
   )
 }
 
-/** invisible click areas in a tray's outer corners (no visual hint, like the real thing) */
+/** One keyboard stop per tray, with two physical corners to grab. */
 function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void }) {
+  const t = useT()
   return (
     <>
       {(['top', 'bottom'] as const).map((edge) => (
-        <i
+        <button
+          type="button"
           key={edge}
           className={`jc-corner ${side} ${edge}`}
-          aria-hidden="true"
+          tabIndex={edge === 'top' ? 0 : -1}
+          aria-label={t(side === 'right' ? 'player.booklet.nextPage' : 'player.booklet.prevPage')}
           onClick={(e) => {
             e.stopPropagation()
             onTurn()

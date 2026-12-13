@@ -1,0 +1,139 @@
+/* Walnut veneer. Each flex line and the grain tile share the exact same pitch. */
+.page .shelf {
+  --wood: repeating-linear-gradient(0deg, #30140633 0 1px, transparent 1px 3px, #ffdcac12 4px, transparent 5px 8px),
+    repeating-linear-gradient(178deg, #2d140d29 1px, transparent 2px 6px, #230c031a 9px, transparent 12px),
+    linear-gradient(95deg, #402418, #815339 29%, #623823 62%, #392117);
+  --plank: 19px;
+  --row: 252px;
+  padding: 16px 15px 0;
+  border-radius: 9px;
+  background: var(--wood);
+  box-shadow: inset 0 1px 1px #ffe2bf66, inset 1px 0 2px #ffd39836, inset -1px -2px 3px #140803a8,
+    0 18px 38px -16px #000c, 0 3px 7px #0005;
+}
+.page .shelf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  --pitch-row: calc(var(--row) + var(--plank));
+  --grain: linear-gradient(transparent var(--row), #000 var(--row));
+  position: relative;
+  isolation: isolate;
+  gap: var(--plank) 2px;
+  padding: 0 9px var(--plank);
+  background:
+    linear-gradient(90deg, #0c0604c9, transparent 5%, transparent 94%, #0b0403cf),
+    linear-gradient(180deg, #080508 0, #100c0ce0 9%, #20171385 54%, #170f0dbf calc(var(--row) - 26px),
+      #3f291e calc(var(--row) - 25px), #966949 calc(var(--row) - 1px), transparent var(--row)) 0 0 / 100% var(--pitch-row),
+    repeating-linear-gradient(91deg, #17090544 0 1px, transparent 2px 6px, #14080235 6px 7px, transparent 9px 20px),
+    #39251d;
+}
+.page .shelf-row::before {
+  position: absolute;
+  content: '';
+  inset: 0 -8px;
+  pointer-events: none;
+  mask: var(--grain) 0 0 / 100% var(--pitch-row) repeat-y;
+  background:
+    linear-gradient(transparent var(--row), #ffda9b80 var(--row), transparent calc(var(--row) + 2px),
+      #180a0430 calc(100% - 3px), #110806bd) 0 0 / 100% var(--pitch-row),
+    var(--wood);
+}
+.page .shelf:has(.shelf-row:empty) { display: none }
+.page .spine-slot {
+  --case-h: 224px;
+  flex: none;
+  position: relative;
+  background: linear-gradient(90deg, #030204cc, #090507ab 64%, #040202e6);
+  box-shadow: 2px 0 7px #090403a8, 0 2px 3px -1px #0f0503ca;
+}
+.shelf .spine-slot:nth-child(5n) { --shine: 17% }
+.shelf .spine-slot:nth-child(5n + 1) { --shine: 28% }
+.shelf .spine-slot:nth-child(5n + 3) { --shine: 34% }
+.shelf .spine-slot:nth-child(7n) { --shine: 12% }
+.shelf .spine-slot[data-peek], .shelf .spine-slot:has(.dragging) { z-index: 3 }
+.shelf:not(.arranging) .spine-slot .spine {
+  translate: none;
+  filter: none;
+  scale: 1;
+  box-shadow: inset 0 0 0 1px #e7f1f854, inset 0 3px 0 #e6f0f836, inset 0 -4px 0 #bdd4db2e, 0 2px 2px #100703a8;
+  transition: translate .34s cubic-bezier(.2,.76,.26,1), scale .34s, box-shadow .28s;
+}
+.shelf:not(.arranging) .spine-slot[data-peek] .spine {
+  translate: 0 -8px;
+  scale: 1.07;
+  box-shadow: 0 13px 12px -4px #100400dc, 5px 1px 9px #0804038c, inset 0 0 0 1px #fff9;
+}
+.shelf .spine-gloss, .jc .jc-edge-gloss {
+  background:
+    linear-gradient(90deg, #f4ffff80, #0c121861 6%, #cbe7fb45 14%, transparent 22% 78%, #3040474f 87%, #e8fcff7a 93%, #111921ad),
+    linear-gradient(167deg, #07050669, transparent 10%, #ffffff30 var(--shine, 23%), transparent calc(var(--shine, 23%) + 8%), transparent 75%, #e2eeff18 87%, #0e070658),
+    linear-gradient(#eefbff5e, transparent 2%, #0003 3%, transparent 4% 96%, #0003 97%, #fff4 98%, transparent);
+  box-shadow: inset 0 1px #f4ffff93, inset 0 -1px #0008;
+}
+.spine:is([data-case-type=jewel], [data-case-type=slim], [data-case-type=fatbox]) .spine-gloss::before,
+.spine:is([data-case-type=jewel], [data-case-type=slim], [data-case-type=fatbox]) .spine-gloss::after {
+  content: '';
+  position: absolute;
+  inset: 1.4% 15% auto;
+  height: 2.4%;
+  border-radius: 1px;
+  background: linear-gradient(#080a0f70, #e9ffff4d 45%, #13263561);
+  box-shadow: 0 1px #ecffff59;
+}
+.spine[data-case-type] .spine-gloss::after { top: auto; bottom: 1.4% }
+.shelf .spine:has(.spine-obi) .spine-gloss { opacity: .32 }
+.cab-lens {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  width: min(252px, 100vw - 24px);
+  height: 84px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid #fff2;
+  background: #191719f5;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px #0009;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #c9b39a;
+  animation: cab-reveal .18s ease-out;
+}
+.cab-lens img { height: 64px; width: 64px; object-fit: cover; border-radius: 2px }
+.cab-lens div { min-width: 0 }
+.cab-lens strong, .cab-lens span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cab-lens strong { font-size: 14px; color: #fff }
+.cab-lens span { color: #d4cfd0; font-size: 12px; margin: 3px 0 }
+@keyframes cab-reveal { from { opacity: 0; transform: translateY(4px) } }
+
+@media (pointer: coarse) {
+  .page .shelf-row { column-gap: 6px }
+  .shelf .spine-slot .spine { overflow: visible }
+  .shelf .spine .spine-hit { position: absolute; inset: 0 -3px }
+}
+@media (max-width: 860px) {
+  .page .shelf { padding: 11px 9px 0 }
+  .page .shelf-row { padding-inline: 4px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf .spine-slot *, .cab-lens { animation: none !important; transition: none !important }
+  .shelf:not(.arranging) .spine-slot[data-peek] .spine { translate: none; scale: none }
+}
+
+.spine-set small { font-size: .8em; letter-spacing: .1em; padding-top: 5px; border-top: 1px solid; margin-top: auto; flex: none }
+.spine-set > span:has(small) { height: 90% }
+.spine-set > span i { max-height: 42%; overflow: hidden; text-overflow: ellipsis }
+.spine-set > span b { min-height: 0 }
+
+/* The raised bevel catches light while the neighbouring cases remain in the slot. */
+.shelf .spine-slot[data-peek] .spine-gloss { --shine: 52%; box-shadow: inset 1px 1px #fffd, inset -1px 0 #b7cee580 }
+.shelf .spine-slot[data-peek] + .spine-slot { box-shadow: inset 7px 0 12px #080508cf }
+.shelf .spine-slot[data-peek] + .spine-slot .spine-gloss { box-shadow: inset 5px 0 7px #07040780 }
