@@ -117,7 +117,7 @@ await admin.setInputFiles('input[type=file]', {
 })
 await admin.waitForSelector('dialog[open]')
 await shot(admin, 'avatar-crop')
-assert.equal(await admin.locator('dialog[open] .crop-preset-chip').count(), 0, 'avatars are always square')
+assert.equal(await admin.locator('dialog[open] .crop-information').count(), 0, 'avatars are always square')
 await admin.locator('dialog[open] .btn.primary').last().click()
 await admin.waitForSelector('.set-profile .avatar img')
 await admin.waitForSelector('.side-user .avatar img')

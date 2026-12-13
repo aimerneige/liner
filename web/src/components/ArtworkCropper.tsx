@@ -425,7 +425,7 @@ export function ArtworkCropper({
     return { leftMm, midMm, rightMm }
   }, [unfolded, folds, size, zoom, rotation])
 
-  const showAspectBar = !lockAspect && !unfolded && !resizeWidth && !obiAlbum && !profile.round
+  const showAspectBar = !unfolded && !resizeWidth && !obiAlbum && !profile.round
   const canSwitchUnfolded =
     (allowUnfolded || kind === 'back' || kind === 'spine' || kind === 'rightSpine' || kind === 'cover') && total === 1
 
@@ -507,7 +507,7 @@ export function ArtworkCropper({
             <span>{t('packaging.cropper.symmetricLock')}</span>
           </label>
         </div>
-      ) : (
+      ) : lockAspect ? null : (
         <div className="crop-information">
           <span className="chip">
             {resizeWidth
