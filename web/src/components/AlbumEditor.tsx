@@ -231,12 +231,12 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
 
   const defs: Omit<SlotDef, 'asset'>[] = [
     { key: 'cover', kind: 'cover', crop: 'cover', label: t('packaging.editor.art.slotCover'), ratio: coverRatio, preview: sized(album.coverUrl, 400) ?? '' },
-    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: t('packaging.editor.art.slotBookletBack'), ratio: '1', preview: art.bookletBack },
-    { key: 'back', kind: 'back', crop: 'back', label: t('packaging.editor.art.slotBack'), ratio: backRatio, preview: art.back },
-    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: t('packaging.editor.art.slotBackInside'), ratio: backRatio, preview: art.backInside },
-    { key: 'spine', kind: 'spine', crop: 'spine', label: t('packaging.editor.art.slotSpine'), ratio: spineRatio, preview: art.spine },
+    { key: 'booklet_back', kind: 'booklet_back', crop: 'bookletBack', label: t('packaging.editor.art.slotBookletBack'), ratio: '1', preview: art.insideFrontCover },
+    { key: 'back', kind: 'back', crop: 'back', label: t('packaging.editor.art.slotBack'), ratio: backRatio, preview: art.backInlay },
+    { key: 'back_inside', kind: 'back_inside', crop: 'backInside', label: t('packaging.editor.art.slotBackInside'), ratio: backRatio, preview: art.innerInlay },
+    { key: 'spine', kind: 'spine', crop: 'spine', label: t('packaging.editor.art.slotSpine'), ratio: spineRatio, preview: art.spineInlay },
     ...(spec.hasPlasticShell
-      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: t('packaging.editor.art.slotSpineRight'), ratio: spineRatio, preview: art.spineRight }]
+      ? [{ key: 'spine_right', kind: 'spine_right' as const, crop: 'rightSpine' as const, label: t('packaging.editor.art.slotSpineRight'), ratio: spineRatio, preview: art.rightSpineInlay }]
       : []),
     ...(obi
       ? [

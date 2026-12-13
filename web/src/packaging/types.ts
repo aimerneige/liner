@@ -8,9 +8,36 @@ export interface Track {
 export type DiscFormat = 'cd' | 'dvd' | 'bd'
 export type CaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
 export type TrayType = 'clear' | 'solid'
+
+export interface JewelCaseConfig {
+  /** 'clear' = Clear Tray + Smooth Clear Spine; 'solid' = Solid Tray + Ribbed Spine */
+  trayType: TrayType
+  /** 仅 trayType === 'solid' 时生效，如 '#1a1a1a' */
+  trayColor?: string
+  /** 是否为 2CD / 多碟翻页托盘 */
+  hasFlipTray?: boolean
+}
+
 export interface TrayConfig {
   trayType: TrayType
   trayColor: string
+}
+
+export interface AlbumArtwork {
+  /** 封面 (Booklet 正面) */
+  frontCover: string
+  /** 前盖内侧 (Booklet 背面) */
+  insideFrontCover?: string
+  /** 封底背卡外侧 (Tray Card) */
+  backInlay: string
+  /** 封底背卡内侧 (透明托盘底图) */
+  innerInlay?: string
+  /** 侧脊印刷面 */
+  spineInlay?: string
+  /** 侧标/腰封 (可选) */
+  obiStrip?: string
+  /** 光盘盘面贴图数组 */
+  discLabels: string[]
 }
 
 export interface AlbumDisc {

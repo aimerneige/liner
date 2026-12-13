@@ -41,7 +41,7 @@ describe('tray and spine material', () => {
       assets: [{ id: 2, kind: 'back_inside', url: '/api/assets/2', width: 1380, height: 1180 }],
       packaging: { trayType: 'solid', trayColor: '#a42855', trayStyle: 'clear' },
     }))
-    expect(art).toMatchObject({ trayType: 'solid', trayColor: '#a42855', backInside: '/api/assets/2' })
+    expect(art).toMatchObject({ trayType: 'solid', trayColor: '#a42855', innerInlay: '/api/assets/2' })
   })
 
   it.each(['transparent', '#ffffff88', 'invalid'])('rejects non-opaque or malformed colour %s', (trayColor) => {
@@ -65,8 +65,8 @@ describe('packAlbum disc cover fill', () => {
   it('fills selected discs with the album cover while keeping others generated', () => {
     const packed = packAlbum({ ...detailAlbum, packaging: { discCoverFill: { '1': true } } })
     const art = caseArt(packed, 0)
-    expect(art.discs[0]).toBe('/api/cover/c1?size=600')
-    expect(art.discs[1]).toContain('data:image/svg+xml')
+    expect(art.discLabels[0]).toBe('/api/cover/c1?size=600')
+    expect(art.discLabels[1]).toContain('data:image/svg+xml')
   })
 
   it('prefers uploaded disc labels over cover fill', () => {
@@ -76,13 +76,13 @@ describe('packAlbum disc cover fill', () => {
       assets: [{ id: 9, kind: 'disc', discNo: 1, url: '/api/assets/9', width: 800, height: 800 }],
     })
     const art = caseArt(packed, 0)
-    expect(art.discs[0]).toBe('/api/assets/9')
+    expect(art.discLabels[0]).toBe('/api/assets/9')
   })
 
   it('also reflects disc 1 cover fill on summary album before detail loads', () => {
     const packed = packAlbum({ ...baseAlbum, packaging: { discCoverFill: { '1': true } } })
     const art = caseArt(packed, 0)
-    expect(art.disc).toBe('/api/cover/c1?size=600')
+    expect(art.discLabel).toBe('/api/cover/c1?size=600')
   })
 })
 
@@ -105,7 +105,7 @@ describe('extra (video) discs', () => {
     expect(isSilentDisc(d.discs[1])).toBe(true)
     const art = caseArt(packAlbum(d), 1)
     expect(art.discFormats).toEqual(['cd', 'bd'])
-    expect(art.discs[1]).toBe('/api/assets/7')
+    expect(art.discLabels[1]).toBe('/api/assets/7')
     expect(discTag(d, d.discs[1])).toBe('DISC 2 · BD')
     expect(discTag(d, d.discs[0])).toBe('DISC 1')
   })

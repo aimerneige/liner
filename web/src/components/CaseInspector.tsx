@@ -198,7 +198,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       id: ++flightSeq.current,
       direction: 'out',
       index: i,
-      art: art.discs[i] ?? art.disc,
+      art: art.discLabels[i] ?? art.discLabel,
       format: art.discFormats[i],
       from: fromRect,
       to: findPlayerDiscRect(),
@@ -225,7 +225,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       id,
       direction: 'return',
       index: i,
-      art: art.discs[i] ?? art.disc,
+      art: art.discLabels[i] ?? art.discLabel,
       format: art.discFormats[i],
       from: fromRect,
       to: toRect,
@@ -316,7 +316,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, cover: sized(base.coverUrl, 1000) ?? art.cover }}
+          art={{ ...art, frontCover: sized(base.coverUrl, 1000) ?? art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}
@@ -329,10 +329,10 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           inside={
             detail ? (
               <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
-                <img src={art.bookletBack} alt="" />
+                <img src={art.insideFrontCover} alt="" />
               </button>
             ) : (
-              <img className="edit-inside" src={art.bookletBack} alt="" />
+              <img className="edit-inside" src={art.insideFrontCover} alt="" />
             )
           }
         />

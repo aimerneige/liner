@@ -10,9 +10,9 @@ export function SpinePaper({ art, side = 'left', className }: {
   className: string
 }) {
   const src = side === 'left' ? art.spineUpload : art.spineRightUpload
-  if (src) return <img className={className} src={src} alt="" draggable={false} />
+  if (src) return <img className={className} data-mesh="spineInlay" src={src} alt="" draggable={false} />
   return (
-    <span className={className + ' spine-set'} style={{ background: art.color, color: art.ink }}>
+    <span className={className + ' spine-set'} data-mesh="spineInlay" style={{ background: art.color, color: art.ink }}>
       <span>
         <b>{art.title}</b>
         <i>{art.artist}</i>

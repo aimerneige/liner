@@ -133,7 +133,7 @@ export default function AlbumEditPage() {
                     setView('free')
                   }
                 }}
-                art={{ ...art, cover: sized(album.coverUrl, 600) ?? art.cover }}
+                art={{ ...art, frontCover: sized(album.coverUrl, 600) ?? art.frontCover }}
                 title={album.name}
                 discIndex={discIndex}
                 playing={false}
@@ -143,7 +143,7 @@ export default function AlbumEditPage() {
                   if (view === 'free') setFreeOpen((v) => !v)
                   else selectView(view === 'open' ? 'closed' : 'open')
                 }}
-                inside={<img className="edit-inside" src={art.bookletBack} alt="" />}
+                inside={<img className="edit-inside" src={art.insideFrontCover} alt="" />}
               />
             ) : (
               <div className="skel edit-preview-skel" />

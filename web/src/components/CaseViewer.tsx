@@ -272,7 +272,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       id: ++flightSeq.current,
       direction: 'out',
       index: i,
-      art: art.discs[i] ?? art.disc,
+      art: art.discLabels[i] ?? art.discLabel,
       format: art.discFormats[i],
       from: fromRect,
       to: findPlayerDiscRect(),
@@ -358,7 +358,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       id,
       direction: 'return',
       index: i,
-      art: art.discs[i] ?? art.disc,
+      art: art.discLabels[i] ?? art.discLabel,
       format: art.discFormats[i],
       from: fromRect,
       to: toRect,
@@ -418,7 +418,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
+                art={{ ...art, frontCover: sized(base.coverUrl, 900) ?? art.frontCover }}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
@@ -433,7 +433,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 }}
                 inside={
                   <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
-                    <img src={art.bookletBack} alt="" />
+                    <img src={art.insideFrontCover} alt="" />
                   </button>
                 }
               />

@@ -5,7 +5,7 @@ import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UN
 import { getDiscFormat } from './disc'
 import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
 import { getObiLayout } from './obi'
-import type { Album as PackAlbum, CaseType, DiscFormat, TrayConfig } from './types'
+import type { Album as PackAlbum, AlbumArtwork, CaseType, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
 
 export interface ObiArt {
   url: string
@@ -16,18 +16,23 @@ export interface ObiArt {
   heightMm: number
 }
 
-export interface CaseArt extends TrayConfig {
+export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
+  trayColor: string
   caseType: CaseType
   hasPlasticShell: boolean
   hasHinge: boolean
+  hasFlipTray: boolean
   widthMm: number
   heightMm: number
   thicknessMm: number
   spineWidthMm: number
-  cover: string
-  back: string
-  spine: string
-  spineRight: string
+  frontCover: string
+  insideFrontCover: string
+  backInlay: string
+  innerInlay: string
+  hasInnerInlayUpload: boolean
+  spineInlay: string
+  rightSpineInlay: string
   /** spine paper width as a fraction of the outer case thickness (clamped to <= 1) */
   spinePaper: number
   /** uploaded spine scans; without one the spine is set as text (SVG vertical text mangles mixed scripts) */
@@ -36,14 +41,13 @@ export interface CaseArt extends TrayConfig {
   year: number
   artist: string
   title: string
-  disc: string
+  /** currently selected disc's label artwork */
+  discLabel: string
   /** every disc's label, in order (multi-disc cases hold them on flip trays) */
-  discs: string[]
-  /** every disc's optical format ('cd' | 'dvd' | 'bd'), matching discs[] */
+  discLabels: string[]
+  /** every disc's optical format ('cd' | 'dvd' | 'bd'), matching discLabels[] */
   discFormats: DiscFormat[]
-  backInside: string
-  hasBackInsideUpload: boolean
-  bookletBack: string
+  obiStrip?: string
   obi?: ObiArt
   color: string
   ink: string
@@ -98,19 +102,22 @@ export function spineArt(album: PackAlbum) {
 
 export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
   const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
-  const labels = discs.map((disc) => getDiscArtwork(album, disc))
+  const discLabels = discs.map((disc) => getDiscArtwork(album, disc))
+  const spine = spineArt(album)
   return {
-    ...spineArt(album),
+    ...spine,
     ...resolveTray(album),
-    cover: album.coverUrl,
-    back: getBackCoverArtwork(album),
-    spine: getSpineArtwork(album, 'left'),
-    spineRight: getSpineArtwork(album, 'right'),
-    disc: labels[Math.min(discIndex, labels.length - 1)],
-    discs: labels,
+    hasFlipTray: discLabels.length > 1,
+    frontCover: album.coverUrl,
+    insideFrontCover: getInnerArtwork(album, 'booklet'),
+    backInlay: getBackCoverArtwork(album),
+    innerInlay: getInnerArtwork(album, 'back'),
+    hasInnerInlayUpload: Boolean(album.backInsideUrl),
+    spineInlay: getSpineArtwork(album, 'left'),
+    rightSpineInlay: getSpineArtwork(album, 'right'),
+    obiStrip: spine.obi?.url,
+    discLabel: discLabels[Math.min(discIndex, discLabels.length - 1)],
+    discLabels,
     discFormats: discs.map((d) => getDiscFormat(d)),
-    backInside: getInnerArtwork(album, 'back'),
-    hasBackInsideUpload: Boolean(album.backInsideUrl),
-    bookletBack: getInnerArtwork(album, 'booklet'),
   }
 }
