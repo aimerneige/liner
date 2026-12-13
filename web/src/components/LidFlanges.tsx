@@ -2,7 +2,8 @@ import { memo, useId, useMemo } from 'react'
 import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 
-const SLOT_HEIGHT_MM = 1.5
+const SLOT_HEIGHT_MM = 1.15
+const SLOT_FRONT_MM = .65
 const GRIP_PITCH_MM = .86
 const CURVE_SEGMENTS = 4
 
@@ -33,12 +34,14 @@ function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions
   profile.lineTo(width, 0)
   profile.closePath()
 
-  // Keep the original centre, leaving a front rim even on custom 2 mm cases.
-  const slotFront = Math.max(.05, depth * .35 - SLOT_HEIGHT_MM / 2)
+  // Hug the inner edge of the front lid panel, staying slightly flatter.
+  const slotFront = Math.min(SLOT_FRONT_MM, Math.max(.05, depth * .12))
   const slotBack = slotFront + SLOT_HEIGHT_MM
+  const slotRects: { x: number, y: number, width: number, height: number }[] = []
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
     const x = (width + hinge) / 2 + offset
     const radius = BOOKLET_TAB_DIAMETER_MM / 2 + .6
+    slotRects.push({ x: x - radius, y: slotFront, width: radius * 2, height: SLOT_HEIGHT_MM })
     const slot = new Path()
     slot.moveTo(x - radius, slotFront)
     slot.lineTo(x + radius, slotFront)
@@ -70,13 +73,13 @@ function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions
     })
   }
   geometry.dispose()
-  return { outline, sides }
+  return { outline, sides, slotRects }
 }
 
 export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
-  const { width, depth, hinge } = dimensions
-  const { outline, sides } = useMemo(() => flangeFaces(dimensions), [dimensions])
+  const { width, depth } = dimensions
+  const { outline, sides, slotRects } = useMemo(() => flangeFaces(dimensions), [dimensions])
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
       {['outer', 'inner'].map(face => {
@@ -112,10 +115,25 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                     <use href={'#' + sheen + '-profile'} />
                   </clipPath>
                 </defs>
-                <rect className="jc-grip" x={hinge} width={width - hinge} height={depth}
+                <rect className="jc-grip" x={0} width={width} height={depth}
                   clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
               </>
             )}
+            {face === 'inner' && slotRects.map((slot, i) => (
+              <rect
+                key={i}
+                className="jc-slot-glint"
+                x={slot.x}
+                y={slot.y}
+                width={slot.width}
+                height={slot.height}
+                fill="#efeae0"
+                fillOpacity=".34"
+                stroke="#f7ffff"
+                strokeOpacity=".78"
+                strokeWidth=".22"
+              />
+            ))}
           </svg>
         )
       })}

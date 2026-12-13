@@ -101,10 +101,10 @@ async function checkNestedLid() {
         [...tabs].map(tab => {
           const x = (parseFloat(css(wall).width) - parseFloat(css(tab).left)) / mm
           const radius = parseFloat(css(tab).width) / (2 * mm)
-          const y = height(wall) * .35
+          const y = Math.min(.65, Math.max(.05, height(wall) * .12)) + 1.15 / 2
           const filled = (dx, dy) => path.isPointInFill(new DOMPoint(x + dx, y + dy))
           return [-1, 1].every(sign =>
-            !filled(0, sign * .74) && filled(0, sign * .76) &&
+            !filled(0, sign * .55) && filled(0, sign * .6) &&
             !filled(sign * (radius + .2), 0) && filled(sign * (radius + 1), 0))
         }))
       // The outer cap is a single uninterrupted plane across the hinge.
@@ -124,7 +124,8 @@ async function checkNestedLid() {
       const grip = outer.querySelector('.jc-grip')
       const gradient = outer.querySelector('linearGradient[spreadMethod=repeat]')
       const ridged = !wall.querySelector('svg.inner .jc-grip') &&
-        Math.abs(grip.x.baseVal.value - hinge) < .01 &&
+        Math.abs(grip.x.baseVal.value) < .01 &&
+        Math.abs(grip.width.baseVal.value - parseFloat(css(wall).width) / mm) < .01 &&
         gradient.gradientUnits.baseVal === SVGUnitTypes.SVG_UNIT_TYPE_USERSPACEONUSE &&
         gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
         gradient.y1.baseVal.value === gradient.y2.baseVal.value
@@ -142,8 +143,8 @@ async function checkNestedLid() {
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
-    assert.ok(wall.depth >= .8 * shell.thickness && wall.depth <= .85 * shell.thickness)
-    assert.deepEqual(wall.slots, [true, true, true, true], '1.5 mm slots pass through both skins at the tab centres')
+    assert.ok(wall.depth >= .85 * shell.thickness && wall.depth <= .9 * shell.thickness)
+    assert.deepEqual(wall.slots, [true, true, true, true], '1.15 mm slots pass through both skins near the front lid edge')
   }
 }
 

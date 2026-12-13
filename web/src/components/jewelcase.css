@@ -960,7 +960,7 @@
 .jc-flange-edge {
   position: absolute;
   transform-origin: 0 0;
-  background: linear-gradient(#f4ffffcc, #41597099 40%, #102337aa 68%, #f2ffffb0);
+  background: linear-gradient(#ffffffe6, #cce4f599 32%, #7da0bd70 65%, #f4ffffcc);
 }
 .jc-lid-flange.right {
   inset: var(--wall) 0 var(--wall) auto;
