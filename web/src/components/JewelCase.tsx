@@ -404,16 +404,17 @@ export function JewelCase({
   const startTurn = open && !wasOpen ? lidDelay + 0.22 : 0
   const turnDelay = (i: number) => startTurn + Math.max(0, page > from ? i - from : from - 1 - i) * 0.42
 
-  // turning between front and back preset views, the case lifts off the table
+  // Lift on a change of face. Returning from 360° to the same side
+  // must keep the apparent scale, including during the first drag.
   const [lift, animateLift] = useAnimate<HTMLDivElement>()
-  const wasBack = useRef(view === 'back')
+  const isBack = view === 'back' || (isFree && Math.cos(targetRotY * Math.PI / 180) < 0)
+  const wasBack = useRef(isBack)
   useEffect(() => {
-    const isBack = view === 'back'
     if (isBack === wasBack.current) return
     wasBack.current = isBack
     if (view === 'spine' || isFree || reducedMotion()) return
     void animateLift(lift.current, { z: [0, H * 0.32, 0] }, { duration: 0.85, ease: 'easeInOut' })
-  }, [view, isFree, H, animateLift, lift])
+  }, [view, isFree, isBack, H, animateLift, lift])
 
   const body = {
     rotateX: targetRotX,
