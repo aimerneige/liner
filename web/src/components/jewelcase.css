@@ -1021,10 +1021,10 @@
   border-top: 2px solid #fff9;
   border-right: 2px solid #fff9;
   transform: rotate(45deg);
-  opacity: .38;
+  opacity: 0;
+  transition: opacity .18s var(--ease);
 }
 .cv .jc-corner.left::after { transform: rotate(-135deg) }
-.cv .jc-corner:hover::after { opacity: 1 }
+.cv .jc-corner:is(:hover, :focus-visible)::after { opacity: 1 }
 /* the lid's corners lie over the booklet, which may be white */
-.cv .jc-lid-in .jc-corner::after { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0008); opacity: .6 }
-.cv .jc-lid-in .jc-corner:hover::after { opacity: 1 }
+.cv .jc-lid-in .jc-corner::after { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0008) }

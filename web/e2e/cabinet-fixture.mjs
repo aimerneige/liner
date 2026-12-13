@@ -140,6 +140,13 @@ try {
     const corner = await page.locator('.jc-lid-in .jc-corner.left.' + edge).boundingBox()
     const lid = await page.locator('.jc-lid-in').boundingBox()
     assert.ok(corner.x + corner.width / 2 < lid.x + lid.width * .2, edge + ' corner is on the outer edge')
+    const arrow = () => page.locator('.jc-lid-in .jc-corner.left.' + edge).evaluate(el => getComputedStyle(el, '::after').opacity)
+    assert.equal(await arrow(), '0', 'the arrow is hidden until hovered')
+    await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2)
+    // software rendering can start the fade late
+    for (let i = 0; i < 30 && (await arrow()) !== '1'; i++) await page.waitForTimeout(100)
+    assert.equal(await arrow(), '1', 'hovering shows the arrow')
+    await shot('lid-corner-' + edge)
     await page.mouse.click(corner.x + corner.width / 2, corner.y + corner.height / 2)
     await page.waitForSelector('.jc:not(.is-open)')
     await page.waitForTimeout(1300)
