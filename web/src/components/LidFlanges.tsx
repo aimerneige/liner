@@ -2,6 +2,8 @@ import { memo, useId, useMemo } from 'react'
 import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 
+const SLOT_HEIGHT_MM = 1.5
+
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
 function flangeFaces(width: number, depth: number) {
@@ -12,14 +14,17 @@ function flangeFaces(width: number, depth: number) {
   profile.lineTo(width, 0)
   profile.closePath()
 
+  // Keep the original centre, leaving a front rim even on custom 2 mm cases.
+  const slotFront = Math.max(.05, depth * .35 - SLOT_HEIGHT_MM / 2)
+  const slotBack = slotFront + SLOT_HEIGHT_MM
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
     const x = width / 2 + offset
     const radius = BOOKLET_TAB_DIAMETER_MM / 2 + .6
     const slot = new Path()
-    slot.moveTo(x - radius, depth * .1)
-    slot.lineTo(x + radius, depth * .1)
-    slot.lineTo(x + radius, depth * .6)
-    slot.lineTo(x - radius, depth * .6)
+    slot.moveTo(x - radius, slotFront)
+    slot.lineTo(x + radius, slotFront)
+    slot.lineTo(x + radius, slotBack)
+    slot.lineTo(x - radius, slotBack)
     slot.closePath()
     profile.holes.push(slot)
   }

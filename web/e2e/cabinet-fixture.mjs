@@ -101,9 +101,11 @@ async function checkNestedLid() {
         [...tabs].map(tab => {
           const x = (parseFloat(css(wall).width) - parseFloat(css(tab).left)) / mm
           const radius = parseFloat(css(tab).width) / (2 * mm)
-          const filled = (dx, y) => path.isPointInFill(new DOMPoint(x + dx, y * height(wall)))
-          return !filled(0, .12) && !filled(0, .58) && filled(0, .05) && filled(0, .65) &&
-            [-1, 1].every(sign => !filled(sign * (radius + .2), .35) && filled(sign * (radius + 1), .35))
+          const y = height(wall) * .35
+          const filled = (dx, dy) => path.isPointInFill(new DOMPoint(x + dx, y + dy))
+          return [-1, 1].every(sign =>
+            !filled(0, sign * .74) && filled(0, sign * .76) &&
+            !filled(sign * (radius + .2), 0) && filled(sign * (radius + 1), 0))
         }))
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
       return { outer: inward(faceY('outer')), inner, backing, gaps, slots, depth: -matrix(wall).m23 * height(wall) }
@@ -116,7 +118,7 @@ async function checkNestedLid() {
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
     assert.ok(wall.depth >= .8 * shell.thickness && wall.depth <= .85 * shell.thickness)
-    assert.deepEqual(wall.slots, [true, true, true, true], 'both slots pass through both skins at the tab centres')
+    assert.deepEqual(wall.slots, [true, true, true, true], '1.5 mm slots pass through both skins at the tab centres')
   }
 }
 
