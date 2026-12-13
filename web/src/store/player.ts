@@ -64,6 +64,8 @@ interface PlayerState {
   reloadLyrics: () => Promise<void>
   setAccompanimentPayload: (p: AccompanimentPayload | undefined) => void
   reloadAccompaniment: () => Promise<void>
+  /** take over the covers of reloaded songs (an album's cover was changed or turned) */
+  syncCovers: (songs: Song[]) => void
   patchSong: (id: string, patch: Partial<Song>) => void
 }
 
@@ -341,6 +343,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     async reloadAccompaniment() {
       const s = get().current()
       if (s) await loadAccompaniment(s)
+    },
+    syncCovers(songs) {
+      const covers = new Map(songs.map((s) => [s.id, s.coverUrl]))
+      const fix = (q: Song[]) => q.map((s) => ({ ...s, coverUrl: covers.get(s.id) ?? s.coverUrl }))
+      if (!get().queue.some((s) => (covers.get(s.id) ?? s.coverUrl) !== s.coverUrl)) return
+      set({ queue: fix(get().queue), unshuffled: get().unshuffled && fix(get().unshuffled!) })
     },
     patchSong(id, patch) {
       const fix = (q: Song[]) => q.map((s) => (s.id === id ? { ...s, ...patch } : s))

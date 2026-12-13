@@ -54,6 +54,8 @@ export interface Album {
   created?: string
   starred: boolean
   coverUrl: string
+  /** the cover as printed on the case, set when coverUrl had to be turned upright */
+  caseCoverUrl?: string
   /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
   sourceCoverUrl: string
   spineUrl?: string
@@ -82,6 +84,8 @@ export interface Packaging extends Partial<TrayConfig> {
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]
+  /** degrees clockwise that stand a sideways-printed cover upright (0 = it already is) */
+  coverRotation?: 0 | 90 | 180 | 270
   /** generated cover chosen instead of the Navidrome/uploaded one */
   coverStyle?: { id: string; color: string; ink: string; accent: string }
   /** disc number → 'dvd' | 'bd' (absent = CD) */
@@ -413,6 +417,12 @@ export const api = {
 }
 
 export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(songId)}`
+
+/**
+ * The cover as it is printed on the physical case. Only the cabinet shows it:
+ * some sleeves are printed sideways, and coverUrl is always upright.
+ */
+export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 
 /** Navidrome covers accept a size; Liner-uploaded assets are served as-is. */
 export function sized(url: string | undefined, size: number): string | undefined {

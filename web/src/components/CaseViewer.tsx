@@ -12,13 +12,15 @@ import {
   Play,
   RefreshCcw,
   Rotate3d,
+  RotateCcw,
+  RotateCw,
   Tag,
   X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { api, sized, type Album, type AlbumDetail } from '../api/client'
+import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { fmtLong } from '../lib/format'
@@ -30,7 +32,7 @@ import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
-import { DEFAULT_ORBIT, JewelCase, presetPose, type CaseView, type OrbitState } from './JewelCase'
+import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
 import './caseviewer.css'
 
@@ -137,7 +139,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     timers.current.forEach(clearTimeout)
     if (v === 'free' && view !== 'free') {
       setFreeOpen(view === 'open')
-      setOrbit({ ...presetPose(view === 'spine' ? 'closed' : view), zoom: 1 })
+      setOrbit({ ...presetPose(view === 'spine' ? 'closed' : view), roll: 0, zoom: 1 })
     } else if (v !== 'free') {
       setAutoRotate(false)
     }
@@ -195,8 +197,14 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       if (booklet !== null || inspector || closing || e.defaultPrevented) return
       if (e.key === 'Escape') return void close()
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || opening.current || flight) return
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
       if ((e.target as Element).closest('input, select, textarea, [contenteditable]')) return
+      const key = e.key.toLowerCase()
+      if (view === 'free' && (key === 'q' || key === 'e')) {
+        e.preventDefault()
+        setOrbit((o) => rollOrbit(o, key === 'e' ? 'cw' : 'ccw'))
+        return
+      }
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
       e.preventDefault()
       const faces: CaseView[] = ['closed', 'open', 'back']
       const i = Math.max(0, faces.indexOf(view))
@@ -418,7 +426,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: sized(base.coverUrl, 900) ?? art.frontCover }}
+                art={{ ...art, frontCover: sized(printedCover(base), 900) ?? art.frontCover }}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
@@ -457,6 +465,18 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               {obiOff ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
             </button>
           )}
+          {(['ccw', 'cw'] as const).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              className="cv-orbit-btn"
+              onClick={() => setOrbit((o) => rollOrbit(o, dir))}
+              aria-label={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
+              title={t(dir === 'cw' ? 'packaging.caseActions.rollCwShortcut' : 'packaging.caseActions.rollCcwShortcut')}
+            >
+              {dir === 'cw' ? <RotateCw size={13} /> : <RotateCcw size={13} />}
+            </button>
+          ))}
           <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
             <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
           </button>
@@ -566,7 +586,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         </div>
       </motion.aside>
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} onClose={() => setBooklet(null)} />}
-      {inspector && <CaseInspector album={detail ?? album} initialDiscNo={discNo} onClose={() => setInspector(false)} />}
+      {inspector && <CaseInspector album={detail ?? album} asPrinted initialDiscNo={discNo} onClose={() => setInspector(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </div>,
     document.body,

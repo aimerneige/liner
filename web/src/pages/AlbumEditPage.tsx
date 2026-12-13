@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowLeft, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d } from 'lucide-react'
+import { Archive, ArrowLeft, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
 import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
-import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from '../components/JewelCase'
+import { DEFAULT_ORBIT, JewelCase, rollOrbit, type CaseView, type OrbitState } from '../components/JewelCase'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
@@ -121,6 +121,7 @@ export default function AlbumEditPage() {
             {art && album ? (
               <JewelCase
                 height={200}
+                frameHeight={310}
                 view={view}
                 freeOpen={freeOpen}
                 orbit={orbit}
@@ -169,6 +170,18 @@ export default function AlbumEditPage() {
                   {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}{' '}
                   {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
                 </button>
+                {(['ccw', 'cw'] as const).map((dir) => (
+                  <button
+                    key={dir}
+                    type="button"
+                    className="btn ghost sm"
+                    onClick={() => setOrbit((o) => rollOrbit(o, dir))}
+                    aria-label={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
+                    title={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
+                  >
+                    {dir === 'cw' ? <RotateCw size={13} /> : <RotateCcw size={13} />}
+                  </button>
+                ))}
                 <button type="button" className={'btn ghost sm' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
                   <Orbit size={13} /> {t('packaging.caseActions.autoRotateShort')}
                 </button>

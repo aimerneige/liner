@@ -47,8 +47,9 @@ func (s *Server) lookupSong(c *gin.Context, id string) *SongView {
 	ctx, cancel := context.WithTimeout(c, 8*time.Second)
 	defer cancel()
 	if so, err := s.sub.Song(ctx, creds(c), id); err == nil && so != nil {
-		sv := songView(*so)
-		return &sv
+		songs := []SongView{songView(*so)}
+		s.uprightSongCovers(songs)
+		return &songs[0]
 	}
 	return nil
 }

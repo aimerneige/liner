@@ -13,10 +13,21 @@ export type CaseView = 'spine' | 'closed' | 'open' | 'back' | 'free'
 export interface OrbitState {
   rotX: number
   rotY: number
+  /** turn of the case in the plane of its cover, clockwise seen from the front */
+  roll: number
   zoom: number
 }
 
-export const DEFAULT_ORBIT: OrbitState = { rotX: 12, rotY: -28, zoom: 1 }
+export const DEFAULT_ORBIT: OrbitState = { rotX: 12, rotY: -28, roll: 0, zoom: 1 }
+
+/**
+ * Turn the case a quarter in its own plane, to read a cover printed sideways.
+ * "Clockwise" is as seen on screen, so it flips when the back faces the viewer.
+ */
+export function rollOrbit(o: OrbitState, direction: 'cw' | 'ccw'): OrbitState {
+  const facing = Math.cos((o.rotY * Math.PI) / 180) >= 0 ? 1 : -1
+  return { ...o, roll: o.roll + (direction === 'cw' ? 90 : -90) * facing }
+}
 
 interface Props {
   /** case height in px; width and depth follow art.widthMm × art.heightMm × art.thicknessMm */
@@ -151,8 +162,11 @@ export function JewelCase({
 
   // Keep continuous yaw angle so switching between preset views and 360° never unwinds multi-turn spins
   const lastYaw = useRef(-20)
+  const lastRoll = useRef(0)
   let targetRotX: number
   let targetRotY: number
+  const targetRoll = nearestAngle(lastRoll.current, isFree && !entering ? orbit.roll : 0)
+  lastRoll.current = targetRoll
   let targetX: number
   let targetScale = 1
   let targetY = 0
@@ -171,14 +185,19 @@ export function JewelCase({
     // Fit the actual vertical projection of the rotated box, not its largest
     // possible diagonal. Manual wheel zoom remains relative to this framing.
     const span = open ? 2 * (W - hingePivotOffset) : W
-    const depth = span * Math.abs(Math.sin(rad)) + D * Math.abs(Math.cos(rad))
-    const projected = H * Math.abs(Math.cos(tilt)) + depth * Math.abs(Math.sin(tilt))
+    const roll = (orbit.roll * Math.PI) / 180
+    const [rollCos, rollSin] = [Math.cos(roll), Math.sin(roll)]
+    const across = span * Math.abs(rollCos) + H * Math.abs(rollSin)
+    const upright = span * Math.abs(rollSin) + H * Math.abs(rollCos)
+    const depth = across * Math.abs(Math.sin(rad)) + D * Math.abs(Math.cos(rad))
+    const projected = upright * Math.abs(Math.cos(tilt)) + depth * Math.abs(Math.sin(tilt))
     const fit = frameHeight / (projected * 1.1)
     targetScale = Math.min(open ? 1 : faceZoom, fit) * orbit.zoom
     const offset = open ? (W / 2 - hingePivotOffset) * targetScale : 0
-    targetX = offset * Math.cos(rad)
-    targetY = offset * Math.sin(rad) * Math.sin(tilt)
-    targetZ = -offset * Math.sin(rad) * Math.cos(tilt)
+    const [ox, oy] = [offset * rollCos, offset * rollSin]
+    targetX = ox * Math.cos(rad)
+    targetY = oy * Math.cos(tilt) + ox * Math.sin(rad) * Math.sin(tilt)
+    targetZ = oy * Math.sin(tilt) - ox * Math.sin(rad) * Math.cos(tilt)
     lastYaw.current = targetRotY
   } else {
     const p = presetPose(view)
@@ -278,6 +297,7 @@ export function JewelCase({
         const seed: OrbitState = {
           rotX: targetRotX,
           rotY: targetRotY,
+          roll: 0,
           zoom: 1,
         }
         setOrbit(seed, true)
@@ -386,6 +406,7 @@ export function JewelCase({
   const body = {
     rotateX: targetRotX,
     rotateY: targetRotY,
+    rotateZ: targetRoll,
     x: targetX,
     y: targetY,
     z: targetZ,
@@ -485,7 +506,7 @@ export function JewelCase({
             if (!style || typeof rotateX !== 'number' || typeof rotateY !== 'number') return
             for (const [name, value] of Object.entries(lightPose(rotateY, rotateX))) style.setProperty(name, value)
           }}
-          transition={dragging || (isFree && autoRotate) ? { duration: 0 } : isFree ? fastSpring : spring}
+          transition={dragging || (isFree && autoRotate) ? { duration: 0, rotateZ: fastSpring } : isFree ? fastSpring : spring}
           style={{ width: W, height: H }}
         >
           {/* back base: back inlay / printed cardboard back */}

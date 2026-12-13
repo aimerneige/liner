@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, Reorder } from 'motion/react'
-import { AudioLines, Check, ChevronLeft, ChevronRight, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { AudioLines, Check, ChevronLeft, ChevronRight, Columns3, Crop, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, RotateCw, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
@@ -77,7 +77,11 @@ interface Props {
 /** every editable part of an album, as sections of the edit page */
 export function AlbumEditor({ album, onChanged }: Props) {
   const t = useT()
-  const refresh = async () => onChanged(await api.album(album.id))
+  const refresh = async () => {
+    const fresh = await api.album(album.id)
+    usePlayer.getState().syncCovers(fresh.discs.flatMap((d) => d.tracks))
+    onChanged(fresh)
+  }
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
     'ed-art': <ArtworkSlots album={album} onChanged={refresh} />,
@@ -385,6 +389,19 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
     }
   }
 
+  const turnCover = async (by: 90 | -90) => {
+    setBusy('cover')
+    try {
+      const next = (((album.packaging?.coverRotation ?? 0) + by + 360) % 360) as NonNullable<Packaging['coverRotation']>
+      await savePack({ coverRotation: next || undefined })
+      await onChanged()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const useCoverForDisc = async (s: SlotDef) => {
     if (s.kind !== 'disc' || !album.coverUrl) return
     setBusy(s.key)
@@ -451,6 +468,8 @@ function ArtworkSlots({ album, onChanged }: { album: AlbumDetail; onChanged: () 
               coverFill={coverFill}
               generated={!s.asset && !coverFill && s.kind !== 'cover'}
               busy={busy === s.key}
+              turned={s.kind === 'cover' && !!album.packaging?.coverRotation}
+              onTurn={s.kind === 'cover' && album.coverUrl ? (by) => void turnCover(by) : undefined}
               onFile={(f) => void upload(s, f)}
               onRecrop={s.asset ? () => void recrop(s) : undefined}
               onUseCover={s.kind === 'disc' && album.coverUrl && !coverFill ? () => void useCoverForDisc(s) : undefined}
@@ -473,6 +492,9 @@ function Slot(p: {
   coverFill?: boolean
   generated: boolean
   busy: boolean
+  /** the cover is printed sideways: shown upright except in the cabinet */
+  turned?: boolean
+  onTurn?: (by: 90 | -90) => void
   onFile: (f: File) => void
   onRecrop?: () => void
   onUseCover?: () => void
@@ -536,6 +558,17 @@ function Slot(p: {
           </button>
         )}
       </div>
+      {p.onTurn && (
+        <div className="ed-slot-turn" title={t('packaging.editor.art.uprightTitle')}>
+          <button type="button" className="icon-btn sm" onClick={() => p.onTurn?.(-90)} disabled={p.busy} aria-label={t('packaging.editor.art.uprightCcw')}>
+            <RotateCcw size={13} />
+          </button>
+          <span>{t(p.turned ? 'packaging.editor.art.uprightOn' : 'packaging.editor.art.upright')}</span>
+          <button type="button" className="icon-btn sm" onClick={() => p.onTurn?.(90)} disabled={p.busy} aria-label={t('packaging.editor.art.uprightCw')}>
+            <RotateCw size={13} />
+          </button>
+        </div>
+      )}
       {p.onUseCover && (
         <button
           type="button"

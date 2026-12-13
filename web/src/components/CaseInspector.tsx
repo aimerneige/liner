@@ -1,9 +1,9 @@
 import { motion } from 'motion/react'
-import { BookOpen, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { BookOpen, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { api, sized, type Album, type AlbumDetail } from '../api/client'
+import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { caseArt } from '../packaging/caseArt'
@@ -13,7 +13,7 @@ import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
-import { DEFAULT_ORBIT, JewelCase, type OrbitState } from './JewelCase'
+import { DEFAULT_ORBIT, JewelCase, rollOrbit, type OrbitState } from './JewelCase'
 import './caseinspector.css'
 
 type ActiveFlight = DiscFlight & { landed?: boolean }
@@ -21,6 +21,8 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
 interface Props {
   album: Album | AlbumDetail
   initialDiscNo?: number
+  /** show the cover in its printed orientation (opened from the cabinet) */
+  asPrinted?: boolean
   onClose: () => void
 }
 
@@ -44,7 +46,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * edges, scroll to zoom, open/close lid, flip multi-disc trays, remove/attach
  * the OBI sash, or turn on the showcase turntable.
  */
-export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Props) {
+export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, onClose }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
@@ -66,6 +68,18 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       setStageH(Math.round(Math.max(200, Math.min(380, window.innerHeight * 0.44, window.innerWidth / 2.7))))
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // a rolled open case stands two cases tall: fit it between header and dock
+  const [frameH, setFrameH] = useState(Infinity)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const measure = () => setFrameH(el.clientHeight || Infinity)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
   useEffect(() => {
@@ -105,6 +119,9 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
         e.preventDefault()
         setAutoRotate(false)
         setOrbit((o) => ({ ...o, rotX: Math.max(-82, o.rotX - 12) }))
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[qe]$/i.test(e.key)) {
+        e.preventDefault()
+        if (!e.repeat) setOrbit((o) => rollOrbit(o, e.key.toLowerCase() === 'e' ? 'cw' : 'ccw'))
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault()
         setOrbit((o) => ({ ...o, zoom: Math.min(2.4, Math.round((o.zoom + 0.15) * 100) / 100) }))
@@ -117,7 +134,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       } else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
         e.preventDefault()
         setAutoRotate(false)
-        setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), zoom: 1 }))
+        setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), roll: 0, zoom: 1 }))
       }
     }
     window.addEventListener('keydown', onKey)
@@ -245,9 +262,11 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
     playDiscNo(discNo)
   }
 
-  const snapAngle = (rotX: number, rotY: number) => {
+  // Edge angles name a side of the case, which only faces that way unrolled.
+  const snapAngle = ({ id, rotX, rotY }: (typeof ANGLE_PRESETS)[number]) => {
     setAutoRotate(false)
-    setOrbit((o) => ({ ...o, rotX, rotY: nearestAngle(o.rotY, rotY) }))
+    const faceOn = id === 'hero' || id === 'front' || id === 'back'
+    setOrbit((o) => ({ ...o, rotX, rotY: nearestAngle(o.rotY, rotY), roll: faceOn ? o.roll : 0 }))
   }
 
   const normYaw = Math.round(((((orbit.rotY % 360) + 540) % 360) - 180))
@@ -308,6 +327,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
       <div ref={stageRef} className="ci-stage-wrap">
         <JewelCase
           height={stageH}
+          frameHeight={frameH}
           view="free"
           freeOpen={lidOpen}
           obiOff={obiOff}
@@ -316,7 +336,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: sized(base.coverUrl, 1000) ?? art.frontCover }}
+          art={{ ...art, frontCover: sized(asPrinted ? printedCover(base) : base.coverUrl, 1000) ?? art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}
@@ -342,7 +362,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
         <div className="ci-dock-row">
           <div className="ci-angles" role="group" aria-label={t('packaging.caseActions.quickAngles')}>
             {ANGLE_PRESETS.map((p) => (
-              <button key={p.id} type="button" className="ci-chip" onClick={() => snapAngle(p.rotX, p.rotY)}>
+              <button key={p.id} type="button" className="ci-chip" onClick={() => snapAngle(p)}>
                 {t(p.labelKey)}
               </button>
             ))}
@@ -368,6 +388,18 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
             </button>
           )}
 
+          {(['ccw', 'cw'] as const).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              className="ci-chip"
+              onClick={() => setOrbit((o) => rollOrbit(o, dir))}
+              aria-label={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
+              title={t(dir === 'cw' ? 'packaging.caseActions.rollCwShortcut' : 'packaging.caseActions.rollCcwShortcut')}
+            >
+              {dir === 'cw' ? <RotateCw size={14} /> : <RotateCcw size={14} />}
+            </button>
+          ))}
           <button type="button" className={'ci-chip' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
             <Orbit size={14} /> {t('packaging.caseActions.autoRotate')}
           </button>
@@ -377,7 +409,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, onClose }: Pr
             className="ci-chip"
             onClick={() => {
               setAutoRotate(false)
-              setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), zoom: 1 }))
+              setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), roll: 0, zoom: 1 }))
             }}
             title={t('packaging.caseActions.resetViewShortcut')}
           >

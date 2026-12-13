@@ -58,8 +58,10 @@ type AlbumView struct {
 	CoverURL  string `json:"coverUrl"`
 	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
 	SourceCoverURL string `json:"sourceCoverUrl"`
-	SpineURL       string `json:"spineUrl,omitempty"`
-	ObiURL         string `json:"obiUrl,omitempty"`
+	// the cover as printed on the case, when CoverURL had to be turned upright
+	CaseCoverURL string `json:"caseCoverUrl,omitempty"`
+	SpineURL     string `json:"spineUrl,omitempty"`
+	ObiURL       string `json:"obiUrl,omitempty"`
 	// uploaded label of the first disc, if any
 	DiscURL string `json:"discUrl,omitempty"`
 	Color   string `json:"color,omitempty"`
@@ -200,6 +202,10 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 	if id, ok := x.covers[a.ID]; ok {
 		v.CoverURL = assetURL(id)
 	}
+	if deg := coverRotation(x.meta[a.ID].Packaging); deg != 0 && v.CoverURL != "" {
+		v.CaseCoverURL = v.CoverURL
+		v.CoverURL = rotated(v.CoverURL, deg)
+	}
 	if id, ok := x.spines[a.ID]; ok {
 		v.SpineURL = assetURL(id)
 	}
@@ -307,8 +313,8 @@ func (s *Server) getAlbum(c *gin.Context) {
 	for _, so := range a.Song {
 		v := songView(so)
 		v.HasLyrics = has[so.ID]
-		if d.CoverURL != "" && x.covers[id] != 0 {
-			v.CoverURL = d.CoverURL
+		if x.covers[id] != 0 {
+			v.CoverURL = assetURL(x.covers[id])
 		}
 		allSongs = append(allSongs, v)
 	}

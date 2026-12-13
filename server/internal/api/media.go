@@ -72,7 +72,12 @@ func (s *Server) coverArt(c *gin.Context) {
 	if sz, err := strconv.Atoi(c.Query("size")); err == nil && sz > 0 {
 		q.Set("size", strconv.Itoa(min(sz, 2000)))
 	}
-	s.proxy(c, "getCoverArt", q, "private, max-age=86400")
+	const cacheControl = "private, max-age=86400"
+	if deg := queryRotation(c); deg != 0 {
+		s.rotatedCover(c, q, deg, cacheControl)
+		return
+	}
+	s.proxy(c, "getCoverArt", q, cacheControl)
 }
 
 // transcodePoll is the pause between checks that Navidrome has finished
@@ -141,7 +146,11 @@ func (s *Server) serveAsset(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	deg := queryRotation(c)
 	etag := `"` + a.SHA256 + `"`
+	if deg != 0 {
+		etag = `"` + a.SHA256 + "-r" + strconv.Itoa(deg) + `"`
+	}
 	c.Header("ETag", etag)
 	// Asset ids are never reused for different content, so they can be cached forever.
 	c.Header("Cache-Control", "private, max-age=31536000, immutable")
@@ -152,6 +161,15 @@ func (s *Server) serveAsset(c *gin.Context) {
 	var blob store.AssetBlob
 	if err := s.db.First(&blob, "asset_id = ?", id).Error; err != nil {
 		fail(c, err)
+		return
+	}
+	if deg != 0 {
+		data, mime, err := rotateImage(blob.Data, deg)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		c.Data(http.StatusOK, mime, data)
 		return
 	}
 	c.Data(http.StatusOK, a.Mime, blob.Data)

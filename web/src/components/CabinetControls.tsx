@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { sized, type Album } from '../api/client'
+import { printedCover, sized, type Album } from '../api/client'
 import './cabinet-finish.css'
 
 type Root = RefObject<HTMLDivElement | null>
@@ -97,7 +97,7 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
   }, [root, albums])
   if (!peek) return null
   const { album, left, top, thickness } = peek
-  const src = sized(album.coverUrl, 180)
+  const src = sized(printedCover(album), 180)
   return createPortal(
     <div className="cab-lens" aria-hidden="true" style={{ left, top }}>
       {src && <img key={src} src={src} alt="" />}

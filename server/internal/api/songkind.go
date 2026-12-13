@@ -66,7 +66,8 @@ func (s *Server) putSongKind(c *gin.Context) {
 	c.JSON(200, gin.H{"songId": id, "kind": kind})
 }
 
-// decorateSongs adds Liner-side per-song data (marks, accompaniment links).
+// decorateSongs adds Liner-side per-song data (marks, accompaniment links,
+// upright covers).
 func (s *Server) decorateSongs(songs []SongView) {
 	if len(songs) == 0 {
 		return
@@ -83,4 +84,5 @@ func (s *Server) decorateSongs(songs []SongView) {
 		}
 	}
 	s.decorateAccompaniments(songs)
+	s.uprightSongCovers(songs)
 }

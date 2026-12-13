@@ -95,6 +95,7 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 
 - **唱片架**：封面墙（悬停时 CD 从封套里滑出）与 CD 架（侧脊颜色从封面自动取色），多种排序、无限滚动、返回时恢复位置。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
+- **横印封面**：有些封面是横着印的。在编辑页的封面图稿下把它「转正」后，唱片柜仍按实物方向显示，其他地方都用转正的封面；360° 查看时可用按钮或 Q / E 键把盒子逆 / 顺时针旋转 90°。
 - **歌词本**：图片页 + 文字页，拖动排序；阅读器为双页跨页、真实 3D 翻页，窄屏单页滑动。
 - **正在播放**：封面 / 旋转 CD 切换，WebGL 封面流体背景（不支持时自动降级为 CSS），逐字歌词、对唱、伴唱、翻译、罗马音、间奏呼吸点，滚轮自由浏览，点击行跳转。
 - **歌词编辑**：在线搜索（按歌名 / 歌手 / 专辑 / 时长打分）、先预览再保存、导入文件（自动识别 UTF-8 / GB18030 / Shift-JIS / Big5）、手动编辑、时间偏移校准、整张专辑自动匹配（只保存高可信度结果）。
@@ -107,7 +108,7 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/me` | 会话 |
 | GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | 专辑（合并 Liner 元数据） |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | 资料库 |
-| GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id` | 媒体 |
+| GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?rotate=` | 媒体（`rotate` 为顺时针 90 / 180 / 270） |
 | PUT | `/api/albums/:id/meta` | 元数据覆盖、盒身颜色、liner notes |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 封面 / 背面 / 侧脊 / 碟面 / OBI |
 | POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 歌词本 |
