@@ -7,6 +7,11 @@ export const MAX_CASE_THICKNESS_MM = 60
 export const SPINE_HEIGHT_MM = 118
 export const DEFAULT_SPINE_WIDTH_MM = 6.5
 export const STANDARD_CASE_THICKNESS_MM = 10.4
+// The four half-round tabs and the tray notches share the disc centre.
+export const BOOKLET_TAB_OFFSET_MM = 40
+export const BOOKLET_TAB_DIAMETER_MM = 10
+export const LID_WALL_MM = 1.15
+export const LID_CLEARANCE_MM = .15
 // 纸张的 118 mm 对应 300 场景单位，盒体和内部纸张共用此换算比例。
 export const SCENE_UNITS_PER_MM = 300 / SPINE_HEIGHT_MM
 export const CASE_WIDTH = 142 * SCENE_UNITS_PER_MM

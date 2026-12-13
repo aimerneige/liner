@@ -77,9 +77,53 @@ async function checkTealInsert(selector, position) {
   assert.ok(green > 80 && blue > 80 && red < 70, selector + ' reveals the teal insert')
 }
 
+// Measure in case space, independent of camera perspective and zoom.
+async function checkNestedLid() {
+  const shell = await page.locator('[data-mesh=jewelCase]').evaluate(root => {
+    const css = el => getComputedStyle(el)
+    const mm = parseFloat(css(root).getPropertyValue('--mm'))
+    const matrix = el => new DOMMatrixReadOnly(css(el).transform)
+    const height = el => parseFloat(css(el).height) / mm
+    const front = matrix(root.querySelector('.jc-lid')).m43 / mm
+    const rear = matrix(root.querySelector('.jc-rear')).m43 / mm
+    const walls = ['top', 'bottom'].map(edge => {
+      const wall = root.querySelector('.jc-lid-flange.' + edge)
+      const faceY = side => (parseFloat(css(wall).top) +
+        matrix(wall).m32 * matrix(wall.querySelector('.' + side)).m43) / mm
+      const inward = y => edge === 'top' ? y : height(root) - y
+      const inner = inward(faceY('inner'))
+      const gaps = [...root.querySelectorAll('.jc-rear, .jc-tray, .jc-leaf')].map(el =>
+        parseFloat(css(el)[edge]) / mm - inner)
+      // The tab plane faces inwards, so its local X is mirrored. Sample
+      // both skins inside and outside each slot, including beyond the tab.
+      const tabs = root.querySelectorAll(edge === 'top' ? '.jc-tabs.tab :is(.tl,.tr)' : '.jc-tabs.tab :is(.bl,.br)')
+      const slots = [...wall.querySelectorAll('svg path')].flatMap(path =>
+        [...tabs].map(tab => {
+          const x = (parseFloat(css(wall).width) - parseFloat(css(tab).left)) / mm
+          const radius = parseFloat(css(tab).width) / (2 * mm)
+          const filled = (dx, y) => path.isPointInFill(new DOMPoint(x + dx, y * height(wall)))
+          return !filled(0, .12) && !filled(0, .58) && filled(0, .05) && filled(0, .65) &&
+            [-1, 1].every(sign => !filled(sign * (radius + .2), .35) && filled(sign * (radius + 1), .35))
+        }))
+      const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
+      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, depth: -matrix(wall).m23 * height(wall) }
+    })
+    return { type: root.dataset.caseType, thickness: front - rear, walls }
+  })
+  if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
+  for (const wall of shell.walls) {
+    assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
+    assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
+    assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
+    assert.ok(wall.depth >= .8 * shell.thickness && wall.depth <= .85 * shell.thickness)
+    assert.deepEqual(wall.slots, [true, true, true, true], 'both slots pass through both skins at the tab centres')
+  }
+}
+
 // Project the two pin centres through the real CSS perspective. The arms
 // must stay on their sockets even when the lid is perpendicular to the tray.
 async function checkCaseGeometry() {
+  await checkNestedLid()
   const drift = await page.locator('[data-mesh=hingePivot]').evaluate(pivot => {
     const centre = el => {
       const rect = el.getBoundingClientRect()

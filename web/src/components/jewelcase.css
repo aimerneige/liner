@@ -60,6 +60,11 @@
 }
 
 /* ---------- rear ---------- */
+/* Both fixed shell and swinging trays fit between the inner flange faces.
+   Their pin centres are inset equally, so Y never changes during rotation. */
+.jc-rear, .jc-tray, .jc-leaf {
+  inset-block: var(--base-inset);
+}
 .jc-rear {
   transform: rotateY(180deg) translateZ(calc(var(--D) / 2));
   background:
@@ -77,9 +82,9 @@
 .jc-rear .jc-insert {
   position: absolute;
   /* 138 × 118 mm tray inlay card inside the 142 × 125 mm clear shell */
-  inset: 2.8% 1.4%;
+  inset: calc(var(--mm) * 3.5 - var(--base-inset)) 1.4%;
   width: 97.2%;
-  height: 94.4%;
+  height: calc(var(--mm) * 118);
   object-fit: cover;
   border-radius: 1px;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45);
@@ -101,7 +106,7 @@
 /* Perforated spine fold creases on the back paper insert */
 .jc-rear-creases {
   position: absolute;
-  inset: 2.8% 1.47%;
+  inset: calc(var(--mm) * 3.5 - var(--base-inset)) 1.47%;
   border-inline: var(--shell-line) dashed #fcfbef94;
   box-shadow: inset 0 0 0 var(--shell-line) #08080970, inset 0 var(--mm) var(--mm) #0a10222b;
   background: linear-gradient(90deg, #08142380, #ffffff3d .54%, transparent 1.45% 98.55%, #fff4 99.52%, #03122085);
@@ -289,7 +294,7 @@
 .jc-left,
 .jc-right {
   width: var(--D);
-  height: 100%;
+  inset-block: var(--base-inset);
   overflow: hidden;
   /* Translucent clear polystyrene over internal tray wall */
   background: linear-gradient(
@@ -324,8 +329,8 @@
 .jc-inner-edge {
   position: absolute;
   left: 100%;
-  height: 100%;
-  width: calc(var(--D) - var(--lid-d));
+  inset-block: var(--base-inset);
+  width: calc(var(--D) - var(--lip-d));
   transform-origin: left;
   transform: translateZ(calc(var(--D) / -2)) rotateY(-90deg);
   backface-visibility: hidden;
@@ -351,7 +356,7 @@
   position: absolute;
   top: 50%;
   width: var(--paper);
-  height: 94.4%;
+  height: calc(var(--mm) * 118);
   translate: 0 -50%;
   object-fit: fill;
   backface-visibility: hidden;
@@ -389,16 +394,16 @@
   box-shadow: 1px 0 0 rgba(255, 255, 255, 0.2);
 }
 .jc-edge-seam.left {
-  right: var(--lid-d);
+  right: var(--lip-d);
 }
 .jc-edge-seam.right {
-  left: var(--lid-d);
+  left: var(--lip-d);
 }
 
 /* Moulded thumb-grip opening indentation on the right edge */
 .jc-thumb-notch {
   position: absolute;
-  left: calc(var(--lid-d) - 0.5px);
+  left: calc(var(--lip-d) - 0.5px);
   top: 50%;
   width: calc(max(2px, var(--mm) * 1.8));
   height: calc(var(--H) * 0.2);
@@ -467,35 +472,35 @@
   background: color-mix(in srgb, var(--case-bg) 92%, #18181c);
 }
 .jc-top {
-  top: calc(var(--D) / -2);
+  top: calc(var(--base-inset) - var(--D) / 2);
   transform: rotateX(90deg);
 }
 .jc-bottom {
-  top: calc(var(--H) - var(--D) / 2);
+  top: calc(var(--H) - var(--base-inset) - var(--D) / 2);
   transform: rotateX(-90deg);
 }
-/* Above the parting line the side rails travel with the lid. Keep a
-   full-depth socket at the spine, and leave custom-width spine art intact. */
+/* The socket is full depth. The rest of the inset rail clears the booklet
+   and runs behind the outer flange when closed. */
 .jc-top:has(.jc-pin) {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lid-d)), var(--hinge) calc(100% - var(--lid-d)), var(--hinge) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lip-d)), var(--hinge) calc(100% - var(--lip-d)), var(--hinge) 100%, 0 100%);
 }
 .jc-bottom:has(.jc-pin) {
-  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lid-d), 100% var(--lid-d), 100% 100%, 0 100%);
+  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lip-d), 100% var(--lip-d), 100% 100%, 0 100%);
 }
 .jc:is([data-case-type=jewel], [data-case-type=slim]):not(.has-slip:not(.slip-off)) .jc-right {
-  clip-path: inset(0 0 0 min(var(--lid-d), 100% - var(--paper)));
+  clip-path: inset(0 0 0 min(var(--lip-d), 100% - var(--paper)));
 }
 .jc-edge-long-seam {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - var(--lid-d) - var(--mm));
+  top: calc(100% - var(--lip-d) - var(--mm));
   height: var(--mm);
   background: var(--rail);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .jc-bottom .jc-edge-long-seam {
-  top: var(--lid-d);
+  top: var(--lip-d);
 }
 /* The fixed pin and the eye of the rotating arm share one axis. Top and
    bottom have opposite local Y directions in the shell's depth dimension. */
@@ -510,8 +515,8 @@
 }
 .jc-pin { left: var(--pivot-x); top: calc(50% + var(--pivot-z)) }
 .jc-bottom .jc-pin { top: calc(50% - var(--pivot-z)) }
-.jc-pin.rear { top: var(--lid-d) }
-.jc-bottom .jc-pin.rear { top: calc(100% - var(--lid-d)) }
+.jc-pin.rear { top: var(--lip-d) }
+.jc-bottom .jc-pin.rear { top: calc(100% - var(--lip-d)) }
 
 /* The back card, floor, hub seat, label and spring tips sit at different
    depths. Compress the stack for slim cases and under additional leaves. */
@@ -590,9 +595,9 @@
 
 .jc-tray-insert {
   position: absolute;
-  inset: 2.8% 1.4%;
+  inset: calc(var(--mm) * 3.5 - var(--base-inset)) 1.4%;
   width: 97.2%;
-  height: 94.4%;
+  height: calc(var(--mm) * 118);
   object-fit: cover;
   transform: translateZ(calc(var(--tray-floor) * -.68));
 }
@@ -636,7 +641,7 @@
    faces and the disc. No positioning relative to a fractional CSS border. */
 .jc-well {
   position: absolute;
-  top: 0;
+  top: calc(-1 * var(--base-inset));
   right: 0;
   width: var(--H);
   height: var(--H);
@@ -784,9 +789,10 @@
 
 /* ---------- flip trays (multi-disc) ---------- */
 /* The lid and every leaf rotate in the same case coordinate system. */
+.jc-pivot { inset-block: 0 }
 .jc-pivot, .jc-leaf {
   position: absolute;
-  inset: 0;
+  inset-inline: 0;
   transform-style: preserve-3d;
   transform-origin: var(--pivot-x) center var(--pivot-z);
 }
@@ -799,7 +805,7 @@
 /* The arm spans the X/Z distance from the shared pin to the panel edge.
    Rotate about the eye so both ends remain attached throughout the turn. */
 .jc-leaf-arm {
-  --radius: min(var(--mm) * 2, var(--lid-d) * .8);
+  --radius: min(var(--mm) * 2, var(--lip-d) * .8);
   --reach: calc(var(--hinge) - var(--pivot-x));
   --drop: calc(var(--pivot-z) - var(--leaf-z));
   position: absolute;
@@ -917,33 +923,43 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  --book-depth: calc(var(--lid-d) * .59);
+  --book-depth: calc(var(--lip-d) * .59);
   transform: translateZ(calc(var(--D) / 2));
 }
 .jc-lid-flange {
   position: absolute;
-  background: var(--rail),
-    repeating-linear-gradient(90deg, #0a14254d 0 var(--shell-line), #f2ffff80 var(--shell-line) calc(var(--shell-line) * 2), transparent 0 max(2px, var(--mm) * .76));
-  box-shadow: inset 0 0 0 var(--shell-line) #e6f4ff75, 0 0 0 var(--shell-line) #1d2b3740;
 }
+/* Both profiles start at the front panel and run towards -Z. Their local
+   extrusion axis points down (+Y), so the bottom starts one wall higher. */
 .jc-lid-flange.top, .jc-lid-flange.bottom {
   left: var(--hinge);
   right: 0;
-  height: var(--lid-d);
-}
-.jc-lid-flange.top {
-  top: 0;
+  height: var(--flange-d);
+  transform-style: preserve-3d;
   transform-origin: top center;
   transform: rotateX(-90deg);
 }
-.jc-lid-flange.bottom {
-  bottom: 0;
-  transform-origin: bottom center;
-  transform: rotateX(90deg);
+.jc-lid-flange.top { top: 0 }
+.jc-lid-flange.bottom { top: calc(100% - var(--wall)) }
+.jc-flange-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.top > .jc-flange-face.inner, .bottom > .jc-flange-face.outer {
+  transform: translateZ(var(--wall));
+}
+.jc-flange-face.inner { opacity: .48 }
+.jc-flange-edge {
+  position: absolute;
+  transform-origin: 0 0;
+  background: linear-gradient(#f4ffffcc, #41597099 40%, #102337aa 68%, #f2ffffb0);
 }
 .jc-lid-flange.right {
-  inset: 0 0 0 auto;
-  width: var(--lid-d);
+  inset: var(--wall) 0 var(--wall) auto;
+  width: var(--lip-d);
+  box-shadow: inset 0 0 0 var(--shell-line) #e6f4ff75, 0 0 0 var(--shell-line) #1d2b3740;
   transform-origin: right center;
   transform: rotateY(-90deg);
   background: linear-gradient(90deg, #effaffab, #14253380 16%, #f5ffff4d 45%, #20334159 82%, #fff8);
@@ -960,19 +976,22 @@
   border: var(--shell-line) solid #ffffff73;
 }
 
-/* An arm is a prolongation of each ribbed flange, round at the pin. */
+/* The arm meets the inner wall, with the eye extending to the socket. */
 .jc-arm {
-  --radius: min(var(--mm) * 3.15, var(--lid-d) * .88);
+  --radius: min(var(--mm) * 3.15, var(--pin-depth) * .88);
+  transform-style: preserve-3d;
   position: absolute;
   left: calc(var(--pivot-x) - var(--hinge) - var(--radius));
   width: calc(var(--hinge) - var(--pivot-x) + var(--radius));
   height: calc(var(--radius) * 2);
-  top: calc(100% - var(--radius));
+  top: calc(var(--pin-depth) - var(--radius));
   border-radius: var(--radius) 0 20% var(--radius);
   background: var(--rail), linear-gradient(103deg, #c4e4ff66, #fff2 38%, #17263580 41%, #fff8 47%, #1425334d);
   box-shadow: inset 0 0 0 var(--shell-line) #fff8, 0 0 0 var(--shell-line) #08142280;
 }
-.bottom .jc-arm { top: calc(0px - var(--radius)); scale: 1 -1 }
+.top > .jc-arm { transform: translateZ(var(--wall)) }
+.top > .jc-arm .jc-boss { transform: translateZ(calc(var(--base-inset) - var(--wall))) }
+.bottom > .jc-arm .jc-boss { transform: translateZ(calc(var(--wall) - var(--base-inset))) }
 .jc-boss { left: var(--radius); top: 50% }
 .jc-arm::after {
   content: '';
@@ -1123,11 +1142,14 @@
 }
 
 .jc-lid-in {
+  /* The booklet backing ends at the inner faces, short of the relief slots. */
+  inset-block: var(--wall);
   transform: rotateY(180deg) translateZ(var(--book-depth));
   background: linear-gradient(90deg, #e7f4ff78, #1823306b .8%, #fff6 1.5%, transparent 2.1% 97.9%, #121e2666 98.6%, #fff8 99.3%, #1423305c);
 }
 .jc[data-case-type='digipak'] .jc-lid-in,
 .jc[data-case-type='sleeve'] .jc-lid-in {
+  inset-block: 0;
   transform: rotateY(180deg);
   background: color-mix(in srgb, var(--case-bg) 88%, #16161b);
 }
@@ -1162,12 +1184,12 @@
 }
 .jc-tabs.tab {
   inset: 0 0 0 var(--hinge);
-  transform: rotateY(180deg) translateZ(calc(var(--lid-d) * .91));
+  transform: rotateY(180deg) translateZ(calc(var(--lip-d) * .91));
 }
 .jc-tabs i {
   position: absolute;
-  top: calc(var(--mm) * 1.15);
-  width: calc(var(--mm) * 10);
+  top: var(--wall);
+  width: var(--tab-width);
   height: calc(var(--mm) * 4.7);
   translate: -50% 0;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
@@ -1180,15 +1202,16 @@
 .jc-tabs i::before {
   content: '';
   position: absolute;
-  inset: -12% -6% 74%;
+  /* Bridge the two shoulders just beyond the 11.2 mm relief. */
+  inset: -12% -10% 74%;
   border-radius: 1px;
   background: var(--rail);
 }
-.jc-tabs .tl, .jc-tabs .bl { left: 18% }
-.jc-tabs .tr, .jc-tabs .br { left: 82% }
+.jc-tabs .tl, .jc-tabs .bl { left: calc(50% - var(--tab-offset)) }
+.jc-tabs .tr, .jc-tabs .br { left: calc(50% + var(--tab-offset)) }
 .jc-tabs .bl, .jc-tabs .br {
   top: auto;
-  bottom: calc(var(--mm) * 1.15);
+  bottom: var(--wall);
   rotate: 180deg;
 }
 .jc-tabs.recess i {

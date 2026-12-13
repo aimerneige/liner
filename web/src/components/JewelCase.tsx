@@ -1,6 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useT } from '../i18n'
+import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
 import type { DiscFormat } from '../packaging/types'
@@ -8,6 +9,9 @@ import { Disc } from './Disc'
 import { SpinePaper } from './SpinePaper'
 import { CenterHub, HubSeat, TrayRim } from './TrayMoulding'
 import './jewelcase.css'
+
+// Load Three.js only for cases with a moulded lid.
+const LidFlanges = lazy(() => import('./LidFlanges'))
 
 /** spine: edge-on on the shelf; free: 360° interactive orbit & zoom */
 export type CaseView = 'spine' | 'closed' | 'open' | 'back' | 'free'
@@ -124,7 +128,11 @@ export function JewelCase({
   const W = H * (art.widthMm / art.heightMm)
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
   const hingeWidth = art.hasHinge ? W - H : 0
-  const lidD = art.hasPlasticShell
+  // The opening lip and booklet stay shallow. Only the top and bottom walls
+  // wrap around the base, entirely within the existing case depth.
+  const flangeDepth = D * .825
+  const pinDepth = Math.min(flangeDepth / 2, 4.4 * mm)
+  const lipDepth = art.hasPlasticShell
     ? art.caseType === 'fatbox'
       ? Math.min(D * 0.22, 4.0 * mm)
       : art.caseType === 'slim'
@@ -134,7 +142,7 @@ export function JewelCase({
 
   const isFree = view === 'free'
   const open = isFree ? freeOpen : view === 'open'
-  const hingePivotOffset = art.hasHinge ? hingeWidth / 2 - 0.5 * mm : 0
+  const hingePivotOffset = art.hasHinge ? hingeWidth / 2 - mm : 0
   const hideObi = open || obiOff
   const hideSlipcase = open || slipcaseOff
   // an OBI goes around the outermost case
@@ -443,9 +451,15 @@ export function JewelCase({
     '--W': `${W}px`,
     '--H': `${H}px`,
     '--D': `${D}px`,
-    '--lid-d': `${lidD}px`,
+    '--lip-d': `${lipDepth}px`,
+    '--flange-d': `${flangeDepth}px`,
+    '--wall': `${LID_WALL_MM * mm}px`,
+    '--base-inset': `${art.hasPlasticShell ? (LID_WALL_MM + LID_CLEARANCE_MM) * mm : 0}px`,
+    '--pin-depth': `${pinDepth}px`,
+    '--tab-offset': `${BOOKLET_TAB_OFFSET_MM * mm}px`,
+    '--tab-width': `${BOOKLET_TAB_DIAMETER_MM * mm}px`,
     '--pivot-x': `${hingePivotOffset}px`,
-    '--pivot-z': `${art.hasHinge ? D / 2 - lidD : D / 2}px`,
+    '--pivot-z': `${art.hasHinge ? D / 2 - pinDepth : D / 2}px`,
     '--hinge': `${hingeWidth}px`,
     '--mm': `${mm}px`,
     '--paper': `${art.spinePaper * 100}%`,
@@ -627,11 +641,9 @@ export function JewelCase({
             <div className="jc-lid" data-mesh="frontLid">
               {art.hasPlasticShell && (
                 <>
-                  {(['top', 'bottom'] as const).map(edge => (
-                    <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
-                      <i className="jc-arm"><i className="jc-boss" /></i>
-                    </div>
-                  ))}
+                  <Suspense fallback={null}>
+                    <LidFlanges width={art.heightMm} depth={flangeDepth / mm} />
+                  </Suspense>
                   <div className="jc-booklet-edge" aria-hidden="true" />
                   <div className="jc-booklet-edge fold" aria-hidden="true" />
                   <BookletTabs kind="tab" />
@@ -840,7 +852,7 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
       data-mesh="obiStrip"
       style={{
         width: part === 'spine' ? '100%' : width * mm,
-        height: `${(obi.heightMm / 125) * 100}%`,
+        height: obi.heightMm * mm,
         backgroundImage: `url("${obi.url}")`,
         backgroundSize: `${(total / Math.max(0.1, width)) * 100}% 100%`,
         backgroundPosition: `${width >= total ? 0 : (offset / (total - width)) * 100}% 0`,
