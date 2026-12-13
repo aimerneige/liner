@@ -482,6 +482,10 @@
 /* The socket is full depth. The rest of the inset rail clears the booklet
    and runs behind the outer flange when closed. */
 .jc-top:has(.jc-socket), .jc-bottom:has(.jc-socket) {
+  /* Soft clear-polystyrene rail so the inset hinge tab never prints a hard
+     rectangular outline through the outer fluted lid flange. */
+  background: linear-gradient(180deg, rgba(235, 248, 255, 0.34), rgba(160, 190, 210, 0.14) 26%, rgba(28, 46, 66, 0.14) 68%, rgba(235, 248, 255, 0.22));
+  box-shadow: none;
   /* The rails face opposite directions. Bore each one on the pin axis. */
   mask-image: radial-gradient(circle at var(--pivot-x) var(--socket-y),
     transparent calc(var(--socket-r) - .25px), black calc(var(--socket-r) + .25px));
@@ -504,7 +508,8 @@
   top: calc(100% - var(--lip-d) - var(--mm));
   height: var(--mm);
   background: var(--rail);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  opacity: .45;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 .jc-bottom .jc-edge-long-seam {
   top: var(--lip-d);
@@ -519,7 +524,7 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  box-shadow: 0 0 0 var(--shell-line) #1425368f, 0 0 0 calc(var(--shell-line) * 2) #effaff82;
+  box-shadow: 0 0 0 var(--shell-line) rgba(20, 37, 54, 0.16), 0 0 0 calc(var(--shell-line) * 1.5) rgba(239, 250, 255, 0.22);
 }
 .jc-socket.rear { top: var(--lip-d) }
 .jc-bottom .jc-socket.rear { top: calc(100% - var(--lip-d)) }
@@ -527,24 +532,21 @@
   top: var(--pin-depth);
   width: calc(2 * (var(--socket-r) - var(--mm) * .12));
   transform-style: preserve-3d;
-  background: radial-gradient(circle at 39% 34%, #f8ffffde, #92a8ba94 38%, #223245ad 56%, #f5ffffa8 66%, #0a111bb0);
-  box-shadow: inset 0 0 0 var(--shell-line) #e8faff91;
+  background: radial-gradient(circle at 38% 34%,
+    rgba(248, 255, 255, 0.34),
+    rgba(162, 188, 206, 0.16) 44%,
+    rgba(24, 42, 60, 0.18) 72%,
+    rgba(240, 252, 255, 0.12) 88%,
+    transparent);
+  box-shadow: inset 0 0 0 var(--shell-line) rgba(235, 250, 255, 0.2);
 }
 .top > .jc-pin { transform: translateZ(var(--base-inset)) }
 .bottom > .jc-pin { transform: translateZ(calc(var(--wall) - var(--base-inset))) rotateY(180deg) }
-.jc-pin::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  transform: translateZ(calc(var(--wall) - var(--base-inset)));
-  box-shadow: inset 0 0 0 var(--shell-line) #09203a88;
-}
 
 /* The back card, floor, hub seat, label and spring tips sit at different
    depths. Compress the stack for slim cases and under additional leaves. */
 .jc {
-  --socket-r: min(var(--mm) * 1.55, var(--D) * .23);
+  --socket-r: min(var(--mm) * 1.0, var(--D) * .17);
   --tray-plastic: transparent;
   --tray-tooth: #e5f5ff99;
   --hub-glint: #edfaffba;
@@ -956,11 +958,11 @@
 .top > .jc-flange-face.inner, .bottom > .jc-flange-face.outer {
   transform: translateZ(var(--wall));
 }
-.jc-flange-face.inner { opacity: .48 }
+.jc-flange-face.inner { opacity: .3 }
 .jc-flange-edge {
   position: absolute;
   transform-origin: 0 0;
-  background: linear-gradient(#ffffffe6, #cce4f599 32%, #7da0bd70 65%, #f4ffffcc);
+  background: linear-gradient(rgba(255, 255, 255, 0.65), rgba(204, 228, 245, 0.42) 32%, rgba(125, 160, 189, 0.28) 65%, rgba(244, 255, 255, 0.55));
 }
 .jc-lid-flange.right {
   inset: var(--wall) 0 var(--wall) auto;

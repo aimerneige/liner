@@ -16,20 +16,28 @@ interface FlangeDimensions {
 
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
-function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions) {
-  // One continuous outer plane all the way to the spine. Only the rear
-  // edge tapers around the pivot, leaving the front silhouette straight.
-  const earDepth = pinDepth * 1.8
-  const corner = Math.min(.65, pinDepth * .3)
-  const shoulder = (pivotX + hinge) / 2
+function flangeFaces({ width, depth, hinge }: FlangeDimensions) {
+  // One continuous outer plane all the way to the spine. The left hinge ear
+  // extends deeper (almost to the back base), then steps up to a shallower
+  // main body wall that mates with the back base along a stepped seam.
+  const earDepth = depth
+  const bodyDepth = depth * .79
+  const corner = Math.min(.55, earDepth * .08)
+  const stepRun = Math.min(1.6, (earDepth - bodyDepth) * .75)
+  const stepStart = hinge
+  const stepEnd = hinge + stepRun
   const profile = new Shape()
   profile.moveTo(corner, 0)
   profile.quadraticCurveTo(0, 0, 0, corner)
   profile.lineTo(0, earDepth - corner)
   profile.quadraticCurveTo(0, earDepth, corner, earDepth)
-  profile.lineTo(pivotX, earDepth)
-  profile.bezierCurveTo(shoulder, earDepth, shoulder, depth, hinge, depth)
-  profile.lineTo(width, depth)
+  profile.lineTo(stepStart, earDepth)
+  profile.bezierCurveTo(
+    stepStart + stepRun * .45, earDepth,
+    stepStart + stepRun * .55, bodyDepth,
+    stepEnd, bodyDepth,
+  )
+  profile.lineTo(width, bodyDepth)
   profile.lineTo(width, 0)
   profile.closePath()
 
@@ -98,7 +106,7 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
               </linearGradient>
             </defs>
             <path id={sheen + '-profile'} d={outline} fillRule="evenodd" clipRule="evenodd"
-              fill={`url(#${sheen})`} stroke="#f3ffffb8" strokeWidth=".23" />
+              fill={`url(#${sheen})`} stroke={face === 'outer' ? '#f3ffffb8' : 'none'} strokeWidth=".23" />
             {face === 'outer' && (
               <>
                 {/* The SVG viewBox is in mm. Repeat across X independently of

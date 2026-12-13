@@ -129,8 +129,9 @@ export function JewelCase({
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
   const hingeWidth = art.hasHinge ? W - H : 0
   // The opening lip and booklet stay shallow. Only the top and bottom walls
-  // wrap around the base, entirely within the existing case depth.
-  const flangeDepth = D * .88
+  // wrap around the base, entirely within the existing case depth. The left
+  // hinge ear extends almost to the back base before stepping up along the body.
+  const flangeDepth = D * .94
   const pinDepth = Math.min(flangeDepth / 2, 4.4 * mm)
   const lipDepth = art.hasPlasticShell
     ? art.caseType === 'fatbox'

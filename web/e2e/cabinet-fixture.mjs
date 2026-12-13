@@ -134,8 +134,11 @@ async function checkNestedLid() {
         gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
         gradient.y1.baseVal.value === gradient.y2.baseVal.value
       const fits = parseFloat(css(pin).width) < parseFloat(css(socket).width) && css(socket.parentElement).maskImage !== 'none'
+      const stepped = profile.isPointInFill(new DOMPoint(hinge * .5, wallDepth * .9)) &&
+        !profile.isPointInFill(new DOMPoint(hinge + 4, wallDepth * .9)) &&
+        profile.isPointInFill(new DOMPoint(hinge + 4, wallDepth * .7))
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
-      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, depth: -matrix(wall).m23 * height(wall) }
+      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, stepped, depth: -matrix(wall).m23 * height(wall) }
     })
     return { type: root.dataset.caseType, thickness: front - rear, walls }
   })
@@ -147,7 +150,8 @@ async function checkNestedLid() {
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
-    assert.ok(wall.depth >= .85 * shell.thickness && wall.depth <= .9 * shell.thickness)
+    assert.ok(wall.depth >= .9 * shell.thickness && wall.depth <= .98 * shell.thickness)
+    assert.ok(wall.stepped, 'left hinge ear extends deeper than the right main body flange')
     assert.deepEqual(wall.slots, [true, true, true, true], '1.15 mm slots pass through both skins near the front lid edge')
   }
 }
