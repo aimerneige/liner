@@ -43,7 +43,7 @@ await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
     Object.assign(packaging, next)
     return route.fulfill({ json: { packaging } })
   }
-  const json = url.pathname === '/api/auth/me' ? { username: 'test', canEdit: true }
+  const json = url.pathname === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
     : url.pathname === '/api/albums' ? { albums: [album()], hasMore: false }
     : url.pathname === '/api/albums/s' ? detail()
     : {}

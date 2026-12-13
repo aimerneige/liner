@@ -52,7 +52,7 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
       : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><rect width="500" height="500" fill="#26344b"/><circle cx="250" cy="250" r="145" fill="#d5af76"/></svg>'
     return route.fulfill({ contentType: 'image/svg+xml', body })
   }
-  const json = path === '/api/auth/me' ? { username: 'test', canEdit: true }
+  const json = path === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
     : path === '/api/albums' ? { albums, hasMore: false }
     : path.startsWith('/api/albums/') ? {
       ...albums[id], original: albums[id], canEdit: true, notes: '', obiText: '',
