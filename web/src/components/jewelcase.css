@@ -51,7 +51,9 @@
   /* Clear acrylic rim walls remain subtly visible from inside when lid is open in 360° */
   backface-visibility: visible;
 }
-/* Cardboard cases have opaque edges */
+/* A folded inlay is printed on the outside. Culling these faces also
+   prevents edge-on walls from cutting through a turned transparent leaf. */
+.jc-left, .jc-right, .jc-leaf-edge,
 .jc[data-case-type='digipak'] .jc-edge,
 .jc[data-case-type='sleeve'] .jc-edge {
   backface-visibility: hidden;
@@ -60,7 +62,11 @@
 /* ---------- rear ---------- */
 .jc-rear {
   transform: rotateY(180deg) translateZ(calc(var(--D) / 2));
-  background: linear-gradient(145deg, #1b1c23, #0f1015);
+  background:
+    var(--rail) top / 100% 2.8% no-repeat,
+    var(--rail) bottom / 100% 2.8% no-repeat,
+    linear-gradient(90deg, #f8ffff69, #020f1b9c .42%, #fff5 1.2%, transparent 2% 98%, #f6ffff78 98.6%, #030d1b80 99.6%, #fff8),
+    linear-gradient(130deg, #fff3, #01071757), var(--tray-plastic);
   border-radius: 3px;
   overflow: hidden;
   box-shadow:
@@ -95,22 +101,34 @@
 /* Perforated spine fold creases on the back paper insert */
 .jc-rear-creases {
   position: absolute;
-  inset: 2.8% 2.1%;
-  border-left: 1px dashed rgba(255, 255, 255, 0.16);
-  border-right: 1px dashed rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 1px 0 0 rgba(0, 0, 0, 0.28),
-    inset -1px 0 0 rgba(0, 0, 0, 0.28);
+  inset: 2.8% 1.47%;
+  border-inline: var(--shell-line) dashed #fcfbef94;
+  box-shadow: inset 0 0 0 var(--shell-line) #08080970, inset 0 var(--mm) var(--mm) #0a10222b;
+  background: linear-gradient(90deg, #08142380, #ffffff3d .54%, transparent 1.45% 98.55%, #fff4 99.52%, #03122085);
 }
+.jc-rear-creases::before, .jc-rear-creases::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--mm) * 2.8);
+  background:
+    repeating-linear-gradient(90deg, #fff5, transparent var(--shell-line) calc(var(--mm) * .92)),
+    linear-gradient(90deg, #08121d66, transparent 8% 26%, #fff5 34%, transparent 37% 70%, #0208194d);
+}
+.jc-rear-creases::before { bottom: 100% }
+.jc-rear-creases::after { top: 100% }
 /* Top & bottom hinge arm recess slots visible on the rear shell */
 .jc-rear-slots::before,
 .jc-rear-slots::after {
   content: '';
   position: absolute;
-  right: calc(var(--hinge) - var(--mm) * 1.5);
-  width: calc(var(--mm) * 5.5);
-  height: calc(var(--mm) * 1.4);
-  background: rgba(235, 245, 242, 0.22);
+  right: var(--pivot-x);
+  translate: 50% 0;
+  width: calc(var(--mm) * 8.8);
+  height: calc(var(--mm) * 2.65);
+  background: linear-gradient(90deg, #080e17b0, #fcffff92 9%, #09233690 22% 75%, #fff7 92%, #071623ae);
+  box-shadow: 0 0 0 var(--shell-line) #04142980;
   border: 0.5px solid rgba(255, 255, 255, 0.35);
 }
 .jc-rear-slots::before {
@@ -144,7 +162,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent 10% 90%, rgba(0, 0, 0, 0.14)),
+    linear-gradient(90deg, #fff5, #60432620 2%, transparent 6% 95%, #180f0821 99%, #fff6),
+    linear-gradient(156deg, #fff1, transparent 35% 71%, #21140517),
     repeating-linear-gradient(0deg, rgba(120, 105, 80, 0.025) 0 1px, transparent 1px 3px);
 }
 .jc-obi-front {
@@ -191,8 +210,13 @@
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.16);
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 38% 70%, rgba(0, 0, 0, 0.12));
+  box-shadow: inset 0 0 0 var(--shell-line) #fcf8ec61, inset 0 calc(var(--mm) * -.62) calc(var(--mm) * .7) #261e1938;
+  background: linear-gradient(115deg, #fff2, transparent 38% 70%, #0002);
+}
+.jc-slip-face:is(.front, .back)::after {
+  background:
+    linear-gradient(90deg, #0004, #fff3 .65%, transparent 2% 98%, #29160233 99.4%, #fff5),
+    linear-gradient(122deg, #f9f2e61a, transparent 50% 70%, #160f081f);
 }
 .jc-slip-face img {
   position: absolute;
@@ -294,6 +318,30 @@
   left: calc(var(--W) - var(--D) / 2);
   transform: rotateY(90deg);
 }
+
+/* Inside of the opening edge. The outside carries the printed spine, the
+   return face only shows the clear channel and the two catches. */
+.jc-inner-edge {
+  position: absolute;
+  left: 100%;
+  height: 100%;
+  width: calc(var(--D) - var(--lid-d));
+  transform-origin: left;
+  transform: translateZ(calc(var(--D) / -2)) rotateY(-90deg);
+  backface-visibility: hidden;
+  background: linear-gradient(90deg, #e6f5ffb5, #10202e78 8%, #c4d6de54 20%, #23314147 70%, #f4ffff78 90%, #040e1985),
+    var(--tray-plastic);
+  box-shadow: inset 0 0 0 var(--shell-line) #f7ffff91;
+}
+.jc-inner-edge::before, .jc-inner-edge::after {
+  content: '';
+  position: absolute;
+  inset: 19% 0 auto 30%;
+  height: calc(var(--mm) * 4.6);
+  border-radius: 25% 0 0 25%;
+  background: var(--rail);
+}
+.jc-inner-edge::after { top: auto; bottom: 19% }
 
 /* Spine paper fold:
    On jc-left (rotateY -90°), local left:0 is Rear (z=-D/2), right:0 is Front (z=+D/2).
@@ -401,8 +449,8 @@
   height: var(--D);
   width: 100%;
   background:
-    linear-gradient(#edffff9c, #62747e8a 9%, #20293294 45%, #0a1017bc 46% 50%, #d0e6fa70 52%, #79858d59 85%, #edfaff85),
-    repeating-linear-gradient(90deg, #14191d68 0 1px, transparent 1px 14%);
+    var(--rail),
+    linear-gradient(90deg, #d5eeff29, #14213685 13%, #cbebff4d 23%, transparent 49%, #fff4 83%, #03081566);
   box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.35);
 }
 .jc[data-case-type='digipak'] .jc-top,
@@ -426,98 +474,142 @@
   top: calc(var(--H) - var(--D) / 2);
   transform: rotateX(-90deg);
 }
+/* Above the parting line the side rails travel with the lid. Keep a
+   full-depth socket at the spine, and leave custom-width spine art intact. */
+.jc-top:has(.jc-pin) {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lid-d)), var(--hinge) calc(100% - var(--lid-d)), var(--hinge) 100%, 0 100%);
+}
+.jc-bottom:has(.jc-pin) {
+  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lid-d), 100% var(--lid-d), 100% 100%, 0 100%);
+}
+.jc:is([data-case-type=jewel], [data-case-type=slim]):not(.has-slip:not(.slip-off)) .jc-right {
+  clip-path: inset(0 0 0 min(var(--lid-d), 100% - var(--paper)));
+}
 .jc-edge-long-seam {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - var(--lid-d));
-  height: 1px;
-  background: rgba(30, 38, 44, 0.35);
+  top: calc(100% - var(--lid-d) - var(--mm));
+  height: var(--mm);
+  background: var(--rail);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .jc-bottom .jc-edge-long-seam {
   top: var(--lid-d);
 }
-/* Hinge pivot pin seen end-on in the top and bottom edges */
-.jc-pin {
+/* The fixed pin and the eye of the rotating arm share one axis. Top and
+   bottom have opposite local Y directions in the shell's depth dimension. */
+.jc-pin, .jc-boss {
   position: absolute;
-  left: calc(var(--hinge) / 2 - var(--mm) * 1.5);
-  top: 58%;
-  width: calc(var(--mm) * 2.6);
+  width: min(var(--mm) * 3.1, var(--D) * .46);
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f6faf8, #9aa9a4 58%, #53605c);
-  box-shadow: 0 0 0 1px rgba(34, 42, 40, 0.42);
+  background: radial-gradient(circle at 39% 34%, #f8ffffde, #92a8ba94 38%, #223245ad 56%, #f5ffffa8 66%, #0a111bb0);
+  box-shadow: 0 0 0 var(--shell-line) #1425368f, 0 0 0 calc(var(--shell-line) * 2) #effaff82;
 }
-.jc-pin.rear {
-  top: 26%;
-}
+.jc-pin { left: var(--pivot-x); top: calc(50% + var(--pivot-z)) }
+.jc-bottom .jc-pin { top: calc(50% - var(--pivot-z)) }
+.jc-pin.rear { top: var(--lid-d) }
+.jc-bottom .jc-pin.rear { top: calc(100% - var(--lid-d)) }
 
-/* The raised spine, base, flip trays and hub are moulded from the same plastic. */
+/* The back card, floor, hub seat, label and spring tips sit at different
+   depths. Compress the stack for slim cases and under additional leaves. */
 .jc {
   --tray-plastic: transparent;
-  --tray-tooth: #fff5;
+  --tray-tooth: #e5f5ff99;
+  --hub-glint: #edfaffba;
+  --shell-line: max(.65px, var(--mm) * .25);
+  --rim-depth: min(var(--mm) * 2.8, var(--D) * .28);
+  --tray-floor: min(var(--mm) * 2.5, var(--D) * .23);
+  --rail: linear-gradient(#f7ffffca, #1126337d 13%, #cedfea63 29%, #6880942e 65%, #16202d99 82%, #eefaffbd);
 }
 .jc[data-tray-type='solid'] {
   --tray-plastic: var(--tray-color);
-  --tray-tooth: color-mix(in srgb, var(--tray-color) 80%, white);
+  --tray-tooth: color-mix(in srgb, var(--tray-color) 94%, white);
+  --hub-glint: #e6f2ff66;
 }
 .jc-tray {
-  transform: translateZ(calc(var(--D) / -2 + 1px));
-  border-radius: 3px;
+  transform: translateZ(calc(var(--D) / -2 + var(--tray-floor)));
+  transform-style: preserve-3d;
+  border-radius: calc(var(--mm) * .85);
+}
+.jc-tray.has-leaves {
+  --rim-depth: min(var(--mm) * 2, var(--D) * .15);
+  --tray-floor: min(var(--mm) * 1.6, var(--D) * .13);
 }
 .jc-tray, .jc-leaf-face {
-  --disc-size: calc(var(--H) * 120 / 125);
-  overflow: clip;
+  --disc-size: calc(var(--mm) * 120);
   background-color: var(--tray-plastic);
-  border: calc(var(--mm) * 1.5) solid;
-  border-color: #edf5f157 #8fa4a143 #8299954d #e6f0ed52;
-  box-shadow: inset 0 0 0 1px #fff4, inset 0 0 calc(var(--mm) * 4) #0003;
+  box-shadow: inset 0 0 0 var(--shell-line) #eefaff73, inset 0 0 calc(var(--mm) * 3) #04102055;
 }
+.jc-tray-frame {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(var(--rim-depth));
+  border: var(--shell-line) solid #d7eeff9c;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--shell-line) #0209119c, inset 0 0 0 calc(var(--mm) * .8) #b7cddd70;
+  background:
+    var(--rail) top / 100% calc(var(--mm) * 1.55) no-repeat,
+    var(--rail) bottom / 100% calc(var(--mm) * 1.55) no-repeat,
+    linear-gradient(90deg, #b5c5d683, #0006 22%, #effaff7a 52%, #0007 65%, #fff8) right / calc(var(--mm) * 1.32) 100% no-repeat;
+}
+.jc-tray-frame::before, .jc-tray-frame::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 19%;
+  width: calc(var(--mm) * 1.8);
+  height: calc(var(--mm) * 4.6);
+  border-radius: 35% 0 0 35%;
+  background: var(--rail);
+  box-shadow: 0 0 0 var(--shell-line) #16263496;
+}
+.jc-tray-frame::after { top: auto; bottom: 19% }
+
 /* The moving lid shades only the part of the tray it covers. */
 .jc-tray::after, .jc-leaf-face.front::after {
   content: '';
   position: absolute;
-  inset: 0 0 0 max(0px, var(--hinge) - var(--mm) * 1.5);
-  pointer-events: none;
-  background: linear-gradient(95deg, #05070bce, #05070b7a 65%, transparent);
+  inset: 0 0 0 var(--hinge);
+  transform: translateZ(calc(var(--rim-depth) * 1.18));
+  background: linear-gradient(95deg, #05070bce, #05070b7a calc(var(--lid-reach, 100%) - 26%), transparent var(--lid-reach, 100%));
   opacity: var(--lid-shade, 0);
 }
-.jc-leaf-face.front::after {
-  left: max(0px, var(--hinge) / 2 - var(--mm) * 1.5);
-}
+.jc-leaf-face.front::after { left: 0 }
 .jc[data-case-type='digipak'] .jc-tray,
 .jc[data-case-type='sleeve'] .jc-tray {
-  border: 0;
   border-radius: 2px;
   box-shadow: inset 2px 0 8px -3px rgba(0, 0, 0, 0.45);
 }
 .jc[data-case-type='sleeve'] .jc-tray {
   background: var(--case-bg);
+  transform-style: flat;
 }
 
 .jc-tray-insert {
   position: absolute;
-  /* The 138 × 118 mm card extends under the smooth spine. */
-  inset: calc(var(--mm) * 1.9) calc(var(--mm) * 0.4);
-  width: calc(100% - var(--mm) * 0.8);
-  height: calc(100% - var(--mm) * 3.8);
+  inset: 2.8% 1.4%;
+  width: 97.2%;
+  height: 94.4%;
   object-fit: cover;
+  transform: translateZ(calc(var(--tray-floor) * -.68));
 }
 .jc[data-case-type='digipak'] .jc-tray-insert,
 .jc[data-case-type='sleeve'] .jc-tray-insert {
   inset: 0;
   width: 100%;
   height: 100%;
+  transform: none;
 }
 
 /* Glued-on plastic tray outline inside a Digipak right panel */
 .jc-digipak-tray-mount {
   position: absolute;
-  inset: 3.2% 3.4%;
-  border-radius: 3px;
-  border: calc(var(--mm) * 1.2) solid rgba(226, 236, 234, 0.28);
+  inset: 1% calc((100% - var(--H)) / 2);
+  border-radius: var(--mm);
+  border: calc(var(--mm) * .8) solid rgba(226, 236, 234, 0.28);
   background: var(--tray-plastic);
   box-shadow:
     0 1px 4px rgba(0, 0, 0, 0.42),
@@ -534,78 +626,91 @@
 }
 .jc-sleeve-liner {
   position: absolute;
-  inset: 2.2%;
   border-radius: 4px 50% 50% 4px / 4px 50% 50% 4px;
   background: rgba(246, 244, 238, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(0.5px);
 }
 
-.jc-tray-ring,
-.jc-disc,
-.jc .cd-read-side,
-.jc-tray-hub,
-.jc-tray-return {
+/* The 125 mm square is shared by the insert, the two mirrored leaf
+   faces and the disc. No positioning relative to a fractional CSS border. */
+.jc-well {
   position: absolute;
-  /* centre of the square disc area */
-  left: var(--cx, calc(var(--hinge) + (var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5));
-  top: 50%;
-  translate: -50% -50%;
+  top: 0;
+  right: 0;
+  width: var(--H);
+  height: var(--H);
+  transform-style: preserve-3d;
 }
-.jc[data-case-type='digipak'] .jc-tray-ring,
-.jc[data-case-type='digipak'] .jc-disc,
-.jc[data-case-type='digipak'] .jc-tray-hub,
-.jc[data-case-type='digipak'] .jc-tray-return,
-.jc[data-case-type='sleeve'] .jc-disc,
-.jc[data-case-type='sleeve'] .jc-tray-return {
-  left: var(--cx, 50%);
+.jc[data-case-type='digipak'] .jc-well {
+  right: calc((100% - var(--H)) / 2);
 }
 
+.jc-well > * {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  backface-visibility: hidden;
+}
+.jc-well > .jc-sleeve-liner { inset: 2.2%; translate: none }
 .jc .cd-read-side {
   --cd: var(--disc-size);
   filter: none;
 }
-
-/* Moulded circular disc cavity + ergonomic finger-grip scoop recesses */
-.jc-tray-ring {
-  width: calc(var(--disc-size) + var(--mm) * 1.6);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1.8px solid;
-  border-color: rgba(88, 115, 104, 0.58) rgba(145, 169, 156, 0.58) rgba(241, 249, 239, 0.72) rgba(113, 140, 124, 0.58);
-  box-shadow:
-    inset 1px 2px 4px rgba(0, 0, 0, 0.48),
-    inset -1px -1px 1px rgba(244, 255, 240, 0.32),
-    0 1px 1px rgba(255, 255, 255, 0.28);
-}
-.jc-tray-ring::before {
+.jc-well::before {
   content: '';
   position: absolute;
-  inset: -3.5px;
-  border: 1px solid rgba(156, 178, 166, 0.36);
-  border-radius: inherit;
-}
-.jc-finger-scoop {
-  position: absolute;
-  top: 25%;
-  width: calc(var(--mm) * 8.5);
-  height: calc(var(--mm) * 20);
-  translate: -50% -50%;
+  inset: 1.2%;
+  mask: linear-gradient(90deg, #000 32%, transparent 36% 64%, #000 68%);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16) 68%, transparent 72%);
-  border: 1px solid rgba(235, 245, 240, 0.3);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  background:
+    radial-gradient(closest-side, transparent 92%, #0a111e15 96%, #05091570 99.5%, #07091188),
+    linear-gradient(119deg, #fff1, transparent 25% 68%, #fff1),
+    linear-gradient(117deg, transparent calc(28% + var(--glare-shift, 0%)), #f0faff16 calc(44% + var(--glare-shift, 0%)), transparent calc(48% + var(--glare-shift, 0%)));
+  box-shadow: inset 0 var(--mm) calc(var(--mm) * 2) #0003;
 }
-.jc-finger-scoop.left {
-  left: 6%;
-  rotate: 30deg;
+.jc[data-case-type=sleeve] .jc-well::before { content: none }
+.jc-tray-ring {
+  width: 100%;
+  height: 100%;
+  transform: translateZ(var(--rim-depth));
 }
-.jc-finger-scoop.right {
-  top: 75%;
-  left: 94%;
-  rotate: 30deg;
+.jc-hub-seat {
+  width: calc(var(--mm) * 32);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff2, #0003 70%, #fff1);
+  box-shadow: 0 calc(var(--mm) * .42) var(--mm) #0007;
+  transform: translateZ(calc(var(--rim-depth) * .34));
 }
-
+.jc-disc-edge {
+  width: var(--disc-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: calc(var(--mm) * .55) solid #cfe2ea8a;
+  box-shadow: 0 calc(var(--mm) * .54) calc(var(--mm) * .95) #0009, 0 0 0 var(--shell-line) #051020b3;
+  transform: translateZ(calc(var(--rim-depth) * .38));
+}
+.jc-well .jc-disc {
+  translate: -50% -50% calc(var(--rim-depth) * .8);
+  filter: none;
+}
+/* The disc in a paper sleeve slides behind a shallow thumb-cut pocket. */
+.jc[data-case-type=sleeve] .jc-disc {
+  translate: -50% -50%;
+  filter: drop-shadow(0 2px 3px #0006);
+}
+.jc[data-case-type=sleeve] .jc-well::after {
+  content: '';
+  position: absolute;
+  inset: 72% 0 0;
+  background:
+    radial-gradient(17% 29% at 50% 0, transparent 95%, #fcf5e6 97%, var(--case-bg) 100%),
+    linear-gradient(transparent 27%, var(--case-bg) 32%);
+  box-shadow: inset 0 -1px #12090699;
+  filter: drop-shadow(0 -1px var(--shell-line) #100a1266);
+}
 .jc-disc {
   transition:
     transform 0.6s var(--spring),
@@ -621,6 +726,7 @@
   width: var(--disc-size);
   aspect-ratio: 1;
   border-radius: 50%;
+  transform: translateZ(calc(var(--rim-depth) * 1.2));
   border: 1.5px dashed transparent;
   background: transparent;
   padding: 0;
@@ -670,39 +776,58 @@
 
 /* 12-tooth push-button rosette gripping the 15 mm spindle hole */
 .jc-tray-hub {
-  width: calc(var(--mm) * 15.2);
+  width: calc(var(--mm) * 16);
   aspect-ratio: 1;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-}
-.jc-rosette-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+  transform: translateZ(calc(var(--rim-depth) * 1.08));
+  filter: drop-shadow(0 var(--shell-line) var(--shell-line) #0008);
 }
 
 /* ---------- flip trays (multi-disc) ---------- */
 .jc-leaf {
   position: absolute;
-  inset: 0 0 0 calc(var(--hinge) / 2);
-  transform-origin: left center;
+  inset: 0 0 0 var(--hinge);
+  translate: 0 0 calc(var(--D) / 2 - var(--leaf-drop));
+  transform-origin: left center var(--leaf-drop);
   transform-style: preserve-3d;
 }
+.jc-leaf-joint {
+  position: absolute;
+  inset: 1.6% auto;
+  left: 0;
+  width: var(--leaf-drop);
+  transform-origin: left;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #01132288, #f2ffff42 35%, #080d1c5c 76%, #f4ffff9c), var(--tray-plastic);
+  box-shadow: inset 0 0 0 var(--shell-line) #ffffff8c;
+}
+.jc-leaf-joint::before, .jc-leaf-joint::after {
+  content: '';
+  position: absolute;
+  inset: 16% 0 auto;
+  height: calc(var(--mm) * 3.5);
+  background: var(--rail);
+}
+.jc-leaf-joint::after { top: auto; bottom: 16% }
 .jc-leaf-face {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
   border-radius: 0 3px 3px 0;
-  box-shadow: inset 0 0 0 1px #fff3, 0 2px 8px #0005;
+  box-shadow: inset 0 0 0 var(--shell-line) #e5f5ffb0, inset 0 0 0 calc(var(--mm) * .65) #08152661, 0 2px 8px #0005;
+  background-image: linear-gradient(115deg, #f7fcff0a, transparent 45% 77%, #0a182320);
+}
+.jc-leaf-edge {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--leaf-d);
+  transform: translateX(50%) rotateY(90deg);
+  background: linear-gradient(90deg, #fff9, #1021307a, #fff9), var(--tray-plastic);
 }
 .jc-leaf-face.front {
-  --cx: calc(var(--hinge) / 2 + (var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
+  transform: translateZ(calc(var(--leaf-d) / 2));
 }
 .jc-leaf-face.back {
-  --cx: calc((var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(calc(var(--leaf-d) / 2));
   border-radius: 3px 0 0 3px;
 }
 
@@ -733,13 +858,25 @@
 .jc-hinge {
   right: auto;
   width: var(--hinge);
-  transform: translateZ(calc(var(--D) / 2 + 0.5px));
-  border: calc(var(--mm) * 1.3) solid;
-  border-right-width: 1px;
-  border-color: rgba(240, 245, 234, 0.44) rgba(143, 164, 161, 0.36) rgba(130, 153, 149, 0.34) rgba(227, 236, 222, 0.42);
-  background: linear-gradient(105deg, #fff2, transparent 32% 75%, #fff1), var(--tray-plastic);
-  box-shadow: inset 1px 1px 1px #fff8, inset -1px 0 #0003, 1px 0 1px #0004;
-  border-radius: 3px 0 0 3px;
+  inset-block: calc(var(--mm) * 1.5);
+  transform: translateZ(calc(var(--D) / 2));
+  transform-style: preserve-3d;
+  background:
+    linear-gradient(90deg, #effaff96, #0912217a 5%, #fff5 9%, transparent 15% 81%, #ffffff0a 89%, #1524376b 95%, #fff9),
+    linear-gradient(112deg, transparent 20%, #ffffff12 36%, transparent 43% 82%, #e5faff24),
+    var(--tray-plastic);
+  box-shadow: inset 0 0 0 var(--shell-line) #fff8, inset 0 0 0 calc(var(--mm) * .65) #11182759,
+    var(--shell-line) 0 var(--shell-line) #0009;
+  border-radius: calc(var(--mm) * .6);
+}
+.jc-spine-wall {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(var(--D) - var(--tray-floor));
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #01040a8a, #eff8ff09 75%, #01040a82 90%, #fff6), var(--tray-plastic);
+  box-shadow: inset 0 0 0 var(--shell-line) #d7efff42;
 }
 /* Across each vertical rib, a lit bevel falls away to a narrow recessed edge. */
 .jc[data-tray-type='solid'] .jc-hinge {
@@ -752,42 +889,41 @@
 }
 .jc-knuckle {
   position: absolute;
-  left: calc(var(--hinge) / 2 - var(--mm) * 1.5 - var(--mm) * 1.3);
-  width: calc(var(--mm) * 2.6);
-  height: calc(var(--mm) * 7.2);
+  left: var(--pivot-x);
+  width: calc(var(--mm) * 10.5);
+  height: calc(var(--mm) * 2.25);
   translate: -50% 0;
-  border-radius: calc(var(--mm) * 1.3);
-  background: linear-gradient(90deg, #0004, #fffa 45%, #fff2 70%, #0005), var(--tray-plastic);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.42);
-  opacity: 0.88;
+  border-radius: 1px;
+  background: var(--rail);
+  box-shadow: 0 0 0 var(--shell-line) #07122678;
 }
-.jc-knuckle.top {
-  top: calc(var(--mm) * 1.2);
-}
-.jc-knuckle.bottom {
-  bottom: calc(var(--mm) * 1.2);
+.jc-knuckle.top { top: 0 }
+.jc-knuckle.bottom { bottom: 0; rotate: 180deg }
+.jc-knuckle::before {
+  content: '';
+  position: absolute;
+  inset: 0 27%;
+  background: linear-gradient(90deg, #0005, #fffa 18%, #ffffff15 56%, #17233373 90%, #fffa);
 }
 
 /* ---------- lid ---------- */
-.jc-lid {
+.jc-pivot, .jc-lid {
   position: absolute;
   inset: 0;
-  transform-origin: calc(var(--hinge) / 2 - var(--mm) * 1.5) center;
   transform-style: preserve-3d;
 }
-.jc[data-case-type='digipak'] .jc-lid,
-.jc[data-case-type='sleeve'] .jc-lid {
-  transform-origin: left center;
+.jc-pivot { transform-origin: var(--pivot-x) center var(--pivot-z) }
+.jc-lid {
+  --book-depth: calc(var(--lid-d) * .59);
+  transform: translateZ(calc(var(--D) / 2));
 }
-
-/* 3D clear acrylic lid flanges (top, bottom, right lip) visible when opened or rotated 360° */
 .jc-lid-flange {
   position: absolute;
-  background: linear-gradient(180deg, rgba(232, 242, 246, 0.42), rgba(182, 198, 206, 0.26));
-  border: 0.6px solid rgba(255, 255, 255, 0.36);
+  background: var(--rail),
+    repeating-linear-gradient(90deg, #0a14254d 0 var(--shell-line), #f2ffff80 var(--shell-line) calc(var(--shell-line) * 2), transparent 0 max(2px, var(--mm) * .76));
+  box-shadow: inset 0 0 0 var(--shell-line) #e6f4ff75, 0 0 0 var(--shell-line) #1d2b3740;
 }
-.jc-lid-flange.top,
-.jc-lid-flange.bottom {
+.jc-lid-flange.top, .jc-lid-flange.bottom {
   left: var(--hinge);
   right: 0;
   height: var(--lid-d);
@@ -803,12 +939,11 @@
   transform: rotateX(90deg);
 }
 .jc-lid-flange.right {
-  top: 0;
-  bottom: 0;
-  right: 0;
+  inset: 0 0 0 auto;
   width: var(--lid-d);
   transform-origin: right center;
   transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #effaffab, #14253380 16%, #f5ffff4d 45%, #20334159 82%, #fff8);
 }
 .jc-lid-pull {
   position: absolute;
@@ -818,18 +953,47 @@
   height: 20%;
   translate: 0 -50%;
   border-radius: 99px 0 0 99px;
-  background: rgba(255, 255, 255, 0.34);
-  border: 0.5px solid rgba(255, 255, 255, 0.52);
+  background: repeating-linear-gradient(#0003, #fff7 var(--shell-line), transparent calc(var(--mm) * .84));
+  border: var(--shell-line) solid #ffffff73;
 }
 
-/* the lid's two arms reaching over the hinge strip to the pins */
-.jc-arms {
+/* An arm is a prolongation of each ribbed flange, round at the pin. */
+.jc-arm {
+  --radius: min(var(--mm) * 3.15, var(--lid-d) * .88);
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--hinge);
-  background:
-    linear-gradient(rgba(240, 245, 234, 0.55), rgba(143, 164, 161, 0.38)) top / 100% calc(var(--mm) * 1.4) no-repeat,
-    linear-gradient(rgba(227, 236, 222, 0.45), rgba(130, 153, 149, 0.42)) bottom / 100% calc(var(--mm) * 1.4) no-repeat;
+  left: calc(var(--pivot-x) - var(--hinge) - var(--radius));
+  width: calc(var(--hinge) - var(--pivot-x) + var(--radius));
+  height: calc(var(--radius) * 2);
+  top: calc(100% - var(--radius));
+  border-radius: var(--radius) 0 20% var(--radius);
+  background: var(--rail), linear-gradient(103deg, #c4e4ff66, #fff2 38%, #17263580 41%, #fff8 47%, #1425334d);
+  box-shadow: inset 0 0 0 var(--shell-line) #fff8, 0 0 0 var(--shell-line) #08142280;
+}
+.bottom .jc-arm { top: calc(0px - var(--radius)); scale: 1 -1 }
+.jc-boss { left: var(--radius); top: 50% }
+.jc-arm::after {
+  content: '';
+  position: absolute;
+  inset: 24% -23% 50% 54%;
+  background: var(--rail);
+}
+.jc-booklet-edge {
+  position: absolute;
+  top: 2%;
+  height: 96%;
+  width: var(--book-depth);
+  right: calc(var(--mm) * 2.5);
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  background: repeating-linear-gradient(90deg, #efe9df, #7f7a74 var(--shell-line), #fffdf8 calc(var(--shell-line) * 2));
+}
+
+/* A rounded fold on the bound side, individual page edges on the other. */
+.jc-booklet-edge.fold {
+  left: calc(var(--hinge) + var(--mm) * 2.5);
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #0005, #fff3 38%, #0004), var(--case-bg);
 }
 
 .jc-lid-front,
@@ -854,7 +1018,10 @@
     0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .jc-lid-front {
-  background: rgba(225, 235, 240, 0.08);
+  background:
+    var(--rail) top / 100% calc(var(--mm) * 1.3) no-repeat,
+    var(--rail) bottom / 100% calc(var(--mm) * 1.3) no-repeat,
+    linear-gradient(90deg, #14203194, #fff8 .62%, transparent 1.45% 98.65%, #0815257a 99.25%, #fff8);
 }
 .jc-lid-front[role='button'] {
   cursor: pointer;
@@ -931,9 +1098,10 @@
   border-radius: 3px;
   --reflect: calc(43% + var(--glare-shift, 0%) + var(--observer, 0%));
   background:
-    linear-gradient(113deg, #fff1, transparent calc(var(--reflect) - 16%),
-      #d7edfc0d calc(var(--reflect) - 5%), #eff9ff38 var(--reflect),
-      #effaff1e calc(var(--reflect) + 1%), transparent calc(var(--reflect) + 15%)),
+    linear-gradient(117deg, #ebf6ff0b, transparent calc(var(--reflect) - 25%),
+      #dbf4ff12 calc(var(--reflect) - 8%), #f2faff32 var(--reflect),
+      #dae9f80e calc(var(--reflect) + .5%), #eef9ff15 calc(var(--reflect) + 2%), transparent calc(var(--reflect) + 10%)),
+    linear-gradient(152deg, #f4ffff1f, transparent 34% 68%, #0d142121),
     linear-gradient(179deg, #fff2, transparent 7% 91%, #0002);
   box-shadow: inset 0 1px 0 #f9ffffb3, inset 1px 0 #eaffff7a, inset -1px -1px #0a182758,
     inset 0 0 0 3px #a6c5d023, inset 0 -4px 7px -4px #07132488;
@@ -952,11 +1120,12 @@
 }
 
 .jc-lid-in {
-  transform: rotateY(180deg);
-  background: rgba(225, 235, 240, 0.06);
+  transform: rotateY(180deg) translateZ(var(--book-depth));
+  background: linear-gradient(90deg, #e7f4ff78, #1823306b .8%, #fff6 1.5%, transparent 2.1% 97.9%, #121e2666 98.6%, #fff8 99.3%, #1423305c);
 }
 .jc[data-case-type='digipak'] .jc-lid-in,
 .jc[data-case-type='sleeve'] .jc-lid-in {
+  transform: rotateY(180deg);
   background: color-mix(in srgb, var(--case-bg) 88%, #16161b);
 }
 .jc-lid-in-paper {
@@ -981,76 +1150,72 @@
   opacity: 0.92;
 }
 
-/* ---------- booklet tabs & side guide rails ---------- */
+/* The lid tabs sit over the paper. Their centres line up with the four
+   matching cut-outs in the raised tray at ±40 mm from the disc axis. */
 .jc-tabs {
   position: absolute;
   inset: calc(var(--mm) * -1.3);
-  pointer-events: none;
+  backface-visibility: hidden;
+}
+.jc-tabs.tab {
+  inset: 0 0 0 var(--hinge);
+  transform: rotateY(180deg) translateZ(calc(var(--lid-d) * .91));
 }
 .jc-tabs i {
   position: absolute;
-  top: calc(var(--mm) * 1);
-  width: calc(var(--mm) * 8.2);
-  height: calc(var(--mm) * 4.1);
+  top: calc(var(--mm) * 1.15);
+  width: calc(var(--mm) * 10);
+  height: calc(var(--mm) * 4.7);
   translate: -50% 0;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  box-shadow: inset 0 0 0 var(--shell-line) #f5ffffd9, inset 0 0 0 calc(var(--mm) * .54) #07112385,
+    0 var(--shell-line) var(--shell-line) #070d19ad, 0 var(--mm) var(--mm) #0409145c;
+  background:
+    linear-gradient(112deg, #d5eaff12 12%, #ffffff93 27%, #fff1 36% 69%, #fff6 78%, transparent 85%),
+    linear-gradient(#eaffffad, #08142c73 17%, #abc2d136 28% 63%, #e6ffff6b 83%, #354454af);
 }
-.jc-tabs .tl,
-.jc-tabs .bl {
-  left: 22%;
+.jc-tabs i::before {
+  content: '';
+  position: absolute;
+  inset: -12% -6% 74%;
+  border-radius: 1px;
+  background: var(--rail);
 }
-.jc-tabs .tr,
-.jc-tabs .br {
-  left: 78%;
-}
-.jc-tabs .bl,
-.jc-tabs .br {
+.jc-tabs .tl, .jc-tabs .bl { left: 18% }
+.jc-tabs .tr, .jc-tabs .br { left: 82% }
+.jc-tabs .bl, .jc-tabs .br {
   top: auto;
-  bottom: calc(var(--mm) * 1);
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-}
-.jc-tabs.tab i {
-  border: 1px solid rgba(229, 239, 231, 0.72);
-  background: linear-gradient(rgba(237, 244, 238, 0.38), rgba(182, 199, 193, 0.26));
-  box-shadow:
-    inset 0 -1px 1px rgba(255, 255, 255, 0.65),
-    0 2px 3px rgba(20, 38, 32, 0.34);
+  bottom: calc(var(--mm) * 1.15);
+  rotate: 180deg;
 }
 .jc-tabs.recess i {
-  border: 1px solid rgba(214, 228, 220, 0.46);
-  background: rgba(20, 30, 26, 0.14);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.36),
-    0 1px 0 rgba(255, 255, 255, 0.36);
+  opacity: .67;
+  background: linear-gradient(160deg, #0004, #ffffff17 46%, #0d15252b);
+  box-shadow: inset 0 0 0 var(--shell-line) #f6ffffb8, inset 0 var(--mm) var(--mm) #01061180;
 }
-.jc-tabs.recess .bl,
-.jc-tabs.recess .br {
-  box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.36),
-    0 -1px 0 rgba(255, 255, 255, 0.36);
-}
-
-/* Small moulded acrylic guide bumps on the inside edge of the lid */
 .jc-side-stops {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  inset: calc(var(--mm) * -1.3);
 }
+.jc-side-stops::before, .jc-side-stops::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--mm) * 1.7);
+  background: var(--rail), repeating-linear-gradient(90deg, #10203073, #fff8 var(--shell-line), transparent max(2px, var(--mm) * .73));
+}
+.jc-side-stops::after { top: auto; bottom: 0; rotate: 180deg }
 .jc-side-stops i {
   position: absolute;
-  left: calc(var(--mm) * 0.4);
-  width: calc(var(--mm) * 1.4);
-  height: calc(var(--mm) * 8);
+  left: calc(var(--mm) * .86);
+  width: calc(var(--mm) * 2);
+  height: calc(var(--mm) * 15);
   border-radius: 0 2px 2px 0;
-  background: rgba(235, 244, 240, 0.34);
-  border: 0.75px solid rgba(255, 255, 255, 0.5);
+  background: linear-gradient(90deg, #f2ffffb3, #17233196 27%, #ebfcffb8 68%, #23334299);
+  box-shadow: 1px 1px 2px #070a1466, inset 0 0 0 var(--shell-line) #eefaffaa;
 }
-.jc-side-stops .top {
-  top: 24%;
-}
-.jc-side-stops .bottom {
-  bottom: 24%;
-}
+.jc-side-stops .top { top: 14% }
+.jc-side-stops .bottom { bottom: 14% }
 
 .jc-shadow {
   position: absolute;
@@ -1077,31 +1242,54 @@
   scale: calc(var(--foreshorten, 1) * var(--case-scale, 1)) 1;
   transform-origin: left;
   bottom: -2%;
-  background: radial-gradient(closest-side, #000d, #0007 45%, transparent);
+  background:
+    radial-gradient(49% 24% at 50% 39%, #0009, transparent),
+    radial-gradient(closest-side, #0508127a, #090b123b 56%, transparent);
   height: calc(var(--H) * .12);
 }
-.cv .jc-lid-in-paper::after {
+.jc:is([data-case-type=jewel], [data-case-type=fatbox]) .jc-lid-in-paper::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 21%;
+  height: 8%;
+  width: var(--shell-line);
+  background: linear-gradient(#242325, #ece7df 20%, #878986 69%, #f4f7fa 90%, #0d0d12);
+  box-shadow: -1px 0 1px #0005, 0 calc(var(--mm) * 60) #bcbab8;
+}
+.jc-lid-in-paper::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, #fff1, transparent 5% 89%, #40210c09 95%, #5736223d 99%, #fff3);
+  background:
+    linear-gradient(90deg, #fff3, #0002 .5%, transparent 2% 92%, #40210c0d 96%, #180c0947 99%, #fff3),
+    linear-gradient(168deg, #fff1, transparent 30% 75%, #06090914);
   box-shadow: inset 0 -1px #3627185e, inset 0 -2px #fff6, inset 0 -3px #38261329;
 }
 .jc .jc-lid .jc-face .jc-glare {
   --reflect: calc(43% + var(--glare-shift, 0%) + var(--observer, 0%) + var(--lid-glint, 0%));
 }
-.jc .jc-lid-in .jc-glare { opacity: .48 }
+.jc .jc-lid-in .jc-glare { opacity: .25 }
 .jc .jc-lid-front:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
-.cv .jc-tray-ring {
-  box-shadow: inset 0 3px 6px #000b, inset 0 -2px 1px #f4feff6e, 0 1px 1px #fff5, 0 0 0 3px #101b223d;
-}
+/* A polished edge and clamp catch the light. The ink between them
+   scatters most of it, keeping type on the label legible. */
 .jc .jc-disc .cd-sheen {
+  --spectrum-angle: calc(211deg + var(--light-deg, 0deg));
   background:
-    conic-gradient(from calc(208deg + var(--light-deg, 0deg)), transparent, #b1d5ff85 19deg, #f9abff82 31deg, #ffdda480 42deg,
-      transparent 62deg 171deg, #ffe8aa88 190deg, #adfff28a 208deg, #aab4ff88 222deg, transparent 246deg),
-    radial-gradient(closest-side, #fff5, transparent 31% 87%, #fff4);
-  mask: radial-gradient(closest-side, transparent 12%, #000 14% 19%, #0003 21% 95%, #000 97%);
+    repeating-conic-gradient(from var(--spectrum-angle),
+      transparent 2deg, #9a8fffad 15deg, #71dcffd1 22deg, #b8ffdad4 29deg, #fff5cfc4 35deg,
+      #ffad74cf 41deg, #ff8ed097 48deg, transparent 60deg 106deg, #f0fffc96 119deg, transparent 135deg 180deg),
+    repeating-conic-gradient(from var(--spectrum-angle), transparent 0deg, #fff7 4deg, transparent 9deg 90deg);
+  mask: radial-gradient(closest-side, transparent 12%, #0006 12.8% 15%, #000 16% 19%, #0002 21% 95%, #000 97%);
+}
+.jc .jc-disc .cd-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: radial-gradient(closest-side, transparent 16.5%, #000 17% 19%, transparent 19.35% 96.4%, #000 96.8% 99.5%, transparent 100%);
+  background: repeating-conic-gradient(from var(--light-deg, 0deg), #131d2b91, #f9ffffad 28deg, #080f1a65 61deg, #efffff90 101deg, #131d2b91 180deg);
 }
 .cv .jc-disc[role=button]:hover { transform: none; filter: brightness(1.06) }
 .cv .jc-corner::after {

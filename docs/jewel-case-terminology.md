@@ -82,30 +82,41 @@ export interface AlbumArtwork {
 
 ## 6. 场景树（Scene Graph / DOM `data-mesh`）映射
 
-`liner` 使用 CSS 3D 变换构建宝石盒场景树（[web/src/components/JewelCase.tsx](../web/src/components/JewelCase.tsx) 与 [web/src/components/Disc.tsx](../web/src/components/Disc.tsx)）。每个核心结构节点均标注了对应的 `data-mesh` 属性，方便调试、E2E 测试以及后续迁移或扩展：
+`liner` 使用 CSS 3D 变换构建宝石盒场景树（[web/src/components/JewelCase.tsx](../web/src/components/JewelCase.tsx)、[web/src/components/TrayMoulding.tsx](../web/src/components/TrayMoulding.tsx) 与 [web/src/components/Disc.tsx](../web/src/components/Disc.tsx)）。每个核心结构节点均标注了对应的 `data-mesh` 属性，方便调试、E2E 测试以及后续迁移或扩展：
 
 ```text
 jewelCase (.jc)
 ├── backBase (.jc-rear)
 │   ├── backInlay (.jc-insert)
 │   └── obiStrip (.jc-obi-back)
-├── smoothSpine / ribbedSpine (.jc-left, 取决于 trayType)
+├── .jc-left / .jc-right（外壳左右端面）
 │   ├── spineInlay (.jc-spine-paper)
-│   └── obiStrip (.jc-obi-spine)
+│   └── obiStrip (.jc-obi-spine, 仅左端面)
+├── .jc-top / .jc-bottom（底壳上下沿与固定轴销 .jc-pin）
 ├── obiStrip (.jc-obi-front)
 ├── discTray (.jc-tray)
 │   ├── innerInlay (.jc-tray-insert, Clear Tray 时可见)
-│   └── discWell
+│   └── discWell (.jc-well)
 │       ├── discDataSide (.cd-read-side, 透明双碟托盘空槽时透出对侧盘背面)
 │       ├── trayRim (.jc-tray-ring)
+│       ├── .jc-hub-seat（碟下支撑环）
 │       ├── disc (.jc-disc)
 │       │   └── discLabel (.cd-art)
 │       └── centerHub (.jc-tray-hub)
 ├── flipTray (.jc-leaf, hasFlipTray 时存在，含正反两面 discWell)
-├── hingePivot (.jc-hinge)
-├── frontLid (.jc-lid)
-│   ├── frontCover (.jc-cover)
-│   ├── bookletTabs (.jc-tabs)
-│   └── insideFrontCover (.jc-lid-in-paper)
+├── smoothSpine / ribbedSpine (.jc-hinge, 托盘的固定凸脊，取决于 trayType)
+├── hingePivot (.jc-pivot)
+│   └── frontLid (.jc-lid)
+│       ├── .jc-lid-flange（含上下铰链臂 .jc-arm 与轴孔 .jc-boss）
+│       ├── frontCover (.jc-cover)
+│       ├── bookletTabs (.jc-tabs.tab 内侧卡扣，.jc-tabs.recess 外侧凹痕)
+│       └── insideFrontCover (.jc-lid-in-paper)
 └── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图；此时 obiStrip 移到它的三个面上)
 ```
+
+### 几何对齐
+
+- 标准盒采用 142 × 125 mm 外形。右侧 125 mm 方形区域共用一个中心，120 mm 歌词本、直径 120 mm 的光盘和直径 15 mm 的中心孔围绕它定位。托盘与卡扣的 SVG 坐标以毫米为单位。
+- 盖板的转轴与上下轴销共用 `--pivot-x` 和 `--pivot-z`。固定凸脊留在底壳上。双碟翻盘沿凸脊靠光盘一侧的边缘独立翻动。
+- 单碟托盘上下各留一个取碟开口，四处半圆缺口对应前盖卡扣。翻盘采用连续薄边和四角减料槽。槽底、支撑环、光盘和卡齿的深度随盒厚压缩。
+- 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查轴孔和轴销在五个开合角度是否对齐，以及透明背卡、多碟翻盘和取放光盘的交互。

@@ -77,6 +77,34 @@ async function checkTealInsert(selector, position) {
   assert.ok(green > 80 && blue > 80 && red < 70, selector + ' reveals the teal insert')
 }
 
+// Project the two pin centres through the real CSS perspective. The arms
+// must stay on their sockets even when the lid is perpendicular to the tray.
+async function checkCaseGeometry() {
+  const drift = await page.locator('[data-mesh=hingePivot]').evaluate(pivot => {
+    const centre = el => {
+      const rect = el.getBoundingClientRect()
+      return [rect.x + rect.width / 2, rect.y + rect.height / 2]
+    }
+    const saved = pivot.style.transform
+    let max = 0
+    for (const angle of [0, -45, -90, -135, -178]) {
+      pivot.style.transform = 'rotateY(' + angle + 'deg)'
+      for (const edge of ['top', 'bottom']) {
+        const [x, y] = centre(pivot.querySelector('[data-mesh=frontLid] .' + edge + ' .jc-boss'))
+        const [px, py] = centre(pivot.parentElement.querySelector('.jc-' + edge + ' .jc-pin'))
+        max = Math.max(max, Math.hypot(x - px, y - py))
+      }
+    }
+    pivot.style.transform = saved
+    return max
+  })
+  assert.ok(drift < 1, 'hinge arm drifted ' + drift + 'px from its socket')
+  const well = page.locator('[data-mesh=discWell]').first()
+  assert.equal(await well.locator('[data-mesh=trayRim] use').count(), 4)
+  assert.equal(await well.locator('[data-mesh=centerHub] use').count(), 12)
+  assert.equal(await page.locator('.jc-tabs.tab i').count(), 4)
+}
+
 // Sampling the intervening frames catches a single layout jump even if a
 // subsequent spring lands back in the expected position.
 async function checkOrbitEntry(selector) {
@@ -128,12 +156,11 @@ try {
   await shot('preview')
   await spine.first().click()
   await page.waitForSelector('.cv')
-  await page.waitForTimeout(930)
-  const frontWidth = (await page.locator('.jc-lid-front').boundingBox()).width
-  await shot('front')
-  await page.waitForTimeout(1750)
+  await page.waitForSelector('.jc.is-open')
+  await page.waitForTimeout(1400)
   await shot('open')
-  assert.ok(frontWidth > (await page.locator('.jc-lid-in').boundingBox()).width)
+  await checkCaseGeometry()
+  const insideWidth = (await page.locator('.jc-lid-in').boundingBox()).width
   assert.equal(await page.locator('.jc.is-open').count(), 1)
   // the lid's outer corners close the case; the rest of it still opens the booklet
   for (const edge of ['top', 'bottom']) {
@@ -159,6 +186,10 @@ try {
   const views = page.locator('.cv-views button')
   await views.first().click()
   await page.waitForTimeout(1300)
+  // Measure the settled preset, since the entrance spring can still be
+  // turning from the spine when a slow renderer samples its first frame.
+  assert.ok((await page.locator('.jc-lid-front').boundingBox()).width > insideWidth)
+  await shot('front')
   await checkOrbitEntry('.jc-lid-front')
   await views.nth(2).click()
   await page.waitForTimeout(1500)
@@ -233,6 +264,7 @@ try {
   await page.waitForSelector('.jc.is-open')
   // Sample the uploaded teal insert outside the disc, through the flip tray.
   await page.locator('.jc-tray-insert').evaluate(img => img.decode())
+  await checkCaseGeometry()
   await checkTealInsert('.jc-leaf-face.front', .13)
   await checkTealInsert('.jc-hinge', .5)
 
