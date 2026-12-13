@@ -6,7 +6,7 @@ import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
 import type { DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
-import HingeSeat from './HingeSeat'
+import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
 import { SpinePaper } from './SpinePaper'
 import { CenterHub, HubSeat, TrayRim } from './TrayMoulding'
 import './jewelcase.css'
@@ -456,6 +456,7 @@ export function JewelCase({
     '--D': `${D}px`,
     '--lip-d': `${lipDepth}px`,
     '--flange-d': `${flangeDepth}px`,
+    '--hinge-bevel': `${BEVEL_RUN_MM * mm}px`,
     '--wall': `${LID_WALL_MM * mm}px`,
     '--base-inset': `${art.hasPlasticShell ? (LID_WALL_MM + LID_CLEARANCE_MM) * mm : 0}px`,
     '--pin-depth': `${pinDepth}px`,

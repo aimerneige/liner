@@ -492,11 +492,13 @@
 }
 .jc-top:has(.jc-socket) {
   --socket-y: calc(50% + var(--pivot-z));
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lip-d)), var(--hinge) calc(100% - var(--lip-d)), var(--hinge) 100%, 0 100%);
+  clip-path: polygon(0 calc(100% - var(--flange-d)), var(--hinge-bevel) 0, 100% 0,
+    100% calc(100% - var(--lip-d)), var(--hinge) calc(100% - var(--lip-d)), var(--hinge) 100%, 0 100%);
 }
 .jc-bottom:has(.jc-socket) {
   --socket-y: calc(50% - var(--pivot-z));
-  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lip-d), 100% var(--lip-d), 100% 100%, 0 100%);
+  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lip-d), 100% var(--lip-d),
+    100% 100%, var(--hinge-bevel) 100%, 0 var(--flange-d));
 }
 .jc:is([data-case-type=jewel], [data-case-type=slim]):not(.has-slip:not(.slip-off)) .jc-right {
   clip-path: inset(0 0 0 min(var(--lip-d), 100% - var(--paper)));

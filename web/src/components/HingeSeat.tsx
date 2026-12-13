@@ -1,6 +1,6 @@
 import { memo, useId } from 'react'
 
-const BEVEL_RUN_MM = 2.2
+export const BEVEL_RUN_MM = 2.2
 
 // Side elevation in mm, measured from the front panel. The flat under the
 // hinge ends at the pin, well before the end of the stationary spine.
