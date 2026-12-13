@@ -2,6 +2,7 @@
 // drawers are replaced by Liner's queue and lyric tools; settings and help
 // keep lumina's layout and options.
 import { type CSSProperties, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { FONTS, ensureFont, fontLabel } from '../core/fonts'
 import { currentOffsetMs, useStore, DEFAULT_SETTINGS, type FontId, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
@@ -110,6 +111,7 @@ const PRESET_COLORS = ['#ff4f9a', '#2aa7ff', '#35e08b', '#ffcc00', '#ff6a3d', '#
 
 export function SettingsPanel() {
   const t = useT()
+  const navigate = useNavigate()
   const s = useStore((st) => st.settings)
   const set = useStore((st) => st.setSetting)
   const reset = useStore((st) => st.set)
@@ -296,30 +298,24 @@ export function SettingsPanel() {
           </button>
         </div>
         <p className="tip">{t('lyrics.lumina.settings.syncTip')}</p>
-        <Toggle
-          label={t('lyrics.lumina.settings.latencyComp')}
-          hint={t('lyrics.lumina.settings.latencyCompHint')}
-          value={s.latencyComp}
-          onChange={up('latencyComp')}
-        />
       </Section>
 
-      <Section title={t('lyrics.lumina.settings.perfSection')}>
-        <Seg
-          value={s.perf}
-          options={[
-            ['high', t('lyrics.lumina.settings.perfHigh')],
-            ['balanced', t('lyrics.lumina.settings.perfBalanced')],
-            ['eco', t('lyrics.lumina.settings.perfEco')],
-          ]}
-          onChange={up('perf')}
-        />
-      </Section>
+      <button
+        className="chip wide"
+        onClick={() => {
+          reset({ panel: null })
+          usePlayer.getState().setNowPlaying(false)
+          navigate('/settings/playback')
+        }}
+      >
+        {t('lyrics.lumina.settings.moreSettings')}
+      </button>
       <button
         className="chip wide"
         onClick={() =>
           reset({
-            settings: { ...DEFAULT_SETTINGS, style: s.style, offsets: s.offsets },
+            // perf and latencyComp are on the settings page, not in this drawer
+            settings: { ...DEFAULT_SETTINGS, style: s.style, offsets: s.offsets, perf: s.perf, latencyComp: s.latencyComp },
           })
         }
       >

@@ -45,7 +45,19 @@ curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" >/dev/n
 URL=$(curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" | json 'd["url"]') || fail upload2
 [ "$(curl -sf -b "$JAR" "http://127.0.0.1:8091$URL" | cmp - "$IMG" && echo same)" = same ] || fail "blob roundtrip"
 [ "$(curl -sf -b "$JAR" "$B/albums/$AID" | json 'len([a for a in d["assets"] if a["kind"]=="cover"])')" = 1 ] || fail "cover replaced"
+
+# avatar (replaces the previous one), then a saved setting
+for _ in 1 2; do
+  AV=$(curl -sf -b "$JAR" -X PUT -F "file=@$IMG" "$B/auth/me/avatar" | json 'd["avatarUrl"]') || fail avatar
+done
+[ "$(curl -sf -b "$JAR" "http://127.0.0.1:8091$AV" | cmp - "$IMG" && echo same)" = same ] || fail "avatar roundtrip"
+[ "$(curl -sf -b "$JAR" "$B/users" | json 'd["users"][0]["avatarUrl"]')" = "$AV" ] || fail "user list"
+curl -sf -b "$JAR" -X DELETE "$B/auth/me/avatar" >/dev/null || fail "avatar delete"
 rm -f "$IMG"
+for v in false true null; do
+  curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d "{\"value\":$v}" "$B/settings/netease" >/dev/null || fail "setting $v"
+done
+[ "$(curl -sf -b "$JAR" "$B/settings" | json '[s["saved"] for s in d["settings"] if s["key"]=="netease"]')" = '[False]' ] || fail "setting reset"
 
 # booklet: add three, reverse order
 for t in A B C; do curl -sf -b "$JAR" -F "title=$t" -F 'text=x' "$B/albums/$AID/booklet" >/dev/null || fail booklet; done

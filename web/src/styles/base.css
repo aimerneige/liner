@@ -170,8 +170,10 @@ img {
   background: var(--panel-2);
   z-index: -1;
 }
-.side-foot {
+.side-settings {
   margin-top: auto;
+}
+.side-foot {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -179,12 +181,21 @@ img {
   font-size: 13px;
   color: var(--text-2);
 }
-.side-lang {
-  margin-top: auto;
-  padding: 6px 10px 0;
+.side-user {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: color 0.2s;
 }
-.side-lang + .side-foot {
-  margin-top: 6px;
+.side-user:hover {
+  color: var(--text);
+}
+.side-user > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lang-switch {
   display: inline-flex;
@@ -227,16 +238,20 @@ img {
   z-index: 10;
 }
 .avatar {
-  width: 30px;
-  height: 30px;
+  flex: none;
+  overflow: hidden;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #000));
   color: white;
   font-weight: 700;
-  font-size: 13px;
   text-transform: uppercase;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .main {
   grid-area: main;
@@ -583,15 +598,18 @@ img {
     z-index: 30;
   }
   .brand,
-  .side-lang,
   .side-foot {
     display: none;
+  }
+  .side-settings {
+    margin-top: 0;
   }
   .nav-link {
     flex-direction: column;
     gap: 2px;
     font-size: 11px;
-    padding: 6px 12px;
+    padding: 6px 4px;
+    white-space: nowrap;
   }
   .page {
     padding: 22px 18px 40px;

@@ -3,6 +3,7 @@ import { library } from './library'
 import { lyrics } from './lyrics'
 import { packaging } from './packaging'
 import { player } from './player'
+import { settings } from './settings'
 
 export const zhCN = {
   common,
@@ -10,4 +11,5 @@ export const zhCN = {
   player,
   packaging,
   lyrics,
+  settings,
 } as const

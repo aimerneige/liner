@@ -1,0 +1,194 @@
+.settings-cols {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 720px);
+  gap: 44px;
+  align-items: start;
+}
+.settings-nav {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.settings-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.settings-nav a:hover {
+  color: var(--text);
+}
+.settings-nav a.on {
+  color: var(--text);
+  background: var(--panel-2);
+}
+.settings-body h2 {
+  margin: 4px 0 18px;
+  font-size: 20px;
+}
+.set-group {
+  margin-bottom: 24px;
+}
+.set-group h3 {
+  margin: 0 0 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.set-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.set-row,
+.set-user {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 15px 18px;
+}
+.set-row + .set-row,
+.set-user + .set-user {
+  border-top: 1px solid var(--line);
+}
+.set-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.set-row.stacked .set-control {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.set-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.set-label small {
+  display: block;
+  margin-top: 4px;
+}
+.settings-body small {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text-3);
+}
+.set-link {
+  margin-left: 8px;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.set-link:hover {
+  color: var(--text);
+}
+.set-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.set-inline .input {
+  flex: 1 1 180px;
+  width: auto;
+}
+.set-error {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #fda4af;
+  overflow-wrap: anywhere;
+}
+.set-note {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--text-3);
+}
+ul.set-note {
+  padding-left: 20px;
+}
+.set-switch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.2s;
+}
+.set-switch span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.25s var(--spring);
+}
+.set-switch.on {
+  background: var(--accent);
+}
+.set-switch.on span {
+  transform: translateX(18px);
+}
+.set-profile {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 22px 18px;
+}
+.set-profile-name {
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.set-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.set-user .select {
+  flex: none;
+  width: 168px;
+}
+.set-user .select option {
+  background: #14141c;
+}
+@media (max-width: 860px) {
+  .settings-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .settings-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    margin: 0 -18px;
+    padding: 0 18px;
+    scrollbar-width: none;
+  }
+  .set-row,
+  .set-user {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .set-row:not(.stacked) .set-label,
+  .set-user .set-label {
+    flex-basis: 180px;
+  }
+}

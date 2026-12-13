@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -19,31 +20,33 @@ import (
 )
 
 type Server struct {
-	cfg    config.Config
-	db     *gorm.DB
-	sub    *subsonic.Client
-	lyrics *lyrics.Service
-	// artistImg is nil when picture lookup is turned off.
+	cfg       config.Config
+	db        *gorm.DB
+	sub       *subsonic.Client
+	lyrics    *lyrics.Service
 	artistImg *artistimg.Deezer
 	sessions  *sessionCache
+	users     *userCache
 	limiter   *failLimiter
+
+	saved *savedSettings
+	// settingsMu is held while a setting changes. Logins hold it for reading,
+	// so a session made with the previous Navidrome cannot survive a switch.
+	settingsMu sync.RWMutex
 }
 
 func New(cfg config.Config, db *gorm.DB) *Server {
 	s := &Server{
-		cfg:    cfg,
-		db:     db,
-		sub:    subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
-		lyrics: lyrics.NewService(cfg.EnableNetEase),
-		artistImg: func() *artistimg.Deezer {
-			if cfg.EnableArtistLookup {
-				return artistimg.NewDeezer()
-			}
-			return nil
-		}(),
-		sessions: newSessionCache(),
-		limiter:  newFailLimiter(10),
+		cfg:       cfg,
+		db:        db,
+		sub:       subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
+		lyrics:    lyrics.NewService(cfg.EnableNetEase),
+		artistImg: artistimg.NewDeezer(),
+		sessions:  newSessionCache(),
+		users:     newUserCache(),
+		limiter:   newFailLimiter(10),
 	}
+	s.loadSettings()
 	go s.pruneRemoteCache()
 	return s
 }
@@ -66,6 +69,8 @@ func (s *Server) Router() *gin.Engine {
 
 	a := api.Group("", s.requireAuth)
 	a.GET("/auth/me", s.me)
+	a.PUT("/auth/me/avatar", s.uploadAvatar)
+	a.DELETE("/auth/me/avatar", s.deleteAvatar)
 
 	a.GET("/albums", s.listAlbums)
 	a.GET("/albums/:id", s.getAlbum)
@@ -109,6 +114,12 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/songs/:id/kind", s.putSongKind)
 	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)
 	e.POST("/albums/:id/lyrics/auto", s.autoAlbumLyrics)
+
+	adm := a.Group("", s.requireAdmin)
+	adm.GET("/settings", s.getSettings)
+	adm.PUT("/settings/:key", s.putSetting)
+	adm.GET("/users", s.listUsers)
+	adm.PUT("/users/role", s.putUserRole)
 
 	s.mountWeb(r)
 	return r

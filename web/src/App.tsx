@@ -1,9 +1,9 @@
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Users } from 'lucide-react'
+import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
 import { useEffect } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { onUnauthorized } from './api/client'
-import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { onUnauthorized, setOnForbidden } from './api/client'
+import { Avatar } from './components/Avatar'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
@@ -16,6 +16,7 @@ import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
 import LoginPage from './pages/LoginPage'
 import SearchPage from './pages/SearchPage'
+import SettingsPage from './pages/settings/SettingsPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
@@ -37,6 +38,8 @@ export default function App() {
 
   useEffect(() => {
     void checkSession()
+    // e.g. an administrator made this account read-only: hide what is gone
+    setOnForbidden(() => void useUI.getState().refreshMe())
     return onUnauthorized(() => useUI.getState().setMe(null))
   }, [checkSession])
 
@@ -106,12 +109,22 @@ function Shell() {
             <Mic2 size={18} />
             {t('common.nav.nowPlaying')}
           </button>
-          <div className="side-lang">
-            <LanguageSwitcher />
-          </div>
+          <NavLink to="/settings" className={({ isActive }) => 'nav-link side-settings' + (isActive ? ' active' : '')}>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
+                )}
+                <Settings size={18} />
+                {t('common.nav.settings')}
+              </>
+            )}
+          </NavLink>
           <div className="side-foot">
-            <span className="avatar">{me.username.slice(0, 1)}</span>
-            <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{me.username}</span>
+            <Link className="side-user" to="/settings/account" title={me.username}>
+              <Avatar name={me.username} url={me.avatarUrl} />
+              <span>{me.username}</span>
+            </Link>
             <button className="icon-btn sm" onClick={() => void logout()} aria-label={t('common.nav.logout')}>
               <LogOut size={16} />
             </button>
@@ -126,6 +139,8 @@ function Shell() {
             <Route path="/artists" element={<ArtistsPage />} />
             <Route path="/artist/:id" element={<ArtistPage />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />
           </Routes>
         </main>

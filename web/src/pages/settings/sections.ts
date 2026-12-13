@@ -1,0 +1,30 @@
+import { CircleUser, Languages, MonitorPlay, Server, Users } from 'lucide-react'
+import type { ComponentType } from 'react'
+import type { Me } from '../../api/client'
+import type { TranslationKey } from '../../i18n'
+import { AccountSection } from './AccountSection'
+import { InterfaceSection } from './InterfaceSection'
+import { PlaybackSection } from './PlaybackSection'
+import { ServerSection } from './ServerSection'
+import { UsersSection } from './UsersSection'
+
+export interface SettingsSection {
+  /** last part of the URL: /settings/<id> */
+  id: string
+  labelKey: Extract<TranslationKey, `settings.${string}.title`>
+  icon: typeof Server
+  component: ComponentType
+  /** shown to administrators only (the server checks again) */
+  admin?: boolean
+}
+
+/** The settings page is built from this list: add an entry to add a section. */
+export const SECTIONS: readonly SettingsSection[] = [
+  { id: 'account', labelKey: 'settings.account.title', icon: CircleUser, component: AccountSection },
+  { id: 'interface', labelKey: 'settings.interface.title', icon: Languages, component: InterfaceSection },
+  { id: 'playback', labelKey: 'settings.playback.title', icon: MonitorPlay, component: PlaybackSection },
+  { id: 'server', labelKey: 'settings.server.title', icon: Server, component: ServerSection, admin: true },
+  { id: 'users', labelKey: 'settings.users.title', icon: Users, component: UsersSection, admin: true },
+]
+
+export const visibleSections = (me: Me) => SECTIONS.filter((s) => !s.admin || me.isAdmin)

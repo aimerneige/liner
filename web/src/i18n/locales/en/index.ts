@@ -4,6 +4,7 @@ import { library } from './library'
 import { lyrics } from './lyrics'
 import { packaging } from './packaging'
 import { player } from './player'
+import { settings } from './settings'
 
 export const en = {
   common,
@@ -11,4 +12,5 @@ export const en = {
   player,
   packaging,
   lyrics,
+  settings,
 } satisfies TranslationSchema

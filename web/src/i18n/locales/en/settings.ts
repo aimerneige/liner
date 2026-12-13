@@ -1,0 +1,63 @@
+import type { TranslationSchema } from '../../types'
+
+export const settings = {
+  title: 'Settings',
+  thisBrowser: 'Saved in this browser only',
+  roles: {
+    admin: 'Administrator',
+    editor: 'Can edit',
+    readonly: 'Read-only',
+  },
+  account: {
+    title: 'Account',
+    uploadAvatar: 'Upload picture',
+    removeAvatar: 'Remove picture',
+    avatarUpdated: 'Picture updated',
+    navidromeAccount: 'Navidrome account',
+    accountHint: 'Navidrome manages your username and password; change them there.',
+  },
+  interface: {
+    title: 'Interface',
+  },
+  playback: {
+    title: 'Playback',
+    quality: 'Visual quality',
+    qualityHint: 'Background and animation in Now Playing. Lower it if this device runs hot or drops frames.',
+  },
+  server: {
+    title: 'Server',
+    address: 'Server address',
+    addressFromEnv: 'Using the address from the compose file / environment.',
+    addressSaved: 'Using the address saved here. Address in the compose file / environment: {value}',
+    testAndSave: 'Test and save',
+    useDefault: 'Use default',
+    useDefaultOf: 'Use default ({value})',
+    on: 'on',
+    off: 'off',
+    switchWarning: 'Enter an address the Liner server can reach. After a change, other users have to sign in again.',
+    online: 'Online sources',
+    netease: 'NetEase lyrics',
+    neteaseHint: 'Include lyrics, translations and romaji from NetEase Cloud Music in lyric searches.',
+    artistImages: 'Deezer artist photos',
+    artistImagesHint: 'Allow fetching photos from Deezer. Artist names are sent to Deezer.',
+    precedence: 'The compose file / environment provides defaults. A value saved here takes precedence.',
+    errors: {
+      needCredentials: 'Your account cannot sign in to Navidrome at the new address. Enter an administrator account on that server.',
+      wrongCredentials: 'Wrong username or password.',
+      notAdmin: 'This account is not an administrator on the new server. Use an administrator account.',
+      unreachable: 'Could not connect to this address. Nothing was changed: {error}',
+    },
+  },
+  users: {
+    title: 'Users',
+    you: 'You',
+    lastLogin: 'Last sign-in: {time}',
+    roleOf: 'Access for {name}',
+    selfHint: 'You cannot change your own access',
+    followNavidrome: 'Follow Navidrome',
+    adminDesc: 'Administrator: can edit albums, lyrics and everything else, and manage settings and users.',
+    readonlyDesc: 'Read-only: can browse, play, add favorites and change their own picture. Editing controls are hidden.',
+    followDesc: 'Follow Navidrome: Navidrome administrators are administrators here too; other accounts get the server’s default access.',
+    accountsDesc: 'Accounts are created in Navidrome and appear here after their first sign-in to Liner.',
+  },
+} satisfies TranslationSchema['settings']

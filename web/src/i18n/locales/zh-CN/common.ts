@@ -8,6 +8,7 @@ export const common = {
     logout: '退出登录',
     notFound: '页面不存在',
     language: '语言',
+    settings: '设置',
   },
   login: {
     subtitle: '使用你的 Navidrome 账号登录',

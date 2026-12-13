@@ -114,7 +114,7 @@ export const lyrics = {
       syncTip: '歌詞データ自体がずれている場合は「歌詞を編集 → タイミング調整」から保存すると全員に反映されます。ここでの値は上乗せされます。',
       latencyComp: 'オーディオ出力遅延を補正',
       latencyCompHint: 'Bluetooth イヤホン使用時に有効',
-      perfSection: 'パフォーマンス',
+      moreSettings: '画質や遅延補正などの設定',
       perfHigh: '最高画質',
       perfBalanced: 'バランス',
       perfEco: '省電力',

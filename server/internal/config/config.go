@@ -24,7 +24,7 @@ type Config struct {
 	// Max requests in flight to Navidrome (0 = subsonic.DefaultConcurrency).
 	NavidromeConcurrency int
 
-	// Who may edit metadata, artwork and lyrics: "admin" (Navidrome admins) or "all".
+	// Who may edit without a role set in Liner: "admin" (Navidrome admins) or "all".
 	Editors string
 
 	SessionTTL    time.Duration
@@ -35,6 +35,8 @@ type Config struct {
 	// Look artist pictures up in Deezer's public catalogue (sends artist names to Deezer).
 	EnableArtistLookup bool
 	TrustProxy         bool
+	// Start from the environment even where the settings page saved a value.
+	IgnoreSavedSettings bool
 }
 
 func Load() Config {
@@ -54,6 +56,7 @@ func Load() Config {
 		EnableNetEase:        envBool("LINER_NETEASE", true),
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
+		IgnoreSavedSettings:  envBool("LINER_IGNORE_SAVED_SETTINGS", false),
 	}
 }
 

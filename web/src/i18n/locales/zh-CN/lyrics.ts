@@ -112,7 +112,7 @@ export const lyrics = {
       syncTip: '歌词本身不准时，请在「编辑歌词 → 时间校准」里保存，所有人都会生效；这里的偏移叠加在其上，只保存在本浏览器。',
       latencyComp: '补偿音频输出延迟',
       latencyCompHint: '蓝牙耳机时尤其有用',
-      perfSection: '性能',
+      moreSettings: '画质、延迟补偿等更多设置',
       perfHigh: '极致画质',
       perfBalanced: '均衡',
       perfEco: '省电',

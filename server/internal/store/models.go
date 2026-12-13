@@ -48,6 +48,7 @@ const (
 	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
 	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
 	KindArtist      = "artist"       // artist picture; uses ArtistID, not AlbumID
+	KindAvatar      = "avatar"       // a user's picture, referenced by User
 )
 
 var AlbumAssetKinds = map[string]bool{

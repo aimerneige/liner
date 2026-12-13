@@ -10,6 +10,7 @@ export const common = {
     logout: 'Sign out',
     notFound: 'Page not found',
     language: 'Language',
+    settings: 'Settings',
   },
   login: {
     subtitle: 'Sign in with your Navidrome account',

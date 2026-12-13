@@ -12,6 +12,8 @@ interface UIState {
   toasts: Toast[]
   setMe: (m: Me | null) => void
   checkSession: () => Promise<void>
+  /** reload the account (role, picture) without ending the session on failure */
+  refreshMe: () => Promise<void>
   logout: () => Promise<void>
   toast: (text: string, kind?: Toast['kind']) => void
   dismiss: (id: number) => void
@@ -29,6 +31,10 @@ export const useUI = create<UIState>((set, get) => ({
     } catch {
       set({ me: null })
     }
+  },
+  async refreshMe() {
+    const me = await api.me().catch(() => null)
+    if (me && get().me) set({ me })
   },
   async logout() {
     await api.logout().catch(() => {})

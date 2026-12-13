@@ -15,7 +15,7 @@ src/i18n/
     └── en/           # English (satisfies TranslationSchema)
 ```
 
-Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`) to keep files small and avoid merge conflicts.
+Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`, `settings`) to keep files small and avoid merge conflicts.
 
 ## Usage
 

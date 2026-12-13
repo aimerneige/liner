@@ -10,11 +10,11 @@ import (
 
 // Service fans a query out to all providers, merges, ranks and caches.
 type Service struct {
-	Providers []Provider
-	ttl       time.Duration
+	ttl time.Duration
 
-	mu    sync.Mutex
-	cache map[string]cacheEntry
+	mu        sync.Mutex
+	providers []Provider // replaced, never modified
+	cache     map[string]cacheEntry
 }
 
 type cacheEntry struct {
@@ -23,11 +23,20 @@ type cacheEntry struct {
 }
 
 func NewService(netease bool) *Service {
+	s := &Service{ttl: 6 * time.Hour}
+	s.SetNetEase(netease)
+	return s
+}
+
+// SetNetEase turns the NetEase provider on or off.
+func (s *Service) SetNetEase(on bool) {
 	ps := []Provider{NewLRCLIB()}
-	if netease {
+	if on {
 		ps = append(ps, NewNetEase())
 	}
-	return &Service{Providers: ps, ttl: 6 * time.Hour, cache: map[string]cacheEntry{}}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.providers, s.cache = ps, map[string]cacheEntry{}
 }
 
 type SearchResult struct {
@@ -42,6 +51,7 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 	key := fmt.Sprintf("%s\x00%s\x00%s", strings.ToLower(q.Title), strings.ToLower(q.Artist), strings.ToLower(q.Album))
 
 	s.mu.Lock()
+	providers := s.providers
 	if e, ok := s.cache[key]; ok && time.Since(e.at) < s.ttl {
 		s.mu.Unlock()
 		// Re-rank: duration may differ between callers.
@@ -52,9 +62,9 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	var wg sync.WaitGroup
-	results := make([][]Candidate, len(s.Providers))
-	errs := make([]error, len(s.Providers))
-	for i, p := range s.Providers {
+	results := make([][]Candidate, len(providers))
+	errs := make([]error, len(providers))
+	for i, p := range providers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -66,7 +76,7 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 	out := SearchResult{}
 	var all []Candidate
 	failed := false
-	for i, p := range s.Providers {
+	for i, p := range providers {
 		if errs[i] != nil {
 			failed = true
 			if out.Errors == nil {
@@ -81,7 +91,9 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 		if len(s.cache) > 2000 {
 			s.cache = map[string]cacheEntry{}
 		}
-		s.cache[key] = cacheEntry{at: time.Now(), res: append([]Candidate(nil), all...)}
+		if len(providers) == len(s.providers) { // not switched meanwhile
+			s.cache[key] = cacheEntry{at: time.Now(), res: append([]Candidate(nil), all...)}
+		}
 		s.mu.Unlock()
 	}
 	out.Candidates = Rank(all, q)

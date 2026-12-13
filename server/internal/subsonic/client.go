@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"time"
 )
 
@@ -38,7 +39,7 @@ func NewCreds(user, password string) Creds {
 }
 
 type Client struct {
-	Base string
+	base atomic.Pointer[string]
 	HTTP *http.Client
 	// Streaming has no overall timeout; only connection/header timeouts.
 	Stream *http.Client
@@ -64,13 +65,21 @@ func New(base string, concurrency int) *Client {
 		IdleConnTimeout:       90 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
 	}
-	return &Client{
-		Base:   base,
+	c := &Client{
 		HTTP:   &http.Client{Transport: tr, Timeout: 30 * time.Second},
 		Stream: &http.Client{Transport: tr},
 		gate:   make(chan struct{}, concurrency),
 	}
+	c.SetBase(base)
+	return c
 }
+
+// Base is the server's address, without a trailing slash.
+func (c *Client) Base() string { return *c.base.Load() }
+
+// SetBase points the client at another server; requests in flight finish on
+// the old one.
+func (c *Client) SetBase(base string) { c.base.Store(&base) }
 
 func (c *Client) acquire(ctx context.Context) error {
 	select {
@@ -114,7 +123,7 @@ func (c *Client) URL(cr Creds, endpoint string, params url.Values) string {
 	q.Set("v", apiVersion)
 	q.Set("c", clientName)
 	q.Set("f", "json")
-	return c.Base + "/rest/" + endpoint + "?" + q.Encode()
+	return c.Base() + "/rest/" + endpoint + "?" + q.Encode()
 }
 
 // Call performs a JSON request and decodes the "subsonic-response" payload

@@ -79,8 +79,8 @@ func remotePictureURL(raw string) string {
 }
 
 func (s *Server) serveRemotePicture(c *gin.Context) {
-	if s.artistImg == nil {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off (LINER_ARTIST_IMAGES)"})
+	if !s.settingOn(setArtistImages) {
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings"})
 		return
 	}
 	data, mime, err := s.remotePicture(c, c.Query("u"))

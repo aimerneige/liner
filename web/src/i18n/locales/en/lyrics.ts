@@ -114,7 +114,7 @@ export const lyrics = {
       syncTip: 'If the lyrics timing itself is off, save it under "Edit Lyrics → Sync Offset" for everyone. This local offset stacks on top.',
       latencyComp: 'Audio Latency Compensation',
       latencyCompHint: 'Helpful for Bluetooth headphones',
-      perfSection: 'Performance',
+      moreSettings: 'More settings: quality, latency…',
       perfHigh: 'Ultra',
       perfBalanced: 'Balanced',
       perfEco: 'Eco',

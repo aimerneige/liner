@@ -41,8 +41,11 @@ func (s *Server) login(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many failed attempts, try again later"})
 		return
 	}
+	s.settingsMu.RLock()
+	defer s.settingsMu.RUnlock()
 	cr := subsonic.NewCreds(strings.TrimSpace(body.Username), body.Password)
-	if err := s.sub.Ping(c, cr); err != nil {
+	u, err := identify(c, s.sub, &cr)
+	if err != nil {
 		if subsonic.IsCode(err, subsonic.ErrCodeWrongCreds) {
 			s.limiter.fail(ip)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "wrong username or password"})
@@ -52,13 +55,14 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 	s.limiter.reset(ip)
-	isAdmin := false
-	if u, err := s.sub.GetUser(c, cr); err == nil {
-		isAdmin = u.AdminRole
+	if err := store.RecordLogin(s.db, cr.User, u.AdminRole); err != nil {
+		fail(c, err)
+		return
 	}
+	s.users.drop(cr.User)
 	id := randomID()
 	sess := &store.Session{
-		ID: id, Username: cr.User, SubToken: cr.Token, SubSalt: cr.Salt, IsAdmin: isAdmin,
+		ID: id, Username: cr.User, SubToken: cr.Token, SubSalt: cr.Salt, IsAdmin: u.AdminRole,
 		ExpiresAt: time.Now().Add(s.cfg.SessionTTL),
 	}
 	if err := s.db.Create(sess).Error; err != nil {
@@ -86,16 +90,19 @@ func (s *Server) logout(c *gin.Context) {
 func (s *Server) me(c *gin.Context) { c.JSON(200, s.meBody(session(c))) }
 
 func (s *Server) meBody(sess *store.Session) gin.H {
+	avatar := ""
+	if u, err := s.user(sess); err == nil {
+		avatar = avatarURL(u)
+	}
 	return gin.H{
 		"username":  sess.Username,
-		"isAdmin":   sess.IsAdmin,
+		"avatarUrl": avatar,
+		"isAdmin":   s.isAdmin(sess),
 		"canEdit":   s.canEdit(sess),
-		"netease":   s.cfg.EnableNetEase,
+		"netease":   s.settingOn(setNetEase),
 		"navidrome": s.cfg.NavidromePublicURL,
 	}
 }
-
-func (s *Server) canEdit(sess *store.Session) bool { return s.cfg.Editors == "all" || sess.IsAdmin }
 
 func sessionID(c *gin.Context) string {
 	if h := c.GetHeader("Authorization"); strings.HasPrefix(h, "Bearer ") {
@@ -111,7 +118,7 @@ func (s *Server) requireAuth(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
 		return
 	}
-	sess := s.sessions.get(id)
+	sess, gen := s.sessions.get(id)
 	if sess == nil {
 		var row store.Session
 		if err := s.db.First(&row, "id = ?", id).Error; err != nil {
@@ -119,7 +126,7 @@ func (s *Server) requireAuth(c *gin.Context) {
 			return
 		}
 		sess = &row
-		s.sessions.put(sess)
+		s.sessions.put(sess, gen)
 	}
 	if time.Now().After(sess.ExpiresAt) {
 		s.sessions.drop(id)
@@ -127,14 +134,6 @@ func (s *Server) requireAuth(c *gin.Context) {
 		return
 	}
 	c.Set("session", sess)
-	c.Next()
-}
-
-func (s *Server) requireEditor(c *gin.Context) {
-	if !s.canEdit(session(c)) {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "editing requires a Navidrome admin account"})
-		return
-	}
 	c.Next()
 }
 
@@ -148,19 +147,32 @@ func randomID() string {
 type sessionCache struct {
 	mu sync.RWMutex
 	m  map[string]*store.Session
+	// gen counts clears: a session read from the database before a clear must
+	// not be cached after it.
+	gen uint64
 }
 
 func newSessionCache() *sessionCache { return &sessionCache{m: map[string]*store.Session{}} }
 
-func (sc *sessionCache) get(id string) *store.Session {
+func (sc *sessionCache) get(id string) (*store.Session, uint64) {
 	sc.mu.RLock()
 	defer sc.mu.RUnlock()
-	return sc.m[id]
+	return sc.m[id], sc.gen
 }
 
-func (sc *sessionCache) put(s *store.Session) {
+func (sc *sessionCache) clear() {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
+	sc.m = map[string]*store.Session{}
+	sc.gen++
+}
+
+func (sc *sessionCache) put(s *store.Session, gen uint64) {
+	sc.mu.Lock()
+	defer sc.mu.Unlock()
+	if gen != sc.gen {
+		return
+	}
 	if len(sc.m) > 10000 {
 		sc.m = map[string]*store.Session{}
 	}

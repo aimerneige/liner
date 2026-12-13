@@ -163,9 +163,13 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 
 // readImage validates an uploaded image and returns its bytes and metadata.
 func (s *Server) readImage(fh *multipart.FileHeader) (*store.Asset, []byte, error) {
-	limit := s.cfg.MaxUploadMB << 20
+	return readImageMax(fh, s.cfg.MaxUploadMB)
+}
+
+func readImageMax(fh *multipart.FileHeader, maxMB int64) (*store.Asset, []byte, error) {
+	limit := maxMB << 20
 	if fh.Size > limit {
-		return nil, nil, fmt.Errorf("image exceeds %d MB", s.cfg.MaxUploadMB)
+		return nil, nil, fmt.Errorf("image exceeds %d MB", maxMB)
 	}
 	f, err := fh.Open()
 	if err != nil {
@@ -177,7 +181,7 @@ func (s *Server) readImage(fh *multipart.FileHeader) (*store.Asset, []byte, erro
 		return nil, nil, err
 	}
 	if int64(len(data)) > limit {
-		return nil, nil, fmt.Errorf("image exceeds %d MB", s.cfg.MaxUploadMB)
+		return nil, nil, fmt.Errorf("image exceeds %d MB", maxMB)
 	}
 	a, err := imageAsset(data)
 	return a, data, err

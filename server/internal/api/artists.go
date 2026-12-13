@@ -93,8 +93,8 @@ func (s *Server) deleteArtistImage(c *gin.Context) {
 // artistName resolves the artist through Navidrome, so lookups use the
 // library's spelling and unknown ids are refused.
 func (s *Server) artistName(c *gin.Context) (string, bool) {
-	if s.artistImg == nil {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off (LINER_ARTIST_IMAGES)"})
+	if !s.settingOn(setArtistImages) {
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings"})
 		return "", false
 	}
 	a, err := s.sub.Artist(c, creds(c), c.Param("id"))

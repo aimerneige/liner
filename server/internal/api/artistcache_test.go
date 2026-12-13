@@ -44,6 +44,7 @@ func fakeDeezer(t *testing.T, s *Server) (search, pics *atomic.Int32, down *atom
 		return http.DefaultTransport.RoundTrip(r)
 	})}
 	s.artistImg = d
+	s.cfg.EnableArtistLookup = true
 	return
 }
 

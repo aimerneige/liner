@@ -1,0 +1,63 @@
+import type { TranslationSchema } from '../../types'
+
+export const settings = {
+  title: '設定',
+  thisBrowser: 'このブラウザにのみ保存されます',
+  roles: {
+    admin: '管理者',
+    editor: '編集可',
+    readonly: '閲覧のみ',
+  },
+  account: {
+    title: 'アカウント',
+    uploadAvatar: '画像をアップロード',
+    removeAvatar: '画像を削除',
+    avatarUpdated: 'プロフィール画像を更新しました',
+    navidromeAccount: 'Navidrome アカウント',
+    accountHint: 'ユーザー名とパスワードは Navidrome が管理しています。変更は Navidrome で行ってください。',
+  },
+  interface: {
+    title: '表示',
+  },
+  playback: {
+    title: '再生',
+    quality: '画質',
+    qualityHint: '再生中画面の背景とアニメーション。端末が熱くなる、コマ落ちする場合は下げてください。',
+  },
+  server: {
+    title: 'サーバー',
+    address: 'サーバーアドレス',
+    addressFromEnv: 'compose / 環境変数のアドレスを使用しています。',
+    addressSaved: 'ここで保存したアドレスを使用しています。compose / 環境変数のアドレス：{value}',
+    testAndSave: '確認して保存',
+    useDefault: 'デフォルトに戻す',
+    useDefaultOf: 'デフォルト（{value}）に戻す',
+    on: 'オン',
+    off: 'オフ',
+    switchWarning: 'Liner サーバーから接続できるアドレスを入力してください。変更後、ほかのユーザーは再ログインが必要です。',
+    online: 'オンラインソース',
+    netease: 'NetEase の歌詞',
+    neteaseHint: '歌詞検索に NetEase Cloud Music の歌詞・翻訳・ローマ字を含めます。',
+    artistImages: 'Deezer のアーティスト写真',
+    artistImagesHint: 'Deezer からの写真取得を許可します。アーティスト名が Deezer に送信されます。',
+    precedence: 'compose / 環境変数がデフォルト値になります。ここで保存した値が優先されます。',
+    errors: {
+      needCredentials: '現在のアカウントでは新しいアドレスの Navidrome にログインできません。新しいサーバーの管理者アカウントを入力してください。',
+      wrongCredentials: 'ユーザー名またはパスワードが違います。',
+      notAdmin: 'このアカウントは新しいサーバーの管理者ではありません。管理者アカウントを使用してください。',
+      unreachable: 'このアドレスに接続できないため、変更していません：{error}',
+    },
+  },
+  users: {
+    title: 'ユーザー',
+    you: 'あなた',
+    lastLogin: '最終ログイン：{time}',
+    roleOf: '{name} の権限',
+    selfHint: '自分の権限は変更できません',
+    followNavidrome: 'Navidrome に従う',
+    adminDesc: '管理者：アルバムや歌詞などすべてを編集でき、設定とユーザーを管理できます。',
+    readonlyDesc: '閲覧のみ：閲覧、再生、お気に入り、自分の画像の変更ができます。編集ボタンは表示されません。',
+    followDesc: 'Navidrome に従う：Navidrome の管理者はここでも管理者になり、ほかのアカウントにはサーバーのデフォルト権限が適用されます。',
+    accountsDesc: 'アカウントは Navidrome で作成します。Liner に初めてログインするとここに表示されます。',
+  },
+} satisfies TranslationSchema['settings']

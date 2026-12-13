@@ -22,7 +22,8 @@
 
 - **登录**：直接使用 Navidrome 账号。Liner 用 Subsonic token 方式（`md5(password+salt)`）校验并保存会话，不保存明文密码；浏览器只拿到 HttpOnly cookie，永远看不到 Navidrome 凭据。
 - **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；浏览器不能解码的格式（如 Chrome / Firefox 中的 ALAC `.m4a`）自动改用 `?format=flac` 无损转码，Liner 等 Navidrome 转码缓存就绪后再返回，因此首次播放也能拖动（需要 Navidrome 的转码缓存处于开启状态，默认开启）；封面经 `/api/cover/:id` 代理。
-- **权限**：编辑（图片、歌词本、元数据、歌词）默认只允许 Navidrome 管理员，`LINER_EDITORS=all` 放开。
+- **用户与权限**：账号在 Navidrome 中创建，首次登录后出现在「设置 → 用户」。**管理员**可以编辑所有内容并管理设置和用户；**只读**用户只能浏览、播放、收藏和更换自己的头像，界面不显示编辑入口，接口同样拒绝。默认跟随 Navidrome（它的管理员即管理员，其他人只读），也可以在 Liner 中单独指定。`LINER_EDITORS=all` 时，未单独指定的用户都可以编辑，但不能管理设置和用户。
+- **设置**：环境变量 / compose 提供默认值，在「设置 → 服务器」中保存的值写入数据库并优先生效，无需重启。更换 Navidrome 地址时会先用当前账号（或新服务器的管理员账号）验证，成功后其他用户需要重新登录。
 - **歌词优先级**：Liner 保存的歌词 → Navidrome 内嵌 / 同名 .lrc 歌词（OpenSubsonic `getLyricsBySongId`）→ 无。
 
 ## 快速开始（Docker）
@@ -78,18 +79,19 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `LINER_ADDR` | `:8080` | 监听地址 |
-| `LINER_NAVIDROME_URL` | `http://localhost:4533` | Navidrome 地址 |
+| `LINER_NAVIDROME_URL` | `http://localhost:4533` | Navidrome 地址（默认值，可在设置页覆盖） |
 | `LINER_NAVIDROME_CONCURRENCY` | `4` | 同时发往 Navidrome 的请求上限（实测 2–4 吞吐最高，超过 16 会下降 4–5 倍） |
 | `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
-| `LINER_EDITORS` | `admin` | 谁可以编辑：`admin` 或 `all` |
+| `LINER_EDITORS` | `admin` | 未在 Liner 中单独指定权限的用户谁可以编辑：`admin`（Navidrome 管理员）或 `all` |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
 | `LINER_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true` |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true` |
 | `LINER_SESSION_DAYS` | `30` | 会话有效期 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
-| `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 |
-| `LINER_ARTIST_IMAGES` | `true` | 允许编辑者从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 |
+| `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音（默认值，可在设置页覆盖） |
+| `LINER_ARTIST_IMAGES` | `true` | 允许编辑者从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传（默认值，可在设置页覆盖） |
+| `LINER_IGNORE_SAVED_SETTINGS` | `false` | 启动时忽略设置页保存的值，只用环境变量。保存的 Navidrome 地址失效、无法登录时用它恢复 |
 
 ## 功能
 
@@ -106,6 +108,9 @@ docker run --rm --network host -e HOME=/tmp -e LINER_PASS=... -v "$PWD/web:/w" -
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/me` | 会话 |
+| PUT / DELETE | `/api/auth/me/avatar` | 自己的头像 |
+| GET · PUT | `/api/settings` · `/api/settings/:key` | 服务器设置（管理员；`value: null` 恢复默认） |
+| GET · PUT | `/api/users` · `/api/users/role` | 用户与权限（管理员） |
 | GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | 专辑（合并 Liner 元数据） |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | 资料库 |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?rotate=` | 媒体（`rotate` 为顺时针 90 / 180 / 270） |
@@ -132,6 +137,6 @@ web/src
   lyrics/              歌词解析、翻译合并
   store/               播放器 / UI 状态（zustand）
   components/          珠宝盒、CD、播放栏、正在播放、歌词视图与编辑、歌词本、编辑器
-  pages/               唱片架、专辑、艺术家、搜索、登录
+  pages/               唱片架、专辑、艺术家、搜索、登录、设置（settings/sections.ts 登记各分区）
 scripts/               测试音乐库生成
 ```

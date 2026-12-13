@@ -2,11 +2,42 @@ import type { TrayConfig } from '../packaging/types'
 
 export interface Me {
   username: string
+  avatarUrl?: string
+  /** may change server settings and other users' access */
   isAdmin: boolean
   canEdit: boolean
   netease: boolean
   navidrome?: string
 }
+
+/** '' follows the account's admin flag in Navidrome */
+export type Role = '' | 'admin' | 'readonly'
+
+export interface User {
+  username: string
+  role: Role
+  navidromeAdmin: boolean
+  isAdmin: boolean
+  canEdit: boolean
+  avatarUrl?: string
+  lastLoginAt: string
+}
+
+export interface ServerSetting<T> {
+  value: T
+  /** from the server's environment (compose / .env) */
+  default: T
+  /** saved in the database, which wins over the environment */
+  saved: boolean
+}
+
+export interface ServerSettings {
+  navidromeUrl: ServerSetting<string>
+  netease: ServerSetting<boolean>
+  artistImages: ServerSetting<boolean>
+}
+
+const byKey = (r: { settings: { key: string }[] }) => Object.fromEntries(r.settings.map((s) => [s.key, s])) as unknown as ServerSettings
 
 export interface Song {
   id: string
@@ -275,9 +306,12 @@ export type AlbumListType =
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** machine-readable reason, when the server gives one */
+  code?: string
+  constructor(status: number, message: string, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -290,6 +324,12 @@ export const onUnauthorized = (fn: Listener) => {
   }
 }
 
+/** called when the server refuses an action this client thought was allowed */
+let onForbidden: Listener = () => {}
+export const setOnForbidden = (fn: Listener) => {
+  onForbidden = fn
+}
+
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', signal }
   if (body instanceof FormData) init.body = body
@@ -299,15 +339,18 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
   const res = await fetch('/api' + path, init)
   if (res.status === 401 && path !== '/auth/login') unauthorizedListeners.forEach((f) => f())
+  if (res.status === 403) onForbidden()
   if (!res.ok) {
+    let code: string | undefined
     let msg = `HTTP ${res.status}`
     try {
       const j = await res.json()
       if (j?.error) msg = j.error
+      code = j?.code
     } catch {
       /* not json */
     }
-    throw new ApiError(res.status, msg)
+    throw new ApiError(res.status, msg, code)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
@@ -324,6 +367,19 @@ export const api = {
   login: (username: string, password: string) => request<Me>('POST', '/auth/login', { username, password }),
   logout: () => request<void>('POST', '/auth/logout'),
   me: () => request<Me>('GET', '/auth/me'),
+  uploadAvatar: (file: Blob) => {
+    const f = new FormData()
+    f.set('file', file, 'avatar')
+    return request<Me>('PUT', '/auth/me/avatar', f)
+  },
+  deleteAvatar: () => request<Me>('DELETE', '/auth/me/avatar'),
+
+  settings: () => request<{ settings: { key: string }[] }>('GET', '/settings').then(byKey),
+  /** null returns to the environment's value; account: a login for a new Navidrome address */
+  saveSetting: (key: keyof ServerSettings, value: string | boolean | null, account?: { username: string; password: string }) =>
+    request<{ settings: { key: string }[] }>('PUT', `/settings/${key}`, { value, ...account }).then(byKey),
+  users: () => request<{ users: User[] }>('GET', '/users'),
+  setUserRole: (username: string, role: Role) => request<User>('PUT', '/users/role', { username, role }),
 
   albums: (type: AlbumListType, size = 60, offset = 0, signal?: AbortSignal) =>
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),
