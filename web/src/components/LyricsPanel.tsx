@@ -431,12 +431,20 @@ function EditTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPaylo
 function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPayload; onSaved: (p: LyricsPayload) => void }) {
   const t = useT()
   const lyrics = usePlayer((s) => s.lyrics)
-  const [ms, setMs] = useState(payload?.offsetMs ?? 0)
+  const savedMs = payload?.offsetMs ?? 0
+  // What is heard is the shared offset + this listener's own (tap sync, [ ]
+  // keys), so that sum is what is shown here; saving moves all of it into the
+  // shared offset.
+  const [shared, setShared] = useState(savedMs)
+  const personal = useLumina((s) => s.settings.offsets[song.id] ?? 0)
+  const ms = shared + personal
+  const setMs = (total: number) => setShared(total - personal)
+  const range = Math.max(5000, Math.abs(ms))
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    useLumina.setState({ baseOffset: lyricOffset({ ...(payload as LyricsPayload), offsetMs: ms }, lyrics) })
-  }, [ms, payload, lyrics])
+    useLumina.setState({ baseOffset: lyricOffset({ ...(payload as LyricsPayload), offsetMs: shared }, lyrics) })
+  }, [shared, payload, lyrics])
   // restore on unmount if not saved
   useEffect(
     () => () => void useLumina.setState({ baseOffset: lyricOffset(usePlayer.getState().lyricsPayload, usePlayer.getState().lyrics) }),
@@ -448,8 +456,10 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
   const save = async () => {
     setSaving(true)
     try {
-      const p = await api.saveLyrics(song.id, { ...payload, offsetMs: ms })
-      onSaved(p)
+      // the shared offset is already right when only the personal one has to go
+      if (ms !== savedMs) onSaved(await api.saveLyrics(song.id, { ...payload, offsetMs: ms }))
+      setShared(ms)
+      useLumina.getState().setOffset(0, song.id)
       toast(t('lyrics.panel.offsetSaved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -466,10 +476,10 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
         {(ms / 1000).toFixed(2)}s
         <span className="faint">{ms > 0 ? ` ${t('lyrics.panel.earlier')}` : ms < 0 ? ` ${t('lyrics.panel.later')}` : ''}</span>
       </div>
-      <input type="range" min={-5000} max={5000} step={50} value={ms} onChange={(e) => setMs(+e.target.value)} className="lp-range" />
+      <input type="range" min={-range} max={range} step={10} value={ms} onChange={(e) => setMs(+e.target.value)} className="lp-range" />
       <div className="lp-nudges">
         {[-500, -100, 100, 500].map((d) => (
-          <button key={d} className="btn sm" onClick={() => setMs((m) => Math.max(-5000, Math.min(5000, m + d)))}>
+          <button key={d} className="btn sm" onClick={() => setMs(ms + d)}>
             {d > 0 ? '+' : ''}
             {d / 1000}s
           </button>
@@ -478,9 +488,19 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
           <RotateCcw size={14} /> {t('lyrics.panel.resetZero')}
         </button>
       </div>
+      {personal !== 0 && (
+        <div className="lp-personal">
+          <span className="muted">
+            {t('lyrics.panel.offsetPersonal', { offset: `${personal > 0 ? '+' : ''}${(personal / 1000).toFixed(2)}` })}
+          </span>
+          <button className="btn sm ghost" onClick={() => useLumina.getState().setOffset(0, song.id)}>
+            <RotateCcw size={14} /> {t('lyrics.panel.offsetPersonalClear')}
+          </button>
+        </div>
+      )}
       <div className="lp-actions">
         <span className="spacer" />
-        <button className="btn primary" onClick={() => void save()} disabled={saving || ms === (payload.offsetMs ?? 0)}>
+        <button className="btn primary" onClick={() => void save()} disabled={saving || (ms === savedMs && personal === 0)}>
           {saving ? <span className="spinner" /> : <Check size={16} />} {t('lyrics.panel.saveOffset')}
         </button>
       </div>

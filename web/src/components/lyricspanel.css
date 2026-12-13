@@ -171,6 +171,16 @@
   width: 100%;
   accent-color: var(--accent);
 }
+.lp-personal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.lp-personal .btn {
+  flex: none;
+}
 .lp-nudges {
   display: flex;
   justify-content: center;

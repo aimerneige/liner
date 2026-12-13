@@ -38,6 +38,24 @@ export function buildLyrics(p: LyricsPayload | undefined, duration = 0): Lyrics 
   return ly.lines.length ? ly : undefined
 }
 
+/**
+ * Tap sync: the line starting nearest to lyric time `now` (within 4 s) and the
+ * change of offset (ms) that makes it start exactly now. Lyric time is media
+ * time + offset, so a line that is still ahead needs a larger offset.
+ */
+export function tapSync(lines: Pick<LyricLine, 'start'>[], now: number) {
+  let index = -1
+  let dist = 4
+  lines.forEach((l, i) => {
+    const d = Math.abs(l.start - now)
+    if (d < dist) {
+      dist = d
+      index = i
+    }
+  })
+  return index < 0 ? undefined : { index, deltaMs: Math.round((lines[index].start - now) * 1000) }
+}
+
 /** Lyric-time offset in seconds: stored offset + the file's own [offset:] tag. */
 export function lyricOffset(p: LyricsPayload | undefined, ly: Lyrics | undefined) {
   return (p?.offsetMs ?? 0) / 1000 + (ly?.meta.offset ?? 0)

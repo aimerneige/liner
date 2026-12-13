@@ -1,10 +1,16 @@
 import { create } from 'zustand'
 import { api, type Me } from '../api/client'
 
+interface ToastAction {
+  label: string
+  run: () => void
+}
+
 interface Toast {
   id: number
   text: string
   kind: 'info' | 'error' | 'success'
+  action?: ToastAction
 }
 
 interface UIState {
@@ -15,7 +21,8 @@ interface UIState {
   /** reload the account (role, picture) without ending the session on failure */
   refreshMe: () => Promise<void>
   logout: () => Promise<void>
-  toast: (text: string, kind?: Toast['kind']) => void
+  /** returns the id, for dismiss() */
+  toast: (text: string, kind?: Toast['kind'], action?: ToastAction) => number
   dismiss: (id: number) => void
 }
 
@@ -40,12 +47,13 @@ export const useUI = create<UIState>((set, get) => ({
     await api.logout().catch(() => {})
     set({ me: null })
   },
-  toast(text, kind = 'info') {
+  toast(text, kind = 'info', action) {
     const id = ++tid
-    set({ toasts: [...get().toasts, { id, text, kind }] })
-    setTimeout(() => get().dismiss(id), kind === 'error' ? 5200 : 3200)
+    set({ toasts: [...get().toasts, { id, text, kind, action }] })
+    setTimeout(() => get().dismiss(id), action ? 8000 : kind === 'error' ? 5200 : 3200)
+    return id
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 }))
 
-export const toast = (text: string, kind?: Toast['kind']) => useUI.getState().toast(text, kind)
+export const toast = (text: string, kind?: Toast['kind'], action?: ToastAction) => useUI.getState().toast(text, kind, action)

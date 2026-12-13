@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { wordProgress } from '../lumina/core/hooks'
-import { buildLyrics, lyricOffset } from './load'
+import { buildLyrics, lyricOffset, tapSync } from './load'
 
 const base = { found: true, stored: true, offsetMs: 0, instrumental: false }
 
@@ -59,5 +59,20 @@ describe('buildLyrics', () => {
       { text: '是', start: 25.19, end: 25.5 },
       { text: '(勇)', start: 25.5, end: 25.79 },
     ])
+  })
+})
+
+describe('tapSync', () => {
+  const lines = [{ start: 10 }, { start: 14 }]
+  it('makes the nearest line start at the tap', () => {
+    // lyric time after the change = now + delta
+    expect(tapSync(lines, 9.4)).toEqual({ index: 0, deltaMs: 600 })
+    expect(tapSync(lines, 14.5)).toEqual({ index: 1, deltaMs: -500 })
+  })
+  it('changes nothing when tapped again in time', () => {
+    expect(tapSync(lines, 9.4 + 0.6)?.deltaMs).toBe(0)
+  })
+  it('ignores a tap far from every line', () => {
+    expect(tapSync(lines, 3)).toBeUndefined()
   })
 })

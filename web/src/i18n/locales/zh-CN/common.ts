@@ -34,6 +34,7 @@ export const common = {
     delete: '删除',
     clear: '清除',
     reset: '重置',
+    undo: '撤销',
     back: '返回',
     edit: '编辑',
     search: '搜索',

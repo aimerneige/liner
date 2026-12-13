@@ -524,6 +524,16 @@ img {
   align-items: center;
   gap: 8px;
 }
+.toast-action {
+  margin: -4px -6px -4px 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
 .toast.error {
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }

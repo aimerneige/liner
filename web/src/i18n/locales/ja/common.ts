@@ -36,6 +36,7 @@ export const common = {
     delete: '削除',
     clear: 'クリア',
     reset: 'リセット',
+    undo: '元に戻す',
     back: '戻る',
     edit: '編集',
     search: '検索',

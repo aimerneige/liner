@@ -36,6 +36,7 @@ export const common = {
     delete: 'Delete',
     clear: 'Clear',
     reset: 'Reset',
+    undo: 'Undo',
     back: 'Back',
     edit: 'Edit',
     search: 'Search',

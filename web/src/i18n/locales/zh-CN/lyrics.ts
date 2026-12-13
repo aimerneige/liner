@@ -38,6 +38,8 @@ export const lyrics = {
     later: '延后',
     resetZero: '归零',
     saveOffset: '保存偏移',
+    offsetPersonal: '其中 {offset}s 是你的个人偏移（敲击对齐或 [ / ] 调整），目前只在本浏览器生效；保存后并入歌词，对所有人生效。',
+    offsetPersonalClear: '清除个人偏移',
   },
   format: {
     elrc: '增强 LRC',
@@ -109,7 +111,7 @@ export const lyrics = {
       syncSection: '同步校准',
       syncHint: '只对你自己、当前曲目生效',
       personalOffset: '个人偏移',
-      syncTip: '歌词本身不准时，请在「编辑歌词 → 时间校准」里保存，所有人都会生效；这里的偏移叠加在其上，只保存在本浏览器。',
+      syncTip: '敲击对齐（Y）和这里的偏移叠加在歌词自带的偏移上，只保存在本浏览器。歌词本身不准时，请在「编辑歌词 → 时间校准」里保存：个人偏移会并入歌词，对所有人生效。',
       latencyComp: '补偿音频输出延迟',
       latencyCompHint: '蓝牙耳机时尤其有用',
       moreSettings: '画质、延迟补偿等更多设置',

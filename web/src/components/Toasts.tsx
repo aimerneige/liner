@@ -27,6 +27,12 @@ export function Toasts() {
               <Info size={16} />
             )}
             {t.text}
+            {/* the click also reaches the toast, which closes it */}
+            {t.action && (
+              <button className="toast-action" onClick={t.action.run}>
+                {t.action.label}
+              </button>
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

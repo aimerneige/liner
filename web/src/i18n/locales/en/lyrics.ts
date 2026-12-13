@@ -40,6 +40,8 @@ export const lyrics = {
     later: 'later',
     resetZero: 'Reset to 0',
     saveOffset: 'Save Offset',
+    offsetPersonal: '{offset}s of this is your personal offset (tap sync or [ / ]), applied only in this browser. Saving moves it into the lyrics for everyone.',
+    offsetPersonalClear: 'Clear personal offset',
   },
   format: {
     elrc: 'Enhanced LRC',
@@ -111,7 +113,7 @@ export const lyrics = {
       syncSection: 'Sync Calibration',
       syncHint: 'Local to your browser & this song',
       personalOffset: 'Personal Offset',
-      syncTip: 'If the lyrics timing itself is off, save it under "Edit Lyrics → Sync Offset" for everyone. This local offset stacks on top.',
+      syncTip: 'Tap sync (Y) and this offset stack on top of the lyrics\' own and stay in this browser. If the lyrics timing itself is off, save under "Edit Lyrics → Sync Offset": your personal offset then moves into the lyrics for everyone.',
       latencyComp: 'Audio Latency Compensation',
       latencyCompHint: 'Helpful for Bluetooth headphones',
       moreSettings: 'More settings: quality, latency…',

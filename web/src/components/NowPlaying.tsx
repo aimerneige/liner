@@ -16,6 +16,7 @@ import { Controls, toggleFullscreen } from '../lumina/components/Controls'
 import { HelpPanel, SettingsPanel } from '../lumina/components/Panels'
 import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
+import { tapSync } from '../lyrics/load'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
 import { markSongKind, songKindLabel } from '../lib/songKind'
@@ -64,6 +65,8 @@ export function NowPlaying() {
   const [album, setAlbum] = useState<AlbumDetail | undefined>()
   const [bookletOpen, setBookletOpen] = useState(false)
   const bookletOpenRef = useRef(false)
+  // the tap sync toast, and the offset before the first of a run of taps
+  const tapRef = useRef({ toast: 0, songId: '', before: 0 })
   bookletOpenRef.current = bookletOpen
 
   useEffect(() => {
@@ -173,19 +176,23 @@ export function NowPlaying() {
       else if (k === 'h' || k === '?') st.set({ panel: st.panel === 'help' ? null : 'help' })
       else if (k === 'm' || k === 'M') P.setVolume(P.volume > 0 ? 0 : 0.9)
       else if (k === 'y' || k === 'Y') {
-        const now = engine.time
-        let best = -1
-        let bd = 4
-        lines.forEach((l, i) => {
-          if (Math.abs(l.start - now) < bd) {
-            bd = Math.abs(l.start - now)
-            best = i
-          }
-        })
-        if (best >= 0) {
-          const nv = currentOffsetMs() - (lines[best].start - now) * 1000
-          st.setOffset(nv)
-          st.toast(translate('player.nowPlaying.tapSyncToast', { line: best + 1, offset: (nv / 1000).toFixed(2) }))
+        const tap = tapSync(lines, engine.time)
+        const songId = st.currentKey
+        if (tap && songId) {
+          const ui = useUI.getState()
+          const last = tapRef.current
+          // while the last tap can still be undone, undo goes back to before it
+          const again = last.songId === songId && ui.toasts.some((x) => x.id === last.toast)
+          const before = again ? last.before : currentOffsetMs()
+          const after = currentOffsetMs() + tap.deltaMs
+          ui.dismiss(last.toast)
+          st.setOffset(after)
+          const id = toast(
+            translate('player.nowPlaying.tapSyncToast', { line: tap.index + 1, offset: (after > 0 ? '+' : '') + (after / 1000).toFixed(2) }),
+            'info',
+            { label: translate('common.actions.undo'), run: () => useStore.getState().setOffset(before, songId) },
+          )
+          tapRef.current = { toast: id, songId, before }
         }
       } else if (k === 'Escape') {
         if (st.panel) st.set({ panel: null })

@@ -40,6 +40,8 @@ export const lyrics = {
     later: '遅らせる',
     resetZero: '0 に戻す',
     saveOffset: 'オフセットを保存',
+    offsetPersonal: 'うち {offset}s は個人オフセット（タップ同期または [ / ]）で、このブラウザのみに適用されています。保存すると歌詞に統合され、全員に反映されます。',
+    offsetPersonalClear: '個人オフセットを消去',
   },
   format: {
     elrc: '拡張 LRC',
@@ -111,7 +113,7 @@ export const lyrics = {
       syncSection: '同期調整',
       syncHint: 'このブラウザ・現在の曲のみに適用',
       personalOffset: '個人オフセット',
-      syncTip: '歌詞データ自体がずれている場合は「歌詞を編集 → タイミング調整」から保存すると全員に反映されます。ここでの値は上乗せされます。',
+      syncTip: 'タップ同期（Y）とここでの値は歌詞のオフセットに上乗せされ、このブラウザにのみ保存されます。歌詞データ自体がずれている場合は「歌詞を編集 → タイミング調整」で保存すると、個人オフセットが歌詞に統合され全員に反映されます。',
       latencyComp: 'オーディオ出力遅延を補正',
       latencyCompHint: 'Bluetooth イヤホン使用時に有効',
       moreSettings: '画質や遅延補正などの設定',

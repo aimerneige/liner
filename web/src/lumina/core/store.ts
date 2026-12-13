@@ -85,7 +85,8 @@ interface State {
   set: (p: Partial<Pick<State, 'panel' | 'settings'>>) => void
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => void
   toast: (text: string) => void
-  setOffset: (ms: number) => void
+  /** set the personal offset of a song, by default the current one */
+  setOffset: (ms: number, songId?: string) => void
   /** called by the player whenever the song or its lyrics change */
   setTrackOffset: (key: string | null, baseSeconds: number) => void
 }
@@ -100,8 +101,8 @@ export const useStore = create<State>()(
       set: (p) => set(p),
       setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),
       toast: (text) => useUI.getState().toast(text),
-      setOffset: (ms) => {
-        const key = get().currentKey
+      setOffset: (ms, songId) => {
+        const key = songId ?? get().currentKey
         if (!key) return
         set((s) => {
           const offsets = { ...s.settings.offsets }
