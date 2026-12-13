@@ -1,37 +1,11 @@
 // Walks the cabinet: shelf, pulling a case out (mid-flight, front, open,
 // back), putting it back, the album page, and the editor's cropper.
 // Fails on page errors.
-//   LINER_URL=http://127.0.0.1:5173 LINER_PASS=... node e2e/cabinet.mjs out/
-import { chromium } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+//   LINER_PASS=... node e2e/cabinet.mjs out/   (see lib.mjs)
+import { base, login, start } from './lib.mjs'
 
-const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
-const out = process.argv[2] ?? 'shots'
-mkdirSync(out, { recursive: true })
-
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'] })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-const errors = []
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
-page.on('console', (m) => m.type() === 'error' && !m.text().includes('401') && errors.push('console: ' + m.text()))
-const shot = async (name) => {
-  await page.screenshot({ path: `${out}/${name}.png` })
-  console.log('shot', name)
-}
-const step = async (name, fn) => {
-  try {
-    await fn()
-  } catch (e) {
-    errors.push(`${name}: ${e.message.split('\n')[0]}`)
-    await shot('fail-' + name)
-  }
-}
-
-await page.goto(base)
-await page.fill('input[autocomplete=username]', process.env.LINER_USER ?? 'admin')
-await page.fill('input[type=password]', process.env.LINER_PASS ?? '')
-await page.click('button:has-text("登录")')
-await page.waitForSelector('.acard', { timeout: 20000 })
+const { page, shot, step, finish } = await start()
+await login(page)
 await page.waitForTimeout(1200)
 await shot('01-albums')
 
@@ -220,6 +194,4 @@ await step('editor', async () => {
   await page.waitForTimeout(800)
 })
 
-console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no errors')
-await browser.close()
-process.exit(errors.length ? 1 : 0)
+await finish()

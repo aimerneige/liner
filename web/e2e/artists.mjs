@@ -1,37 +1,11 @@
 // Artist pictures: fetch all from Deezer (needs internet), pick a photo,
 // upload one through the cropper, remove them again. Then a two-disc case
-// turning its flip tray. Fails on page errors.
-//   LINER_URL=http://127.0.0.1:5173 LINER_PASS=... node e2e/artists.mjs out/
-import { chromium } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+// turning its flip tray. Needs scripts/gen-test-library.py's library.
+//   LINER_PASS=... node e2e/artists.mjs out/   (see lib.mjs)
+import { login, start } from './lib.mjs'
 
-const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
-const out = process.argv[2] ?? 'shots'
-mkdirSync(out, { recursive: true })
-
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'] })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-const errors = []
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
-page.on('console', (m) => m.type() === 'error' && !m.text().includes('401') && errors.push('console: ' + m.text()))
-const shot = async (name) => {
-  await page.screenshot({ path: `${out}/${name}.png` })
-  console.log('shot', name)
-}
-const step = async (name, fn) => {
-  try {
-    await fn()
-  } catch (e) {
-    errors.push(`${name}: ${e.message.split('\n')[0]}`)
-    await shot('fail-' + name)
-  }
-}
-
-await page.goto(base)
-await page.fill('input[autocomplete=username]', process.env.LINER_USER ?? 'admin')
-await page.fill('input[type=password]', process.env.LINER_PASS ?? '')
-await page.click('button:has-text("登录")')
-await page.waitForSelector('.acard', { timeout: 20000 })
+const { page, shot, step, finish } = await start()
+await login(page)
 
 const clearAll = () =>
   page.evaluate(async () => {
@@ -85,7 +59,7 @@ await step('two-discs', async () => {
   await page.click('.nav-link:has-text("唱片柜")')
   await page.waitForSelector('.spine')
   await page.waitForTimeout(1000)
-  await page.click('.spine[title$="The Book"]')
+  await page.click('.spine[aria-label$="The Book"]')
   await page.waitForSelector('.cv .disc-pick', { timeout: 10000 })
   await page.waitForTimeout(2200)
   await shot('d1-disc1')
@@ -110,9 +84,7 @@ await step('two-discs', async () => {
   // (by position: the disc's hover easing keeps Playwright's stability check waiting)
   const r = await page.locator('.jc-leaf-face.back .jc-disc').boundingBox()
   await page.mouse.click(r.x + r.width * 0.3, r.y + r.height * 0.3)
-  await page.waitForTimeout(800)
-  const playing = await page.evaluate(() => document.querySelector('.cv-actions .btn.primary')?.textContent)
-  if (!playing?.includes('暂停')) throw new Error('disc 2 did not play: ' + playing)
+  await page.waitForSelector('.cv-actions .btn.primary:has-text("暂停")', { timeout: 10000 })
   // front ↔ back: the case lifts while it turns
   await page.click('.cv-views button:has-text("背面")')
   await page.waitForTimeout(380)
@@ -120,6 +92,4 @@ await step('two-discs', async () => {
   await page.keyboard.press('Escape')
 })
 
-console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no errors')
-await browser.close()
-process.exit(errors.length ? 1 : 0)
+await finish()

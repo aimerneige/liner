@@ -1,9 +1,9 @@
 // Plays every song of the library's first album for a moment and seeks in it,
 // in Chromium and Firefox. Meant for a library with ALAC / AAC .m4a files.
-//   LINER_URL=http://127.0.0.1:8080 LINER_PASS=... node e2e/alac.mjs
+//   LINER_PASS=... node e2e/alac.mjs   (see lib.mjs)
 import { chromium, firefox } from '@playwright/test'
+import { LOCALE, PASS, USER, base } from './lib.mjs'
 
-const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
 let failed = false
 
 for (const [name, type, opts] of [
@@ -11,12 +11,13 @@ for (const [name, type, opts] of [
   ['firefox', firefox, { firefoxUserPrefs: { 'media.autoplay.default': 0 } }],
 ]) {
   const browser = await type.launch(opts)
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: LOCALE })
   await page.goto(base)
-  await page.evaluate(
-    (body) => fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }),
-    JSON.stringify({ username: process.env.LINER_USER ?? 'admin', password: process.env.LINER_PASS ?? '' }),
+  const status = await page.evaluate(
+    (body) => fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).then((r) => r.status),
+    JSON.stringify({ username: USER, password: PASS }),
   )
+  if (status !== 200) throw new Error(`login failed: HTTP ${status}`)
   const songs = await page.evaluate(async () => {
     const { albums } = await fetch('/api/albums?type=newest&size=1').then((r) => r.json())
     return (await fetch(`/api/albums/${albums[0].id}`).then((r) => r.json())).discs.flatMap((d) => d.tracks)

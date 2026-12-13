@@ -1,84 +1,123 @@
-// Visual walkthrough: logs in, visits key screens, saves screenshots.
-//   LINER_URL=http://127.0.0.1:5173 LINER_USER=admin LINER_PASS=... node e2e/shots.mjs out/
-import { chromium } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+// Visual walkthrough: a screenshot of every page and of the main overlays, on
+// a desktop and on a phone. Changes nothing on the server. The details of the
+// cabinet, the Now Playing styles and the settings have their own scripts.
+//   LINER_PASS=... node e2e/shots.mjs out/   (see lib.mjs)
+import { base, login, mockLyrics, start } from './lib.mjs'
 
-const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
-const out = process.argv[2] ?? 'shots'
-mkdirSync(out, { recursive: true })
+const { page, open, shot, step, finish } = await start()
 
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
-const errors = []
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
-page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()))
-const shot = async (name) => {
-  await page.screenshot({ path: `${out}/${name}.png` })
-  console.log('shot', name)
-}
-
+await mockLyrics(page)
 await page.goto(base)
 await page.waitForSelector('.login-card')
-await page.waitForTimeout(900)
+await page.waitForTimeout(1200)
 await shot('01-login')
-await page.fill('input[autocomplete=username]', process.env.LINER_USER ?? 'admin')
-await page.fill('input[type=password]', process.env.LINER_PASS ?? '')
-await page.click('button:has-text("登录")')
-await page.waitForSelector('.acard')
+await login(page)
 await page.waitForTimeout(1200)
-await shot('02-library-grid')
-await page.hover('.acard-art >> nth=0')
-await page.waitForTimeout(700)
-await shot('03-card-hover')
+await shot('02-albums')
 
-await page.click('button:has-text("CD 架")')
-await page.waitForTimeout(1500)
-await shot('04-shelf')
-await page.click('button:has-text("封面")')
-await page.waitForTimeout(600)
+await step('album', async () => {
+  await page.hover('.acard-art >> nth=0')
+  await page.waitForTimeout(700)
+  await shot('03-card-hover')
+  await page.click('.acard-art >> nth=0')
+  await page.waitForSelector('.track')
+  await page.waitForTimeout(1200)
+  await shot('04-album')
+})
+await step('booklet', async () => {
+  await page.click('.case-controls button:has-text("歌词本")')
+  await page.waitForSelector('.bk')
+  await page.waitForTimeout(900)
+  await shot('05-booklet')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.bk', { state: 'detached' })
+})
+await step('inspect', async () => {
+  await page.click('button:has-text("360° 实物检视")')
+  await page.waitForTimeout(1800)
+  await shot('06-inspect-360')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(600)
+})
+await step('now-playing', async () => {
+  await page.click('.track >> nth=0')
+  await page.waitForFunction(() => window.__engine.audio.currentTime > 0.3)
+  await shot('07-playing')
+  await page.click('.pb-art')
+  await page.waitForSelector('.lumina .stage')
+  await page.evaluate(() => window.__engine.seek(32))
+  await page.waitForTimeout(2500)
+  await shot('08-now-playing')
+  await page.keyboard.press('l')
+  await page.waitForSelector('.lp')
+  await page.waitForTimeout(700)
+  await shot('09-lyrics-panel')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.lp', { state: 'detached' })
+  await page.keyboard.press('p')
+  await page.waitForSelector('.queue')
+  await page.waitForTimeout(500)
+  await shot('10-queue')
+  await page.keyboard.press('Escape')
+  await page.click('.dock-collapse')
+  await page.waitForSelector('.np', { state: 'detached' })
+})
+await step('editor', async () => {
+  await page.click('.album-actions button:has-text("编辑")')
+  await page.waitForSelector('.editor')
+  await page.waitForTimeout(900)
+  await shot('11-editor')
+})
 
-await page.click('.acard-art >> nth=0')
-await page.waitForTimeout(250)
-await shot('05-album-landing')
-await page.waitForTimeout(2600)
-await shot('06-album-open')
+const pages = [
+  ['cabinet', '/cabinet', '.spine'],
+  ['artists', '/artists', '.artist-card'],
+  ['settings-account', '/settings/account', '.set-profile'],
+  ['settings-interface', '/settings/interface', '.set-row'],
+  ['settings-playback', '/settings/playback', '.set-row'],
+  ['settings-server', '/settings/server', '.set-row'],
+  ['settings-users', '/settings/users', '.set-user'],
+]
+for (const [name, path, ready] of pages)
+  await step(name, async () => {
+    await page.goto(base + path)
+    await page.waitForSelector(ready)
+    await page.waitForTimeout(900)
+    await shot('12-' + name)
+  })
+await step('artist', async () => {
+  await page.goto(base + '/artists')
+  await page.click('.artist-card >> nth=0')
+  await page.waitForSelector('.artist-hero')
+  await page.waitForSelector('.acard')
+  await page.waitForTimeout(900)
+  await shot('13-artist')
+})
+await step('search', async () => {
+  await page.goto(base + '/search')
+  // any library: search for the name of its first album
+  const name = await page.evaluate(() => fetch('/api/albums?type=alphabeticalByName&size=1').then((r) => r.json()).then((r) => r.albums[0].name))
+  await page.fill('.search-box input', name)
+  await page.waitForSelector('.song-row, .acard')
+  await page.waitForTimeout(700)
+  await shot('14-search')
+})
 
-await page.click('.jc-disc')
-await page.waitForTimeout(2500)
-await shot('07-album-playing')
+await step('phone', async () => {
+  const phone = await open({ width: 390, height: 844 })
+  await login(phone)
+  await phone.waitForTimeout(900)
+  await shot('20-phone-albums', phone)
+  await phone.click('.acard-art >> nth=0')
+  await phone.waitForSelector('.track')
+  await phone.waitForTimeout(1200)
+  await shot('21-phone-album', phone)
+  for (const [name, path, ready] of pages) {
+    await phone.goto(base + path)
+    await phone.waitForSelector(ready)
+    await phone.waitForTimeout(700)
+    await shot('22-phone-' + name, phone)
+  }
+})
 
-await page.click('button:has-text("歌词本")')
-await page.waitForTimeout(900)
-await shot('08-booklet')
-await page.keyboard.press('ArrowRight')
-await page.waitForTimeout(350)
-await shot('09-booklet-turning')
-await page.waitForTimeout(1200)
-await shot('10-booklet-turned')
-await page.keyboard.press('Escape')
-await page.waitForTimeout(500)
-
-await page.click('.pb-art')
-await page.waitForTimeout(1500)
-// jump into the song so lyrics are mid-line
-await page.evaluate(() => window.__engine.seek(32))
-await page.waitForTimeout(2500)
-await shot('11-now-playing')
-
-await page.click('button[aria-label="编辑歌词"]')
-await page.waitForTimeout(700)
-await page.click('button:has-text("在线搜索")')
-await page.waitForSelector('.lp-card', { timeout: 30000 })
-await page.waitForTimeout(900)
-await shot('12-lyrics-search')
-await page.keyboard.press('Escape')
-await page.waitForTimeout(400)
-await page.keyboard.press('Escape')
-await page.waitForTimeout(600)
-
-await page.click('button:has-text("编辑")')
-await page.waitForTimeout(900)
-await shot('13-editor')
-
-console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors')
-await browser.close()
+await finish()

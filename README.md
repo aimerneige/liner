@@ -85,12 +85,12 @@ Navidrome 连接、网易云歌词和 Deezer 照片开关可以在设置页修�
 
 ## 本地开发
 
-需要 Go ≥ 1.26、Node ≥ 22。
+需要 Go ≥ 1.26、Node ≥ 22 和 [just](https://just.systems)（≥ 1.38）。直接运行 `just` 可列出全部命令。
 
 ```bash
 cp .env.example server/.env        # 修改 LINER_NAVIDROME_URL；可填 LINER_NAVIDROME_USER / LINER_ADMIN_USER 等跳过首次设置
-make dev-server                     # API: http://127.0.0.1:8080
-make dev-web                        # 前端: http://127.0.0.1:5173（/api 代理到 8080）
+just dev-server                     # API: http://127.0.0.1:8080
+just dev-web                        # 前端: http://127.0.0.1:5173（/api 代理到 8080）
 ```
 
 没有现成的 Navidrome 时，可以生成一个测试音乐库（带标签和封面的 WAV，歌名/时长对应真实歌曲以便测试歌词匹配）：
@@ -104,26 +104,29 @@ docker run -d --name liner-navidrome -p 127.0.0.1:4533:4533 \
 测试：
 
 ```bash
-make test                          # go test + tsc + vitest
+just test                          # go vet + go test + tsc + vitest
+just e2e                           # 浏览器端到端测试
+just e2e settings cabinet          # 只跑其中几个
 
-# 用指定数据库跑一遍读写（需要先构建 server/liner，并有一个可用的 Navidrome，密码至少 8 个字符）
-LINER_NAVIDROME_URL=http://127.0.0.1:4533 scripts/db-smoke.sh sqlite /tmp/smoke.db <Navidrome 用户名> <密码>
+# 用指定数据库跑一遍读写（先 just build，并准备一个 Navidrome 和一个空数据库；密码至少 8 个字符）
+LINER_NAVIDROME_URL=http://127.0.0.1:4533 just db-smoke sqlite /tmp/smoke.db <Navidrome 用户名> <密码>
 
-scripts/loadtest.sh                # 压力测试，适合在专用测试机上运行
+just loadtest                      # 压力测试，适合在专用测试机上运行
 ```
 
-端到端测试在 `web/e2e/`，用途和所需环境变量见各文件开头。宿主机缺 Chromium 依赖时可在 Playwright 镜像中运行：
+`just e2e` 会构建 Liner，启动临时的 Navidrome 和 Liner，再在 Playwright 镜像中逐个运行 `web/e2e/` 的脚本，结束后清理容器；本机只需要 Docker，不需要浏览器。截图和日志保存在 `dev/e2e/<名称>/`。
 
-```bash
-e2e() { docker run --rm --network host -e HOME=/tmp -e LINER_URL -e LINER_USER -e LINER_PASS \
-  -e ND_URL -e ND_USER -e ND_PASS -v "$PWD/web:/w" -w /w mcr.microsoft.com/playwright:v1.64.0-noble node "$@"; }
+| 脚本 | 内容 |
+| --- | --- |
+| `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
+| `shots` | 桌面和手机尺寸下各页面的截图走查 |
+| `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
+| `styles` | 正在播放的十种视觉风格 |
+| `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
+| `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印封面的细节，接口全部模拟 |
+| `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 
-e2e e2e/cabinet-fixture.mjs        # 唱片柜，接口全部模拟，不需要服务器
-e2e e2e/sideways-fixture.mjs       # 横印封面，同上
-LINER_USER=admin LINER_PASS=... e2e e2e/cabinet.mjs /w/shots     # 走查并截图；账号是 Liner 管理员
-# 首次设置、权限、头像、密码；需要一个空数据库的 Liner
-LINER_URL=http://127.0.0.1:8080 ND_URL=http://127.0.0.1:4533 ND_USER=admin ND_PASS=... e2e e2e/settings.mjs /w/shots
-```
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -224,5 +227,5 @@ web/src
   pages/               专辑、唱片柜、艺术家、搜索、登录、设置
 web/e2e/               端到端测试（Playwright）
 docs/                  术语规范
-scripts/               测试音乐库生成、数据库冒烟测试、压力测试
+scripts/               端到端测试、数据库冒烟测试、压力测试、测试音乐库生成
 ```

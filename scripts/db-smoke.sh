@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Smoke-test Liner against a database provider.
 #   scripts/db-smoke.sh <driver> <dsn> [navidrome_user] [navidrome_password]
-# Starts the server on 127.0.0.1:8091, exercises upserts, blobs and ordering,
-# then stops it. Requires a running Navidrome at $LINER_NAVIDROME_URL.
+# Starts the server on 127.0.0.1:8091, exercises upserts, blobs, ordering,
+# accounts and settings, then stops it. Use an empty database. Requires a running Navidrome at $LINER_NAVIDROME_URL.
 set -euo pipefail
 DRIVER=$1
 DSN=$2
 USER_=${3:-admin}
-PASS=${4:-linerdev}
+PASS=${4:-linerdev} # at least 8 characters, it is also used for Liner
 BIN=${LINER_BIN:-server/liner}
 B=http://127.0.0.1:8091/api
 JAR=$(mktemp)
@@ -56,6 +56,18 @@ done
 [ "$(curl -sf -b "$JAR" "$B/users" | json 'd["users"][0]["avatarUrl"]')" = "$AV" ] || fail "user list"
 curl -sf -b "$JAR" -X DELETE "$B/auth/me/avatar" >/dev/null || fail "avatar delete"
 rm -f "$IMG"
+
+# accounts: a read-only user reads but does not write, then is deleted
+RJAR=$(mktemp)
+curl -sf -b "$JAR" -H 'Content-Type: application/json' -d '{"username":"Smoke","password":"smoke-pass","role":"readonly"}' "$B/users" >/dev/null || fail "add user"
+curl -sf -c "$RJAR" -H 'Content-Type: application/json' -d '{"username":"smoke","password":"smoke-pass"}' "$B/auth/login" >/dev/null || fail "reader login"
+code() { curl -s -o /dev/null -w '%{http_code}' -b "$RJAR" "$@"; }
+[ "$(code "$B/albums/$AID")" = 200 ] || fail "reader cannot read"
+[ "$(code -X PUT -H 'Content-Type: application/json' -d '{"notes":"x"}' "$B/albums/$AID/meta")" = 403 ] || fail "reader can write"
+curl -sf -b "$JAR" -X DELETE "$B/users?username=smoke" >/dev/null || fail "delete user"
+[ "$(code "$B/auth/me")" = 401 ] || fail "deleted user still logged in"
+rm -f "$RJAR"
+
 for v in false true null; do
   curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d "{\"value\":$v}" "$B/settings/switch/netease" >/dev/null || fail "setting $v"
 done

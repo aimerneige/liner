@@ -6,16 +6,15 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
+import { LOCALE, base, out } from './lib.mjs'
 
 const env = process.env
-const base = env.LINER_URL ?? 'http://127.0.0.1:8080'
-const out = process.argv[2] ?? 'shots'
 mkdirSync(out, { recursive: true })
 
 const browser = await chromium.launch()
 const errors = []
 async function blank(user, viewport = { width: 1440, height: 900 }) {
-  const ctx = await browser.newContext({ viewport, locale: 'zh-CN' })
+  const ctx = await browser.newContext({ viewport, locale: LOCALE })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${user}: ${e.message}`))
   await page.goto(base)

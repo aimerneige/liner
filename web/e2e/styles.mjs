@@ -1,36 +1,19 @@
 // Screenshots every lumina style in Now Playing, plus the settings drawer and
 // style picker. Fails on page errors.
-//   LINER_URL=http://127.0.0.1:5173 LINER_PASS=... node e2e/styles.mjs out/
-import { chromium } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+//   LINER_PASS=... node e2e/styles.mjs out/   (see lib.mjs)
+import { login, mockLyrics, start } from './lib.mjs'
 
-const base = process.env.LINER_URL ?? 'http://127.0.0.1:5173'
-const out = process.argv[2] ?? 'shots'
-mkdirSync(out, { recursive: true })
-
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'] })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-const errors = []
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
-page.on('console', (m) => m.type() === 'error' && !m.text().includes('401') && errors.push('console: ' + m.text()))
-const shot = async (name) => {
-  await page.screenshot({ path: `${out}/${name}.png` })
-  console.log('shot', name)
-}
-
-await page.goto(base)
-await page.fill('input[autocomplete=username]', process.env.LINER_USER ?? 'admin')
-await page.fill('input[type=password]', process.env.LINER_PASS ?? '')
-await page.click('button:has-text("登录")')
-await page.waitForSelector('.acard')
-// STRAY SHEEP (sorted first by default? pick by title to be sure)
-await page.click('.acard:has-text("STRAY SHEEP") .acard-art')
+const { page, shot, finish } = await start()
+await mockLyrics(page)
+await login(page)
+await page.click('.acard-art >> nth=0')
 await page.waitForSelector('.album-sleeve')
 await page.waitForTimeout(1200)
 await page.click('.album-actions .btn.primary')
 await page.waitForTimeout(1200)
 await page.click('.pb-art')
 await page.waitForSelector('.lumina .stage')
+await page.waitForSelector('.lumina .stage:has-text("夜の街")')
 await page.evaluate(() => window.__engine.seek(32))
 await page.waitForTimeout(2500)
 
@@ -53,6 +36,4 @@ await page.click('.style-btn')
 await page.waitForTimeout(500)
 await shot('style-picker')
 
-console.log(errors.length ? 'ERRORS:\n' + [...new Set(errors)].join('\n') : 'no page errors')
-await browser.close()
-process.exit(errors.length ? 1 : 0)
+await finish()
