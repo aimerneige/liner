@@ -24,6 +24,7 @@
   pointer-events: none;
 }
 .jc .jc-disc[role='button'],
+.jc .jc-tray-return,
 .jc .jc-corner,
 .jc .jc-lid-front[role='button'],
 .jc .jc-lid-in button,
@@ -375,7 +376,10 @@
     inset 0 0 36px rgba(0, 0, 0, 0.48);
 }
 /* The moving lid cuts off light first at the hinge, last at the outer rim. */
-.jc-tray, .jc-leaf-face { overflow: clip }
+.jc-tray, .jc-leaf-face {
+  --disc-size: calc(var(--H) * 120 / 125);
+  overflow: clip;
+}
 .jc-tray::after, .jc-leaf-face.front::after {
   content: '';
   position: absolute;
@@ -538,6 +542,7 @@
 
 .jc-tray-ring,
 .jc-disc,
+.jc .cd-read-side,
 .jc-tray-hub,
 .jc-tray-return {
   position: absolute;
@@ -555,9 +560,14 @@
   left: var(--cx, 50%);
 }
 
+.jc .cd-read-side {
+  --cd: var(--disc-size);
+  filter: none;
+}
+
 /* Moulded circular disc cavity + ergonomic finger-grip scoop recesses */
 .jc-tray-ring {
-  width: calc(var(--H) * 120 / 125 + var(--mm) * 1.6);
+  width: calc(var(--disc-size) + var(--mm) * 1.6);
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.8px solid;
@@ -611,7 +621,7 @@
   transition: opacity 0.03s ease;
 }
 .jc-tray-return {
-  width: calc(var(--H) * 120 / 125);
+  width: var(--disc-size);
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.5px dashed transparent;
@@ -690,23 +700,29 @@
   border-radius: 0 3px 3px 0;
   border: calc(var(--mm) * 1.5) solid;
   border-color: rgba(237, 245, 241, 0.32) rgba(143, 164, 161, 0.25) rgba(130, 153, 149, 0.28) rgba(230, 240, 237, 0.3);
+  --leaf-tint: linear-gradient(var(--leaf-angle), #22232af5, #0e0e13f7);
   background:
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px calc(var(--mm) * 2.2)) left / calc(var(--hinge) / 2) 100% no-repeat,
-    linear-gradient(135deg, rgba(34, 35, 42, 0.96), rgba(14, 14, 19, 0.97));
+    repeating-linear-gradient(180deg, #ffffff10 0 1px, transparent 1px calc(var(--mm) * 2.2))
+      var(--rib-side) / calc(var(--hinge) / 2) 100% no-repeat,
+    var(--leaf-tint);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.18),
     0 2px 8px rgba(0, 0, 0, 0.35);
 }
+.jc[data-tray-finish='clear'] .jc-leaf-face {
+  --leaf-tint: linear-gradient(var(--leaf-angle), #e1f5ff1a, #c6e6ee04 45%, #0a1a261c);
+}
 .jc-leaf-face.front {
+  --leaf-angle: 135deg;
+  --rib-side: left;
   --cx: calc(var(--hinge) / 2 + (var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
 }
 .jc-leaf-face.back {
   --cx: calc((var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
   transform: rotateY(180deg);
   border-radius: 3px 0 0 3px;
-  background:
-    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px calc(var(--mm) * 2.2)) right / calc(var(--hinge) / 2) 100% no-repeat,
-    linear-gradient(225deg, rgba(34, 35, 42, 0.96), rgba(14, 14, 19, 0.97));
+  --leaf-angle: 225deg;
+  --rib-side: right;
 }
 
 /* corners of a flip tray: click to turn the page */

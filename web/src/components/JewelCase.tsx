@@ -424,6 +424,27 @@ export function JewelCase({
   const isDigipak = art.caseType === 'digipak'
   const isFatbox = art.caseType === 'fatbox'
 
+  // Each flip tray holds two discs back to back. Only an occupied opposite
+  // well can show a reflective read side through the empty clear plastic.
+  const discWell = (index: number, opposite?: number) => (
+    <DiscWell
+      art={art.discs[index] ?? art.disc}
+      format={art.discFormats[index]}
+      oppositeFormat={
+        art.trayFinish === 'clear' && opposite !== undefined && !isHidden(opposite)
+          ? art.discFormats[opposite]
+          : undefined
+      }
+      index={index}
+      selected={discIndex === index}
+      playing={playing}
+      hidden={isHidden(index)}
+      sleeve={isSleeve}
+      onDisc={clickable(index)}
+      onReturn={returnable(index)}
+    />
+  )
+
   return (
     <div
       ref={stageRef}
@@ -524,56 +545,26 @@ export function JewelCase({
                 )}
               </div>
             )}
-            {base !== undefined && (
-              <DiscWell
-                art={art.discs[base] ?? art.disc}
-                format={art.discFormats[base]}
-                index={base}
-                selected={discIndex === base}
-                playing={playing}
-                hidden={isHidden(base)}
-                sleeve={isSleeve}
-                onDisc={clickable(base)}
-                onReturn={returnable(base)}
-              />
-            )}
+            {base !== undefined && discWell(base)}
           </div>
 
           {/* multi-disc: flip trays, a disc on each side, turned like pages */}
-          {Array.from({ length: leaves }, (_, i) => (
-            <Leaf key={i} index={i} turned={i < page} D={D} delay={turnDelay(i)}>
-              <div className="jc-leaf-face front">
-                <DiscWell
-                  art={art.discs[2 * i]}
-                  format={art.discFormats[2 * i]}
-                  index={2 * i}
-                  selected={discIndex === 2 * i}
-                  playing={playing}
-                  hidden={isHidden(2 * i)}
-                  sleeve={isSleeve}
-                  onDisc={clickable(2 * i)}
-                  onReturn={returnable(2 * i)}
-                />
-                {i === page && next && <Corners side="right" onTurn={next} />}
-              </div>
-              <div className="jc-leaf-face back">
-                {2 * i + 1 < n && (
-                  <DiscWell
-                    art={art.discs[2 * i + 1]}
-                    format={art.discFormats[2 * i + 1]}
-                    index={2 * i + 1}
-                    selected={discIndex === 2 * i + 1}
-                    playing={playing}
-                    hidden={isHidden(2 * i + 1)}
-                    sleeve={isSleeve}
-                    onDisc={clickable(2 * i + 1)}
-                    onReturn={returnable(2 * i + 1)}
-                  />
-                )}
-                {i === page - 1 && prev && <Corners side="left" onTurn={prev} />}
-              </div>
-            </Leaf>
-          ))}
+          {Array.from({ length: leaves }, (_, i) => {
+            const front = 2 * i
+            const back = front + 1
+            return (
+              <Leaf key={i} index={i} turned={i < page} D={D} delay={turnDelay(i)}>
+                <div className="jc-leaf-face front">
+                  {discWell(front, back)}
+                  {i === page && next && <Corners side="right" onTurn={next} />}
+                </div>
+                <div className="jc-leaf-face back">
+                  {discWell(back, front)}
+                  {i === page - 1 && prev && <Corners side="left" onTurn={prev} />}
+                </div>
+              </Leaf>
+            )
+          })}
 
           {/* the hinge strip stays on the body on plastic jewel/slim/fatbox cases */}
           {art.hasHinge && (
@@ -713,6 +704,7 @@ function Corners({ side, onTurn }: { side: 'left' | 'right'; onTurn: () => void 
 function DiscWell({
   art,
   format,
+  oppositeFormat,
   index,
   selected,
   playing,
@@ -723,6 +715,7 @@ function DiscWell({
 }: {
   art: string
   format?: DiscFormat
+  oppositeFormat?: DiscFormat
   index: number
   selected: boolean
   playing: boolean
@@ -734,6 +727,13 @@ function DiscWell({
   const t = useT()
   return (
     <>
+      {hidden && oppositeFormat && (
+        <div className="cd cd-read-side" data-format={oppositeFormat} aria-hidden="true">
+          <div className="cd-substrate" />
+          <div className="cd-ring" />
+          <div className="cd-hub" />
+        </div>
+      )}
       {!sleeve && (
         <div className="jc-tray-ring" aria-hidden="true">
           <i className="jc-finger-scoop left" />
@@ -745,7 +745,7 @@ function DiscWell({
         art={art}
         format={format}
         dataIndex={index}
-        size="calc(var(--H) * 120 / 125)"
+        size="var(--disc-size)"
         className={'jc-disc' + (selected && playing ? ' playing' : '') + (hidden ? ' out' : '')}
         onClick={hidden ? undefined : onDisc}
         label={t('library.album.playDisc')}

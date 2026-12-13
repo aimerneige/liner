@@ -143,3 +143,56 @@
     transparent 13.6%
   );
 }
+
+/* Unprinted side seen through a clear flip tray. The mirror band reflects
+   the same light as the data area, but only the tracks split it into colour. */
+.cd-read-side {
+  --metal: #c5c9ca;
+  --spectrum: .58;
+  --reflection: calc(41% + var(--glare-shift, 0%) + var(--observer, 0%));
+}
+.cd-read-side[data-format='dvd'] {
+  --metal: #cbc6bb;
+  --spectrum: .46;
+}
+.cd-read-side[data-format='bd'] {
+  --metal: #91a7c5;
+  --spectrum: .13;
+}
+.cd-read-side .cd-substrate {
+  mask: radial-gradient(closest-side, transparent 21.9%, #000 22.3% 98%, transparent 98.5%);
+  background:
+    radial-gradient(closest-side, transparent 22%, #fff9 22.6%, #21263299 23%, transparent 23.6% 31%,
+      #3137458c 31.3% 32%, #fff7 32.4%, transparent 33% 36%, #181f2959 36.5%, #fff6 37%, transparent 37.5% 94%,
+      #17232d38 94.6%, #fff6 95%, transparent 95.6%),
+    linear-gradient(117deg, transparent calc(var(--reflection) - 17%), #ffffff75 var(--reflection),
+      #ffffff38 calc(var(--reflection) + 5%), transparent calc(var(--reflection) + 5.5%)),
+    repeating-conic-gradient(from calc(44deg + var(--light-deg, 0deg)),
+      transparent, #fff6 3deg, transparent 7deg 90deg),
+    conic-gradient(from calc(14deg + var(--light-deg, 0deg)),
+      #10182766, #ffffff91 41deg, #fff3 62deg, #18212d80 87deg, #141a2840 108deg,
+      #fff9 136deg, #ffffff26 158deg, #131c2b73 191deg, #fff8 231deg, #fff3 239deg,
+      #1e25316b 275deg, #ffffff59 313deg, #10182766),
+    var(--metal);
+}
+/* Short etched sectors in the inner matrix ring. */
+.cd-read-side .cd-substrate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: radial-gradient(closest-side, transparent 32.6%, #000 33% 35.5%, transparent 36%);
+  background:
+    conic-gradient(transparent 46deg, #ffffff59 46deg 158deg, transparent 158deg 219deg, #171f2938 219deg 297deg, transparent 297deg),
+    repeating-conic-gradient(#17233554 0 .6deg, transparent .6deg 1.8deg, #fff7 1.8deg 2.2deg, transparent 2.2deg 3deg);
+}
+.cd-read-side .cd-substrate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: radial-gradient(closest-side, transparent 37%, #000 37.6% 94.3%, transparent 95%);
+  opacity: var(--spectrum);
+  background: repeating-conic-gradient(from calc(16deg + var(--light-deg, 0deg)),
+    transparent 0deg, #9671ff 10deg, #54cdff 18deg, #73f5c7 23deg, #fff9b4 29deg,
+    #ffad76 36deg, #ff6e9259 46deg, transparent 58deg 110deg, #fbc3aa6b 125deg,
+    #9acaff85 140deg, transparent 151deg 180deg);
+}

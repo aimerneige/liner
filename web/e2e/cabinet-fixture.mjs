@@ -19,6 +19,9 @@ const albums = Array.from({ length: 95 }, (_, i) => ({
   },
   coverUrl: '/api/cover/' + i, duration: 2200,
 }))
+albums[1].packaging.extraDiscs = [{ no: 2, format: 'bd' }]
+const insert = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 118"><rect width="138" height="118" fill="#168d84"/></svg>'
+const trayCard = { kind: 'back_inside', url: 'data:image/svg+xml,' + encodeURIComponent(insert) }
 const tracks = Array.from({ length: 10 }, (_, i) => ({
   title: ['Departure', 'Bluer Than Blue', 'An Empty Street', 'Last Summer', 'Northbound', 'Offshore', 'Two Moons', 'A Long Way', 'Dawn', 'Epilogue'][i],
   duration: 220, track: i + 1, discNumber: 1, albumId: '0', id: 'track-' + i,
@@ -47,7 +50,7 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
   }
   const json = path === '/api/auth/me' ? { username: 'test', canEdit: true }
     : path === '/api/albums' ? { albums, hasMore: false }
-    : path.startsWith('/api/albums/') ? { ...albums[id], assets: [], booklet: [], discs: [{ no: 1, tracks }, ...(id === 1 ? [{ no: 2, tracks: [] }] : [])] }
+    : path.startsWith('/api/albums/') ? { ...albums[id], assets: id === 1 ? [trayCard] : [], booklet: [], discs: [{ no: 1, tracks }] }
     : {}
   return route.fulfill({ json })
 })
@@ -189,6 +192,32 @@ try {
   await page.waitForSelector('.cv', { state: 'detached' })
   await spine.nth(1).click()
   await page.waitForSelector('.jc.is-open')
+  // Sample the uploaded teal insert outside the disc, through the flip tray.
+  await page.locator('.jc-tray-insert').evaluate(img => img.decode())
+  const front = await page.locator('.jc-leaf-face.front').screenshot()
+  const [red, green, blue] = await page.evaluate(async png => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + png
+    await img.decode()
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d')
+    ctx.drawImage(img, img.width * .13, img.height * .13, 4, 4, 0, 0, 1, 1)
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+  }, front.toString('base64'))
+  assert.ok(green > 80 && blue > 80 && red < 70, 'clear flip tray reveals the teal insert')
+
+  // Simulate the CD already in the player, without streaming audio.
+  const readSide = page.locator('.jc-leaf-face.front .cd-read-side')
+  assert.equal(await readSide.count(), 0)
+  await page.evaluate(async song => {
+    const { usePlayer } = await import('/src/store/player.ts')
+    usePlayer.setState({ queue: [song], index: 0 })
+  }, { ...tracks[0], albumId: '1' })
+  await readSide.waitFor()
+  assert.equal(await readSide.getAttribute('data-format'), 'bd')
+  assert.equal(await readSide.locator('img').count(), 0)
+  await shot('multi-read-side')
+  await page.locator('.jc-tray-return').click()
+  await readSide.waitFor({ state: 'detached' })
   await page.locator('.jc-corner.right.top').click()
   await page.waitForSelector('.jc-corner.left.top')
   await page.waitForTimeout(520)
