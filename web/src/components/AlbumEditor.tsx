@@ -1631,7 +1631,8 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
                   </option>
                 ))}
               </select>
-              {tr.accompanimentSongId && lyricsSwitch(tr.id, tr.accompanimentSongId, !!tr.accompanimentShowLyrics)}
+              {/* a linked accompaniment in this album has the switch on its own row */}
+              {tr.accompanimentSongId && externalLinked && lyricsSwitch(tr.id, tr.accompanimentSongId, !!tr.accompanimentShowLyrics)}
             </div>
           )
         })}
