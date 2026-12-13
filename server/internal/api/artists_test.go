@@ -7,7 +7,20 @@ import (
 	"mime/multipart"
 	"net/http/httptest"
 	"testing"
+
+	"liner/internal/subsonic"
 )
+
+func TestArtistViewPrefersThePictureThroughLiner(t *testing.T) {
+	v := artistView(subsonic.Artist{ID: "ar1", CoverArt: "ar-ar1_0", ArtistImageURL: "http://navidrome:4533/share/img/x"})
+	if v.ImageURL != "" || v.CoverURL != "/api/cover/ar-ar1_0" {
+		t.Errorf("with cover art: %+v", v)
+	}
+	v = artistView(subsonic.Artist{ID: "ar1", ArtistImageURL: "https://example.com/a.jpg"})
+	if v.ImageURL != "https://example.com/a.jpg" {
+		t.Errorf("without cover art: %+v", v)
+	}
+}
 
 func TestArtistImageUploadOverridesNavidromeAndDeletes(t *testing.T) {
 	s, r := testServer(t)

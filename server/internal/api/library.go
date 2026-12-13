@@ -384,7 +384,14 @@ type ArtistView struct {
 }
 
 func artistView(a subsonic.Artist) ArtistView {
-	return ArtistView{ID: a.ID, Name: a.Name, AlbumCount: a.AlbumCount, CoverURL: coverURL(a.CoverArt), ImageURL: a.ArtistImageURL, Starred: a.Starred != ""}
+	v := ArtistView{ID: a.ID, Name: a.Name, AlbumCount: a.AlbumCount, CoverURL: coverURL(a.CoverArt), Starred: a.Starred != ""}
+	if v.CoverURL == "" {
+		// Navidrome builds this URL from the address Liner reaches it under,
+		// often one the browser cannot (http://navidrome:4533), so it is only
+		// used when the picture cannot go through Liner.
+		v.ImageURL = a.ArtistImageURL
+	}
+	return v
 }
 
 func (s *Server) listArtists(c *gin.Context) {

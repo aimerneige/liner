@@ -15,10 +15,11 @@ export function Cover({
   fallback?: string
 }) {
   const [loaded, setLoaded] = useState(false)
-  const [failed, setFailed] = useState(false)
+  // the src that failed, so that another one given later is tried again
+  const [failed, setFailed] = useState<string>()
   return (
     <div className={'cover ' + (className ?? '')} style={style}>
-      {src && !failed ? (
+      {src && src !== failed ? (
         <img
           src={src}
           alt={alt}
@@ -27,7 +28,7 @@ export function Cover({
           draggable={false}
           className={loaded ? 'in' : ''}
           onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
+          onError={() => setFailed(src)}
         />
       ) : (
         <div className="cover-fallback">{fallback}</div>
