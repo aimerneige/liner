@@ -92,7 +92,7 @@ jewelCase (.jc)
 ├── .jc-left / .jc-right（外壳左右端面）
 │   ├── spineInlay (.jc-spine-paper)
 │   └── obiStrip (.jc-obi-spine, 仅左端面)
-├── .jc-top / .jc-bottom（底壳上下沿与固定轴销 .jc-pin）
+├── .jc-top / .jc-bottom（底壳上下沿、承接面 .jc-hinge-seat 与轴孔 .jc-socket）
 ├── obiStrip (.jc-obi-front)
 ├── discTray (.jc-tray)
 │   ├── innerInlay (.jc-tray-insert, Clear Tray 时可见)
@@ -111,7 +111,7 @@ jewelCase (.jc)
 │   └── frontLid (.jc-lid)
 │       ├── .jc-lid-flange.top / .bottom（包住底壳的透明深侧壁）
 │       │   ├── .jc-flange-face / .jc-flange-edge（内外表面、外沿和脱模孔内壁）
-│       │   └── .jc-arm（铰链臂与轴孔 .jc-boss）
+│       │   └── .jc-pin（铰链耳内侧的轴销，随前盖转动）
 │       ├── .jc-lid-flange.right（开口侧的浅边）
 │       ├── frontCover (.jc-cover)
 │       ├── bookletTabs (.jc-tabs.tab 内侧卡扣，.jc-tabs.recess 外侧凹痕)
@@ -122,8 +122,9 @@ jewelCase (.jc)
 ### 几何对齐
 
 - 标准盒采用 142 × 125 mm 外形。右侧 125 mm 方形区域共用一个中心，120 mm 歌词本、直径 120 mm 的光盘和直径 15 mm 的中心孔围绕它定位。托盘与卡扣的 SVG 坐标以毫米为单位。
-- 塑料前盖的上下侧壁沿 −Z 延伸盒厚的 82.5%（标准盒为 8.58 mm）。侧壁厚 1.15 mm，底壳和托盘上下各内收 1.30 mm，留下 0.15 mm 间隙。合盖总厚度仍为 10.4 mm。右侧浅边和歌词本沿用独立的深度。
-- [LidFlanges.tsx](../web/src/components/LidFlanges.tsx) 使用 Three.js 的 `Shape.holes` 和 `ExtrudeGeometry` 生成侧壁。内外表面共用带孔的 SVG 路径，挤出的边沿和孔壁在同一个 CSS 3D 场景中显示。每边两个 11.2 × 1.5 mm 的贯通孔，沿盒厚方向的短边固定为 1.5 mm。孔中心对齐距光盘轴线 ±40 mm 的卡扣，位于从面板起侧壁深度的 35% 处。
-- 透明前盖和所有可翻动的光盘托盘共用底壳的上下轴销，绕 `--pivot-x` 和 `--pivot-z` 定义的同一根轴独立旋转。多碟叠放只调整盘板的深度 `--leaf-z`，固定凸脊留在底壳上。
+- 塑料前盖的上下侧壁沿 −Z 延伸。铰链耳最深处为盒厚的 91%，长边深度为铰链耳的 84%（标准盒分别约 9.46 mm 和 7.95 mm）。侧壁厚 1.15 mm，底壳和托盘上下各内收 1.30 mm，留下 0.15 mm 间隙。合盖总厚度仍为 10.4 mm。右侧浅边和歌词本沿用独立的深度。
+- [HingeSeat.tsx](../web/src/components/HingeSeat.tsx) 中的 `matingEdge` 定义闭合时的合缝。前盖左端斜切 2.2 mm，平直下沿延伸至轴心，再经 1.35 mm 斜面回到长边。底壳的承接面沿同一轮廓成形，开盖时留在底壳上。
+- [LidFlanges.tsx](../web/src/components/LidFlanges.tsx) 使用 Three.js 的 `Shape.holes` 和 `ExtrudeGeometry` 生成侧壁。内外表面共用带孔的 SVG 路径，挤出的边沿和孔壁在同一个 CSS 3D 场景中显示。每边两个 11.2 × 1.15 mm 的贯通孔，前沿紧贴光滑边框内缘。孔中心对齐距光盘轴线 ±40 mm 的卡扣。
+- 透明前盖和所有可翻动的光盘托盘共用底壳上下轴孔的中心线，绕 `--pivot-x` 和 `--pivot-z` 定义的同一根轴独立旋转。多碟叠放只调整盘板的深度 `--leaf-z`，固定凸脊留在底壳上。
 - 单碟托盘上下各留一个取碟开口，四处半圆缺口对应前盖卡扣。翻盘采用连续薄边和四角减料槽。槽底、支撑环、光盘和卡齿的深度随盒厚压缩。
-- 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查侧壁包覆间隙、脱模孔与卡扣的对齐、轴孔和轴销在五个开合角度是否对齐，以及透明背卡、多碟翻盘和取放光盘的交互。
+- 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查前盖和底壳在斜面和平底处的合缝、侧壁包覆间隙、脱模孔与卡扣的对齐、轴孔和轴销在五个开合角度是否对齐，以及透明背卡、多碟翻盘和取放光盘的交互。

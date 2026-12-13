@@ -1,6 +1,7 @@
 import { memo, useId, useMemo } from 'react'
 import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
+import { matingEdge } from './HingeSeat'
 
 const SLOT_HEIGHT_MM = 1.15
 const GRIP_PITCH_MM = .86
@@ -11,33 +12,17 @@ interface FlangeDimensions {
   depth: number
   hinge: number
   pivotX: number
-  pinDepth: number
 }
 
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
-function flangeFaces({ width, depth, hinge }: FlangeDimensions) {
-  // One continuous outer plane all the way to the spine. The left hinge ear
-  // extends deeper (almost to the back base), then steps up to a shallower
-  // main body wall that mates with the back base along a stepped seam.
-  const earDepth = depth
-  const bodyDepth = depth * .79
-  const corner = Math.min(.55, earDepth * .08)
-  const stepRun = Math.min(1.6, (earDepth - bodyDepth) * .75)
-  const stepStart = hinge
-  const stepEnd = hinge + stepRun
+function flangeFaces({ width, depth, hinge, pivotX }: FlangeDimensions) {
+  const edge = matingEdge(width, depth, pivotX)
+  const corner = Math.min(.72, depth * .12)
   const profile = new Shape()
   profile.moveTo(corner, 0)
   profile.quadraticCurveTo(0, 0, 0, corner)
-  profile.lineTo(0, earDepth - corner)
-  profile.quadraticCurveTo(0, earDepth, corner, earDepth)
-  profile.lineTo(stepStart, earDepth)
-  profile.bezierCurveTo(
-    stepStart + stepRun * .45, earDepth,
-    stepStart + stepRun * .55, bodyDepth,
-    stepEnd, bodyDepth,
-  )
-  profile.lineTo(width, bodyDepth)
+  for (const [x, y] of edge) profile.lineTo(x, y)
   profile.lineTo(width, 0)
   profile.closePath()
 
@@ -82,13 +67,13 @@ function flangeFaces({ width, depth, hinge }: FlangeDimensions) {
     })
   }
   geometry.dispose()
-  return { outline, sides, slotRects, gripTop }
+  return { outline, sides, slotRects, gripTop, edge }
 }
 
 export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
   const { width, depth } = dimensions
-  const { outline, sides, slotRects, gripTop } = useMemo(() => flangeFaces(dimensions), [dimensions])
+  const { outline, sides, slotRects, gripTop, edge: lip } = useMemo(() => flangeFaces(dimensions), [dimensions])
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
       {['outer', 'inner'].map(face => {
@@ -98,15 +83,15 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
             <defs>
               <linearGradient id={sheen} x2="0" y2="1">
                 <stop stopColor="#f7ffff" stopOpacity=".85" />
-                <stop offset=".09" stopColor="#102335" stopOpacity=".52" />
+                <stop offset=".09" stopColor="#102335" stopOpacity=".35" />
                 <stop offset=".26" stopColor="#d2e9f5" stopOpacity=".35" />
                 <stop offset=".65" stopColor="#8caabb" stopOpacity=".17" />
-                <stop offset=".88" stopColor="#122636" stopOpacity=".54" />
+                <stop offset=".88" stopColor="#122636" stopOpacity=".37" />
                 <stop offset="1" stopColor="#effaff" stopOpacity=".82" />
               </linearGradient>
             </defs>
             <path id={sheen + '-profile'} d={outline} fillRule="evenodd" clipRule="evenodd"
-              fill={`url(#${sheen})`} stroke={face === 'outer' ? '#f3ffffb8' : 'none'} strokeWidth=".23" />
+              fill={`url(#${sheen})`} stroke={face === 'outer' ? '#f3ffffb8' : 'none'} strokeWidth=".18" strokeLinejoin="round" />
             {face === 'outer' && (
               <>
                 {/* The SVG viewBox is in mm. Repeat across X independently of
@@ -114,11 +99,12 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                 <defs>
                   <linearGradient id={sheen + '-grip'} gradientUnits="userSpaceOnUse"
                     x1="0" x2={GRIP_PITCH_MM} y1="0" y2="0" spreadMethod="repeat">
-                    <stop stopColor="#112537" stopOpacity=".54" />
-                    <stop offset=".26" stopColor="#172e43" stopOpacity=".26" />
-                    <stop offset=".45" stopColor="#f3ffff" stopOpacity=".76" />
-                    <stop offset=".72" stopColor="#d5efff" stopOpacity=".12" />
-                    <stop offset="1" stopColor="#112537" stopOpacity=".54" />
+                    <stop stopColor="#112537" stopOpacity=".38" />
+                    <stop offset=".18" stopColor="#172e43" stopOpacity=".2" />
+                    <stop offset=".33" stopColor="#f3ffff" stopOpacity=".68" />
+                    <stop offset=".56" stopColor="#d5efff" stopOpacity=".17" />
+                    <stop offset=".85" stopColor="#e9f9ff" stopOpacity=".08" />
+                    <stop offset="1" stopColor="#112537" stopOpacity=".38" />
                   </linearGradient>
                   <clipPath id={sheen + '-clip'}>
                     <use href={'#' + sheen + '-profile'} />
@@ -126,6 +112,10 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                 </defs>
                 <rect className="jc-grip" x={0} y={gripTop} width={width} height={depth - gripTop}
                   clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
+                <g clipPath={`url(#${sheen}-clip)`} fill="none" strokeLinejoin="round">
+                  <polyline points={lip.join(' ')} stroke="#0f2437" strokeOpacity=".36" strokeWidth=".78" />
+                  <polyline points={lip.join(' ')} stroke="#f4ffff" strokeOpacity=".88" strokeWidth=".24" />
+                </g>
               </>
             )}
             {face === 'inner' && slotRects.map((slot, i) => (

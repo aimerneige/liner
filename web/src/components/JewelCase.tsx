@@ -6,6 +6,7 @@ import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
 import type { DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
+import HingeSeat from './HingeSeat'
 import { SpinePaper } from './SpinePaper'
 import { CenterHub, HubSeat, TrayRim } from './TrayMoulding'
 import './jewelcase.css'
@@ -131,8 +132,9 @@ export function JewelCase({
   // The opening lip and booklet stay shallow. Only the top and bottom walls
   // wrap around the base, entirely within the existing case depth. The left
   // hinge ear extends almost to the back base before stepping up along the body.
-  const flangeDepth = D * .94
-  const pinDepth = Math.min(flangeDepth / 2, 4.4 * mm)
+  const flangeDepth = D * .91
+  // Keep the shared axis independent of changes to the moulded lip.
+  const pinDepth = Math.min(D * .47, 4.4 * mm)
   const lipDepth = art.hasPlasticShell
     ? art.caseType === 'fatbox'
       ? Math.min(D * 0.22, 4.0 * mm)
@@ -570,16 +572,17 @@ export function JewelCase({
             <div className="jc-edge-gloss" />
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
-          <div className="jc-edge jc-top">
-            {art.hasPlasticShell && <div className="jc-edge-long-seam" aria-hidden="true" />}
-            {art.hasHinge && <i className="jc-socket" />}
-            {isFatbox && <i className="jc-socket rear" />}
-          </div>
-          <div className="jc-edge jc-bottom">
-            {art.hasPlasticShell && <div className="jc-edge-long-seam" aria-hidden="true" />}
-            {art.hasHinge && <i className="jc-socket" />}
-            {isFatbox && <i className="jc-socket rear" />}
-          </div>
+          {(['top', 'bottom'] as const).map(edge => (
+            <div className={'jc-edge jc-' + edge} key={edge}>
+              {art.hasHinge && (
+                <>
+                  <HingeSeat width={art.widthMm} thickness={D / mm} depth={flangeDepth / mm} pivotX={hingePivotOffset / mm} />
+                  <i className="jc-socket" />
+                </>
+              )}
+              {isFatbox && <i className="jc-socket rear" />}
+            </div>
+          ))}
 
           {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
           {caseObi && <ObiStrip obi={caseObi} part="front" mm={mm} />}
@@ -646,7 +649,6 @@ export function JewelCase({
                       depth={flangeDepth / mm}
                       hinge={hingeWidth / mm}
                       pivotX={hingePivotOffset / mm}
-                      pinDepth={pinDepth / mm}
                     />
                   </Suspense>
                   <div className="jc-booklet-edge" aria-hidden="true" />
