@@ -20,6 +20,7 @@ export const packaging = {
     attachSlipcase: 'Put on outer case',
     removeSlipcase: 'Take off outer case',
     attachSlipcaseDisabledHint: 'Close the lid to put the outer case back on',
+    obiOnSlipcaseHint: 'The OBI goes around the outer case: put that back on first',
     rollCw: 'Rotate 90° clockwise',
     rollCcw: 'Rotate 90° counterclockwise',
     rollCwShortcut: 'Rotate 90° clockwise (E)',

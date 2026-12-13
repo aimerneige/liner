@@ -56,9 +56,9 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, onOpen }: S
   // the left spine as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
   const art = useMemo(() => spineArt(packAlbum({ ...album, ...colors })), [album, colors])
-  // a paper outer case hides both: the shelf shows its own spine
+  // a paper outer case hides the spine fold; an OBI goes around the outer case
   const slip = art.slipcase
-  const obi = !slip && album.packaging?.obiEnabled ? art.obi : undefined
+  const obi = album.packaging?.obiEnabled ? art.obi : undefined
   const paper = slip ? 1 : art.spinePaper
   const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)
   return (

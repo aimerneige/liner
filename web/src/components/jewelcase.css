@@ -173,7 +173,6 @@
 
 /* ---------- paper outer case ---------- */
 .jc-slip {
-  /* clears the OBI strip, which stays on the case inside */
   --gap: max(2.4px, calc(var(--mm) * 0.8));
   --deep: calc(var(--D) + var(--gap) * 2);
   position: absolute;
@@ -242,13 +241,16 @@
 /* Nothing but the opening on the right can be seen of a case inside its outer
    case. Painting it anyway lets paper-thin gaps show through; opacity (not
    visibility) keeps the lid underneath clickable. */
-.jc.has-slip:not(.slip-off) > :not(.jc-slip):not(.jc-right),
-.jc.has-slip:not(.slip-off) .jc-obi {
+.jc.has-slip:not(.slip-off) > :not(.jc-slip):not(.jc-right) {
   opacity: 0;
   transition: opacity 0s 0.55s;
 }
-.jc.has-slip.slip-off:not(.obi-off) .jc-obi {
-  transition-delay: 0.22s;
+/* an OBI lies flat on the outer case's own faces */
+.jc-slip .jc-obi {
+  transform: none;
+}
+.jc.obi-off .jc-slip .jc-obi-front {
+  transform: translateX(-20%);
 }
 /* the case comes out on the right: the outer case leaves to the left, then fades */
 .jc.slip-off .jc-slip {

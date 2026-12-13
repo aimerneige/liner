@@ -136,6 +136,8 @@ export function JewelCase({
   const hingePivotOffset = art.hasHinge ? hingeWidth / 2 - 1.5 * mm : 0
   const hideObi = open || obiOff
   const hideSlipcase = open || slipcaseOff
+  // an OBI goes around the outermost case
+  const caseObi = art.slipcase ? undefined : art.obi
 
   const [internalOrbit, setInternalOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const orbit = controlledOrbit ?? internalOrbit
@@ -519,7 +521,7 @@ export function JewelCase({
             <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />
             {art.hasPlasticShell && <div className="jc-rear-creases" aria-hidden="true" />}
             {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
-            {art.obi && <ObiStrip obi={art.obi} part="back" mm={mm} />}
+            {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
             <div className="jc-glare" />
           </div>
 
@@ -527,7 +529,7 @@ export function JewelCase({
           <div className="jc-edge jc-left" data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'}>
             <SpinePaper art={art} className="jc-spine-paper" />
             {art.hasPlasticShell && <div className="jc-edge-seam left" aria-hidden="true" />}
-            {art.obi && <ObiStrip obi={art.obi} part="spine" mm={mm} />}
+            {caseObi && <ObiStrip obi={caseObi} part="spine" mm={mm} />}
             <div className="jc-edge-gloss" />
           </div>
           <div className="jc-edge jc-right">
@@ -554,7 +556,7 @@ export function JewelCase({
           </div>
 
           {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
-          {art.obi && <ObiStrip obi={art.obi} part="front" mm={mm} />}
+          {caseObi && <ObiStrip obi={caseObi} part="front" mm={mm} />}
 
           {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
           <div className="jc-face jc-tray" data-mesh="discTray">
@@ -657,7 +659,7 @@ export function JewelCase({
             </div>
           </motion.div>
 
-          {art.slipcase && <Slipcase art={art} />}
+          {art.slipcase && <Slipcase art={art} mm={mm} />}
         </motion.div>
       </div>
     </div>
@@ -863,23 +865,28 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
 /**
  * The paper outer case: closed on the spine, top and bottom, open on the right
  * where the case slides out. The front, spine and back show the unfolded scan;
- * without one they repeat the album's own cover, spine and back.
+ * without one they repeat the album's own cover, spine and back. An OBI is
+ * wrapped around it and comes off with it.
  */
-function Slipcase({ art }: { art: CaseArt }) {
+function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
   const { url, folds } = art.slipcase!
   const [a, b] = folds
+  const strip = (part: 'front' | 'spine' | 'back') => art.obi && <ObiStrip obi={art.obi} part={part} mm={mm} />
   return (
     <div className="jc-slip" data-mesh="slipcase" aria-hidden="true">
       <div className="jc-slip-face back" style={url ? panelBackground(url, 0, a) : undefined}>
         {!url && <img src={art.backInlay} alt="" draggable={false} />}
+        {strip('back')}
       </div>
       <div className="jc-slip-face top" />
       <div className="jc-slip-face bottom" />
       <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b) : undefined}>
         {!url && <SpinePaper art={art} className="jc-slip-paper" />}
+        {strip('spine')}
       </div>
       <div className="jc-slip-face front" style={url ? panelBackground(url, b, 1) : undefined}>
         {!url && art.frontCover && <img src={art.frontCover} alt="" draggable={false} />}
+        {strip('front')}
       </div>
     </div>
   )

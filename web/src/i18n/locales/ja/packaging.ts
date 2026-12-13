@@ -20,6 +20,7 @@ export const packaging = {
     attachSlipcase: '外箱に入れる',
     removeSlipcase: '外箱を外す',
     attachSlipcaseDisabledHint: 'フタを閉じると外箱に入れられます',
+    obiOnSlipcaseHint: '帯は外箱の外側に巻かれています。先に外箱に入れてください',
     rollCw: '時計回りに 90° 回転',
     rollCcw: '反時計回りに 90° 回転',
     rollCwShortcut: '時計回りに 90° 回転 (E)',

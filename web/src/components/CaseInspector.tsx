@@ -145,6 +145,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
   const base = detail ?? initial
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
+  // an OBI around the outer case is off whenever that is
+  const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
 
   const current = usePlayer((s) => s.queue[s.index])
@@ -392,13 +394,13 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
           {art.obi && (
             <button
               type="button"
-              className={'ci-chip' + (!obiOff && !lidOpen ? ' on' : '')}
-              disabled={lidOpen}
-              title={lidOpen ? t('packaging.caseActions.attachObiDisabledHint') : undefined}
+              className={'ci-chip' + (!obiOff && !obiGone && !lidOpen ? ' on' : '')}
+              disabled={lidOpen || obiGone}
+              title={obiGone ? t('packaging.caseActions.obiOnSlipcaseHint') : lidOpen ? t('packaging.caseActions.attachObiDisabledHint') : undefined}
               onClick={() => setObiOff((v) => !v)}
             >
               <Tag size={14} />
-              {obiOff ? t('packaging.caseActions.attachObiShort') : t('packaging.caseActions.removeObiShort')}
+              {obiOff || obiGone ? t('packaging.caseActions.attachObiShort') : t('packaging.caseActions.removeObiShort')}
             </button>
           )}
 

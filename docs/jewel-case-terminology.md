@@ -107,5 +107,5 @@ jewelCase (.jc)
 │   ├── frontCover (.jc-cover)
 │   ├── bookletTabs (.jc-tabs)
 │   └── insideFrontCover (.jc-lid-in-paper)
-└── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图)
+└── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图；此时 obiStrip 移到它的三个面上)
 ```

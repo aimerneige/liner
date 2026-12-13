@@ -219,6 +219,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const base = detail ?? album
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
+  // an OBI around the outer case is off whenever that is
+  const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
   const shownDisc = detail?.discs.find((d) => d.no === discNo)
   const discTracks = shownDisc?.tracks ?? []
@@ -472,12 +474,13 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           {art.obi && (
             <button
               type="button"
-              className={'cv-orbit-btn' + (!obiOff && !freeOpen ? ' on' : '')}
-              disabled={freeOpen}
+              className={'cv-orbit-btn' + (!obiOff && !obiGone && !freeOpen ? ' on' : '')}
+              disabled={freeOpen || obiGone}
+              title={obiGone ? t('packaging.caseActions.obiOnSlipcaseHint') : undefined}
               onClick={() => setObiOff((v) => !v)}
             >
               <Tag size={13} />
-              {obiOff ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
+              {obiOff || obiGone ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
             </button>
           )}
           {(['ccw', 'cw'] as const).map((dir) => (

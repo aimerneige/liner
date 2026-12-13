@@ -18,6 +18,7 @@ export const packaging = {
     attachSlipcase: '套上外壳',
     removeSlipcase: '取下外壳',
     attachSlipcaseDisabledHint: '合上盒盖后可套上外壳',
+    obiOnSlipcaseHint: '纸带套在外壳外面，先套上外壳',
     rollCw: '顺时针旋转 90°',
     rollCcw: '逆时针旋转 90°',
     rollCwShortcut: '顺时针旋转 90° (快捷键 E)',
