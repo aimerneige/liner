@@ -54,6 +54,31 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
 const shot = async name => {
   if (out) await page.screenshot({ path: out + '/' + name + '.png' })
 }
+// Sampling the intervening frames catches a single layout jump even if a
+// subsequent spring lands back in the expected position.
+async function checkOrbitEntry(selector) {
+  const sample = await page.evaluate(async selector => {
+    const face = document.querySelector(selector)
+    const before = face.getBoundingClientRect()
+    document.querySelector('.cv-views button:last-child').click()
+    let drift = 0
+    let frames = 0
+    const start = performance.now()
+    do {
+      await new Promise(requestAnimationFrame)
+      const rect = face.getBoundingClientRect()
+      for (const key of ['x', 'y', 'width', 'height']) {
+        drift = Math.max(drift, Math.abs(rect[key] - before[key]))
+      }
+      frames++
+    } while (performance.now() - start < 400 || frames < 4)
+    return { drift, frames }
+  }, selector)
+  await page.waitForSelector('.jc-stage.is-free')
+  console.log(selector, sample)
+  assert.ok(sample.drift < 1, selector + ' moved when switching to 360°')
+}
+
 try {
   await page.goto(server.resolvedUrls.local[0] + 'cabinet')
   await page.waitForSelector('.spine')
@@ -87,8 +112,17 @@ try {
   await shot('open')
   assert.ok(frontWidth > (await page.locator('.jc-lid-in').boundingBox()).width)
   assert.equal(await page.locator('.jc.is-open').count(), 1)
-  await page.keyboard.press('ArrowRight')
+  await checkOrbitEntry('.jc-tray')
+  await shot('open-orbit')
+  const views = page.locator('.cv-views button')
+  await views.first().click()
   await page.waitForTimeout(1300)
+  await checkOrbitEntry('.jc-lid-front')
+  await views.nth(2).click()
+  await page.waitForTimeout(1500)
+  await checkOrbitEntry('.jc-rear')
+  await views.nth(2).click()
+  await page.waitForTimeout(400)
   await shot('back')
   const stage = page.locator('.jc-stage')
   const r = await stage.boundingBox()
@@ -96,6 +130,11 @@ try {
   const y = r.y + r.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
+  const rearBefore = await page.locator('.jc-rear').boundingBox()
+  await page.mouse.move(x - 6, y)
+  await page.waitForSelector('.jc-stage.is-free')
+  const rearAfter = await page.locator('.jc-rear').boundingBox()
+  assert.ok(Math.abs(rearBefore.height - rearAfter.height) < rearBefore.height * 0.03, 'drag starts at the preset scale')
   await page.mouse.move(x - 76, y - 48, { steps: 15 })
   await page.waitForTimeout(140)
   await page.mouse.up()
@@ -138,6 +177,8 @@ try {
   await page.waitForSelector('.jc.is-open')
   await page.waitForTimeout(500)
   await shot('mobile-open')
+  await checkOrbitEntry('.jc-tray')
+  await shot('mobile-orbit')
   const play = await page.locator('.pb-play').boundingBox()
   assert.ok(play.y + play.height <= (await page.locator('.sidebar').boundingBox()).y)
   for (const face of ['.jc-lid-in', '.jc-tray', '.cv-panel']) {
@@ -180,6 +221,7 @@ try {
   await page.waitForSelector('.jc.is-open')
   await page.waitForTimeout(480)
   await shot('landscape')
+  await checkOrbitEntry('.jc-tray')
   const tray = await page.locator('.jc-tray').boundingBox()
   const panel = await page.locator('.cv-panel').boundingBox()
   assert.ok(tray.x + tray.width <= panel.x && tray.y >= 0, 'landscape case clears track list')

@@ -19,19 +19,32 @@
 }
 .cv-stage {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 12px;
   min-width: 0;
   pointer-events: none;
+}
+.cv-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 .cv-case {
   pointer-events: auto;
   will-change: transform;
 }
+.cv-orbit-bar[inert] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+}
 .cv-orbit-bar {
+  transition: opacity .18s ease, transform .2s var(--ease);
   pointer-events: auto;
   display: flex;
   flex-wrap: wrap;
@@ -184,7 +197,6 @@
 
 .cv[role=dialog] { outline: none; grid-template-rows: minmax(0, 1fr) }
 .cv .cv-stage { height: 100%; min-height: 0 }
-.cv .cv-case { flex: none; margin-block: auto }
 .cv .cv-panel { min-width: 0; overflow-y: auto; overscroll-behavior: contain }
 .cv .cv-title { overflow-wrap: anywhere }
 .cv .cv-tracks { min-height: 3rem }

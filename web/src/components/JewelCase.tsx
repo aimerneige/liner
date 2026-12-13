@@ -37,6 +37,8 @@ interface Props {
   entering?: boolean
   /** Frame one face more tightly than an open spread when the stage has room. */
   faceZoom?: number
+  /** Vertical space available above the cabinet controls. */
+  frameHeight?: number
   /** in 'free' 360° mode, whether the case lid is opened */
   freeOpen?: boolean
   /** explicitly hide/remove the OBI strip even when closed */
@@ -70,11 +72,11 @@ function clamp(min: number, max: number, v: number): number {
   return Math.max(min, Math.min(max, v))
 }
 
-export function presetPose(view: Exclude<CaseView, 'free'>, W: number): { rotX: number; rotY: number; x: number } {
-  if (view === 'spine') return { rotX: 0, rotY: 90, x: 0 }
-  if (view === 'back') return { rotX: 6, rotY: 180, x: 0 }
-  if (view === 'open') return { rotX: 9, rotY: 0, x: W / 2 }
-  return { rotX: 7, rotY: -20, x: 0 }
+export function presetPose(view: Exclude<CaseView, 'free'>) {
+  if (view === 'spine') return { rotX: 0, rotY: 90 }
+  if (view === 'back') return { rotX: 6, rotY: 180 }
+  if (view === 'open') return { rotX: 9, rotY: 0 }
+  return { rotX: 7, rotY: -20 }
 }
 
 export function JewelCase({
@@ -88,6 +90,7 @@ export function JewelCase({
   returnableDisc = null,
   entering,
   faceZoom = 1,
+  frameHeight = Infinity,
   freeOpen = false,
   obiOff = false,
   orbit: controlledOrbit,
@@ -161,21 +164,27 @@ export function JewelCase({
     targetX = 0
   } else if (isFree) {
     targetRotX = orbit.rotX
-    targetRotY = orbit.rotY
+    targetRotY = nearestAngle(lastYaw.current, orbit.rotY)
     const rad = (orbit.rotY * Math.PI) / 180
     // Orbit around the centre of the spread, including its depth and vertical offset.
-    const offset = open ? (W / 2 - pivot) * orbit.zoom : 0
     const tilt = orbit.rotX * Math.PI / 180
+    // Fit the actual vertical projection of the rotated box, not its largest
+    // possible diagonal. Manual wheel zoom remains relative to this framing.
+    const span = open ? 2 * (W - pivot) : W
+    const depth = span * Math.abs(Math.sin(rad)) + D * Math.abs(Math.cos(rad))
+    const projected = H * Math.abs(Math.cos(tilt)) + depth * Math.abs(Math.sin(tilt))
+    const fit = frameHeight / (projected * 1.1)
+    targetScale = Math.min(open ? 1 : faceZoom, fit) * orbit.zoom
+    const offset = open ? (W / 2 - pivot) * targetScale : 0
     targetX = offset * Math.cos(rad)
     targetY = offset * Math.sin(rad) * Math.sin(tilt)
     targetZ = -offset * Math.sin(rad) * Math.cos(tilt)
-    targetScale = orbit.zoom
-    lastYaw.current = orbit.rotY
+    lastYaw.current = targetRotY
   } else {
-    const p = presetPose(view, W)
+    const p = presetPose(view)
     targetRotX = p.rotX
     targetRotY = nearestAngle(lastYaw.current, p.rotY)
-    targetX = open ? p.x - pivot : p.x
+    targetX = open ? W / 2 - pivot : 0
     if (view === 'closed' || view === 'back') targetScale = faceZoom
     lastYaw.current = targetRotY
   }

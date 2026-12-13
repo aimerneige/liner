@@ -30,7 +30,7 @@ import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
-import { DEFAULT_ORBIT, JewelCase, type CaseView, type OrbitState } from './JewelCase'
+import { DEFAULT_ORBIT, JewelCase, presetPose, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
 import './caseviewer.css'
 
@@ -72,7 +72,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const flightStart = useRef<number | undefined>(undefined)
   const timers = useRef<number[]>([])
   const opening = useRef(false)
-  const { height: H, faceZoom } = useCaseSize(scope, view === 'free', freeOpen)
+  const { height: H, faceZoom, frameHeight } = useCaseSize(scope)
   const ready = H > 0
 
   const current = usePlayer((s) => s.queue[s.index])
@@ -137,7 +137,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     timers.current.forEach(clearTimeout)
     if (v === 'free' && view !== 'free') {
       setFreeOpen(view === 'open')
-      setOrbit(DEFAULT_ORBIT)
+      setOrbit({ ...presetPose(view === 'spine' ? 'closed' : view), zoom: 1 })
     } else if (v !== 'free') {
       setAutoRotate(false)
     }
@@ -396,90 +396,86 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         onClick={() => void close()}
       />
       <div className="cv-stage">
-        <div ref={scope} className="cv-case">
-          {ready && (
-            <JewelCase
-              height={H}
-              faceZoom={faceZoom}
-              view={view}
-              freeOpen={freeOpen}
-              obiOff={obiOff}
-              orbit={orbit}
-              autoRotate={autoRotate}
-              allowDragOrbit={!closing && !flight && view !== 'spine'}
-              onOrbitChange={(next, enteredFree) => {
-                if (opening.current || closing || flight) return
-                timers.current.forEach(clearTimeout)
-                setOrbit(next)
-                if (enteredFree) {
-                  setFreeOpen(view === 'open')
-                  setView('free')
+        <div className="cv-frame">
+          <div ref={scope} className="cv-case">
+            {ready && (
+              <JewelCase
+                height={H}
+                faceZoom={faceZoom}
+                frameHeight={frameHeight}
+                view={view}
+                freeOpen={freeOpen}
+                obiOff={obiOff}
+                orbit={orbit}
+                autoRotate={autoRotate}
+                allowDragOrbit={!closing && !flight && view !== 'spine'}
+                onOrbitChange={(next, enteredFree) => {
+                  if (opening.current || closing || flight) return
+                  timers.current.forEach(clearTimeout)
+                  setOrbit(next)
+                  if (enteredFree) {
+                    setFreeOpen(view === 'open')
+                    setView('free')
+                  }
+                }}
+                art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
+                title={base.name}
+                discIndex={discIndex}
+                onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
+                playing={discPlaying}
+                hiddenDisc={hiddenDiscs}
+                returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
+                onDisc={handleDiscClick}
+                onReturnDisc={handleReturnDisc}
+                onLid={() => {
+                  if (view === 'free') setFreeOpen((v) => !v)
+                  else pick(view === 'open' ? 'closed' : 'open')
+                }}
+                inside={
+                  <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
+                    <img src={art.bookletBack} alt="" />
+                  </button>
                 }
-              }}
-              art={{ ...art, cover: sized(base.coverUrl, 900) ?? art.cover }}
-              title={base.name}
-              discIndex={discIndex}
-              onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
-              playing={discPlaying}
-              hiddenDisc={hiddenDiscs}
-              returnableDisc={flight || loadedDiscIndex < 0 ? null : loadedDiscIndex}
-              onDisc={handleDiscClick}
-              onReturnDisc={handleReturnDisc}
-              onLid={() => {
-                if (view === 'free') setFreeOpen((v) => !v)
-                else pick(view === 'open' ? 'closed' : 'open')
-              }}
-              inside={
-                <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
-                  <img src={art.bookletBack} alt="" />
-                </button>
-              }
-            />
-          )}
+              />
+            )}
+          </div>
         </div>
 
-        {view === 'free' && !closing && (
-          <motion.div
-            className="cv-orbit-bar"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
-              {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
-              {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
-            </button>
-            {art.obi && (
-              <button
-                type="button"
-                className={'cv-orbit-btn' + (!obiOff && !freeOpen ? ' on' : '')}
-                disabled={freeOpen}
-                onClick={() => setObiOff((v) => !v)}
-              >
-                <Tag size={13} />
-                {obiOff ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
-              </button>
-            )}
-            <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
-              <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
-            </button>
+        <div className="cv-orbit-bar" inert={view !== 'free' || closing}>
+          <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
+            {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
+            {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
+          </button>
+          {art.obi && (
             <button
               type="button"
-              className="cv-orbit-btn"
-              onClick={() => {
-                setAutoRotate(false)
-                setOrbit(DEFAULT_ORBIT)
-              }}
-              title={t('packaging.caseActions.resetViewZoom')}
+              className={'cv-orbit-btn' + (!obiOff && !freeOpen ? ' on' : '')}
+              disabled={freeOpen}
+              onClick={() => setObiOff((v) => !v)}
             >
-              <RefreshCcw size={13} /> {t('common.actions.reset')}
+              <Tag size={13} />
+              {obiOff ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
             </button>
-            <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title={t('packaging.caseActions.openFullscreenInspect')}>
-              <Maximize2 size={13} /> {t('packaging.caseActions.fullscreenInspect')}
-            </button>
-            <span className="cv-orbit-hint">{t('packaging.caseActions.orbitHint', { zoom: orbit.zoom.toFixed(1) })}</span>
-          </motion.div>
-        )}
+          )}
+          <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
+            <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
+          </button>
+          <button
+            type="button"
+            className="cv-orbit-btn"
+            onClick={() => {
+              setAutoRotate(false)
+              setOrbit(DEFAULT_ORBIT)
+            }}
+            title={t('packaging.caseActions.resetViewZoom')}
+          >
+            <RefreshCcw size={13} /> {t('common.actions.reset')}
+          </button>
+          <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title={t('packaging.caseActions.openFullscreenInspect')}>
+            <Maximize2 size={13} /> {t('packaging.caseActions.fullscreenInspect')}
+          </button>
+          <span className="cv-orbit-hint">{t('packaging.caseActions.orbitHint', { zoom: orbit.zoom.toFixed(1) })}</span>
+        </div>
       </div>
       <motion.aside
         className="cv-panel"

@@ -110,25 +110,23 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
   )
 }
 
-export function useCaseSize(root: Root, free: boolean, freeOpen: boolean) {
-  const [size, resize] = useState({ height: 0, faceZoom: 1 })
+// The same frame is measured for presets and free orbit. The toolbar has
+// its own row, so showing its controls never moves or resizes the case.
+export function useCaseSize(root: Root) {
+  const [size, resize] = useState({ height: 0, faceZoom: 1, frameHeight: 0 })
   useLayoutEffect(() => {
-    const stage = root.current?.parentElement
-    if (!stage) return
-    const controls = stage.querySelector<HTMLElement>('.cv-orbit-bar')
+    const frame = root.current?.parentElement
+    if (!frame) return
     const measure = () => {
-      const room = stage.clientHeight - (controls ? controls.offsetHeight + 18 : 0)
-      // In free orbit a diagonal can become vertical. Reserve room for it.
-      const aspect = free ? (freeOpen ? 2.68 : 1.78) : 1.25
-      const height = Math.max(60, Math.floor(Math.min(480, room / aspect, stage.clientWidth / 2.44)))
-      const faceZoom = Math.max(1, Math.min(1.65, room / (height * 1.32)))
-      resize(prev => prev.height === height && prev.faceZoom === faceZoom ? prev : { height, faceZoom })
+      const frameHeight = frame.clientHeight
+      const height = Math.max(60, Math.floor(Math.min(480, frameHeight / 1.25, frame.clientWidth / 2.44)))
+      const faceZoom = Math.max(1, Math.min(1.65, frameHeight / (height * 1.32)))
+      resize({ height, faceZoom, frameHeight })
     }
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(stage)
-    if (controls) observer.observe(controls)
+    observer.observe(frame)
     return () => observer.disconnect()
-  }, [root, free, freeOpen])
+  }, [root])
   return size
 }
