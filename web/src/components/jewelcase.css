@@ -364,82 +364,62 @@
   top: 26%;
 }
 
-/* ---------- tray ---------- */
+/* The raised spine, base, flip trays and hub are moulded from the same plastic. */
+.jc {
+  --tray-plastic: transparent;
+  --tray-tooth: #fff5;
+}
+.jc[data-tray-type='solid'] {
+  --tray-plastic: var(--tray-color);
+  --tray-tooth: color-mix(in srgb, var(--tray-color) 80%, white);
+}
 .jc-tray {
   transform: translateZ(calc(var(--D) / -2 + 1px));
-  background: linear-gradient(135deg, #1d1f26, #0d0e13);
   border-radius: 3px;
-  border: calc(var(--mm) * 1.5) solid;
-  border-color: rgba(237, 245, 241, 0.34) rgba(143, 164, 161, 0.26) rgba(130, 153, 149, 0.3) rgba(230, 240, 237, 0.32);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-    inset 0 0 36px rgba(0, 0, 0, 0.48);
 }
-/* The moving lid cuts off light first at the hinge, last at the outer rim. */
 .jc-tray, .jc-leaf-face {
   --disc-size: calc(var(--H) * 120 / 125);
   overflow: clip;
+  background-color: var(--tray-plastic);
+  border: calc(var(--mm) * 1.5) solid;
+  border-color: #edf5f157 #8fa4a143 #8299954d #e6f0ed52;
+  box-shadow: inset 0 0 0 1px #fff4, inset 0 0 calc(var(--mm) * 4) #0003;
 }
+/* The moving lid shades only the part of the tray it covers. */
 .jc-tray::after, .jc-leaf-face.front::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 max(0px, var(--hinge) - var(--mm) * 1.5);
   pointer-events: none;
   background: linear-gradient(95deg, #05070bce, #05070b7a 65%, transparent);
   opacity: var(--lid-shade, 0);
 }
-/* Classic charcoal opaque polystyrene tray */
-.jc[data-tray-finish='dark'] .jc-tray {
-  background:
-    radial-gradient(120% 100% at 70% 25%, rgba(255, 255, 255, 0.06), transparent 55%),
-    linear-gradient(140deg, #262830, #14151a 60%, #0e0f13);
-  border-color: rgba(88, 94, 106, 0.65) rgba(36, 39, 46, 0.8) rgba(28, 30, 36, 0.85) rgba(74, 80, 92, 0.6);
-}
-/* Ivory white moulded tray */
-.jc[data-tray-finish='white'] .jc-tray {
-  background: linear-gradient(140deg, #f3f1ea, #dad7cd 65%, #c8c4b8);
-  border-color: rgba(255, 255, 255, 0.85) rgba(185, 182, 172, 0.75) rgba(168, 165, 155, 0.8) rgba(244, 242, 236, 0.8);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.65),
-    inset 0 0 28px rgba(80, 74, 62, 0.18);
-}
-/* Custom album-colored solid tray */
-.jc[data-tray-finish='colored'] .jc-tray {
-  background: linear-gradient(
-    140deg,
-    color-mix(in srgb, var(--case-bg) 88%, #ffffff),
-    var(--case-bg) 55%,
-    color-mix(in srgb, var(--case-bg) 72%, #000000)
-  );
-  border-color:
-    color-mix(in srgb, var(--case-bg) 65%, #ffffff)
-    color-mix(in srgb, var(--case-bg) 70%, #000000)
-    color-mix(in srgb, var(--case-bg) 62%, #000000)
-    color-mix(in srgb, var(--case-bg) 72%, #ffffff);
+.jc-leaf-face.front::after {
+  left: max(0px, var(--hinge) / 2 - var(--mm) * 1.5);
 }
 .jc[data-case-type='digipak'] .jc-tray,
 .jc[data-case-type='sleeve'] .jc-tray {
   border: 0;
   border-radius: 2px;
-  background: var(--case-bg);
   box-shadow: inset 2px 0 8px -3px rgba(0, 0, 0, 0.45);
+}
+.jc[data-case-type='sleeve'] .jc-tray {
+  background: var(--case-bg);
 }
 
 .jc-tray-insert {
   position: absolute;
-  /* 138 × 118 mm insert seen through the clear tray (including under the serrated left strip!) */
+  /* The 138 × 118 mm card extends under the smooth spine. */
   inset: calc(var(--mm) * 1.9) calc(var(--mm) * 0.4);
   width: calc(100% - var(--mm) * 0.8);
   height: calc(100% - var(--mm) * 3.8);
   object-fit: cover;
-  filter: brightness(0.88) saturate(0.98);
 }
 .jc[data-case-type='digipak'] .jc-tray-insert,
 .jc[data-case-type='sleeve'] .jc-tray-insert {
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: none;
 }
 
 /* Glued-on plastic tray outline inside a Digipak right panel */
@@ -448,18 +428,10 @@
   inset: 3.2% 3.4%;
   border-radius: 3px;
   border: calc(var(--mm) * 1.2) solid rgba(226, 236, 234, 0.28);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.22));
+  background: var(--tray-plastic);
   box-shadow:
     0 1px 4px rgba(0, 0, 0, 0.42),
     inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-.jc[data-tray-finish='dark'] .jc-digipak-tray-mount {
-  background: linear-gradient(140deg, #25272f, #121318);
-  border-color: rgba(74, 80, 92, 0.65);
-}
-.jc[data-tray-finish='white'] .jc-digipak-tray-mount {
-  background: linear-gradient(140deg, #f2f0e9, #d6d2c7);
-  border-color: rgba(255, 255, 255, 0.8);
 }
 
 /* Gatefold Paper Sleeve (Mini-LP) right pocket & anti-static inner liner */
@@ -477,67 +449,6 @@
   background: rgba(246, 244, 238, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(0.5px);
-}
-
-/* Hinge side of the tray: 26 precision serrated ribs */
-.jc-tray-ribs {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--hinge) - var(--mm) * 1.5);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: calc(var(--mm) * 5) 0;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.22) 0 0.8px,
-      rgba(255, 255, 255, 0.05) 0.8px calc(var(--mm) * 1.8),
-      rgba(0, 0, 0, 0.34) calc(var(--mm) * 1.8) calc(var(--mm) * 3.1)
-    ),
-    linear-gradient(90deg, rgba(16, 20, 24, 0.26), rgba(255, 255, 255, 0.06) 50%, rgba(12, 14, 18, 0.28));
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
-}
-.jc[data-tray-finish='dark'] .jc-tray-ribs {
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.13) 0 1px,
-      #23252d 1px calc(var(--mm) * 1.7),
-      #0c0d11 calc(var(--mm) * 1.7) calc(var(--mm) * 3.1)
-    );
-  border-right-color: rgba(255, 255, 255, 0.09);
-}
-.jc[data-tray-finish='white'] .jc-tray-ribs {
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.9) 0 1px,
-      #e5e2d8 1px calc(var(--mm) * 1.7),
-      #bcb8ac calc(var(--mm) * 1.7) calc(var(--mm) * 3.1)
-    );
-  border-right-color: rgba(130, 126, 116, 0.35);
-}
-
-/* Classic embossed "COMPACT DISC / DIGITAL AUDIO" micro-plaques on opaque serrated trays */
-.jc-cd-plaque {
-  writing-mode: vertical-rl;
-  font-style: normal;
-  font-weight: 800;
-  font-size: calc(max(3.5px, var(--mm) * 1.85));
-  letter-spacing: 0.14em;
-  padding: calc(var(--mm) * 1.4) calc(var(--mm) * 0.5);
-  border-radius: 1.5px;
-  color: rgba(255, 255, 255, 0.26);
-  background: rgba(18, 20, 25, 0.86);
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
-  white-space: nowrap;
-}
-.jc[data-tray-finish='white'] .jc-cd-plaque {
-  color: rgba(70, 68, 60, 0.45);
-  background: rgba(232, 229, 220, 0.92);
-  border-color: rgba(140, 136, 124, 0.35);
 }
 
 .jc-tray-ring,
@@ -594,10 +505,6 @@
   background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16) 68%, transparent 72%);
   border: 1px solid rgba(235, 245, 240, 0.3);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-.jc[data-tray-finish='white'] .jc-finger-scoop {
-  background: radial-gradient(circle at 50% 50%, rgba(130, 126, 115, 0.28), transparent 72%);
-  border-color: rgba(160, 156, 145, 0.45);
 }
 .jc-finger-scoop.left {
   left: 6%;
@@ -698,31 +605,15 @@
   inset: 0;
   backface-visibility: hidden;
   border-radius: 0 3px 3px 0;
-  border: calc(var(--mm) * 1.5) solid;
-  border-color: rgba(237, 245, 241, 0.32) rgba(143, 164, 161, 0.25) rgba(130, 153, 149, 0.28) rgba(230, 240, 237, 0.3);
-  --leaf-tint: linear-gradient(var(--leaf-angle), #22232af5, #0e0e13f7);
-  background:
-    repeating-linear-gradient(180deg, #ffffff10 0 1px, transparent 1px calc(var(--mm) * 2.2))
-      var(--rib-side) / calc(var(--hinge) / 2) 100% no-repeat,
-    var(--leaf-tint);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.35);
-}
-.jc[data-tray-finish='clear'] .jc-leaf-face {
-  --leaf-tint: linear-gradient(var(--leaf-angle), #e1f5ff1a, #c6e6ee04 45%, #0a1a261c);
+  box-shadow: inset 0 0 0 1px #fff3, 0 2px 8px #0005;
 }
 .jc-leaf-face.front {
-  --leaf-angle: 135deg;
-  --rib-side: left;
   --cx: calc(var(--hinge) / 2 + (var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
 }
 .jc-leaf-face.back {
   --cx: calc((var(--W) - var(--hinge)) / 2 - var(--mm) * 1.5);
   transform: rotateY(180deg);
   border-radius: 3px 0 0 3px;
-  --leaf-angle: 225deg;
-  --rib-side: right;
 }
 
 /* corners of a flip tray: click to turn the page */
@@ -756,11 +647,18 @@
   border: calc(var(--mm) * 1.3) solid;
   border-right-width: 1px;
   border-color: rgba(240, 245, 234, 0.44) rgba(143, 164, 161, 0.36) rgba(130, 153, 149, 0.34) rgba(227, 236, 222, 0.42);
-  background:
-    repeating-linear-gradient(0deg, #d4e6ee69, #eaf4ff17 1px, #03080ab0 2px, #2635434a calc(1px + var(--mm))),
-    linear-gradient(90deg, #242a30, #59646c 15%, #23262e 35%, #181c21 89%, #778389);
-  box-shadow: inset 1px 1px 1px #fff8, inset -2px 0 #0006, 1px 0 1px #0009;
+  background: linear-gradient(105deg, #fff2, transparent 32% 75%, #fff1), var(--tray-plastic);
+  box-shadow: inset 1px 1px 1px #fff8, inset -1px 0 #0003, 1px 0 1px #0004;
   border-radius: 3px 0 0 3px;
+}
+/* Across each vertical rib, a lit bevel falls away to a narrow recessed edge. */
+.jc[data-tray-type='solid'] .jc-hinge {
+  --pitch: max(2px, var(--mm) * 0.9);
+  background-image:
+    linear-gradient(105deg, #fff2, transparent 32% 75%, #0002),
+    repeating-linear-gradient(90deg,
+      #0007 0, #fff5 calc(var(--pitch) * 0.23), transparent calc(var(--pitch) * 0.52),
+      #0002 calc(var(--pitch) * 0.76), #0007 var(--pitch));
 }
 .jc-knuckle {
   position: absolute;
@@ -769,7 +667,7 @@
   height: calc(var(--mm) * 7.2);
   translate: -50% 0;
   border-radius: calc(var(--mm) * 1.3);
-  background: linear-gradient(90deg, #6d7b76, #f2f7f4 45%, #a6b4ae 70%, #53605b);
+  background: linear-gradient(90deg, #0004, #fffa 45%, #fff2 70%, #0005), var(--tray-plastic);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.42);
   opacity: 0.88;
 }

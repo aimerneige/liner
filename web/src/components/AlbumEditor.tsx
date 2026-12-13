@@ -26,7 +26,7 @@ import {
   MIN_SPINE_WIDTH_MM,
   THICKNESS_PRESETS,
 } from '../packaging/album'
-import { caseArt } from '../packaging/caseArt'
+import { caseArt, DEFAULT_TRAY_COLOR, isTrayColor, resolveTray } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { getArtworkCrop, type ArtworkCropResult, type ArtworkKind } from '../packaging/cropArtwork'
 import { DISC_FORMATS } from '../packaging/disc'
@@ -37,13 +37,11 @@ import {
   getPaletteLabel,
   getThemeLabel,
   getThicknessPresetLabel,
-  getTrayStyleLabel,
-  TRAY_STYLES,
 } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
-import type { CaseType, TrayStyle } from '../packaging/types'
+import type { CaseType } from '../packaging/types'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './editor.css'
@@ -174,14 +172,30 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
   )
 }
 
-function ColorInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function ColorInput({ value, onChange, defaultColor }: { value: string; onChange: (v: string) => void; defaultColor?: string }) {
   const t = useT()
+  const [draft, setDraft] = useState<string>()
+  const change = (v: string) => {
+    // Keep partial hex edits local for fields that require an opaque colour.
+    if (defaultColor && !isTrayColor(v)) {
+      setDraft(v)
+      return
+    }
+    setDraft(undefined)
+    onChange(v)
+  }
   return (
     <div className="ed-color">
-      <input type="color" value={value || '#444444'} onChange={(e) => onChange(e.target.value)} />
-      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('packaging.editor.meta.auto')} />
-      {value && (
-        <button className="icon-btn sm" onClick={() => onChange('')} aria-label={t('common.actions.clear')}>
+      <input type="color" value={value || '#444444'} onChange={(e) => change(e.target.value)} />
+      <input
+        className="input"
+        value={draft ?? value}
+        onChange={(e) => change(e.target.value)}
+        onBlur={() => setDraft(undefined)}
+        placeholder={defaultColor ?? t('packaging.editor.meta.auto')}
+      />
+      {value && value !== defaultColor && (
+        <button type="button" className="icon-btn sm" onClick={() => change(defaultColor ?? '')} aria-label={t('common.actions.clear')}>
           <X size={14} />
         </button>
       )}
@@ -638,6 +652,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
   const spec = getCaseSpec(pack)
   const thicknessMm = getCaseThicknessMm(pack)
   const spineMm = getSpineWidthMm(pack)
+  const tray = resolveTray(pack)
   const swatches = p.coverSwatches
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
   const dims = getObiDimensions(pack)
@@ -735,7 +750,7 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       </div>
 
       {spec.hasPlasticShell && (
-        <div className="field">
+        <div className="field span2">
           <div className="ed-field-head">
             <span>{t('packaging.editor.pack.spinePaperWidth')}</span>
             {p.spineWidthMm !== undefined && (
@@ -749,23 +764,34 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
       )}
 
       {caseType !== 'sleeve' && (
-        <label className="field">
-          {t('packaging.editor.pack.trayStyle')}
-          <select
-            className="select"
-            value={p.trayStyle ?? 'auto'}
-            onChange={(e) => {
-              const v = e.target.value as TrayStyle
-              set({ trayStyle: v === 'auto' ? undefined : v })
-            }}
-          >
-            {TRAY_STYLES.map((k) => (
-              <option key={k} value={k}>
-                {getTrayStyleLabel(k, t)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <>
+          <div className="field">
+            {t('packaging.editor.pack.trayType')}
+            <div className="seg ed-tray-type" role="group" aria-label={t('packaging.editor.pack.trayType')}>
+              {(['clear', 'solid'] as const).map((trayType) => (
+                <button
+                  key={trayType}
+                  type="button"
+                  aria-pressed={tray.trayType === trayType}
+                  className={tray.trayType === trayType ? 'on' : ''}
+                  onClick={() => set({ ...tray, trayType, trayStyle: undefined })}
+                >
+                  {t(trayType === 'clear' ? 'packaging.editor.pack.trayClear' : 'packaging.editor.pack.traySolid')}
+                </button>
+              ))}
+            </div>
+          </div>
+          {tray.trayType === 'solid' && (
+            <label className="field">
+              {t('packaging.editor.pack.trayColor')}
+              <ColorInput
+                value={tray.trayColor}
+                defaultColor={DEFAULT_TRAY_COLOR}
+                onChange={(trayColor) => set({ ...tray, trayColor, trayStyle: undefined })}
+              />
+            </label>
+          )}
+        </>
       )}
 
       <div className="field span2">

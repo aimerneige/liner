@@ -7,7 +7,11 @@ export interface Track {
 }
 export type DiscFormat = 'cd' | 'dvd' | 'bd'
 export type CaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
-export type TrayStyle = 'auto' | 'clear' | 'dark' | 'white' | 'colored'
+export type TrayType = 'clear' | 'solid'
+export interface TrayConfig {
+  trayType: TrayType
+  trayColor: string
+}
 
 export interface AlbumDisc {
   id: string
@@ -34,7 +38,7 @@ export interface ObiDimensions {
 }
 export type ArtworkTheme = 'dusk' | 'orbit' | 'arch' | 'waves' | 'tiles' | 'sunburst' | 'grid' | 'stripes' | 'bloom' | 'horizon' | 'monolith'
 export type ArtworkPalette = 'cream' | 'clay' | 'forest' | 'ocean' | 'midnight' | 'mustard' | 'rose' | 'sage' | 'charcoal' | 'coverLight' | 'coverDark'
-export interface Album {
+export interface Album extends Partial<TrayConfig> {
   id: string
   title: string
   artist: string
@@ -51,7 +55,6 @@ export interface Album {
   spineUrl?: string
   rightSpineUrl?: string
   caseType?: CaseType
-  trayStyle?: TrayStyle
   spineWidthMm?: number
   caseThicknessMm?: number
   obiUrl?: string

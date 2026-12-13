@@ -1,5 +1,5 @@
 import { t as defaultT, type TranslateFn } from '../i18n'
-import type { ArtworkPalette, ArtworkTheme, CaseType, DiscFormat, TrayStyle } from './types'
+import type { ArtworkPalette, ArtworkTheme, CaseType, DiscFormat } from './types'
 
 export type ThicknessPresetId = 'sleeve' | 'slim' | 'jcard' | 'digipak' | 'standard' | 'deluxe' | 'fatbox' | 'boxset'
 
@@ -22,10 +22,6 @@ export function getCaseTypeLabel(caseType: CaseType, translate: TranslateFn = de
   }
 }
 
-export function getTrayStyleLabel(style: TrayStyle, translate: TranslateFn = defaultT): string {
-  return translate(`packaging.trayStyles.${style}`)
-}
-
 export function getThicknessPresetLabel(id: string, translate: TranslateFn = defaultT): { label: string; hint: string } {
   const key = id as ThicknessPresetId
   return {
@@ -33,5 +29,3 @@ export function getThicknessPresetLabel(id: string, translate: TranslateFn = def
     hint: translate(`packaging.thicknessPresets.${key}.hint`),
   }
 }
-
-export const TRAY_STYLES: readonly TrayStyle[] = ['auto', 'clear', 'dark', 'white', 'colored'] as const

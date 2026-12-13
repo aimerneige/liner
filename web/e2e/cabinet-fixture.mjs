@@ -38,6 +38,10 @@ page.on('pageerror', error => { errors.push(error.message); console.error(error.
 await page.route(url => url.pathname.startsWith('/api/'), route => {
   const path = new URL(route.request().url()).pathname
   const id = Number(path.split('/').at(-1))
+  if (path === '/api/albums/1/packaging' && route.request().method() === 'PUT') {
+    albums[1].packaging = route.request().postDataJSON()
+    return route.fulfill({ json: { packaging: albums[1].packaging } })
+  }
   if (path === '/api/shelf/order') {
     savedOrder = route.request().postDataJSON().ids
     return route.fulfill({ json: {} })
@@ -50,13 +54,29 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
   }
   const json = path === '/api/auth/me' ? { username: 'test', canEdit: true }
     : path === '/api/albums' ? { albums, hasMore: false }
-    : path.startsWith('/api/albums/') ? { ...albums[id], assets: id === 1 ? [trayCard] : [], booklet: [], discs: [{ no: 1, tracks }] }
+    : path.startsWith('/api/albums/') ? {
+      ...albums[id], original: albums[id], canEdit: true, notes: '', obiText: '',
+      assets: id === 1 ? [trayCard] : [], booklet: [], discs: [{ no: 1, tracks }],
+    }
     : {}
   return route.fulfill({ json })
 })
 const shot = async name => {
   if (out) await page.screenshot({ path: out + '/' + name + '.png' })
 }
+async function checkTealInsert(selector, position) {
+  const png = await page.locator(selector).screenshot()
+  const [red, green, blue] = await page.evaluate(async ([data, x]) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + data
+    await img.decode()
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d')
+    ctx.drawImage(img, img.width * x, img.height * .13, 4, 4, 0, 0, 1, 1)
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+  }, [png.toString('base64'), position])
+  assert.ok(green > 80 && blue > 80 && red < 70, selector + ' reveals the teal insert')
+}
+
 // Sampling the intervening frames catches a single layout jump even if a
 // subsequent spring lands back in the expected position.
 async function checkOrbitEntry(selector) {
@@ -109,8 +129,8 @@ try {
   await spine.first().click()
   await page.waitForSelector('.cv')
   await page.waitForTimeout(930)
-  await shot('front')
   const frontWidth = (await page.locator('.jc-lid-front').boundingBox()).width
+  await shot('front')
   await page.waitForTimeout(1750)
   await shot('open')
   assert.ok(frontWidth > (await page.locator('.jc-lid-in').boundingBox()).width)
@@ -194,16 +214,8 @@ try {
   await page.waitForSelector('.jc.is-open')
   // Sample the uploaded teal insert outside the disc, through the flip tray.
   await page.locator('.jc-tray-insert').evaluate(img => img.decode())
-  const front = await page.locator('.jc-leaf-face.front').screenshot()
-  const [red, green, blue] = await page.evaluate(async png => {
-    const img = new Image()
-    img.src = 'data:image/png;base64,' + png
-    await img.decode()
-    const ctx = new OffscreenCanvas(1, 1).getContext('2d')
-    ctx.drawImage(img, img.width * .13, img.height * .13, 4, 4, 0, 0, 1, 1)
-    return Array.from(ctx.getImageData(0, 0, 1, 1).data)
-  }, front.toString('base64'))
-  assert.ok(green > 80 && blue > 80 && red < 70, 'clear flip tray reveals the teal insert')
+  await checkTealInsert('.jc-leaf-face.front', .13)
+  await checkTealInsert('.jc-hinge', .5)
 
   // Simulate the CD already in the player, without streaming audio.
   const readSide = page.locator('.jc-leaf-face.front .cd-read-side')
@@ -254,6 +266,40 @@ try {
   const tray = await page.locator('.jc-tray').boundingBox()
   const panel = await page.locator('.cv-panel').boundingBox()
   assert.ok(tray.x + tray.width <= panel.x && tray.y >= 0, 'landscape case clears track list')
+  // Switch materials in the live preview, then reload the persisted selection.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(server.resolvedUrls.local[0] + 'album/1/edit')
+  const types = page.locator('.ed-tray-type button')
+  const color = page.locator('#ed-pack input[type=color]')
+  const spineTexture = () => page.locator('.jc-hinge').evaluate(el => getComputedStyle(el).backgroundImage)
+  await types.first().waitFor()
+  assert.equal(await types.first().getAttribute('aria-pressed'), 'true')
+  assert.doesNotMatch(await spineTexture(), /repeating-linear-gradient/)
+  // At the closed angle the fatbox's folded spine paper occupies the left half.
+  await page.locator('.jc-tray-insert').evaluate(img => img.decode())
+  await checkTealInsert('.jc-hinge', .78)
+  await types.last().click()
+  assert.equal(await color.inputValue(), '#1a1a1a')
+  assert.equal(await page.locator('.jc-tray-insert').count(), 0)
+  assert.match(await spineTexture(), /repeating-linear-gradient\(90deg/)
+  await color.fill('#b43a62')
+  await types.first().click()
+  assert.equal(await color.count(), 0)
+  await page.locator('.jc-tray-insert').evaluate(img => img.decode())
+  const saved = page.waitForResponse(res => res.url().endsWith('/packaging') && res.request().postDataJSON().trayType === 'solid')
+  await types.last().click()
+  assert.equal(await color.inputValue(), '#b43a62')
+  await saved
+  await page.reload()
+  await page.waitForSelector('.jc[data-tray-type=solid]')
+  const plastics = await page.locator('.jc-tray, .jc-hinge, .jc-leaf-face').evaluateAll(
+    els => els.map(el => getComputedStyle(el).backgroundColor),
+  )
+  assert.deepEqual(plastics, Array(4).fill('rgb(180, 58, 98)'))
+  await page.locator('.edit-preview-ctl .seg button').nth(1).click()
+  await types.last().scrollIntoViewIfNeeded()
+  await page.waitForTimeout(950)
+  await shot('solid-editor')
   assert.deepEqual(errors, [])
   console.log('Cabinet fixture passed')
 } catch (err) {

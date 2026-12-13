@@ -1,3 +1,5 @@
+import type { TrayConfig } from '../packaging/types'
+
 export interface Me {
   username: string
   isAdmin: boolean
@@ -67,12 +69,12 @@ export interface Album {
 }
 
 export type PackagingCaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
-export type PackagingTrayStyle = 'auto' | 'clear' | 'dark' | 'white' | 'colored'
 
-export interface Packaging {
+export interface Packaging extends Partial<TrayConfig> {
   caseType?: PackagingCaseType
   caseThicknessMm?: number
-  trayStyle?: PackagingTrayStyle
+  /** Older albums stored both the material and its colour in this field. */
+  trayStyle?: 'auto' | 'clear' | 'dark' | 'white' | 'colored'
   bookletFormat?: 'booklet' | 'sheet'
   spineWidthMm?: number
   obiEnabled?: boolean

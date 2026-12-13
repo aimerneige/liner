@@ -30,6 +30,37 @@ const detailAlbum: AlbumDetail = {
   canEdit: true,
 }
 
+describe('tray and spine material', () => {
+  it('defaults to clear with a charcoal colour ready for solid mode', () => {
+    expect(caseArt(packAlbum(baseAlbum))).toMatchObject({ trayType: 'clear', trayColor: '#1a1a1a' })
+  })
+
+  it('keeps the uploaded card available for editing even behind an opaque tray', () => {
+    const art = caseArt(packAlbum({
+      ...detailAlbum,
+      assets: [{ id: 2, kind: 'back_inside', url: '/api/assets/2', width: 1380, height: 1180 }],
+      packaging: { trayType: 'solid', trayColor: '#a42855', trayStyle: 'clear' },
+    }))
+    expect(art).toMatchObject({ trayType: 'solid', trayColor: '#a42855', backInside: '/api/assets/2' })
+  })
+
+  it.each(['transparent', '#ffffff88', 'invalid'])('rejects non-opaque or malformed colour %s', (trayColor) => {
+    const art = caseArt(packAlbum({ ...baseAlbum, packaging: { trayType: 'solid', trayColor } }))
+    expect(art.trayColor).toBe('#1a1a1a')
+  })
+
+  it.each([
+    ['auto', 'clear', '#1a1a1a'],
+    ['clear', 'clear', '#1a1a1a'],
+    ['dark', 'solid', '#1a1a1a'],
+    ['white', 'solid', '#f3f1ea'],
+    ['colored', 'solid', '#336699'],
+  ] as const)('reads the old %s preset', (trayStyle, trayType, trayColor) => {
+    const art = caseArt(packAlbum({ ...baseAlbum, color: '#336699', packaging: { trayStyle } }))
+    expect(art).toMatchObject({ trayType, trayColor })
+  })
+})
+
 describe('packAlbum disc cover fill', () => {
   it('fills selected discs with the album cover while keeping others generated', () => {
     const packed = packAlbum({ ...detailAlbum, packaging: { discCoverFill: { '1': true } } })

@@ -416,6 +416,7 @@ export function JewelCase({
     '--paper-w': `${D * art.spinePaper}px`,
     '--case-scale': targetScale,
     '--case-bg': art.color,
+    '--tray-color': art.trayColor,
     '--case-ink': art.ink,
     ...lightPose(targetRotY, targetRotX),
   } as CSSProperties
@@ -431,7 +432,7 @@ export function JewelCase({
       art={art.discs[index] ?? art.disc}
       format={art.discFormats[index]}
       oppositeFormat={
-        art.trayFinish === 'clear' && opposite !== undefined && !isHidden(opposite)
+        art.trayType === 'clear' && opposite !== undefined && !isHidden(opposite)
           ? art.discFormats[opposite]
           : undefined
       }
@@ -474,7 +475,7 @@ export function JewelCase({
       <div ref={lift} className="jc-lift">
         <motion.div
           data-case-type={art.caseType}
-          data-tray-finish={art.trayFinish}
+          data-tray-type={art.trayType}
           className={'jc' + (hideObi ? ' obi-off' : '') + (open ? ' is-open' : '')}
           initial={false}
           animate={body}
@@ -530,21 +531,11 @@ export function JewelCase({
 
           {/* base tray: back insert inside; holds the disc (or, in a multi-disc case, the odd last one) */}
           <div className="jc-face jc-tray">
-            {(art.trayFinish === 'clear' || isDigipak || isSleeve) && (
+            {(art.trayType === 'clear' || isSleeve) && (
               <img className="jc-tray-insert" src={art.backInside} alt="" draggable={false} />
             )}
             {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
             {isSleeve && <div className="jc-sleeve-pocket" aria-hidden="true" />}
-            {art.hasHinge && (
-              <div className="jc-tray-ribs" aria-hidden="true">
-                {art.trayFinish !== 'clear' && (
-                  <>
-                    <i className="jc-cd-plaque top">COMPACT DISC</i>
-                    <i className="jc-cd-plaque bottom">DIGITAL AUDIO</i>
-                  </>
-                )}
-              </div>
-            )}
             {base !== undefined && discWell(base)}
           </div>
 
@@ -566,7 +557,7 @@ export function JewelCase({
             )
           })}
 
-          {/* the hinge strip stays on the body on plastic jewel/slim/fatbox cases */}
+          {/* The fixed hinge is the raised front face of the tray spine. */}
           {art.hasHinge && (
             <div className="jc-face jc-hinge">
               <i className="jc-knuckle top" />
@@ -778,19 +769,19 @@ function RosetteHub() {
       <svg viewBox="0 0 100 100" className="jc-rosette-svg">
         <defs>
           <radialGradient id={`${uid}-cap`} cx="36%" cy="30%" r="68%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.82)" />
-            <stop offset="55%" stopColor="rgba(195,208,202,0.58)" />
-            <stop offset="100%" stopColor="rgba(96,112,106,0.68)" />
+            <stop offset="0%" stopColor="rgba(255,255,255,0.55)" />
+            <stop offset="55%" stopColor="rgba(255,255,255,0.08)" />
+            <stop offset="100%" stopColor="rgba(0,0,0,0.22)" />
           </radialGradient>
         </defs>
-        <circle cx="50" cy="50" r="48" fill="rgba(12, 15, 18, 0.62)" stroke="rgba(235, 244, 238, 0.45)" strokeWidth="2.2" />
+        <circle cx="50" cy="50" r="48" fill="var(--tray-plastic)" stroke="rgba(235, 244, 238, 0.45)" strokeWidth="2.2" />
         <circle cx="50" cy="50" r="42.5" fill="none" stroke="rgba(120, 140, 132, 0.36)" strokeWidth="1.5" />
         {teeth.map((deg) => (
           <g key={deg} transform={`rotate(${deg} 50 50)`}>
             <path
               d="M46.3 7.5 L53.7 7.5 L52.3 31.5 L47.7 31.5 Z"
               rx="1.5"
-              fill="rgba(226, 236, 231, 0.78)"
+              fill="var(--tray-tooth)"
               stroke="rgba(70, 86, 80, 0.55)"
               strokeWidth="0.9"
             />

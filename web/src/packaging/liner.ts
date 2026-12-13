@@ -3,11 +3,11 @@
 // Not every album has a back insert, spine, disc label or OBI scan (most have
 // only a cover from Navidrome). The generators draw the missing parts in the
 // album's colours, so every case in the cabinet looks complete.
-import { sized, type Album, type AlbumDetail, type Disc } from '../api/client'
+import { sized, type Album, type AlbumDetail, type Disc, type Packaging } from '../api/client'
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
 import { getArtworkPalette } from './generatedCover'
-import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkTheme, CaseType, TrayStyle } from './types'
+import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkTheme, CaseType, TrayConfig } from './types'
 
 export type { PackAlbum }
 
@@ -55,8 +55,19 @@ export function discTag(a: Album, d: Disc): string {
 /** a disc with no audio in Navidrome: it can be looked at but not played */
 export const isSilentDisc = (d: Disc | undefined) => !!d && d.tracks.length === 0
 
+// Translate the old presets only at the API boundary. Explicit tray settings win.
+function traySettings(p: Packaging = {}, albumColor: string): Partial<TrayConfig> {
+  if (!p.trayType) {
+    if (p.trayStyle === 'white') return { trayType: 'solid', trayColor: '#f3f1ea' }
+    if (p.trayStyle === 'colored') return { trayType: 'solid', trayColor: albumColor }
+    if (p.trayStyle === 'dark') return { trayType: 'solid' }
+  }
+  return { trayType: p.trayType, trayColor: p.trayColor }
+}
+
 export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const p = a.packaging
+  const colors = caseColors(a)
   const find = (kind: string, disc?: number) =>
     isDetail(a) ? a.assets.find((x) => x.kind === kind && (disc === undefined || x.discNo === disc))?.url : undefined
   const coverLabel = (no: number) =>
@@ -83,7 +94,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     year: a.year ?? 0,
     genre: a.genre ?? '',
     coverUrl: sized(a.coverUrl, 600) ?? '',
-    ...caseColors(a),
+    ...colors,
     backCoverUrl: find('back'),
     backInsideUrl: find('back_inside'),
     bookletBackUrl: find('booklet_back'),
@@ -94,7 +105,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     obiText: isDetail(a) && a.obiText ? a.obiText : undefined,
     obiDimensions: p?.obiDimensions,
     caseType: p?.caseType as CaseType | undefined,
-    trayStyle: p?.trayStyle as TrayStyle | undefined,
+    ...traySettings(p, colors.color),
     caseThicknessMm: p?.caseThicknessMm,
     spineWidthMm: p?.spineWidthMm,
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,

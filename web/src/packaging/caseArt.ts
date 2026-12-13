@@ -1,11 +1,11 @@
 // Every printed part of an album case: the uploaded scan where there is one,
 // generated artwork in the album's colours where there is not, plus physical
-// case geometry (caseType, outer mm dimensions, tray finish, disc formats).
+// case geometry (caseType, outer mm dimensions, tray material, disc formats).
 import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UNITS_PER_MM } from './album'
 import { getDiscFormat } from './disc'
 import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
 import { getObiLayout } from './obi'
-import type { Album as PackAlbum, CaseType, DiscFormat, TrayStyle } from './types'
+import type { Album as PackAlbum, CaseType, DiscFormat, TrayConfig } from './types'
 
 export interface ObiArt {
   url: string
@@ -16,10 +16,8 @@ export interface ObiArt {
   heightMm: number
 }
 
-export interface CaseArt {
+export interface CaseArt extends TrayConfig {
   caseType: CaseType
-  /** resolved tray material: 'clear' | 'dark' | 'white' | 'colored' */
-  trayFinish: Exclude<TrayStyle, 'auto'>
   hasPlasticShell: boolean
   hasHinge: boolean
   widthMm: number
@@ -53,12 +51,18 @@ export interface CaseArt {
 
 const mm = (units: number) => units / SCENE_UNITS_PER_MM
 
-export function resolveTrayFinish(album: Pick<PackAlbum, 'trayStyle' | 'backInsideUrl' | 'caseType'>): Exclude<TrayStyle, 'auto'> {
-  if (album.trayStyle && album.trayStyle !== 'auto') return album.trayStyle
-  if (album.backInsideUrl) return 'clear'
-  // Modern standard jewel & digipak trays default to translucent smoky-clear so
-  // generated/uploaded tray cards show through; classic slim/fatbox look great too.
-  return 'clear'
+export const DEFAULT_TRAY_COLOR = '#1a1a1a'
+
+// An alpha channel or an invalid CSS colour would break the opaque material.
+export function isTrayColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+}
+
+export function resolveTray({ trayType, trayColor }: Partial<TrayConfig>): TrayConfig {
+  return {
+    trayType: trayType === 'solid' ? 'solid' : 'clear',
+    trayColor: isTrayColor(trayColor) ? trayColor : DEFAULT_TRAY_COLOR,
+  }
 }
 
 /** Only resolve the parts visible on a shelf. Disc and insert SVGs can wait until the case is opened. */
@@ -97,7 +101,7 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
   const labels = discs.map((disc) => getDiscArtwork(album, disc))
   return {
     ...spineArt(album),
-    trayFinish: resolveTrayFinish(album),
+    ...resolveTray(album),
     cover: album.coverUrl,
     back: getBackCoverArtwork(album),
     spine: getSpineArtwork(album, 'left'),
