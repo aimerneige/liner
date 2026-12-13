@@ -40,7 +40,7 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
     run('upload', async () => {
       const source = await readArtwork(file)
       setBusy(null)
-      const res = await crop({ source, name: file.name, profile: { width: 1, height: 1, round: false } })
+      const res = await crop({ source, name: file.name, profile: { width: 1, height: 1, round: false }, lockAspect: true })
       if (!res) return
       setBusy('upload')
       onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res.source)))

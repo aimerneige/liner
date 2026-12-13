@@ -43,6 +43,8 @@ export interface CropRequest {
   source: string
   profile: ArtworkCrop
   kind?: ArtworkKind
+  /** keep the ratio of `profile`: no packaging ratios, no padding (avatars, artist pictures) */
+  lockAspect?: boolean
   /** spine: the width (mm) is chosen while cropping */
   resizeWidth?: boolean
   /** album packaging context for caseType, thickness, spine height */
@@ -63,6 +65,7 @@ export function ArtworkCropper({
   source,
   profile,
   kind,
+  lockAspect = false,
   resizeWidth = false,
   albumContext,
   obi,
@@ -422,7 +425,7 @@ export function ArtworkCropper({
     return { leftMm, midMm, rightMm }
   }, [unfolded, folds, size, zoom, rotation])
 
-  const showAspectBar = !unfolded && !resizeWidth && !obiAlbum && !profile.round
+  const showAspectBar = !lockAspect && !unfolded && !resizeWidth && !obiAlbum && !profile.round
   const canSwitchUnfolded =
     (allowUnfolded || kind === 'back' || kind === 'spine' || kind === 'rightSpine' || kind === 'cover') && total === 1
 
@@ -767,7 +770,7 @@ export function ArtworkCropper({
             ? t('packaging.cropper.guidanceSpine')
             : obiLayout
               ? t('packaging.cropper.guidanceObi')
-              : t('packaging.cropper.guidanceDefault')}
+              : t(lockAspect ? 'packaging.cropper.guidanceLocked' : 'packaging.cropper.guidanceDefault')}
       </p>
 
       {resizeWidth && !unfolded && (

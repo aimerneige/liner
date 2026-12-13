@@ -287,6 +287,7 @@ export const packaging = {
     guidanceJacket: 'Frame the center spine with the two dashed lines, then apply to generate Back + Spine + Front and sync the case thickness.',
     guidanceSpine: 'Drag the left/right edges (or use presets & slider below) to match any spine thickness. Supports up to 20× zoom for high-res full scans.',
     guidanceObi: 'Drag the two dashed fold lines onto your scan (or click Fit Image Width). Supports slim, digipak, standard, and multi-disc OBI strips.',
+    guidanceLocked: 'Drag the image or use the arrow keys to position it; scroll or use the slider to zoom.',
     guidanceDefault: 'Drag or use arrow keys to position, scroll or slide to zoom. Use the aspect presets or Fit with Padding above for non-standard scans.',
     quickSize: 'Quick width:',
     fitOriginal: 'Fit image {mm}',
