@@ -79,6 +79,7 @@ function flangeFaces({ width, depth, hinge, pivotX, pinDepth }: FlangeDimensions
 export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
   const { width, depth } = dimensions
+  const gripTop = Math.min(1.4, depth * .14)
   const { outline, sides, slotRects } = useMemo(() => flangeFaces(dimensions), [dimensions])
   return (['top', 'bottom'] as const).map(edge => (
     <div className={`jc-lid-flange ${edge}`} key={edge} aria-hidden="true">
@@ -115,7 +116,7 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                     <use href={'#' + sheen + '-profile'} />
                   </clipPath>
                 </defs>
-                <rect className="jc-grip" x={0} width={width} height={depth}
+                <rect className="jc-grip" x={0} y={gripTop} width={width} height={depth - gripTop}
                   clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
               </>
             )}

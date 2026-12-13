@@ -123,9 +123,13 @@ async function checkNestedLid() {
         })
       const grip = outer.querySelector('.jc-grip')
       const gradient = outer.querySelector('linearGradient[spreadMethod=repeat]')
+      const gripY = grip.y.baseVal.value
+      const wallDepth = height(wall)
       const ridged = !wall.querySelector('svg.inner .jc-grip') &&
         Math.abs(grip.x.baseVal.value) < .01 &&
         Math.abs(grip.width.baseVal.value - parseFloat(css(wall).width) / mm) < .01 &&
+        gripY >= Math.min(1.2, wallDepth * .12) && gripY <= Math.min(1.5, wallDepth * .16) &&
+        Math.abs(gripY + grip.height.baseVal.value - wallDepth) < .01 &&
         gradient.gradientUnits.baseVal === SVGUnitTypes.SVG_UNIT_TYPE_USERSPACEONUSE &&
         gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
         gradient.y1.baseVal.value === gradient.y2.baseVal.value
