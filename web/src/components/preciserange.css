@@ -17,7 +17,7 @@
   flex-shrink: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.28);
+  background: var(--well);
   overflow: hidden;
 }
 .precise-stepper .precise-step {

@@ -22,6 +22,11 @@ export const settings = {
   },
   interface: {
     title: '表示',
+    theme: 'テーマ',
+    themeHint: 'このブラウザにのみ保存されます。「再生中」とブックレットは常にダークです。',
+    themeSystem: 'システムに合わせる',
+    themeLight: 'ライト',
+    themeDark: 'ダーク',
   },
   playback: {
     title: '再生',

@@ -12,7 +12,7 @@
   inset: 0;
   background:
     radial-gradient(62% 62% at 50% 46%, color-mix(in srgb, var(--ci-bg) 32%, transparent), transparent 76%),
-    rgba(6, 6, 10, 0.88);
+    rgb(var(--scrim) / 0.88);
   backdrop-filter: blur(18px) saturate(1.12);
 }
 .ci-top {
@@ -44,7 +44,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--text-2);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--fg) / 0.07);
   border: 1px solid var(--line);
 }
 .ci-title {
@@ -77,10 +77,10 @@
   max-width: min(980px, 100%);
   padding: 12px 18px;
   border-radius: 16px;
-  background: rgba(18, 18, 26, 0.78);
+  background: rgb(var(--surface) / 0.78);
   border: 1px solid var(--line);
   backdrop-filter: blur(16px);
-  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 24px 60px -24px rgb(var(--shadow) / 0.85);
 }
 .ci-dock-row,
 .ci-dock-sub {
@@ -110,7 +110,7 @@
   font-size: 12.5px;
   font-weight: 550;
   color: var(--text-2);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(var(--fg) / 0.04);
   border: 1px solid var(--line);
   transition:
     background 0.18s,
@@ -119,7 +119,7 @@
 }
 .ci-chip:hover:not(:disabled) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.09);
+  background: rgb(var(--fg) / 0.09);
 }
 .ci-chip.on {
   color: var(--text);

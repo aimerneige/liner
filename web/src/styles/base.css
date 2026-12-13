@@ -10,23 +10,12 @@
 }
 
 :root {
-  color-scheme: dark;
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans', 'Noto Sans CJK SC',
     'Microsoft YaHei', system-ui, sans-serif;
   --serif: 'Libre Caslon Display', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --bg: #0b0b10;
-  --bg-2: #12121a;
-  --panel: rgba(255, 255, 255, 0.045);
-  --panel-2: rgba(255, 255, 255, 0.08);
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #f4f3f8;
-  --text-2: rgba(244, 243, 248, 0.62);
-  --text-3: rgba(244, 243, 248, 0.38);
   --accent: #8b5cf6;
   --accent-dark: #0d0b1a;
-  --danger: #f43f5e;
-  --ok: #34d399;
   --radius: 14px;
   --ease: cubic-bezier(0.2, 0.9, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.4, 0.5, 1);
@@ -36,6 +25,75 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+/* ---------- themes ----------
+   lib/theme.ts sets data-theme on <html>. Now Playing, the booklet reader and
+   the page lightbox are dark in both themes, with everything inside them.
+   --fg, --shadow and --surface are channels, for rgb(var(--fg) / 0.1). */
+:root,
+.np,
+.bk,
+.ed-lightbox {
+  color-scheme: dark;
+  --fg: 255 255 255;
+  --shadow: 0 0 0;
+  --surface: 18 18 26; /* floating panels */
+  --scrim: 6 6 10; /* behind a case taken out of the cabinet */
+  --bg: #0b0b10;
+  --bg-2: #12121a;
+  --chrome: 12 12 18; /* sidebar and player bar */
+  --panel: rgba(255, 255, 255, 0.045);
+  --panel-2: rgba(255, 255, 255, 0.08);
+  --track: var(--panel); /* segmented controls */
+  --pill: rgba(255, 255, 255, 0.12);
+  --well: rgba(0, 0, 0, 0.25); /* text inputs */
+  --well-focus: rgba(0, 0, 0, 0.35);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f4f3f8;
+  --text-2: rgba(244, 243, 248, 0.62);
+  --text-3: rgba(244, 243, 248, 0.38);
+  --tint: 30%; /* strength of the cover colours behind an album */
+  --mix: white; /* what cover colours are mixed with to be readable as text */
+  --accent-fg: var(--accent); /* the accent as text or icon */
+  --danger: #f43f5e;
+  --danger-text: #fda4af;
+  --warn: #fbbf24;
+  --ok: #34d399;
+  --cover-empty: linear-gradient(135deg, #22222c, #15151c);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --fg: 24 20 38;
+  --shadow: 104 96 130;
+  --surface: 255 255 255;
+  --scrim: 240 239 245;
+  --bg: #f5f4f8;
+  --bg-2: #ffffff;
+  --chrome: 255 255 255;
+  --panel: rgba(255, 255, 255, 0.72);
+  --panel-2: rgba(24, 20, 38, 0.07);
+  --track: rgba(24, 20, 38, 0.06);
+  --pill: #ffffff;
+  --well: #ffffff;
+  --well-focus: #ffffff;
+  --line: rgba(24, 20, 38, 0.12);
+  --text: #1b1826;
+  --text-2: rgba(27, 24, 38, 0.7);
+  --text-3: rgba(27, 24, 38, 0.56);
+  --tint: 17%;
+  --mix: black;
+  --accent-fg: color-mix(in srgb, var(--accent) 60%, black);
+  --danger: #d91f45;
+  --danger-text: #be123c;
+  --warn: #92600a;
+  --ok: #059669;
+  --cover-empty: linear-gradient(135deg, #e9e7ef, #d9d6e2);
+}
+.np,
+.bk,
+.ed-lightbox {
+  color: var(--text);
 }
 * {
   box-sizing: border-box;
@@ -80,7 +138,7 @@ img {
   background: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 80%, white);
+  outline: 2px solid color-mix(in srgb, var(--accent) 80%, var(--mix));
   outline-offset: 2px;
 }
 ::-webkit-scrollbar {
@@ -88,13 +146,13 @@ img {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / 0.1);
   border-radius: 10px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgb(var(--fg) / 0.2);
 }
 
 /* ---------- shell ---------- */
@@ -123,7 +181,7 @@ img {
   gap: 4px;
   padding: 22px 14px;
   border-right: 1px solid var(--line);
-  background: rgba(10, 10, 15, 0.5);
+  background: rgb(var(--chrome) / 0.5);
   backdrop-filter: blur(20px);
   z-index: 2;
 }
@@ -210,7 +268,7 @@ img {
   transition: border-color 0.2s, color 0.2s, background 0.2s;
 }
 .lang-switch:hover {
-  border-color: var(--line-2, rgba(255, 255, 255, 0.18));
+  border-color: rgb(var(--fg) / 0.18);
   color: var(--text);
 }
 .lang-switch-icon {
@@ -228,8 +286,8 @@ img {
   padding-right: 4px;
 }
 .lang-switch-select option {
-  background: #14141c;
-  color: #f4f4f8;
+  background: var(--bg-2);
+  color: var(--text);
 }
 .login-lang {
   position: fixed;
@@ -306,7 +364,7 @@ img {
     border-color 0.2s;
 }
 .btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.13);
+  background: rgb(var(--fg) / 0.13);
 }
 .btn:active:not(:disabled) {
   transform: scale(0.96);
@@ -355,7 +413,7 @@ img {
   transform: scale(0.9);
 }
 .icon-btn.on {
-  color: var(--accent);
+  color: var(--accent-fg);
 }
 .icon-btn.sm {
   width: 30px;
@@ -365,7 +423,7 @@ img {
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: var(--panel);
+  background: var(--track);
   border: 1px solid var(--line);
   position: relative;
 }
@@ -389,7 +447,7 @@ img {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--pill);
   z-index: -1;
 }
 .field {
@@ -406,7 +464,7 @@ img {
   width: 100%;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--well);
   padding: 9px 12px;
   font-size: 14px;
   font-weight: 400;
@@ -420,7 +478,7 @@ img {
 .textarea:focus,
 .select:focus {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--well-focus);
 }
 .textarea {
   resize: vertical;
@@ -455,7 +513,7 @@ img {
 }
 .chip.accent {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
-  color: color-mix(in srgb, var(--accent) 50%, white);
+  color: color-mix(in srgb, var(--accent) 50%, var(--mix));
 }
 .muted {
   color: var(--text-2);
@@ -474,7 +532,7 @@ img {
 
 /* ---------- skeleton / spinners ---------- */
 .skel {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  background: linear-gradient(90deg, rgb(var(--fg) / 0.04), rgb(var(--fg) / 0.09), rgb(var(--fg) / 0.04));
   background-size: 200% 100%;
   animation: skel 1.4s ease-in-out infinite;
   border-radius: 10px;
@@ -493,7 +551,7 @@ img {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  border: 2px solid rgb(var(--fg) / 0.2);
   border-top-color: currentColor;
   animation: spin 0.8s linear infinite;
 }
@@ -515,11 +573,11 @@ img {
   pointer-events: auto;
   padding: 10px 16px;
   border-radius: 12px;
-  background: rgba(30, 30, 40, 0.88);
+  background: rgb(var(--surface) / 0.9);
   backdrop-filter: blur(16px);
   border: 1px solid var(--line);
   font-size: 13.5px;
-  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 16px 40px -12px rgb(var(--shadow) / 0.6);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -528,11 +586,11 @@ img {
   margin: -4px -6px -4px 4px;
   padding: 4px 8px;
   border-radius: 7px;
-  color: var(--accent);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 .toast-action:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--fg) / 0.1);
 }
 .toast.error {
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);
@@ -555,13 +613,13 @@ img {
   right: 0;
   bottom: 0;
   width: min(560px, 100vw);
-  background: rgba(18, 18, 26, 0.96);
+  background: rgb(var(--surface) / 0.96);
   backdrop-filter: blur(24px);
   border-left: 1px solid var(--line);
   z-index: 101;
   display: flex;
   flex-direction: column;
-  box-shadow: -30px 0 80px -20px rgba(0, 0, 0, 0.7);
+  box-shadow: -30px 0 80px -20px rgb(var(--shadow) / 0.7);
 }
 .drawer-head {
   display: flex;

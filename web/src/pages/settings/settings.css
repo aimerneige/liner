@@ -112,7 +112,7 @@ form + .set-row,
 .set-error {
   font-size: 13px;
   line-height: 1.5;
-  color: #fda4af;
+  color: var(--danger-text);
   overflow-wrap: anywhere;
 }
 .set-note {
@@ -131,7 +131,7 @@ ul.set-note {
   height: 26px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--fg) / 0.16);
   transition: background 0.2s;
 }
 .set-switch span {
@@ -180,7 +180,7 @@ ul.set-note {
   flex-basis: 100%;
 }
 .settings-body .select option {
-  background: #14141c;
+  background: var(--bg-2);
 }
 @media (max-width: 860px) {
   .settings-cols {

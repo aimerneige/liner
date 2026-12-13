@@ -22,6 +22,11 @@ export const settings = {
   },
   interface: {
     title: 'Interface',
+    theme: 'Theme',
+    themeHint: 'Saved in this browser only. Now Playing and the booklet are always dark.',
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
   },
   playback: {
     title: 'Playback',

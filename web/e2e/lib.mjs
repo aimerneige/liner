@@ -2,6 +2,7 @@
 //   LINER_URL   default http://127.0.0.1:5173
 //   LINER_USER  a Liner administrator, default admin
 //   LINER_PASS  its password
+//   THEME       light or dark, default dark
 // The first argument of a script is the directory for its screenshots.
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
@@ -13,6 +14,7 @@ export const PASS = process.env.LINER_PASS ?? ''
 
 // The scripts find controls by their Chinese labels.
 export const LOCALE = 'zh-CN'
+export const THEME = process.env.THEME ?? 'dark'
 
 /** Fill in the login form and wait for the album grid. */
 export async function login(page, user = USER, pass = PASS) {
@@ -40,7 +42,7 @@ export async function start({ viewport = { width: 1440, height: 900 } } = {}) {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'] })
   const errors = []
   const open = async (view = viewport) => {
-    const page = await browser.newPage({ viewport: view, locale: LOCALE })
+    const page = await browser.newPage({ viewport: view, locale: LOCALE, colorScheme: THEME })
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
     // 401: the session check before logging in
     page.on('console', (m) => m.type() === 'error' && !m.text().includes('401') && errors.push('console: ' + m.text()))

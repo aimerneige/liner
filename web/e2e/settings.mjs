@@ -6,7 +6,7 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { LOCALE, base, out } from './lib.mjs'
+import { LOCALE, THEME, base, out } from './lib.mjs'
 
 const env = process.env
 mkdirSync(out, { recursive: true })
@@ -14,7 +14,7 @@ mkdirSync(out, { recursive: true })
 const browser = await chromium.launch()
 const errors = []
 async function blank(user, viewport = { width: 1440, height: 900 }) {
-  const ctx = await browser.newContext({ viewport, locale: LOCALE })
+  const ctx = await browser.newContext({ viewport, locale: LOCALE, colorScheme: THEME })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${user}: ${e.message}`))
   await page.goto(base)
@@ -192,6 +192,16 @@ await admin.click('.seg button:has-text("均衡")')
 assert.equal(await admin.evaluate(() => JSON.parse(localStorage.getItem('lumina-settings')).state.settings.perf), 'balanced')
 await shot(admin, 'playback')
 await admin.click('.settings-nav a:has-text("界面")')
+const theme = () => admin.evaluate(() => document.documentElement.dataset.theme)
+assert.equal(await theme(), THEME)
+await admin.click('.seg button:has-text("亮色")')
+assert.equal(await theme(), 'light')
+await admin.reload()
+await admin.waitForSelector('.seg button.on:has-text("亮色")')
+assert.equal(await theme(), 'light')
+await shot(admin, 'interface-light')
+await admin.click('.seg button:has-text("跟随系统")')
+assert.equal(await theme(), THEME)
 await admin.selectOption('.settings-body .lang-switch-select', 'en')
 await admin.waitForSelector('h1:has-text("Settings")')
 await admin.selectOption('.settings-body .lang-switch-select', 'zh-CN')

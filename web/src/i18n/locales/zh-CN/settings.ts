@@ -20,6 +20,11 @@ export const settings = {
   },
   interface: {
     title: '界面',
+    theme: '主题',
+    themeHint: '仅保存在这个浏览器中。「正在播放」与歌词本始终为深色。',
+    themeSystem: '跟随系统',
+    themeLight: '亮色',
+    themeDark: '深色',
   },
   playback: {
     title: '播放',

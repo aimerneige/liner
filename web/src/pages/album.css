@@ -8,8 +8,8 @@
   height: 620px;
   pointer-events: none;
   background:
-    radial-gradient(60% 70% at 25% 20%, color-mix(in srgb, var(--al-a) 30%, transparent), transparent 70%),
-    radial-gradient(50% 60% at 80% 0%, color-mix(in srgb, var(--al-b) 30%, transparent), transparent 70%);
+    radial-gradient(60% 70% at 25% 20%, color-mix(in srgb, var(--al-a) var(--tint), transparent), transparent 70%),
+    radial-gradient(50% 60% at 80% 0%, color-mix(in srgb, var(--al-b) var(--tint), transparent), transparent 70%);
   -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
   mask-image: linear-gradient(180deg, #000 40%, transparent);
   transition: background 0.8s ease;
@@ -69,7 +69,7 @@
 }
 .disc-pick button.on {
   background: var(--text);
-  color: #000;
+  color: var(--bg);
 }
 .liner-inside {
   position: absolute;
@@ -118,7 +118,7 @@
 .album-artist {
   font-size: 19px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--al-a) 40%, white);
+  color: color-mix(in srgb, var(--al-a) 40%, var(--mix));
 }
 .album-artist a:hover {
   text-decoration: underline;
@@ -210,7 +210,7 @@
   text-overflow: ellipsis;
 }
 .track.current .track-title {
-  color: color-mix(in srgb, var(--accent) 50%, white);
+  color: color-mix(in srgb, var(--accent) 50%, var(--mix));
 }
 .track-artist {
   font-size: 12px;

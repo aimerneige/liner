@@ -3,6 +3,7 @@
 #
 #   scripts/e2e.sh                    # all that need no internet
 #   scripts/e2e.sh settings cabinet   # only these (names in web/e2e/)
+#   THEME=light scripts/e2e.sh shots  # in the light theme
 #   scripts/e2e.sh artists covers     # also ask Deezer and iTunes for pictures
 #
 # Builds Liner and the web client, generates the test library in dev/music if
@@ -92,7 +93,7 @@ for t in "${TESTS[@]}"; do
       ;;
   esac
   if timeout -k 10 400 docker run --rm --name "$TAG-pw" --network host "${USER_ARG[@]}" -e HOME=/tmp \
-    -e LINER_URL="http://127.0.0.1:$LINER_PORT" -e LINER_USER=admin -e LINER_PASS="$PASS" \
+    -e LINER_URL="http://127.0.0.1:$LINER_PORT" -e LINER_USER=admin -e LINER_PASS="$PASS" -e THEME="${THEME:-dark}" \
     -e ND_URL="$ND" -e ND_USER=admin -e ND_PASS="$PASS" \
     -v "$ROOT/web:/w:z" -v "$OUT/$t:/out:z" -w /w "$IMAGE" node "e2e/$t.mjs" /out >"$OUT/$t/test.log" 2>&1; then
     echo "ok"

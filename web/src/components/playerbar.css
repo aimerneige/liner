@@ -7,7 +7,7 @@
   align-items: center;
   gap: 20px;
   padding: 0 22px;
-  background: rgba(14, 14, 20, 0.82);
+  background: rgb(var(--chrome) / 0.82);
   backdrop-filter: blur(28px) saturate(1.4);
   border-top: 1px solid var(--line);
 }
@@ -40,7 +40,7 @@
   height: 56px;
   border-radius: 6px;
   object-fit: cover;
-  box-shadow: 4px 0 14px rgba(0, 0, 0, 0.5);
+  box-shadow: 4px 0 14px rgb(var(--shadow) / 0.5);
 }
 .pb-expand {
   position: absolute;
@@ -52,6 +52,7 @@
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.45);
+  color: white;
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -98,13 +99,13 @@
   display: grid;
   place-items: center;
   background: var(--text);
-  color: #0b0b10;
+  color: var(--bg);
   margin: 0 6px;
   transition: transform 0.25s var(--spring), box-shadow 0.3s;
 }
 .pb-play:hover:not(:disabled) {
   transform: scale(1.06);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 6px rgb(var(--fg) / 0.08);
 }
 .pb-right {
   display: flex;
@@ -144,7 +145,7 @@
   width: 100%;
   height: 4px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / 0.12);
   overflow: hidden;
   transition: height 0.2s var(--ease);
 }
@@ -159,7 +160,7 @@
   transform-origin: left;
 }
 .pg-buf {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--fg) / 0.12);
   transform: scaleX(var(--buf));
 }
 .pg-fill {
@@ -177,8 +178,8 @@
   height: 13px;
   margin-left: -6.5px;
   border-radius: 50%;
-  background: white;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  background: var(--text);
+  box-shadow: 0 2px 6px rgb(var(--shadow) / 0.4);
   transform: scale(0);
   transition: transform 0.2s var(--spring);
 }
@@ -199,7 +200,7 @@
   width: 96px;
   height: 4px;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--text) calc(var(--v) * 100%), rgba(255, 255, 255, 0.14) 0);
+  background: linear-gradient(90deg, var(--text) calc(var(--v) * 100%), rgb(var(--fg) / 0.14) 0);
   cursor: pointer;
 }
 .volume input::-webkit-slider-thumb {
@@ -207,7 +208,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: white;
+  background: var(--text);
   transform: scale(0);
   transition: transform 0.2s var(--spring);
 }
@@ -219,7 +220,7 @@
   height: 12px;
   border: 0;
   border-radius: 50%;
-  background: white;
+  background: var(--text);
 }
 
 @media (max-width: 860px) {

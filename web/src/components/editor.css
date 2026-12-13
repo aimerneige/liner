@@ -49,7 +49,7 @@
   padding: 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgb(var(--fg) / 0.02);
 }
 .ed-sheet-head {
   display: flex;
@@ -78,7 +78,7 @@
   border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
-  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline: 1px solid rgb(var(--fg) / 0.16);
   outline-offset: 3px;
   transition: outline-color 0.2s;
 }
@@ -135,13 +135,13 @@
   margin: 0 auto;
   width: 100%;
   border-radius: 8px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border: 1px dashed rgb(var(--fg) / 0.18);
   display: grid;
   place-items: center;
   color: var(--text-3);
   cursor: pointer;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--well);
   transition:
     border-color 0.2s,
     transform 0.3s var(--spring);
@@ -373,14 +373,14 @@
   max-height: calc(100vh - 96px);
   object-fit: contain;
   border-radius: 4px;
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 30px 80px -20px rgb(var(--shadow) / 0.8);
   cursor: default;
 }
 .ed-lightbox-nav {
   position: absolute;
   top: 50%;
   translate: 0 -50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--fg) / 0.08);
 }
 .ed-lightbox-nav.prev {
   left: 16px;
@@ -406,7 +406,7 @@
   padding: 0 4px;
 }
 .ed-tray-type button.on {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--pill);
 }
 .ed-pack {
   display: grid;
@@ -426,7 +426,7 @@
   padding: 9px 11px;
   border-radius: 11px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--fg) / 0.03);
   text-align: left;
   color: var(--text-2);
   transition:
@@ -436,7 +436,7 @@
 }
 .ed-case-type:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgb(var(--fg) / 0.06);
 }
 .ed-case-type.on {
   color: var(--text);
@@ -520,7 +520,7 @@
   padding: 0 7px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--well);
   color: var(--text);
   text-align: right;
   font-size: 13px;
@@ -645,7 +645,7 @@
   font-size: 12px;
 }
 .ed-kind-seg button.on {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--pill);
 }
 .ed-acc-lyrics {
   grid-column: 2;
