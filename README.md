@@ -73,6 +73,8 @@ docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
 
 所有 Liner 用户共用这一个 Navidrome 账号，收藏和播放统计（包括只读用户的播放）都记在它下面。在 Navidrome 中改了这个账号的密码后，需要在这里重新连接。
 
+有些多碟专辑没有写碟号标签，只按 `CD1`、`Disc 2 标题` 这样的文件夹分碟。Liner 会从文件夹名识别碟号和碟名（有标签时以标签为准）。这需要 Navidrome 提供真实路径，所以连接时 Liner 会为自己的播放器（Navidrome 的「设置 → 播放器 → liner」）打开「报告真实路径」，不影响其他客户端。旧版本保存的连接没有打开这一项：在这里重新连接一次，或在 Navidrome 中手动打开即可。
+
 ### 设置的优先级
 
 Navidrome 连接、网易云歌词和 Deezer 照片开关可以在设置页修改：环境变量 / compose 提供默认值，在设置页保存的值写入数据库并优先生效，无需重启，也可以随时恢复默认。其余配置只能用环境变量。

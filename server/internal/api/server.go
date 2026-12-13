@@ -55,6 +55,7 @@ func New(cfg config.Config, db *gorm.DB) *Server {
 	s.loadSettings()
 	s.createFirstAdmin()
 	go s.pruneRemoteCache()
+	go s.reportRealPathsFromEnv(s.sub)
 	return s
 }
 

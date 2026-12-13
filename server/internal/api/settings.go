@@ -244,6 +244,10 @@ func (s *Server) putNavidrome(c *gin.Context) {
 		return
 	}
 	s.applyNavidrome()
+	// now, while the password is known; without it only untagged discs are missed
+	if err := s.sub.ReportRealPaths(ctx, base, cr.User, body.Password); err != nil {
+		log.Printf("navidrome: real paths not enabled, discs without a disc number tag will not be told apart: %v", err)
+	}
 	log.Printf("navidrome connection changed to %s as %s by %s", base, cr.User, session(c).Username)
 	c.JSON(200, s.settingsBody())
 }
@@ -256,7 +260,30 @@ func (s *Server) resetNavidrome(c *gin.Context) {
 		return
 	}
 	s.applyNavidrome()
+	go s.reportRealPathsFromEnv(s.sub)
 	c.JSON(200, s.settingsBody())
+}
+
+// reportRealPathsFromEnv does for the environment's account what putNavidrome
+// does for a saved one. Navidrome may still be starting, so it tries for a while.
+func (s *Server) reportRealPathsFromEnv(sub *subsonic.Client) {
+	var err error
+	for range 12 {
+		cr := s.creds()
+		if cr.User == "" || cr.Token != s.envCreds.Token {
+			return // not the account in effect
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err = sub.ReportRealPaths(ctx, cr.Base, s.cfg.NavidromeUser, s.cfg.NavidromePassword)
+		cancel()
+		if err == nil || subsonic.IsCode(err, subsonic.ErrCodeWrongCreds) {
+			break
+		}
+		time.Sleep(5 * time.Second)
+	}
+	if err != nil {
+		log.Printf("navidrome: real paths not enabled, discs without a disc number tag will not be told apart: %v", err)
+	}
 }
 
 // normalizeBaseURL accepts what people paste: without a scheme, with a

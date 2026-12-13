@@ -16,6 +16,7 @@ type Song struct {
 	ArtistID     string `json:"artistId,omitempty"`
 	Track        int    `json:"track,omitempty"`
 	DiscNumber   int    `json:"discNumber,omitempty"`
+	Path         string `json:"path,omitempty"` // see FolderDisc
 	Year         int    `json:"year,omitempty"`
 	Genre        string `json:"genre,omitempty"`
 	CoverArt     string `json:"coverArt,omitempty"`

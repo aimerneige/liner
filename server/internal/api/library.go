@@ -126,9 +126,10 @@ func coverURL(id string) string {
 func assetURL(id uint) string { return "/api/assets/" + strconv.FormatUint(uint64(id), 10) }
 
 func songView(s subsonic.Song) SongView {
+	disc, _ := s.Disc()
 	return SongView{
 		ID: s.ID, Title: s.Title, Album: s.Album, AlbumID: s.AlbumID, Artist: s.Artist, ArtistID: s.ArtistID,
-		Track: s.Track, DiscNumber: max(1, s.DiscNumber), Year: s.Year, Duration: s.Duration,
+		Track: s.Track, DiscNumber: disc, Year: s.Year, Duration: s.Duration,
 		CoverURL: coverURL(s.CoverArt), Suffix: s.Suffix, BitRate: s.BitRate, SampleRate: s.SamplingRate,
 		BitDepth: s.BitDepth, ContentType: s.ContentType, Starred: s.Starred != "",
 	}
@@ -312,6 +313,9 @@ func (s *Server) getAlbum(c *gin.Context) {
 	allSongs := make([]SongView, 0, len(a.Song))
 	for _, so := range a.Song {
 		v := songView(so)
+		if no, title := so.Disc(); titles[no] == "" {
+			titles[no] = title
+		}
 		v.HasLyrics = has[so.ID]
 		if x.covers[id] != 0 {
 			v.CoverURL = assetURL(x.covers[id])
