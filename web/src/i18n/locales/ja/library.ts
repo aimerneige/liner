@@ -14,6 +14,14 @@ export const library = {
     starred: 'お気に入り',
     random: 'ランダム',
   },
+  covers: {
+    fetchAll: 'ジャケットを補完',
+    fetchAllTitle: 'ジャケットがないアルバムの画像を Deezer と iTunes から取得',
+    checkingStop: '確認中 {done}/{total} · 停止',
+    allHaveCovers: 'すべてのアルバムにジャケットがあります',
+    result: '{found} 枚のアルバムにジャケットを追加しました',
+    resultWithMissed: '{found} 枚のアルバムにジャケットを追加しました（{missed} 枚は確実な一致がありませんでした。編集ページで選択またはアップロードできます）',
+  },
   albumCard: {
     playAlbum: '{name} を再生',
   },

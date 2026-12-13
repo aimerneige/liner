@@ -42,6 +42,7 @@ export interface ServerSettings {
   navidrome: NavidromeConnection
   netease: ServerSwitch
   artistImages: ServerSwitch
+  albumCovers: ServerSwitch
 }
 
 export interface Song {
@@ -152,6 +153,24 @@ export interface Asset {
   url: string
   width: number
   height: number
+  /** the catalogue it was fetched from; unset for uploads */
+  source?: CoverSource
+}
+
+export type CoverSource = 'deezer' | 'itunes'
+export const COVER_SOURCES: Record<CoverSource, string> = { deezer: 'Deezer', itunes: 'iTunes' }
+
+/** an album in Deezer's or Apple's catalogue whose cover can be used */
+export interface CoverCandidate {
+  source: CoverSource
+  title: string
+  artist: string
+  year?: number
+  tracks?: number
+  picture: string
+  thumb: string
+  /** title and artist are the album's */
+  exact: boolean
 }
 
 export interface BookletPage {
@@ -392,7 +411,7 @@ export const api = {
 
   settings: () => request<ServerSettings>('GET', '/settings'),
   /** null returns to the environment's value */
-  saveSwitch: (key: 'netease' | 'artistImages', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
@@ -467,6 +486,17 @@ export const api = {
   /** url: a picked candidate; without it the server takes the best name match */
   fetchArtistImage: (artistId: string, url?: string) =>
     request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image/fetch`, { url: url ?? '' }),
+  /** query replaces the default search text, artist and title */
+  coverCandidates: (albumId: string, query?: string) =>
+    request<{ query: string; candidates: CoverCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/cover/candidates` + q({ q: query })),
+  /** url: a picked candidate; without it the server takes the certain match, or answers 404 */
+  fetchCover: (albumId: string, url?: string) =>
+    request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/cover/fetch`, { url: url ?? '' }),
+  /** null: the album already has a cover */
+  fetchMissingCover: (albumId: string) =>
+    request<Asset | { skipped: true }>('POST', `/albums/${encodeURIComponent(albumId)}/cover/fetch`, { onlyMissing: true }).then((r) =>
+      'skipped' in r ? null : r,
+    ),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
   addBookletPage: (albumId: string, p: { title?: string; text?: string; songId?: string; file?: Blob; position?: number }) => {
     const f = new FormData()

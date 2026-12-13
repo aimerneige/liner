@@ -49,6 +49,8 @@ export const settings = {
     neteaseHint: '搜索歌词时包含网易云音乐的歌词、翻译与罗马音。',
     artistImages: 'Deezer 艺术家照片',
     artistImagesHint: '允许从 Deezer 获取照片，艺术家名会发送给 Deezer。',
+    albumCovers: '在线专辑封面',
+    albumCoversHint: '允许从 Deezer 和 iTunes 获取封面，专辑名和艺术家名会发送给 Deezer 和 Apple。',
     precedence: 'compose / 环境变量提供默认值；在这里保存后，以这里的值为准。',
     errors: {
       wrongCredentials: 'Navidrome 用户名或密码错误，未做更改。',

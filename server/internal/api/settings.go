@@ -27,6 +27,7 @@ import (
 const (
 	setNetEase      = "netease"
 	setArtistImages = "artistImages"
+	setAlbumCovers  = "albumCovers"
 
 	// The Navidrome connection is saved as a whole, see putNavidrome.
 	setNavidromeURL   = "navidromeUrl"
@@ -51,6 +52,10 @@ var switches = []switchDef{
 	{
 		key: setArtistImages,
 		def: func(c config.Config) bool { return c.EnableArtistLookup },
+	},
+	{
+		key: setAlbumCovers,
+		def: func(c config.Config) bool { return c.EnableCoverLookup },
 	},
 }
 

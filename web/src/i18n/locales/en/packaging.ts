@@ -1,6 +1,22 @@
 import type { TranslationSchema } from '../../types'
 
 export const packaging = {
+  covers: {
+    auto: 'Auto-fetch cover',
+    autoTitle: 'From Deezer and iTunes, only when both album title and artist match',
+    pick: 'Pick cover',
+    fetched: 'Using the cover from {source}',
+    uncertain: 'No exact match. Pick one from the search results.',
+    pickTitle: 'Pick a cover for {name}',
+    pickSubtitle: 'Results from Deezer and iTunes — click one to use',
+    searchText: 'Search text',
+    search: 'Search',
+    none: 'No covers found. Try other search words.',
+    tracks: '{count} tracks',
+    exact: 'Exact match',
+    from: 'From {source}',
+    remove: 'Remove fetched cover',
+  },
   views: {
     front: 'Front',
     open: 'Open',

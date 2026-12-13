@@ -4,7 +4,7 @@ import { useT } from '../../i18n'
 import { toast, useUI } from '../../store/ui'
 import { Group, Row, Switch } from './parts'
 
-type BoolKey = 'netease' | 'artistImages'
+type BoolKey = 'netease' | 'artistImages' | 'albumCovers'
 
 export function ServerSection() {
   const t = useT()
@@ -59,6 +59,7 @@ export function ServerSection() {
       <Group title={t('settings.server.online')}>
         {toggle('netease', t('settings.server.netease'), t('settings.server.neteaseHint'))}
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
+        {toggle('albumCovers', t('settings.server.albumCovers'), t('settings.server.albumCoversHint'))}
       </Group>
       <p className="set-note">{t('settings.server.precedence')}</p>
     </>

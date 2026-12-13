@@ -1,6 +1,22 @@
 import type { TranslationSchema } from '../../types'
 
 export const packaging = {
+  covers: {
+    auto: 'ジャケットを自動取得',
+    autoTitle: 'Deezer と iTunes から取得します。アルバム名とアーティストが両方一致した場合のみ使用します',
+    pick: 'ジャケットを選ぶ',
+    fetched: '{source} のジャケットを使用しました',
+    uncertain: '完全に一致するアルバムがありません。検索結果から選んでください',
+    pickTitle: '「{name}」のジャケットを選択',
+    pickSubtitle: 'Deezer と iTunes の検索結果から使用する画像をクリックしてください',
+    searchText: '検索文字列',
+    search: '検索',
+    none: 'ジャケットが見つかりませんでした。別のキーワードをお試しください',
+    tracks: '{count} 曲',
+    exact: '完全一致',
+    from: '{source} から取得',
+    remove: '取得したジャケットを削除',
+  },
   views: {
     front: '表面',
     open: '開く',

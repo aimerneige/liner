@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
 import { Library } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api, type Album, type AlbumListType } from '../api/client'
+import { api, type Album, type AlbumListType, type Asset } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
+import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
 
 const SORTS: { value: AlbumListType; labelKey: `library.sort.${AlbumListType}` }[] = [
   { value: 'newest', labelKey: 'library.sort.newest' },
@@ -28,6 +29,7 @@ export default function LibraryPage() {
   const [albums, setAlbums] = useState<Album[]>(() => (memo.type === type ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.type === type ? memo.hasMore : true)
   const [loading, setLoading] = useState(false)
+  const canEdit = useUI((s) => !!s.me?.canEdit)
   const sentinel = useRef<HTMLDivElement>(null)
   const loadingRef = useRef(false)
 
@@ -85,6 +87,11 @@ export default function LibraryPage() {
     }
   }, [type, load])
 
+  const coverFetched = (albumId: string, cover: Asset) => {
+    memo.albums = memo.albums.map((a) => (a.id === albumId ? { ...a, coverUrl: cover.url } : a))
+    setAlbums(memo.albums)
+  }
+
   // restore scroll position, remember it on leave
   useLayoutEffect(() => {
     const el = document.getElementById('main-scroll')
@@ -112,6 +119,7 @@ export default function LibraryPage() {
           <h1 className="page-title">{t('library.title')}</h1>
         </div>
         <span className="spacer" />
+        {canEdit && <FetchCoversButton onFetched={coverFetched} />}
         <select className="select" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value as AlbumListType)}>
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>

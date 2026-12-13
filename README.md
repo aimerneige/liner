@@ -77,7 +77,7 @@ docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
 
 ### 设置的优先级
 
-Navidrome 连接、网易云歌词和 Deezer 照片开关可以在设置页修改：环境变量 / compose 提供默认值，在设置页保存的值写入数据库并优先生效，无需重启，也可以随时恢复默认。其余配置只能用环境变量。
+Navidrome 连接、网易云歌词、Deezer 照片和在线封面开关可以在设置页修改：环境变量 / compose 提供默认值，在设置页保存的值写入数据库并优先生效，无需重启，也可以随时恢复默认。其余配置只能用环境变量。
 
 语言、画面质量和音频延迟补偿只保存在当前浏览器。
 
@@ -128,8 +128,9 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
 | `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印封面的细节，接口全部模拟 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
+| `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet`、`packaging` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -159,11 +160,13 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 ※ |
+| `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
 
 ## 功能
 
 - **专辑**：封面墙，悬停时 CD 从封套里滑出；多种排序、无限滚动、返回时恢复位置。
 - **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找和按流派筛选，管理员可拖动侧脊调整摆放顺序，对所有人生效。
+- **封面**：没有封面的专辑可以在专辑页一键补全，图片来自 Deezer 和 iTunes。专辑名和艺术家都一致才会自动使用，其他情况在编辑页「挑选封面」中搜索选择。获取的封面只存在 Liner 中，不会改动音乐文件，也不会替换上传的封面，可以随时移除。
 - **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
 - **包装扫描图**：每张印刷品整张扫描上传一次，把线对准纸边和折痕即可切成各个面：歌词本正反面 2 张，封底背卡 3 + 1 张，OBI 纸带 3 张；内页跨页切成两页。纸盒（Digipak / 纸套）改为外侧 3 张、内侧 2 张。没上传的面自动生成。
@@ -219,6 +222,7 @@ server/
   internal/subsonic    Navidrome / Subsonic 客户端
   internal/lyrics      LRCLIB、网易云、打分排序
   internal/artistimg   Deezer 艺术家照片
+  internal/coverart    Deezer、iTunes 专辑封面
   internal/api         Gin 路由：认证、用户、设置、资料库、媒体代理、元数据、歌词本、歌词、伴奏
 web/src
   api/                 API 客户端与类型

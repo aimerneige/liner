@@ -260,7 +260,7 @@ func (s *Server) uploadAsset(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(201, AssetView{ID: a.ID, Kind: a.Kind, DiscNo: a.DiscNo, URL: assetURL(a.ID), Width: a.Width, Height: a.Height})
+	c.JSON(201, assetView(*a))
 }
 
 func (s *Server) deleteAsset(c *gin.Context) {

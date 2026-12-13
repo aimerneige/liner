@@ -79,6 +79,12 @@ type AssetView struct {
 	URL    string `json:"url"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+	// Source: "" for uploads, else the catalogue it was fetched from
+	Source string `json:"source,omitempty"`
+}
+
+func assetView(a store.Asset) AssetView {
+	return AssetView{ID: a.ID, Kind: a.Kind, DiscNo: a.DiscNo, URL: assetURL(a.ID), Width: a.Width, Height: a.Height, Source: a.Source}
 }
 
 type BookletPageView struct {
@@ -286,7 +292,7 @@ func (s *Server) getAlbum(c *gin.Context) {
 	discArt := map[int]string{}
 	d.Assets = make([]AssetView, 0, len(assets))
 	for _, as := range assets {
-		v := AssetView{ID: as.ID, Kind: as.Kind, DiscNo: as.DiscNo, URL: assetURL(as.ID), Width: as.Width, Height: as.Height}
+		v := assetView(as)
 		d.Assets = append(d.Assets, v)
 		switch as.Kind {
 		case store.KindBack:

@@ -1,11 +1,10 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { ImagePlus, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ImagePlus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { api, ApiError, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
 import { useT } from '../i18n'
 import { readArtwork } from '../packaging/readArtwork'
 import { toast } from '../store/ui'
+import { PickDialog } from './PickDialog'
 import { dataBlob, useCropper } from './useCropper'
 
 interface Props {
@@ -115,52 +114,28 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
         }}
       />
       {cropper}
-      {createPortal(
-        <AnimatePresence>
-          {picking && (
-            <motion.div className="pick-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <div className="scrim" onClick={() => setPicking(null)} />
-              <motion.div
-                className="pick-modal"
-                role="dialog"
-                aria-label={t('library.artists.tools.pickDialogLabel')}
-                initial={{ opacity: 0, y: 20, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 20, scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-              >
-                <div className="pick-head">
-                  <div>
-                    <h2>{t('library.artists.tools.pickTitle', { name: artist.name })}</h2>
-                    <div className="faint">{t('library.artists.tools.pickSubtitle')}</div>
-                  </div>
-                  <span className="spacer" />
-                  <button className="icon-btn sm" onClick={() => setPicking(null)} aria-label={t('common.actions.close')}>
-                    <X size={18} />
-                  </button>
-                </div>
-                <div className="pick-grid">
-                  {picking.map((c) => (
-                    <button key={c.picture} className="pick-item" onClick={() => void pick(c)} disabled={!!busy}>
-                      <img src={c.thumb} alt="" referrerPolicy="no-referrer" />
-                      <b>{c.name}</b>
-                      <span className="faint">
-                        {fans(c.fans)}
-                        {c.exact
-                          ? ` · ${t('library.artists.tools.exactMatch')}`
-                          : c.alias
-                            ? ` · ${t('library.artists.tools.bestMatch')}`
-                            : ''}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
+      <PickDialog
+        open={!!picking}
+        label={t('library.artists.tools.pickDialogLabel')}
+        title={t('library.artists.tools.pickTitle', { name: artist.name })}
+        subtitle={t('library.artists.tools.pickSubtitle')}
+        onClose={() => setPicking(null)}
+      >
+        {picking?.map((c) => (
+          <button key={c.picture} className="pick-item" onClick={() => void pick(c)} disabled={!!busy}>
+            <img src={c.thumb} alt="" referrerPolicy="no-referrer" />
+            <b>{c.name}</b>
+            <span className="faint">
+              {fans(c.fans)}
+              {c.exact
+                ? ` · ${t('library.artists.tools.exactMatch')}`
+                : c.alias
+                  ? ` · ${t('library.artists.tools.bestMatch')}`
+                  : ''}
+            </span>
+          </button>
+        ))}
+      </PickDialog>
     </div>
   )
 }

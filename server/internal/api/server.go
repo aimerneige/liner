@@ -16,6 +16,7 @@ import (
 
 	"liner/internal/artistimg"
 	"liner/internal/config"
+	"liner/internal/coverart"
 	"liner/internal/lyrics"
 	"liner/internal/subsonic"
 )
@@ -26,6 +27,7 @@ type Server struct {
 	sub       *subsonic.Client
 	lyrics    *lyrics.Service
 	artistImg *artistimg.Deezer
+	covers    *coverart.Finder
 	sessions  *sessionCache
 	users     *userCache
 	limiter   *failLimiter
@@ -48,6 +50,7 @@ func New(cfg config.Config, db *gorm.DB) *Server {
 		sub:       subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:    lyrics.NewService(cfg.EnableNetEase),
 		artistImg: artistimg.NewDeezer(),
+		covers:    coverart.New(),
 		sessions:  newSessionCache(),
 		users:     newUserCache(),
 		limiter:   newFailLimiter(10),
@@ -104,6 +107,9 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
 	e.POST("/albums/:id/assets", s.uploadAsset)
 	e.DELETE("/assets/:id", s.deleteAsset)
+	e.GET("/albums/:id/cover/candidates", s.albumCoverCandidates)
+	e.POST("/albums/:id/cover/fetch", s.fetchAlbumCover)
+	e.GET("/album-covers/remote", s.serveRemoteCover)
 	e.POST("/albums/:id/booklet", s.createBookletPage)
 	e.PATCH("/booklet/:pageId", s.updateBookletPage)
 	e.DELETE("/booklet/:pageId", s.deleteBookletPage)

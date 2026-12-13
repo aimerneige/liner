@@ -1,0 +1,80 @@
+package api
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"time"
+
+	"liner/internal/store"
+)
+
+// Answers of outside catalogues are kept in Liner's database so picking,
+// re-picking and "fetch all" do not ask again for the same thing.
+const (
+	remoteSearchTTL      = 30 * 24 * time.Hour // a catalogue's pictures rarely change
+	remoteEmptySearchTTL = 3 * 24 * time.Hour  // what is missing may appear soon
+	remoteImageIdle      = 90 * 24 * time.Hour // pictures unused this long are dropped
+)
+
+type cachedCandidates[T any] struct {
+	Candidates []T `json:"candidates"`
+}
+
+// cachedSearch runs a catalogue search through the cache. When the catalogue
+// cannot be reached, an expired answer is better than none.
+func cachedSearch[T any](s *Server, provider, query string, search func() ([]T, error)) ([]T, error) {
+	var cached cachedCandidates[T]
+	at, ok := store.GetSearch(s.db, provider, query, &cached)
+	ttl := remoteSearchTTL
+	if len(cached.Candidates) == 0 {
+		ttl = remoteEmptySearchTTL
+	}
+	if ok && time.Since(at) < ttl {
+		return cached.Candidates, nil
+	}
+	cs, err := search()
+	if err != nil {
+		if ok {
+			log.Printf("%s search %q: %v (using cached answer from %s)", provider, query, err, at.Format(time.DateOnly))
+			return cached.Candidates, nil
+		}
+		return nil, err
+	}
+	if cs == nil {
+		cs = []T{}
+	}
+	if err := store.PutSearch(s.db, provider, query, cachedCandidates[T]{cs}); err != nil {
+		log.Printf("cache %s search %q: %v", provider, query, err)
+	}
+	return cs, nil
+}
+
+// cachedPicture downloads a picture through the cache. download must refuse
+// foreign hosts: only URLs it accepted are ever cached, so a hit needs no new check.
+func (s *Server) cachedPicture(ctx context.Context, raw string, download func(context.Context, string) ([]byte, error)) ([]byte, string, error) {
+	if data, mime, err := store.GetImage(s.db, raw); err == nil {
+		return data, mime, nil
+	}
+	data, err := download(ctx, raw)
+	if err != nil {
+		return nil, "", err
+	}
+	mime := http.DetectContentType(data)
+	if err := store.PutImage(s.db, raw, mime, data); err != nil {
+		log.Printf("cache picture %s: %v", raw, err)
+	}
+	return data, mime, nil
+}
+
+// pruneRemoteCache drops expired searches and long-unused pictures, now and
+// then once a day.
+func (s *Server) pruneRemoteCache() {
+	for {
+		now := time.Now().UTC()
+		if err := store.PruneRemoteCache(s.db, now.Add(-remoteSearchTTL), now.Add(-remoteImageIdle)); err != nil {
+			log.Printf("prune remote cache: %v", err)
+		}
+		time.Sleep(24 * time.Hour)
+	}
+}

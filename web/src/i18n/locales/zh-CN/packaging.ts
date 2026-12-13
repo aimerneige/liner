@@ -1,4 +1,20 @@
 export const packaging = {
+  covers: {
+    auto: '自动获取封面',
+    autoTitle: '从 Deezer 和 iTunes 获取，专辑名和艺术家都一致才会使用',
+    pick: '挑选封面',
+    fetched: '已使用来自 {source} 的封面',
+    uncertain: '没有完全一致的专辑，请从搜索结果中挑选',
+    pickTitle: '挑选《{name}》的封面',
+    pickSubtitle: '来自 Deezer 和 iTunes 的搜索结果，点一张使用',
+    searchText: '搜索文字',
+    search: '搜索',
+    none: '没有找到封面，可以换个关键词再搜',
+    tracks: '{count} 首',
+    exact: '名称一致',
+    from: '来自 {source}',
+    remove: '移除获取的封面',
+  },
   views: {
     front: '正面',
     open: '打开',

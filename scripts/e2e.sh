@@ -3,9 +3,9 @@
 #
 #   scripts/e2e.sh                    # all that need no internet
 #   scripts/e2e.sh settings cabinet   # only these (names in web/e2e/)
-#   scripts/e2e.sh artists            # also asks Deezer for pictures
+#   scripts/e2e.sh artists covers     # also ask Deezer and iTunes for pictures
 #
-# Builds Liner and the web client, generates the test library if dev/music is
+# Builds Liner and the web client, generates the test library in dev/music if
 # missing, and runs the scripts in the Playwright image (the host needs no
 # browser). Every script gets a fresh Liner database. Screenshots and logs go
 # to dev/e2e/<name>/. Needs go (or GO=...), node_modules in web/ and Docker.
@@ -50,7 +50,7 @@ log "build"
 (cd web && npx tsc -b && npx vite build --logLevel error)
 
 log "navidrome"
-[ -n "$(find dev/music -name '*.wav' -print -quit 2>/dev/null)" ] || python3 scripts/gen-test-library.py dev/music | tail -1
+python3 scripts/gen-test-library.py dev/music # writes only what is missing
 # rootless Docker already maps container root to us; rootful needs --user
 USER_ARG=(--user "$(id -u):$(id -g)")
 docker info --format '{{.SecurityOptions}}' | grep -q rootless && USER_ARG=()

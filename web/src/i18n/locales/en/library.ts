@@ -14,6 +14,14 @@ export const library = {
     starred: 'Starred',
     random: 'Random',
   },
+  covers: {
+    fetchAll: 'Fill in covers',
+    fetchAllTitle: 'Fetch covers from Deezer and iTunes for albums that have none',
+    checkingStop: 'Checking {done}/{total} · Stop',
+    allHaveCovers: 'Every album already has a cover',
+    result: 'Added covers to {found} albums',
+    resultWithMissed: 'Added covers to {found} albums ({missed} had no certain match — pick or upload on their edit page)',
+  },
   albumCard: {
     playAlbum: 'Play {name}',
   },

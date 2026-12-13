@@ -640,6 +640,21 @@
   box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.8);
   transition: transform 0.35s var(--spring);
 }
+.pick-modal.square .pick-item img {
+  border-radius: 8px;
+}
+.pick-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.pick-search .input {
+  flex: 1;
+  min-width: 0;
+}
+.pick-empty {
+  grid-column: 1 / -1;
+}
 .pick-item:hover img {
   transform: scale(1.04);
 }

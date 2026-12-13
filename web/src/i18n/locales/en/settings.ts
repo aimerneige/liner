@@ -51,6 +51,8 @@ export const settings = {
     neteaseHint: 'Include lyrics, translations and romaji from NetEase Cloud Music in lyric searches.',
     artistImages: 'Deezer artist photos',
     artistImagesHint: 'Allow fetching photos from Deezer. Artist names are sent to Deezer.',
+    albumCovers: 'Online album covers',
+    albumCoversHint: 'Allow fetching covers from Deezer and iTunes. Album and artist names are sent to Deezer and Apple.',
     precedence: 'The compose file / environment provides defaults. A value saved here takes precedence.',
     errors: {
       wrongCredentials: 'Wrong Navidrome username or password. Nothing was changed.',

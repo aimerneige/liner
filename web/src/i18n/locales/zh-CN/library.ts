@@ -12,6 +12,14 @@ export const library = {
     starred: '收藏',
     random: '随机',
   },
+  covers: {
+    fetchAll: '补全封面',
+    fetchAllTitle: '从 Deezer 和 iTunes 为没有封面的专辑获取封面',
+    checkingStop: '检查中 {done}/{total} · 停止',
+    allHaveCovers: '每张专辑都已经有封面了',
+    result: '为 {found} 张专辑补上了封面',
+    resultWithMissed: '为 {found} 张专辑补上了封面，{missed} 张没有找到可靠匹配（可在专辑编辑页挑选或上传）',
+  },
   albumCard: {
     playAlbum: '播放 {name}',
   },

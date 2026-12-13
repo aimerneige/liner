@@ -37,7 +37,9 @@ type Config struct {
 	EnableNetEase bool
 	// Look artist pictures up in Deezer's public catalogue (sends artist names to Deezer).
 	EnableArtistLookup bool
-	TrustProxy         bool
+	// Look album covers up at Deezer and iTunes (sends album and artist names there).
+	EnableCoverLookup bool
+	TrustProxy        bool
 }
 
 func Load() Config {
@@ -58,6 +60,7 @@ func Load() Config {
 		WebDir:               env("LINER_WEB_DIR", "../web/dist"),
 		EnableNetEase:        envBool("LINER_NETEASE", true),
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
+		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
 	}
 }

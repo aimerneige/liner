@@ -2,7 +2,7 @@
 """Generate a small tagged music library for developing Liner against Navidrome.
 
 Writes quiet sine-tone WAV files with ID3v2.3 tags (title, artist, album, track,
-disc, year, genre) and an embedded PNG cover, so Navidrome can index them.
+disc, year, genre) and, but for one album, an embedded PNG cover, so Navidrome can index them.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
     python3 scripts/gen-test-library.py ./dev/music [synthetic_albums]
@@ -34,6 +34,12 @@ ALBUMS = [
         "album": "范特西", "artist": "周杰倫", "year": 2001, "genre": "Mandopop",
         "color": (40, 120, 90),
         "tracks": [(1, 1, "简单爱", 270), (1, 2, "双截棍", 202)],
+    },
+    {
+        # no cover, to fetch one online
+        "album": "only my railgun", "artist": "fripSide", "year": 2009, "genre": "Anime",
+        "color": None,
+        "tracks": [(1, 1, "only my railgun", 257), (1, 2, "late in autumn", 284)],
     },
 ]
 
@@ -75,7 +81,7 @@ def id3(meta, cover):
         text_frame("TPE2", meta["artist"]), text_frame("TALB", meta["album"]),
         text_frame("TRCK", str(meta["track"])), text_frame("TPOS", str(meta["disc"])),
         text_frame("TYER", str(meta["year"])), text_frame("TCON", meta["genre"]),
-        frame("APIC", b"\x00image/png\x00\x03\x00" + cover),
+        frame("APIC", b"\x00image/png\x00\x03\x00" + cover) if cover else b"",
     ])
     return b"ID3\x03\x00\x00" + syncsafe(len(frames)) + frames
 
@@ -110,7 +116,7 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "dev/music"
     extra = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     for a in ALBUMS + list(synthetic(extra)):
-        cover = png(240, 240, a["color"])
+        cover = a["color"] and png(240, 240, a["color"])
         d = os.path.join(out, a["artist"], a["album"])
         os.makedirs(d, exist_ok=True)
         for i, (disc, track, title, secs) in enumerate(a["tracks"]):
