@@ -47,6 +47,13 @@
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent);
 }
+/* lumina's chips are buttons; undo what Liner's small .chip label adds */
+button.chip {
+  height: auto;
+  color: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+}
 .np-badges {
   position: absolute;
   top: 22px;

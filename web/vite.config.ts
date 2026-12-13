@@ -11,6 +11,9 @@ const scopeLumina = prefixer({
   transform(prefix, selector, prefixed) {
     if (/^(:root|html|body|#root)$/.test(selector)) return prefix
     if (selector === '.np') return prefix + selector
+    // resets of bare elements must not outrank the classes (.btn, .input) of
+    // Liner's own panels inside Now Playing
+    if (/^(\*|button|input|textarea|select)$/.test(selector)) return `:where(${prefix}) ${selector}`
     return prefixed
   },
 })

@@ -437,6 +437,7 @@ img {
   color: var(--text-2);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   z-index: 1;
 }
