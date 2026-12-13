@@ -1,4 +1,4 @@
-import { memo, useId, useMemo } from 'react'
+import { memo, useId, useMemo, type CSSProperties } from 'react'
 import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 import { matingEdge } from './HingeSeat'
@@ -6,6 +6,17 @@ import { matingEdge } from './HingeSeat'
 const SLOT_HEIGHT_MM = 1.15
 const GRIP_PITCH_MM = .86
 const CURVE_SEGMENTS = 4
+
+// Wrap the same light and dark bands around both halves of the clear pin.
+// Adjacent facets share a colour at their common edge.
+const pinStops = ['#152738c9', '#b4d4e578', '#f5ffffed', '#99b8c880', '#20394fb8', '#edffffbb']
+const pinSides = pinStops.length * 2
+const pinFacets = Array.from({ length: pinSides }, (_, i) => ({
+  '--turn': `${i / pinSides}turn`,
+  '--half-angle': `${.5 / pinSides}turn`,
+  '--from': pinStops[i % pinStops.length],
+  '--to': pinStops[(i + 1) % pinStops.length],
+} as CSSProperties))
 
 interface FlangeDimensions {
   width: number
@@ -139,7 +150,10 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
         )
       })}
       {sides.map((style, i) => <i className="jc-flange-edge" key={i} style={style} />)}
-      <i className="jc-boss jc-pin" />
+      <i className="jc-boss jc-pin">
+        {pinFacets.map((style, i) => <i className="jc-pin-wall" key={i} style={style} />)}
+        <i className="jc-pin-tip" />
+      </i>
     </div>
   ))
 })

@@ -134,6 +134,18 @@ async function checkNestedLid() {
         gradient.x2.baseVal.value > .5 && gradient.x2.baseVal.value < 1 &&
         gradient.y1.baseVal.value === gradient.y2.baseVal.value
       const fits = parseFloat(css(pin).width) < parseFloat(css(socket).width) && css(socket.parentElement).maskImage !== 'none'
+      // The clear barrel must have a silhouette through the smooth spine.
+      // Local +Z on both pins points inwards, with the tip hidden from outside.
+      const tip = pin.querySelector('.jc-pin-tip')
+      const reach = matrix(tip).m43 / mm
+      const barrel = [...pin.querySelectorAll('.jc-pin-wall')]
+      const inwardPin = (edge === 'top' ? 1 : -1) * matrix(wall).m32 * matrix(pin).m33 > .99 &&
+        reach > 2 && css(tip).backfaceVisibility === 'hidden' && barrel.length > 0 &&
+        barrel.every(facet => {
+          const m = matrix(facet)
+          const end = m.m43 / mm + m.m23 * height(facet)
+          return parseFloat(css(facet).width) > 0 && m.m43 < 0 && Math.abs(end - reach) < .02
+        })
       // Probe each slope, the flat under the pin, and the long straight run.
       // Each sample switches from the lid to the fixed seat at the same depth.
       const seat = socket.parentElement.querySelector('.jc-hinge-seat')
@@ -150,7 +162,7 @@ async function checkNestedLid() {
           !ledge.isPointInFill(above) && ledge.isPointInFill(below)
       })
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
-      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, mating, depth: -matrix(wall).m23 * height(wall) }
+      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
     return { type: root.dataset.caseType, thickness: front - rear, walls }
   })
@@ -158,6 +170,7 @@ async function checkNestedLid() {
   for (const wall of shell.walls) {
     assert.ok(wall.continuous, 'flange and hinge arm share one continuous outer surface')
     assert.ok(wall.fits, 'moving pin fits inside the fixed bore')
+    assert.ok(wall.inwardPin, 'pin barrel runs from the inner wall through the socket to the inward-facing tip')
     assert.ok(wall.ridged, 'outer grip spans the flange and stops before the smooth trapezoidal lip')
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')

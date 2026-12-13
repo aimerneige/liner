@@ -526,8 +526,11 @@
 .jc-socket.rear { top: var(--lip-d) }
 .jc-bottom .jc-socket.rear { top: calc(100% - var(--lip-d)) }
 .jc-pin {
+  --pin-r: calc(var(--socket-r) - var(--mm) * .12);
+  --pin-length: calc(var(--mm) * 2.45);
+  --pin-gap: calc(var(--base-inset) - var(--wall));
   top: var(--pin-depth);
-  width: calc(2 * (var(--socket-r) - var(--mm) * .12));
+  width: calc(2 * var(--pin-r));
   transform-style: preserve-3d;
   background: radial-gradient(circle at 38% 34%,
     rgba(248, 255, 255, 0.34),
@@ -538,7 +541,35 @@
   box-shadow: inset 0 0 0 var(--shell-line) rgba(235, 250, 255, 0.2);
 }
 .top > .jc-pin { transform: translateZ(var(--base-inset)) }
-.bottom > .jc-pin { transform: translateZ(calc(var(--wall) - var(--base-inset))) rotateY(180deg) }
+.bottom > .jc-pin { transform: translateZ(calc(-1 * var(--pin-gap))) rotateY(180deg) }
+/* Local +Z points into the case on both flanges. The barrel starts at the
+   inner skin, crosses the clearance and continues through the socket. */
+.jc-pin-wall {
+  /* Paint at a larger size so subpixel facets survive pixel rounding. */
+  --detail: 16;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2 * var(--pin-r) * sin(var(--half-angle)) * var(--detail));
+  height: calc((var(--pin-length) + var(--pin-gap)) * var(--detail));
+  transform-origin: top center;
+  transform: translateX(-50%) translateZ(calc(-1 * var(--pin-gap))) rotateZ(var(--turn))
+    translateY(calc(-1 * var(--pin-r) * cos(var(--half-angle)))) rotateX(90deg) scale(calc(1 / var(--detail)));
+  backface-visibility: hidden;
+  background:
+    linear-gradient(#142939bd, #edffffb8 12%, transparent 23% 70%, #152a3fa6 82%, #f4ffffdc 92%, #203747b0),
+    linear-gradient(90deg, var(--from), var(--to));
+}
+.jc-pin-tip {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: translateZ(var(--pin-length));
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 35% 26%, #fff, transparent 26%),
+    radial-gradient(circle, #abcedd63 32%, #325065ad 57%, #f0ffffe6 66%, #172b40a8 73%);
+}
 
 /* The back card, floor, hub seat, label and spring tips sit at different
    depths. Compress the stack for slim cases and under additional leaves. */
