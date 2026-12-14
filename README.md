@@ -140,7 +140,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **新的服务器开关**：在 `server/internal/api/settings.go` 的 `switches` 中加一项（环境变量默认值 + 生效方式），再到 `ServerSection.tsx` 放一个开关。
 - **界面文字**：写入 `web/src/i18n/locales/*/settings.ts`，见 [i18n 说明](web/src/i18n/README.md)。
 
-3D 珠宝盒的命名见 [术语规范](docs/jewel-case-terminology.md)。
+3D 珠宝盒的命名见 [术语规范](docs/jewel-case-terminology.md)。参考项目里还没迁移的功能和待修问题见 [对照清单](docs/reference-gaps.md)。
 
 ## 配置
 
