@@ -1,0 +1,187 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"liner/internal/store"
+	"liner/internal/subsonic"
+)
+
+const (
+	// libraryPoll is how often Navidrome is asked whether it has scanned.
+	libraryPoll = time.Minute
+	// libraryMaxAge is when the library is read again without a new scan.
+	libraryMaxAge = 6 * time.Hour
+	libraryPage   = 500
+)
+
+// librarySync remembers the last library read, see store.SyncLibrary.
+type librarySync struct {
+	mu   sync.Mutex
+	seen string // connection and scan it was read from
+	at   time.Time
+	// last problem and loss reported, so that each is logged only once
+	problem, lost string
+	wake          chan struct{}
+}
+
+// WatchLibrary keeps the refs up to date until ctx ends.
+func (s *Server) WatchLibrary(ctx context.Context) {
+	t := time.NewTicker(libraryPoll)
+	defer t.Stop()
+	for {
+		s.syncLibrary(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		case <-s.library.wake:
+		}
+	}
+}
+
+// wakeLibrary has WatchLibrary look right away.
+func (s *Server) wakeLibrary() {
+	select {
+	case s.library.wake <- struct{}{}:
+	default:
+	}
+}
+
+// syncLibrary reads the library if Navidrome has scanned since last time.
+func (s *Server) syncLibrary(ctx context.Context) {
+	if !s.library.mu.TryLock() {
+		return // being read right now; do not wait for a server that may hang
+	}
+	defer s.library.mu.Unlock()
+	problem := ""
+	if err := s.trySyncLibrary(ctx); err != nil && !errors.Is(err, subsonic.ErrNotConnected) && ctx.Err() == nil {
+		problem = err.Error()
+	}
+	if problem != "" && problem != s.library.problem {
+		log.Printf("library sync: %s (will retry)", problem)
+	}
+	s.library.problem = problem
+}
+
+func (s *Server) trySyncLibrary(ctx context.Context) error {
+	cr := s.creds()
+	status, err := s.scanStatus(ctx, cr)
+	if err != nil {
+		return err
+	}
+	seen := cr.Base + "\n" + cr.User + "\n" + status.LastScan
+	if status.Scanning || (seen == s.library.seen && time.Since(s.library.at) < libraryMaxAge) {
+		return nil
+	}
+	lib, err := s.readLibrary(ctx, cr)
+	if err != nil {
+		return err
+	}
+	// a scan in the meantime may have moved songs between pages
+	if after, err := s.scanStatus(ctx, cr); err != nil {
+		return err
+	} else if after.Scanning || after.LastScan != status.LastScan {
+		return nil
+	}
+	if len(lib.Songs) == 0 {
+		return errors.New("Navidrome has no songs; keeping what is known")
+	}
+	res, err := store.SyncLibrary(s.db, lib, time.Now().UTC().Truncate(time.Millisecond))
+	if err != nil {
+		return err
+	}
+	s.library.seen, s.library.at = seen, time.Now()
+	for _, l := range res.Relinked {
+		log.Printf("library sync: %q by %q is now %q by %q, its Liner data moved along (%s -> %s)",
+			l.FromName, l.FromArtist, l.ToName, l.ToArtist, l.FromID, l.ToID)
+	}
+	lost := ""
+	if res.LostAlbums > 0 || res.LostSongs > 0 {
+		lost = fmt.Sprintf("%d albums and %d songs with Liner data are not in Navidrome; the data is kept", res.LostAlbums, res.LostSongs)
+	}
+	if lost != "" && lost != s.library.lost {
+		log.Printf("library sync: %s", lost)
+	}
+	s.library.lost = lost
+	return nil
+}
+
+// scanStatus fails fast: it also runs while someone waits to replace a
+// connection that may be dead.
+func (s *Server) scanStatus(ctx context.Context, cr subsonic.Creds) (*subsonic.ScanStatus, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	return s.sub.ScanStatus(ctx, cr)
+}
+
+// readLibrary lists everything in Navidrome, or fails: an incomplete list
+// would make albums look gone.
+func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Library, error) {
+	var lib store.Library
+	albums, err := allPages(func(offset int) ([]subsonic.Album, error) {
+		return s.sub.AlbumList(ctx, cr, "alphabeticalByName", libraryPage, offset, nil)
+	}, func(a subsonic.Album) string { return a.ID })
+	if err != nil {
+		return lib, err
+	}
+	songs, err := allPages(func(offset int) ([]subsonic.Song, error) {
+		return s.sub.AllSongs(ctx, cr, libraryPage, offset)
+	}, func(so subsonic.Song) string { return so.ID })
+	if err != nil {
+		return lib, err
+	}
+	artists, err := s.sub.Artists(ctx, cr)
+	if err != nil {
+		return lib, err
+	}
+	for _, a := range albums {
+		lib.Albums = append(lib.Albums, store.AlbumRef{
+			AlbumID: a.ID, MusicBrainzID: noNUL(a.MusicBrainzID), Name: noNUL(a.Name), Version: noNUL(a.Version),
+			Artist: noNUL(a.Artist), ArtistID: a.ArtistID, Year: a.Year,
+		})
+	}
+	for _, so := range songs {
+		disc, _ := so.Disc()
+		lib.Songs = append(lib.Songs, store.SongRef{
+			SongID: so.ID, AlbumID: so.AlbumID, MusicBrainzID: noNUL(so.MusicBrainzID), Title: noNUL(so.Title),
+			Artist: noNUL(so.Artist), DiscNo: disc, Track: so.Track, Duration: so.Duration, Path: noNUL(so.Path),
+		})
+	}
+	for _, a := range artists {
+		lib.Artists = append(lib.Artists, store.ArtistRef{ArtistID: a.ID, Name: noNUL(a.Name)})
+	}
+	return lib, nil
+}
+
+// allPages reads until an empty page. An id seen twice means the order changed
+// in between, so something else may have been skipped.
+func allPages[T any](page func(offset int) ([]T, error), id func(T) string) ([]T, error) {
+	var all []T
+	seen := map[string]bool{}
+	for {
+		items, err := page(len(all))
+		if err != nil {
+			return nil, err
+		}
+		if len(items) == 0 {
+			return all, nil
+		}
+		for _, it := range items {
+			if id(it) == "" || seen[id(it)] {
+				return nil, errors.New("Navidrome's library changed while it was read")
+			}
+			seen[id(it)] = true
+		}
+		all = append(all, items...)
+	}
+}
+
+// noNUL drops what PostgreSQL refuses to store; broken tags do contain it.
+func noNUL(s string) string { return strings.ReplaceAll(s, "\x00", "") }

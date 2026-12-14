@@ -29,7 +29,9 @@ type Song struct {
 	BitDepth     int    `json:"bitDepth,omitempty"`
 	Starred      string `json:"starred,omitempty"`
 	PlayCount    int    `json:"playCount,omitempty"`
-	ReplayGain   *struct {
+	// OpenSubsonic: the recording
+	MusicBrainzID string `json:"musicBrainzId,omitempty"`
+	ReplayGain    *struct {
 		TrackGain float64 `json:"trackGain"`
 		AlbumGain float64 `json:"albumGain"`
 	} `json:"replayGain,omitempty"`
@@ -62,7 +64,10 @@ type Album struct {
 	Year       int         `json:"year,omitempty"`
 	Genre      string      `json:"genre,omitempty"`
 	DiscTitles []DiscTitle `json:"discTitles,omitempty"`
-	Song       []Song      `json:"song,omitempty"`
+	// OpenSubsonic: the release, and which edition it is ("Deluxe")
+	MusicBrainzID string `json:"musicBrainzId,omitempty"`
+	Version       string `json:"version,omitempty"`
+	Song          []Song `json:"song,omitempty"`
 }
 
 type Artist struct {
@@ -175,6 +180,33 @@ func (c *Client) Search(ctx context.Context, cr Creds, q string, n int) (*Search
 	}
 	err := c.Call(ctx, cr, "search3", url.Values{"query": {q}, "artistCount": {s}, "albumCount": {s}, "songCount": {s}}, &r)
 	return &r.R, err
+}
+
+// AllSongs is one page of every song there is: Navidrome answers an empty
+// search with the whole library.
+func (c *Client) AllSongs(ctx context.Context, cr Creds, size, offset int) ([]Song, error) {
+	var r struct {
+		R SearchResult `json:"searchResult3"`
+	}
+	err := c.Call(ctx, cr, "search3", url.Values{
+		"query": {""}, "artistCount": {"0"}, "albumCount": {"0"},
+		"songCount": {strconv.Itoa(size)}, "songOffset": {strconv.Itoa(offset)},
+	}, &r)
+	return r.R.Song, err
+}
+
+// ScanStatus tells when Navidrome last looked for changed files.
+type ScanStatus struct {
+	Scanning bool   `json:"scanning"`
+	LastScan string `json:"lastScan"`
+}
+
+func (c *Client) ScanStatus(ctx context.Context, cr Creds) (*ScanStatus, error) {
+	var r struct {
+		Status ScanStatus `json:"scanStatus"`
+	}
+	err := c.Call(ctx, cr, "getScanStatus", nil, &r)
+	return &r.Status, err
 }
 
 // LyricsBySongID returns embedded/sidecar lyrics known to Navidrome

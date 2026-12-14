@@ -41,6 +41,8 @@ type Server struct {
 	// accountsMu is held while accounts change. Logins hold it for reading, so
 	// none can finish with a password that was just replaced.
 	accountsMu sync.RWMutex
+
+	library librarySync
 }
 
 func New(cfg config.Config, db *gorm.DB) *Server {
@@ -54,6 +56,7 @@ func New(cfg config.Config, db *gorm.DB) *Server {
 		sessions:  newSessionCache(),
 		users:     newUserCache(),
 		limiter:   newFailLimiter(10),
+		library:   librarySync{wake: make(chan struct{}, 1)},
 	}
 	s.loadSettings()
 	s.createFirstAdmin()

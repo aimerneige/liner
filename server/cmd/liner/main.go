@@ -36,9 +36,13 @@ func main() {
 		resetAdmin(db, os.Args[2])
 		return
 	}
+	app := api.New(cfg, db)
+	background, stopBackground := context.WithCancel(context.Background())
+	defer stopBackground()
+	go app.WatchLibrary(background)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(cfg, db).Router(),
+		Handler:           app.Router(),
 		ReadHeaderTimeout: 15 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}

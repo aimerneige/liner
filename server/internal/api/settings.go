@@ -242,6 +242,7 @@ func (s *Server) putNavidrome(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": code})
 		return
 	}
+	s.rememberLibrary(c)
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
 	token := cr.Token + ":" + cr.Salt
@@ -249,6 +250,7 @@ func (s *Server) putNavidrome(c *gin.Context) {
 		return
 	}
 	s.applyNavidrome()
+	s.wakeLibrary()
 	// now, while the password is known; without it only untagged discs are missed
 	if err := s.sub.ReportRealPaths(ctx, base, cr.User, body.Password); err != nil {
 		log.Printf("navidrome: real paths not enabled, discs without a disc number tag will not be told apart: %v", err)
@@ -257,14 +259,24 @@ func (s *Server) putNavidrome(c *gin.Context) {
 	c.JSON(200, s.settingsBody())
 }
 
+// rememberLibrary takes a last look at the server about to be replaced: its
+// ids mean nothing once it is gone. It must not hold up the change for long.
+func (s *Server) rememberLibrary(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	s.syncLibrary(ctx)
+}
+
 // resetNavidrome returns to the environment's connection.
 func (s *Server) resetNavidrome(c *gin.Context) {
+	s.rememberLibrary(c)
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
 	if !s.saveSettings(c, map[string]*string{setNavidromeURL: nil, setNavidromeUser: nil, setNavidromeToken: nil}) {
 		return
 	}
 	s.applyNavidrome()
+	s.wakeLibrary()
 	go s.reportRealPathsFromEnv(s.sub)
 	c.JSON(200, s.settingsBody())
 }
