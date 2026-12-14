@@ -85,18 +85,29 @@
   height: 36cqw;
   padding-bottom: 2.2cqw;
   font-size: 1.3cqw;
+  /* Shared 1-point perspective camera: d = 260cqw, eye level 30cqw above the analyzer top. */
+  perspective: 260cqw;
+  perspective-origin: 50% calc(100% - 30cqw);
 }
 .hf-top::before {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 4.7cqw;
-  clip-path: polygon(3.5% 0, 96.5% 0, 100% 100%, 0 100%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48cqw;
+  pointer-events: none;
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
   background:
-    linear-gradient(100deg, #ffffff4a, transparent 30%, #0007),
-    repeating-linear-gradient(90deg, #0e0d0c 0 0.6cqw, #33322e 0.63cqw 0.87cqw) center / 77% 56% no-repeat,
-    linear-gradient(#332f29, #605c52);
-  box-shadow: inset 0 1px #fff4;
+    linear-gradient(90deg,
+      #3a1c0b 0, #8a5130 0.5%, #653820 1.4%, #3e2010 2.55%, #19110c 2.75%,
+      transparent 2.85% 97.15%,
+      #19110c 97.25%, #3e2010 97.45%, #653820 98.6%, #8a5130 99.5%, #3a1c0b 100%),
+    linear-gradient(100deg, #ffffff44, transparent 34%, #00000068),
+    repeating-linear-gradient(90deg, #0b0a09 0 0.6cqw, #32312d 0.64cqw 0.9cqw) center 54% / 76% 52% no-repeat,
+    linear-gradient(#24221e, #48453e 65%, #625d53);
+  box-shadow: inset 0 -0.25cqw #fff3, inset 0 1.2cqw 2cqw #0008;
 }
 .hf-top::after {
   content: '';
@@ -256,17 +267,53 @@
 }
 .hf-modes button,
 .hf-mute {
+  --btn-top: 0.34cqw;
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.72cqw;
+  padding-top: var(--btn-top);
   color: #ebe3d7;
   height: 3.7cqw;
   border-radius: 0.35cqw;
   font-size: 1.22cqw;
   letter-spacing: 0.03em;
-  background: linear-gradient(#585650, #302e2b 26%, #23211f);
-  box-shadow: 0 -0.18cqw #111, inset 0 0.15cqw #ffffff50, 0 0.4cqw #141312, 0 0.65cqw 0.28cqw #0008, 0 0.76cqw #fff4;
+  background: linear-gradient(#33312e, #252320 55%, #1b1917);
+  box-shadow:
+    inset 0 -0.15cqw #0008,
+    inset 0.22cqw 0 #ffffff1c,
+    inset -0.14cqw 0 #0005,
+    0 0 0 0.16cqw #121110,
+    0 -0.15cqw 0 0.05cqw #0a0908,
+    0 0.14cqw 0.18cqw #0009,
+    0.16cqw 0.44cqw 0.5cqw #0008;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.hf-modes button::before,
+.hf-mute::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--btn-top);
+  pointer-events: none;
+  background: linear-gradient(#2d2b28, #5c5952 62%, #747068);
+  border-bottom: 0.11cqw solid #ffffff38;
+  transition: height 0.08s;
+}
+.hf-mute {
+  --btn-top: 0.46cqw;
+  box-shadow:
+    inset 0 -0.15cqw #0008,
+    inset -0.22cqw 0 #ffffff18,
+    inset 0.14cqw 0 #0004,
+    0 0 0 0.16cqw #1a1815,
+    0 -0.15cqw 0 0.05cqw #0d0c0a,
+    0 0.14cqw 0.18cqw #120c0788,
+    0.18cqw 0.48cqw 0.55cqw #1c130a66;
 }
 .hf-modes i,
 .hf-mute i {
@@ -360,24 +407,26 @@
   position: absolute;
   inset: 12%;
   border-radius: 50%;
+  /* Cylinder barrel sits on the faceplate; viewed from above-left (rack center),
+     so the top-left knurled barrel is exposed and the front cap projects down-right. */
   background:
-    repeating-conic-gradient(#fff5 0 0.5deg, #1116 1deg 1.5deg, transparent 2deg 3deg),
-    conic-gradient(#686155, #fffaed, #3d3934, #191816, #8c8276, #fff, #686155);
-  box-shadow: 0 0 0 0.33cqw #312e29, 0 0 0 0.48cqw #fff4, 0.6cqw 1cqw 1cqw #0008;
+    repeating-conic-gradient(#fff4 0 0.5deg, #1116 1deg 1.5deg, transparent 2deg 3deg),
+    conic-gradient(from -35deg, #ede7dc, #7e776c 24%, #262421 48%, #4b463f 68%, #d2cbc0 85%, #fff9ed 95%, #ede7dc);
+  box-shadow: 0 0 0 0.33cqw #312e29, 0 0 0 0.48cqw #fff4, 0.85cqw 1.35cqw 1.25cqw #0008;
 }
 .hf-knob::before {
   content: '';
   position: absolute;
-  inset: 3% 9% 11% 4%;
+  inset: 10% 1.5% 1.5% 7.5%;
   border-radius: 50%;
   background:
     repeating-radial-gradient(closest-side, #fff1 0 1px, #00000009 1px 2px),
     conic-gradient(from 26deg, #b0aca6, #fffcf1 12%, #98958d 25%, #d7d2c7 38%, #fffdf4 50%, #aca9a0 64%, #fbf8ee 77%, #b0aca6);
-  box-shadow: inset 0.2cqw 0.3cqw 0.5cqw #fff, 0 0 0 0.15cqw #615e58, 0.3cqw 0.5cqw 0.9cqw #0005;
+  box-shadow: inset 0.2cqw 0.3cqw 0.5cqw #fff, 0 0 0 0.16cqw #5c5952, 0.3cqw 0.5cqw 0.9cqw #0005;
 }
 .hf-knob i {
   position: absolute;
-  inset: 3% 9% 11% 4%;
+  inset: 10% 1.5% 1.5% 7.5%;
 }
 .hf-knob i::before {
   content: '';
@@ -401,41 +450,129 @@
   top: 15%;
   width: 32%;
   height: 33%;
-  background: #171713;
-  box-shadow: 0 0.2cqw #fff, 0 -0.18cqw #554f49, inset 0 0.7cqw 1cqw #000;
+  background: linear-gradient(#090908, #161513 38%, #0e0d0c);
+  box-shadow: 0 0.2cqw #fff9, 0 -0.18cqw #4c4640, inset 0 0.7cqw 1cqw #000;
   border-radius: 0.35cqw;
   z-index: 2;
 }
-.hf-drawer,
-.hf-tray {
+.hf-slot::after {
+  content: '';
+  position: absolute;
+  left: -4.5cqw;
+  right: 1.5cqw;
+  top: 100%;
+  height: 11.5cqw;
+  border-radius: 1.4cqw;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 88% 72% at 48% 54%, #100802c8, #10080255 62%, transparent 88%);
+  filter: blur(1.2cqw);
+  opacity: 0;
+  transform: translate(1cqw, -2cqw) scale(0.88, 0.2);
+  transition: opacity 0.65s cubic-bezier(.34, .04, .22, 1), transform 0.68s cubic-bezier(.34, .04, .22, 1);
+}
+.hf-slot[data-open='true']::after {
+  opacity: 1;
+  transform: translate(-1.2cqw, 1.4cqw) scale(1.04, 1);
+}
+/* 3D viewport sharing the rack's vanishing point (50cqw, 6cqw) at d = 260cqw.
+   Everything recessed behind the slot plane (z < 0) projects above top: 0 or
+   right of right: 0, so the aperture clip hides the interior cleanly. */
+.hf-tray-cam {
   position: absolute;
   inset: 0.35cqw;
-  border-radius: 0.27cqw;
-  transition: transform 0.65s cubic-bezier(.42,.03,.34,1);
+  z-index: 1;
+  perspective: 260cqw;
+  perspective-origin: 44.15cqw -72.45cqw;
+  clip-path: inset(0 0 -100cqw -100cqw);
+}
+.hf-tray-carriage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(0);
+  transition: transform 0.68s cubic-bezier(.34, .04, .22, 1);
+}
+.hf-slot[data-open='true'] .hf-tray-carriage {
+  transform: translateZ(29.5cqw);
 }
 .hf-tray {
-  transform-origin: top;
-  transform: perspective(90cqw) rotateX(74deg) scaleY(0);
-  height: auto;
-  bottom: auto;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, #111 92%, #45433f 94%, #242321 96%);
+  position: absolute;
+  left: 2%;
+  width: 96%;
+  height: 30.5cqw;
+  bottom: calc(100% - 0.55cqw);
+  transform-origin: center bottom;
+  transform: translateZ(-0.1cqw) rotateX(90deg);
+  border-radius: 0.25cqw;
   display: grid;
   place-items: center;
-  box-shadow: inset 0 0 0 0.5cqw #191817, 0 3cqw 5cqw #110b0780;
+  background:
+    radial-gradient(closest-side, #2f2e2b 0 6%, #131311 6.6% 11.8%, #262522 12.2% 13.4%, transparent 14%),
+    radial-gradient(closest-side, transparent 0 58%, #ffffff0b 58.6% 59.5%, #00000055 60% 61%, transparent 61.5%),
+    linear-gradient(108deg, #ffffff18, transparent 42%, #00000040),
+    radial-gradient(closest-side, #0f0f0e 0 88.5%, #2e2d29 89.6%, #151412 91.5%, #242320 96.5%, #34322e 100%);
+  box-shadow: inset 0 0 0 0.45cqw #282724, inset 0 0.35cqw 0.85cqw #000d;
 }
-.hf-tray .cd { position: absolute; inset: 6%; }
+.hf-tray .cd {
+  position: absolute;
+  inset: 6%;
+  filter: drop-shadow(0 0.15cqw 0.3cqw rgba(0, 0, 0, 0.85));
+}
+.hf-tray-side {
+  position: absolute;
+  left: 98%;
+  top: 0.55cqw;
+  height: calc(100% - 1.4cqw);
+  width: 30.5cqw;
+  transform-origin: left center;
+  transform: translateZ(-0.1cqw) rotateY(90deg);
+  background:
+    linear-gradient(90deg, transparent, #00000044 55%, #060605e6 96%),
+    linear-gradient(#56534d 0 14%, #2e2c29 16% 44%, #171614 46% 64%, #3c3a35 66% 88%, #22201d 100%);
+  box-shadow: inset 0 0.16cqw #ffffff38, inset 0 -0.2cqw #000c;
+}
+.hf-drawer-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 0.95cqw;
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+  background: linear-gradient(90deg, #ece8df, #fffcf5 30%, #dad5cb 74%, #bab4a8);
+  box-shadow: inset 0 -0.14cqw #fff, inset 0 0.18cqw #0004;
+}
+.hf-drawer-side {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: 0.95cqw;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(#c2bcb2, #948e83 48%, #6d685f);
+  box-shadow: inset 0.12cqw 0 #fff5, inset -0.15cqw 0 #0005;
+}
 .hf-drawer {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0);
+  border-radius: 0.27cqw;
   display: grid;
   place-items: center;
-  background: var(--grain), linear-gradient(#dcd7d0, #cbc7bf 44%, #ada99e);
+  background: var(--grain), linear-gradient(#ded9d0, #c8c3ba 48%, #a9a499);
   background-blend-mode: soft-light;
-  box-shadow: inset 0 0.24cqw #fff9, inset 0 -0.28cqw #0003, 0 0.2cqw #0007;
+  box-shadow: inset 0 0.22cqw #fffc, inset 0 -0.28cqw #0004, inset 0.15cqw 0 #fff5, inset -0.15cqw 0 #0003;
+  transition: box-shadow 0.68s cubic-bezier(.34, .04, .22, 1);
 }
-.hf-slot[data-open='true'] .hf-tray { transform: perspective(90cqw) rotateX(74deg) scaleY(1); }
 .hf-slot[data-open='true'] .hf-drawer {
-  transform: translateY(12.5cqw) scale(1.47, 1.16);
-  box-shadow: inset 0 0.2cqw #fff7, inset 0 -0.2cqw #0004, 1cqw 1.5cqw 2cqw #100901aa;
+  box-shadow:
+    inset 0 0.22cqw #fffc,
+    inset 0 -0.28cqw #0005,
+    inset 0.15cqw 0 #fff5,
+    inset -0.15cqw 0 #0004,
+    0.25cqw 0.45cqw 0.85cqw #0e070299;
 }
 .hf-drawer span {
   font: bold 0.67cqw/1 Arial, sans-serif;
@@ -538,29 +675,76 @@
 }
 .hf-options { left: 28%; width: 12%; }
 .hf-key {
+  --btn-top: 0.58cqw;
+  --btn-bevel-l: #ffffff66;
+  --btn-bevel-r: #00000033;
+  position: relative;
+  overflow: hidden;
   flex: 1;
   display: grid;
   place-items: center;
+  padding-top: var(--btn-top);
   color: #1d1b17;
-  background: linear-gradient(#fff9ed, #dcd7ce 18%, #bdb7ad 69%, #d1cbc1);
+  background: linear-gradient(#d5d0c6, #c1bbb0 52%, #afa99e);
   box-shadow:
-    0 0 0 0.17cqw #27251f, inset 0 0.24cqw #fffc, inset 0 -0.26cqw #68645e,
-    0 0.5cqw #3f3a34, 0 0.84cqw 0.52cqw #21180975;
-  border-radius: 0.46cqw;
-  transition: filter 0.15s;
+    inset 0 -0.18cqw #545049,
+    inset 0.22cqw 0 var(--btn-bevel-l),
+    inset -0.22cqw 0 var(--btn-bevel-r),
+    0 0 0 0.16cqw #27251f,
+    0 -0.2cqw 0 0.06cqw #13110e,
+    0 0.15cqw 0.18cqw #140e0888,
+    0.18cqw 0.56cqw 0.6cqw #21180968;
+  border-radius: 0.44cqw;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.hf-key::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--btn-top);
+  pointer-events: none;
+  background: linear-gradient(#d4cec3, #f7f2e8 54%, #fffcf4);
+  border-bottom: 0.13cqw solid #fff;
+  transition: height 0.08s;
+}
+.hf-options .hf-key,
+.hf-eject {
+  --btn-bevel-l: #00000022;
+  --btn-bevel-r: #ffffff55;
 }
 .hf-key[aria-pressed='true'] {
+  --btn-top: 0.24cqw;
+  transform: translateY(-0.14cqw);
   color: #ffb776;
-  background: linear-gradient(#171613, #393530);
+  background: linear-gradient(#24221e, #332f2a 65%, #211f1b);
+  box-shadow:
+    inset 0 -0.14cqw #0007,
+    0 0 0 0.16cqw #1b1915,
+    0 -0.14cqw 0 0.05cqw #0e0d0b,
+    0 0.1cqw 0.2cqw #140e0877;
+}
+.hf-key[aria-pressed='true']::before {
+  background: linear-gradient(#171613, #3c3833 70%, #4e4942);
+  border-bottom-color: #ffffff28;
+}
+.hf-key:disabled {
+  opacity: 1;
+  color: #5c574e;
+}
+.hf-key:disabled svg {
+  opacity: 0.45;
 }
 .hf-key svg {
-  width: 2.6cqw;
-  height: 2.6cqw;
+  width: 2.55cqw;
+  height: 2.55cqw;
   fill: currentColor;
   stroke-width: 1.6;
 }
 .hf-options svg { fill: none; stroke-width: 2.4; }
 .hf-eject {
+  --btn-top: 0.52cqw;
   position: absolute;
   height: 27%;
   width: 6%;
@@ -571,16 +755,30 @@
 .hf-transport button:last-child {
   flex: 1.65;
   color: #281306;
-  background: linear-gradient(#ffa467, #f9833a 23%, #e15b1f 80%, #f88341);
+  background: linear-gradient(#f57e36, #e15b1f 55%, #cb4b15);
   box-shadow:
-    0 0 0 0.17cqw #56260e, inset 0 0.24cqw #ffcf9b, inset 0 -0.26cqw #9e3914,
-    0 0.5cqw #67260c, 0 0.85cqw 0.6cqw #2e170a80;
+    inset 0 -0.18cqw #852d0d,
+    inset 0.26cqw 0 #ffb98266,
+    inset -0.14cqw 0 #4d190644,
+    0 0 0 0.16cqw #56260e,
+    0 -0.16cqw 0 0.05cqw #2e1306,
+    0 0.15cqw 0.18cqw #28110599,
+    0.2cqw 0.58cqw 0.65cqw #2e170a7a;
 }
-.hf-rack button:enabled:hover { filter: brightness(1.13); }
+.hf-transport button:last-child::before {
+  background: linear-gradient(#d45c20, #ff9957 58%, #ffc58f);
+  border-bottom-color: #ffe2bd;
+}
+.hf-rack button:enabled:hover { filter: brightness(1.09); }
 .hf-rack button:enabled:active {
-  transform: translateY(0.3cqw);
-  filter: brightness(0.91);
-  box-shadow: 0 0 0 0.2cqw #29241e, inset 0 0.5cqw 0.85cqw #190b0466;
+  --btn-top: 0.14cqw;
+  transform: translateY(-0.22cqw);
+  filter: brightness(0.92);
+  box-shadow:
+    inset 0 0.28cqw 0.55cqw #12090366,
+    0 0 0 0.17cqw #221f1a,
+    0 -0.1cqw 0 0.04cqw #0e0c0a,
+    0 0.08cqw 0.14cqw #140d0770;
 }
 .hf-player::before,
 .hf-player::after { box-shadow: inset 0 0.24cqw #fff4, inset 0 -0.3cqw #0007; }
@@ -680,6 +878,7 @@
   .hf-key svg { width: 3.8cqw; height: 3.8cqw; }
   .hf-eject { width: 8%; left: 39%; height: 31%; top: 14%; }
   .hf-slot { top: 13%; }
+  .hf-tray-cam { perspective-origin: 44.15cqw -74.6cqw; }
   .hf-display { height: 38%; }
   .hf-display input[type='range'] { height: 5cqw; bottom: -1.3cqw; }
   .hf-display small { font-size: 1.7cqw; }

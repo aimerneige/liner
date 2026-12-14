@@ -115,11 +115,24 @@ await step('amplifier', async () => {
 })
 
 await step('tray', async () => {
+  const closedDrawer = await page.locator('.hf-drawer').boundingBox()
+  const rack = await page.locator('.hf-rack').boundingBox()
+  const eject = await page.locator('.hf-eject').boundingBox()
   await press('打开碟仓')
   await paused(true)
   await page.waitForSelector('.hf-slot[data-open=true] .cd')
-  await page.waitForTimeout(750)
-  assert.ok(Math.abs((await centerX('.hf-tray .cd')) - (await centerX('.hf-drawer'))) < 1)
+  await page.waitForTimeout(800)
+  const openDrawer = await page.locator('.hf-drawer').boundingBox()
+  const cd = await page.locator('.hf-tray .cd').boundingBox()
+  const slotCenter = await centerX('.hf-slot')
+  const cdCenter = cd.x + cd.width / 2
+  const drawerCenter = openDrawer.x + openDrawer.width / 2
+  // Because the slot sits left of the rack's centre vanishing point, closer
+  // 3D points project progressively further left while preserving aspect ratio.
+  assert.ok(drawerCenter < cdCenter && cdCenter < slotCenter)
+  assert.ok(openDrawer.x >= rack.x - 4)
+  assert.ok(openDrawer.x + openDrawer.width < eject.x)
+  assert.ok(Math.abs(openDrawer.width / openDrawer.height - closedDrawer.width / closedDrawer.height) < 0.06)
   await shot('tray')
   await press('播放')
   await paused(false)

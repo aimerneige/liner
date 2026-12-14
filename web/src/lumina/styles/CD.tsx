@@ -188,13 +188,20 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
   return (
     <div className="hf-unit hf-player">
       <div className="hf-slot" data-open={open}>
-        <div className="hf-tray">
-          <Disc size="88%" art={art} />
-        </div>
-        <div className="hf-drawer">
-          <span>
-            COMPACT<b>disc</b>DIGITAL AUDIO
-          </span>
+        <div className="hf-tray-cam">
+          <div className="hf-tray-carriage">
+            <div className="hf-tray">
+              <Disc size="88%" art={art} />
+            </div>
+            <div className="hf-tray-side" aria-hidden="true" />
+            <div className="hf-drawer-top" aria-hidden="true" />
+            <div className="hf-drawer-side" aria-hidden="true" />
+            <div className="hf-drawer">
+              <span>
+                COMPACT<b>disc</b>DIGITAL AUDIO
+              </span>
+            </div>
+          </div>
         </div>
       </div>
       <button
