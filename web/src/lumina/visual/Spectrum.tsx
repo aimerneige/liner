@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { engine } from '../core/engine'
 
-export type SpectrumVariant = 'bars' | 'mirror' | 'radial' | 'wave' | 'dots' | 'neon'
+export type SpectrumVariant = 'bars' | 'mirror' | 'radial' | 'wave' | 'dots'
 
 interface Props {
   variant?: SpectrumVariant
@@ -47,13 +47,11 @@ export function Spectrum({
     const cv = ref.current!
     const g = cv.getContext('2d')!
     let vals = new Float32Array(bars)
-    let peaks = new Float32Array(bars)
     let cur = new Float32Array(bars)
     return engine.subscribe((f) => {
       const { variant, bars, color, color2, gain, inner } = P.current
       if (vals.length !== bars) {
         vals = new Float32Array(bars)
-        peaks = new Float32Array(bars)
         cur = new Float32Array(bars)
       }
       const dpr = Math.min(2, devicePixelRatio)
@@ -69,25 +67,18 @@ export function Spectrum({
       const k = 1 - Math.exp(-f.dt * 22)
       for (let i = 0; i < bars; i++) {
         cur[i] += (vals[i] * gain - cur[i]) * k
-        peaks[i] = Math.max(cur[i], peaks[i] - f.dt * 0.5)
       }
       const grad = g.createLinearGradient(0, H, 0, 0)
       grad.addColorStop(0, color)
       grad.addColorStop(1, color2 ?? color)
       g.fillStyle = grad
       g.strokeStyle = grad
-      if (variant === 'bars' || variant === 'neon') {
+      if (variant === 'bars') {
         const bw = W / bars
-        if (variant === 'neon') {
-          g.shadowColor = color2 ?? color
-          g.shadowBlur = 12 * dpr
-        }
         for (let i = 0; i < bars; i++) {
           const h = Math.max(2 * dpr, cur[i] * H)
           g.fillRect(i * bw + bw * 0.18, H - h, bw * 0.64, h)
-          if (variant === 'neon') g.fillRect(i * bw + bw * 0.18, H - peaks[i] * H - 3 * dpr, bw * 0.64, 2 * dpr)
         }
-        g.shadowBlur = 0
       } else if (variant === 'mirror') {
         const bw = W / bars
         for (let i = 0; i < bars; i++) {

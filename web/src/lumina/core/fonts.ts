@@ -62,10 +62,10 @@ export const STYLE_FONT: Record<StyleId, Exclude<FontId, 'auto'>> = {
   space: 'sans',
   cinema: 'serif',
   live: 'display',
-  neon: 'mono',
+  tide: 'serif',
   vinyl: 'mincho',
-  zen: 'wenkai',
-  lab: 'display',
+  bloom: 'mincho',
+  station: 'sans',
 }
 
 const loaded = new Set<string>()

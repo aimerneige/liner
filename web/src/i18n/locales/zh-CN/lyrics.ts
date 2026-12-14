@@ -85,9 +85,6 @@ export const lyrics = {
       styleHint: '数字键 1-0 快速切换',
       ktvPreferTrack: '优先伴奏音轨',
       ktvAlgorithm: '算法消除人声',
-      labParticles: '粒子文字',
-      labLiquid: '液态变形',
-      labKinetic: '动态排版',
       fontSection: '字体',
       fontHint: '跟随风格 = 每种风格的推荐字体',
       fontAutoSample: '跟随风格',
@@ -145,10 +142,10 @@ export const lyrics = {
       space: { name: '深空', desc: '立体悬浮 · 景深透视 · 镜头飞行' },
       cinema: { name: '银幕', desc: '宽银幕构图 · 淡入淡出 · 片头字幕' },
       live: { name: '演唱会', desc: '应援荧光棒 · 节奏弹跳 · 动态排版' },
-      neon: { name: '赛博霓虹', desc: 'RGB 分离 · 故障艺术 · 电子频谱' },
+      tide: { name: '月潮', desc: '月光海面 · 波纹倒影 · 远岬灯塔' },
       vinyl: { name: '黑胶', desc: '唱片旋转 · 唱臂 · 胶片颗粒' },
-      zen: { name: '禅', desc: '竖排墨韵 · 圆相呼吸 · 留白' },
-      lab: { name: '实验室', desc: '粒子文字 · 液态变形 · 动态排版' },
+      bloom: { name: '花间', desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落' },
+      station: { name: '始发站', desc: '机械翻牌 · 行程灯带 · 歌词时刻表' },
     },
     fonts: {
       sans: '现代黑体 · Inter / 思源黑体',
@@ -207,17 +204,11 @@ export const lyrics = {
       nowPlaying: '正在播放',
       nextLine: '下一句',
     },
-    zen: {
-      noLyricsHint: '静 · 无词',
-    },
     vinyl: {
       noLyricsHint: '此面无歌词 · Instrumental',
     },
     space: {
       hint: '移动鼠标拨开星尘 · 点击歌词跳转',
-    },
-    lab: {
-      particleHint: '移动鼠标拨散粒子 · 按住吸引',
     },
   },
 } as const

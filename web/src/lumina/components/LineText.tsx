@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { engine } from '../core/engine'
 import { wordProgress } from '../core/hooks'
 import type { Word } from '../core/types'
-import { isCJK, langAttr, detectLang } from '../core/text'
+import { graphemes, isCJK, langAttr, detectLang } from '../core/text'
 
 interface Props {
   words: Word[]
@@ -15,9 +15,6 @@ interface Props {
   sync?: boolean
   style?: CSSProperties
 }
-
-const segments = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
-const graphemes = (s: string) => segments ? Array.from(segments.segment(s), (part) => part.segment) : Array.from(s)
 
 const lastChar = (s: string) => {
   const a = Array.from(s.trimEnd())

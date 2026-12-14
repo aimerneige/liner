@@ -13,11 +13,12 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Lyrics } from './types'
+import { STYLE_FONT } from './fonts'
 import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
-export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'neon' | 'vinyl' | 'zen' | 'lab'
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'station'
 
 export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
 
@@ -44,7 +45,6 @@ export interface Settings {
   /** personal offsets (ms) by song id */
   offsets: Record<string, number>
   perf: 'high' | 'balanced' | 'eco'
-  labMode: 'particles' | 'liquid' | 'kinetic'
   /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
   ktvMode: KaraokeMode
   idleVisual: IdleVisual
@@ -68,10 +68,23 @@ export const DEFAULT_SETTINGS: Settings = {
   latencyComp: true,
   offsets: {},
   perf: 'high',
-  labMode: 'particles',
   ktvMode: 'track',
   idleVisual: 'spectrogram',
   volume: 0.9,
+}
+
+// The retired presets keep their keyboard slots. Older browsers may also have
+// saved the settings without a version, so normalise them on every hydration.
+type SavedSettings = Partial<Omit<Settings, 'style'>> & { style?: StyleId | 'neon' | 'zen' | 'lab'; labMode?: string }
+
+function restoreSettings(saved: unknown): Settings {
+  const { style, labMode: _removed, ...rest } = (saved as { settings?: SavedSettings })?.settings ?? {}
+  const selected = style === 'neon' ? 'tide' : style === 'zen' ? 'bloom' : style === 'lab' ? 'station' : style
+  return {
+    ...DEFAULT_SETTINGS,
+    ...rest,
+    style: selected && Object.hasOwn(STYLE_FONT, selected) ? selected : DEFAULT_SETTINGS.style,
+  }
 }
 
 export type Panel = null | 'settings' | 'queue' | 'lyrics' | 'help'
@@ -118,7 +131,7 @@ export const useStore = create<State>()(
       partialize: (s) => ({ settings: s.settings }) as Partial<State>,
       merge: (persisted, current) => ({
         ...current,
-        settings: { ...DEFAULT_SETTINGS, ...((persisted as Partial<State>)?.settings ?? {}) },
+        settings: restoreSettings(persisted),
       }),
     },
   ),
@@ -150,6 +163,7 @@ export function applyOffset() {
 }
 
 useStore.subscribe((s, prev) => {
-  if (s.settings !== prev.settings || s.baseOffset !== prev.baseOffset || s.currentKey !== prev.currentKey) applyOffset()
+  if (s.settings !== prev.settings || s.baseOffset !== prev.baseOffset || s.currentKey !== prev.currentKey)
+    applyOffset()
 })
 applyOffset()

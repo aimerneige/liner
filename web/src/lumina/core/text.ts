@@ -121,3 +121,8 @@ export function fmtTimePrecise(sec: number) {
   const s = (sec % 60).toFixed(2).padStart(5, '0')
   return `${sign}${m.toString().padStart(2, '0')}:${s}`
 }
+
+const segments =
+  typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+export const graphemes = (s: string) =>
+  segments ? Array.from(segments.segment(s), (part) => part.segment) : Array.from(s)

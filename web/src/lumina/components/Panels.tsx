@@ -160,19 +160,6 @@ export function SettingsPanel() {
             />
           </div>
         )}
-        {s.style === 'lab' && (
-          <div style={{ marginTop: 12 }}>
-            <Seg
-              value={s.labMode}
-              options={[
-                ['particles', t('lyrics.lumina.settings.labParticles')],
-                ['liquid', t('lyrics.lumina.settings.labLiquid')],
-                ['kinetic', t('lyrics.lumina.settings.labKinetic')],
-              ]}
-              onChange={up('labMode')}
-            />
-          </div>
-        )}
       </Section>
 
       <Section title={t('lyrics.lumina.settings.fontSection')} hint={t('lyrics.lumina.settings.fontHint')}>

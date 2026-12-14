@@ -87,9 +87,6 @@ export const lyrics = {
       styleHint: '数字キー 1-0 で切り替え',
       ktvPreferTrack: '伴奏トラック優先',
       ktvAlgorithm: 'ボーカルキャンセル',
-      labParticles: 'パーティクル',
-      labLiquid: 'リキッド',
-      labKinetic: 'キネティック',
       fontSection: 'フォント',
       fontHint: 'スタイル連動 = 各スタイル推奨フォント',
       fontAutoSample: 'スタイル連動',
@@ -147,10 +144,10 @@ export const lyrics = {
       space: { name: 'ディープスペース', desc: '3D 浮遊 · 奥行きパース · カメラワーク' },
       cinema: { name: 'シネマ', desc: 'ワイドスクリーン · フェード字幕 · 映画調' },
       live: { name: 'ライブ', desc: 'ペンライト · リズムバウンス · ダイナミック演出' },
-      neon: { name: 'サイバーネオン', desc: 'RGB 収差 · グリッチ · 電子スペクトラム' },
+      tide: { name: '月の潮', desc: '月明かりの海 · 揺れる水鏡 · 灯台' },
       vinyl: { name: 'レコード', desc: 'ターンテーブル · トーンアーム · フィルム粒子' },
-      zen: { name: '禅', desc: '縦書き墨韻 · 円相 · 余白の美' },
-      lab: { name: 'ラボ', desc: 'パーティクル · リキッド変形 · キネティック' },
+      bloom: { name: '花の庭', desc: '紙の花 · 歌に沿う蝶 · 舞う花びら' },
+      station: { name: '始発駅', desc: '反転フラップ · 路線ランプ · 歌詞の時刻表' },
     },
     fonts: {
       sans: 'モダンゴシック · Inter / Noto Sans',
@@ -209,17 +206,11 @@ export const lyrics = {
       nowPlaying: '再生中',
       nextLine: '次の行',
     },
-    zen: {
-      noLyricsHint: '静 · 無詞',
-    },
     vinyl: {
       noLyricsHint: '歌詞なし · Instrumental',
     },
     space: {
       hint: 'マウスで星屑をかき分け · 歌詞クリックでジャンプ',
-    },
-    lab: {
-      particleHint: 'マウスで粒子を散らす · 長押しで引き寄せる',
     },
   },
 } satisfies TranslationSchema['lyrics']

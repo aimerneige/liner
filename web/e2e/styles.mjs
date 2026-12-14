@@ -18,7 +18,7 @@ await page.evaluate(() => window.__engine.seek(32))
 await page.waitForTimeout(2500)
 
 const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
-const names = ['apple', 'ktv', 'spotify', 'space', 'cinema', 'live', 'neon', 'vinyl', 'zen', 'lab']
+const names = ['apple', 'ktv', 'spotify', 'space', 'cinema', 'live', 'tide', 'vinyl', 'bloom', 'station']
 for (let i = 0; i < keys.length; i++) {
   await page.keyboard.press(keys[i])
   await page.waitForTimeout(3200)

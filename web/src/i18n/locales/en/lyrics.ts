@@ -87,9 +87,6 @@ export const lyrics = {
       styleHint: 'Press 1–0 to switch',
       ktvPreferTrack: 'Prefer Backing Track',
       ktvAlgorithm: 'Vocal Cancellation',
-      labParticles: 'Particles',
-      labLiquid: 'Liquid',
-      labKinetic: 'Kinetic',
       fontSection: 'Typography',
       fontHint: 'Auto = recommended font per style',
       fontAutoSample: 'Match Style',
@@ -147,10 +144,10 @@ export const lyrics = {
       space: { name: 'Deep Space', desc: '3D floating · Depth perspective · Camera drift' },
       cinema: { name: 'Cinema', desc: 'Widescreen · Fade subtitles · Title card' },
       live: { name: 'Concert', desc: 'Glowsticks · Beat bounce · Kinetic type' },
-      neon: { name: 'Cyber Neon', desc: 'RGB split · Glitch art · Synth spectrum' },
+      tide: { name: 'Moon Tide', desc: 'Moonlit sea · Rippled reflections · Lighthouse' },
       vinyl: { name: 'Vinyl', desc: 'Spinning LP · Tonearm · Film grain' },
-      zen: { name: 'Zen', desc: 'Vertical ink · Breathing ensō · Whitespace' },
-      lab: { name: 'Lab', desc: 'Particle text · Liquid morph · Kinetic type' },
+      bloom: { name: 'In Bloom', desc: 'Paper flowers · Butterfly flight · Falling petals' },
+      station: { name: 'Departure', desc: 'Split flaps · Route lights · Lyric timetable' },
     },
     fonts: {
       sans: 'Modern Sans · Inter / Noto Sans',
@@ -209,17 +206,11 @@ export const lyrics = {
       nowPlaying: 'Now Playing',
       nextLine: 'Up Next',
     },
-    zen: {
-      noLyricsHint: 'Stillness · Instrumental',
-    },
     vinyl: {
       noLyricsHint: 'No lyrics on this side · Instrumental',
     },
     space: {
       hint: 'Move pointer to part stardust · Click a line to seek',
-    },
-    lab: {
-      particleHint: 'Move pointer to scatter · Hold to attract',
     },
   },
 } satisfies TranslationSchema['lyrics']

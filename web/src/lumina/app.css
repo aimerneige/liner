@@ -1064,7 +1064,12 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-/* light-ui (zen) */
+/* The paper backdrop needs dark type during the reveal as well. */
+.app.light-ui .cu-txt {
+  color: #143d34;
+  text-shadow: 0 2px 12px #fff5de;
+}
+
 .app.light-ui .help-btn {
   color: #222;
 }
