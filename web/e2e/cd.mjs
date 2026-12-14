@@ -16,6 +16,23 @@ page.setDefaultTimeout(8000)
 const press = (name) => page.locator('.hf-rack').getByRole('button', { name, exact: true }).click()
 const time = () => page.evaluate(() => window.__engine.audio.currentTime)
 const paused = (value) => page.waitForFunction((expected) => window.__engine.audio.paused === expected, value)
+const centerX = async (selector) => {
+  const { x, width } = await page.locator(selector).boundingBox()
+  return x + width / 2
+}
+const checkCase = async () => {
+  const cover = await page.locator('.hf-case .cover').boundingBox()
+  assert.ok(Math.abs(cover.width - cover.height) < 1)
+  assert.ok(Math.abs((await centerX('.hf-case')) - (await centerX('.hf-rack'))) < 1)
+  assert.equal(await page.locator('.hf-case').evaluate((el) => getComputedStyle(el).transform), 'none')
+}
+
+await step('alignment', async () => {
+  await checkCase()
+  await page.locator('.hf-case').hover()
+  await checkCase()
+  assert.ok((await centerX('.hf-vfd')) > (await centerX('.hf-rack')))
+})
 
 await step('transport', async () => {
   assert.equal(await page.locator('.dock-center').count(), 0)
@@ -34,7 +51,7 @@ await step('transport', async () => {
   // The media element seeks immediately. Wait for the next lyric clock tick
   // before targeting the new line (the fixture has a line every four seconds).
   const line = Math.floor(midway / 4)
-  await page.locator(`.hf-lines [data-line="${line}"][aria-current=true]`).click()
+  await page.locator(`.hf-vfd [data-line="${line}"][aria-current=true]`).click()
   await paused(false)
   assert.ok(Math.abs((await time()) - line * 4) < 1)
   await shot('stereo')
@@ -64,6 +81,7 @@ await step('tray', async () => {
   await paused(true)
   await page.waitForSelector('.hf-slot[data-open=true] .cd')
   await page.waitForTimeout(750)
+  assert.ok(Math.abs((await centerX('.hf-tray .cd')) - (await centerX('.hf-drawer'))) < 1)
   await shot('tray')
   await press('播放')
   await paused(false)
@@ -71,14 +89,14 @@ await step('tray', async () => {
 })
 
 await step('booklet', async () => {
-  await page.click('.hf-ribbon')
+  await page.click('.hf-booklet')
   await page.waitForSelector('.bk.embedded')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.bk.embedded', { state: 'detached' })
   await page.keyboard.press('t')
   await page.waitForSelector('.hf-translation', { state: 'detached' })
   await page.keyboard.press('t')
-  await page.waitForSelector('.hf-translation')
+  await page.waitForSelector('.hf-vfd [aria-current=true] .hf-translation')
 })
 
 await step('mobile', async () => {
@@ -86,11 +104,14 @@ await step('mobile', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForSelector('.stage[data-still=true]')
   await press('下一首')
-  await page.waitForSelector('.hf-paper h2:has-text("群青")')
+  await page.waitForSelector('.hf-vfd h2:has-text("群青")')
   await press('停止并回到开头')
   await press('上一首')
-  await page.waitForSelector('.hf-paper h2:has-text("夜に駆ける")')
+  await page.waitForSelector('.hf-vfd h2:has-text("夜に駆ける")')
   await page.waitForSelector('.hf-lines [aria-current=true]')
+  await checkCase()
+  const rack = await page.locator('.hf-rack').boundingBox()
+  assert.ok((await page.locator('.hf-vfd').boundingBox()).y >= rack.y + rack.height)
   await shot('mobile')
   await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) => route.fulfill({ json: { found: false } }))
   await press('下一首')

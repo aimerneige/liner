@@ -148,7 +148,7 @@ export const lyrics = {
       vinyl: { name: 'Vinyl', desc: 'Spinning LP · Tonearm · Film grain' },
       bloom: { name: 'In Bloom', desc: 'Paper flowers · Butterfly flight · Falling petals' },
       station: { name: 'Departure', desc: 'Split flaps · Route lights · Lyric timetable' },
-      cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Lyric booklet' },
+      cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Monochrome dot-matrix VFD' },
     },
     cd: {
       stop: 'Stop and rewind',

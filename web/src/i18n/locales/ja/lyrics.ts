@@ -148,7 +148,7 @@ export const lyrics = {
       vinyl: { name: 'レコード', desc: 'ターンテーブル · トーンアーム · フィルム粒子' },
       bloom: { name: '花の庭', desc: '紙の花 · 歌に沿う蝶 · 舞う花びら' },
       station: { name: '始発駅', desc: '反転フラップ · 路線ランプ · 歌詞の時刻表' },
-      cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・歌詞カード' },
+      cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・単色ドットマトリクス VFD' },
     },
     cd: {
       stop: '停止して曲の先頭に戻る',

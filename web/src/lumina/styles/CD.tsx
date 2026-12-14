@@ -255,7 +255,7 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
   )
 }
 
-function Songbook({ track, lyrics, settings, album, onOpenBooklet, number, art }: StyleProps & { number: string; art?: string }) {
+function LyricMonitor({ track, lyrics, settings, album, onOpenBooklet, number }: StyleProps & { number: string }) {
   const t = useT()
   const lines = lyrics?.lines ?? []
   const { index } = useLyricState(lyrics)
@@ -263,60 +263,71 @@ function Songbook({ track, lyrics, settings, album, onOpenBooklet, number, art }
   const duration = usePlayer((s) => s.duration)
   const kind = usePlayer((s) => s.lyricsPayload?.kind ?? s.queue[s.index]?.kind)
   const loading = usePlayer((s) => s.lyricsStatus === 'loading')
+  const playing = usePlayer((s) => s.playing)
   return (
-    <section className="hf-book" aria-label={t('library.album.booklet')}>
-      <div className="hf-paper">
-        <header>
-          <b>{number}</b>
-          <div>
-            <h2 title={track.title}>{track.title}</h2>
-            <span title={track.artist}>{track.artist}</span>
-          </div>
-        </header>
-        {album && onOpenBooklet && (
-          <button
-            className="hf-ribbon"
-            onClick={onOpenBooklet}
-            title={t('lyrics.lumina.controls.viewBooklet')}
-            aria-label={t('player.booklet.openBooklet')}
-          >
-            <BookOpen />
-          </button>
-        )}
-        {lines.length ? (
-          <div className="hf-lyrics" ref={viewRef}>
-            <div className="hf-lines" ref={listRef} style={{ transform: `translateY(${-Math.max(0, y)}px)` }}>
-              {lines.map((line, i) => (
-                <button
-                  key={line.id}
-                  data-line={i}
-                  tabIndex={i === Math.max(0, index) ? 0 : -1}
-                  aria-current={index === i}
-                  onClick={() => seekToLine(line)}
-                >
-                  <LineText sync={i === index} words={line.words} text={line.text} pangu={settings.pangu} />
-                  {settings.showRoman && line.romanization && <small>{line.romanization}</small>}
-                  {settings.showTranslation && line.translation && <span className="hf-translation">{line.translation}</span>}
-                </button>
-              ))}
+    <section className="hf-monitor" aria-label={t('lyrics.lumina.settings.lyricsDisplay')}>
+      <div className="hf-unit hf-panel">
+        <div className="hf-vfd">
+          <header>
+            <div className="hf-track">
+              <small>TRACK</small>
+              <b>{number}</b>
             </div>
-          </div>
-        ) : (
-          <div className="hf-blank">
-            <Disc size="39cqw" art={art} />
-            <span>
-              {loading
-                ? t('player.nowPlaying.loadingLyrics')
-                : kind
-                  ? t(`lyrics.lumina.stage.${kind}`)
-                  : t('lyrics.lumina.stage.noLyrics')}
-            </span>
-          </div>
-        )}
-        <footer>
-          <span>{track.album}</span>
-          <time>{fmtTime(duration)}</time>
-        </footer>
+            <div className="hf-info">
+              <h2 title={track.title}>{track.title}</h2>
+              <span title={track.artist}>{track.artist}</span>
+            </div>
+            {playing ? <Play /> : <Pause />}
+          </header>
+          {lines.length ? (
+            <div className="hf-lyrics" ref={viewRef}>
+              <div className="hf-lines" ref={listRef} style={{ transform: `translateY(${-Math.max(0, y)}px)` }}>
+                {lines.map((line, i) => (
+                  <button
+                    key={line.id}
+                    data-line={i}
+                    tabIndex={i === Math.max(0, index) ? 0 : -1}
+                    aria-current={index === i}
+                    onClick={() => seekToLine(line)}
+                  >
+                    <LineText sync={i === index} words={line.words} text={line.text} pangu={settings.pangu} />
+                    {settings.showRoman && line.romanization && <small>{line.romanization}</small>}
+                    {settings.showTranslation && line.translation && <span className="hf-translation">{line.translation}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="hf-blank">
+              <div className="hf-disc-icon" aria-hidden="true" />
+              <span>
+                {loading
+                  ? t('player.nowPlaying.loadingLyrics')
+                  : kind
+                    ? t(`lyrics.lumina.stage.${kind}`)
+                    : t('lyrics.lumina.stage.noLyrics')}
+              </span>
+            </div>
+          )}
+          <footer>
+            <span>{track.album}</span>
+            <time>{fmtTime(duration)}</time>
+          </footer>
+        </div>
+        <div className="hf-panel-strip">
+          <b>Liner</b>
+          <span>LD-80 &nbsp; DOT MATRIX DISPLAY</span>
+          {album && onOpenBooklet && (
+            <button
+              className="hf-key hf-booklet"
+              onClick={onOpenBooklet}
+              title={t('lyrics.lumina.controls.viewBooklet')}
+              aria-label={t('player.booklet.openBooklet')}
+            >
+              <BookOpen /> BOOKLET
+            </button>
+          )}
+        </div>
       </div>
     </section>
   )
@@ -348,7 +359,7 @@ export default function CDStyle(props: StyleProps) {
           <Amplifier still={!settings.intensity} />
           <CDUnit number={number} art={art} />
         </div>
-        <Songbook {...props} number={number} art={art} />
+        <LyricMonitor {...props} number={number} />
       </div>
     </div>
   )

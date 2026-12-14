@@ -143,7 +143,7 @@ export const STYLES: StyleDef[] = [
     id: 'cd',
     name: 'CD 机',
     en: 'Hi-Fi Stereo',
-    desc: '复古 CD 机 · 指针功放 · 纸质歌词本',
+    desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏',
     key: 'C',
     swatch: 'linear-gradient(155deg, #473328 15%, #151917 16% 34%, #82ead7 35% 38%, #141818 39% 49%, #f2bd74 50% 73%, #8d7865 74%)',
     ...lazyStyle(() => import('./CD')),

@@ -146,7 +146,7 @@ export const lyrics = {
       vinyl: { name: '黑胶', desc: '唱片旋转 · 唱臂 · 胶片颗粒' },
       bloom: { name: '花间', desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落' },
       station: { name: '始发站', desc: '机械翻牌 · 行程灯带 · 歌词时刻表' },
-      cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 纸质歌词本' },
+      cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏' },
     },
     cd: {
       stop: '停止并回到开头',
