@@ -213,10 +213,9 @@ func (s *Server) putSwitch(c *gin.Context) {
 	c.JSON(200, s.settingsBody())
 }
 
-// putNavidrome connects Liner to a Navidrome server with one account there.
-// Nothing is saved unless that login works. The password is always required:
-// the stored token is never sent to a newly entered address.
-func (s *Server) putNavidrome(c *gin.Context) {
+// newConnection reads a connection from the request and logs in with it. If
+// that fails it has answered the request.
+func newConnection(c *gin.Context) (cr subsonic.Creds, password string, ok bool) {
 	var body struct {
 		URL      string `json:"url"`
 		Username string `json:"username"`
@@ -231,7 +230,8 @@ func (s *Server) putNavidrome(c *gin.Context) {
 		bad(c, err.Error())
 		return
 	}
-	cr := subsonic.NewCreds(strings.TrimSpace(body.Username), body.Password)
+	cr = subsonic.NewCreds(strings.TrimSpace(body.Username), body.Password)
+	cr.Base = base
 	ctx, cancel := context.WithTimeout(c, 10*time.Second)
 	defer cancel()
 	if err := subsonic.New(base, 1).Ping(ctx, cr); err != nil {
@@ -242,20 +242,33 @@ func (s *Server) putNavidrome(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": code})
 		return
 	}
+	return cr, body.Password, true
+}
+
+// putNavidrome connects Liner to a Navidrome server with one account there.
+// Nothing is saved unless that login works. The password is always required:
+// the stored token is never sent to a newly entered address.
+func (s *Server) putNavidrome(c *gin.Context) {
+	cr, password, ok := newConnection(c)
+	if !ok {
+		return
+	}
 	s.rememberLibrary(c)
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
 	token := cr.Token + ":" + cr.Salt
-	if !s.saveSettings(c, map[string]*string{setNavidromeURL: &base, setNavidromeUser: &cr.User, setNavidromeToken: &token}) {
+	if !s.saveSettings(c, map[string]*string{setNavidromeURL: &cr.Base, setNavidromeUser: &cr.User, setNavidromeToken: &token}) {
 		return
 	}
 	s.applyNavidrome()
 	s.wakeLibrary()
 	// now, while the password is known; without it only untagged discs are missed
-	if err := s.sub.ReportRealPaths(ctx, base, cr.User, body.Password); err != nil {
+	ctx, cancel := context.WithTimeout(c, 10*time.Second)
+	defer cancel()
+	if err := s.sub.ReportRealPaths(ctx, cr.Base, cr.User, password); err != nil {
 		log.Printf("navidrome: real paths not enabled, discs without a disc number tag will not be told apart: %v", err)
 	}
-	log.Printf("navidrome connection changed to %s as %s by %s", base, cr.User, session(c).Username)
+	log.Printf("navidrome connection changed to %s as %s by %s", cr.Base, cr.User, session(c).Username)
 	c.JSON(200, s.settingsBody())
 }
 

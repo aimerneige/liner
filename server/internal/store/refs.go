@@ -1,6 +1,9 @@
 package store
 
 import (
+	"errors"
+	"maps"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -10,6 +13,10 @@ import (
 // computed from its tags, a song's is made up when Navidrome first sees the
 // file. The refs remember what each id stood for, as Navidrome's own tags say
 // it (never Liner's overrides), so data can follow when an id goes away.
+//
+//	refs.go    the refs and bringing them up to date
+//	match.go   finding what an id has become
+//	relink.go  moving data to another id, and back
 
 // AlbumRef describes a Navidrome album.
 type AlbumRef struct {
@@ -20,8 +27,10 @@ type AlbumRef struct {
 	Artist        string `gorm:"type:text"`
 	ArtistID      string `gorm:"size:64"`
 	Year          int
-	// GoneAt is when the album was first missing from Navidrome; nil while it
-	// is there. Only albums with Liner data are remembered after that.
+	// Since is when the id turned up; nil if it was there from the start.
+	Since *time.Time
+	// GoneAt is when the id was first missing from Navidrome; nil while it is
+	// there. Only ids with Liner data are remembered after that.
 	GoneAt *time.Time
 }
 
@@ -40,24 +49,16 @@ type SongRef struct {
 	// retagged one by one, with scans in between.
 	PrevAlbumID string `gorm:"size:64"`
 	MovedAt     *time.Time
+	Since       *time.Time // like AlbumRef's
+	GoneAt      *time.Time
 }
 
 // ArtistRef names a Navidrome artist.
 type ArtistRef struct {
 	ArtistID string `gorm:"primaryKey;size:64"`
 	Name     string `gorm:"type:text"`
-}
-
-// AlbumRelink records that an album's data was moved to another id.
-type AlbumRelink struct {
-	ID         uint   `gorm:"primaryKey"`
-	FromID     string `gorm:"size:64;index"`
-	FromName   string `gorm:"type:text"`
-	FromArtist string `gorm:"type:text"`
-	ToID       string `gorm:"size:64;index"`
-	ToName     string `gorm:"type:text"`
-	ToArtist   string `gorm:"type:text"`
-	CreatedAt  time.Time
+	Since    *time.Time
+	GoneAt   *time.Time
 }
 
 // Library is everything Navidrome has at one moment.
@@ -67,272 +68,361 @@ type Library struct {
 	Artists []ArtistRef
 }
 
-// LibrarySync is what SyncLibrary did and found.
-type LibrarySync struct {
-	Relinked []AlbumRelink
-	// Albums and songs with Liner data whose id Navidrome does not have.
-	LostAlbums, LostSongs int
+// Tally counts the ids Liner has data for.
+type Tally struct {
+	Same    int `json:"same"`    // still there
+	Linked  int `json:"linked"`  // moved to another id just now
+	Review  int `json:"review"`  // gone; somebody has to pick from the candidates
+	Missing int `json:"missing"` // gone, and nothing looks like it
 }
 
-// retagWindow is how long before an album disappeared a song may have left it
-// and still count as part of the same change.
-const retagWindow = 24 * time.Hour
+// LibrarySync is what SyncLibrary did and found.
+type LibrarySync struct {
+	Links   []Relink `json:"-"`
+	Albums  Tally    `json:"albums"`
+	Songs   Tally    `json:"songs"`
+	Artists Tally    `json:"artists"`
+}
 
 // SyncLibrary brings the refs up to date with lib, which must be complete.
-// The data of an album that disappeared moves along when its songs show beyond
-// doubt which album it became; otherwise it stays where it is, and so do the
-// refs that tell what it belonged to. No Liner data is ever deleted.
+// Data of ids that disappeared moves along where the new id is beyond doubt;
+// otherwise it stays where it is, and so do the refs that tell what it
+// belonged to. No Liner data is ever deleted.
 func SyncLibrary(db *gorm.DB, lib Library, now time.Time) (LibrarySync, error) {
 	var res LibrarySync
-	err := db.Transaction(func(tx *gorm.DB) error {
-		res = LibrarySync{}
-		return syncLibrary(tx, lib, now, &res)
+	err := db.Transaction(func(tx *gorm.DB) (err error) {
+		res, err = syncLibrary(tx, lib, now)
+		return err
 	})
 	return res, err
 }
 
-func syncLibrary(tx *gorm.DB, lib Library, now time.Time, res *LibrarySync) error {
-	var albumRows []AlbumRef
-	var songRows []SongRef
-	var artistRows []ArtistRef
-	for _, rows := range []any{&albumRows, &songRows, &artistRows} {
-		if err := tx.Find(rows).Error; err != nil {
+// PreviewLibrary tells what SyncLibrary would do, without doing it.
+func PreviewLibrary(db *gorm.DB, lib Library, now time.Time) (LibrarySync, error) {
+	var res LibrarySync
+	rollback := errors.New("preview")
+	err := db.Transaction(func(tx *gorm.DB) (err error) {
+		if res, err = syncLibrary(tx, lib, now); err != nil {
 			return err
 		}
+		return rollback
+	})
+	if errors.Is(err, rollback) {
+		err = nil
 	}
-	data, err := loadDataIDs(tx)
+	return res, err
+}
+
+func syncLibrary(tx *gorm.DB, lib Library, now time.Time) (res LibrarySync, err error) {
+	st, err := loadState(tx, now)
 	if err != nil {
-		return err
+		return res, err
 	}
-	oldAlbums := byID(albumRows, func(a AlbumRef) string { return a.AlbumID })
-	oldSongs := byID(songRows, func(s SongRef) string { return s.SongID })
-	albums := byID(lib.Albums, func(a AlbumRef) string { return a.AlbumID })
-	for _, so := range lib.Songs {
-		if _, ok := albums[so.AlbumID]; !ok && so.AlbumID != "" {
-			albums[so.AlbumID] = AlbumRef{AlbumID: so.AlbumID} // not listed, but there
+	st.merge(lib)
+	if err := st.autoLink(); err != nil {
+		return res, err
+	}
+	res = st.tally()
+	return res, st.save()
+}
+
+// linkState is the refs and the ids with data, in memory. The maps hold ids
+// that are gone too.
+type linkState struct {
+	tx  *gorm.DB
+	now time.Time
+
+	oldAlbums, albums   map[string]AlbumRef // as in the database / to be saved
+	oldSongs, songs     map[string]SongRef
+	oldArtists, artists map[string]ArtistRef
+
+	data dataIDs
+	// undone: when a link of this id was last taken back, by kind + id
+	undone map[string]time.Time
+	links  []Relink // made so far
+	linked map[string]int
+}
+
+func loadState(tx *gorm.DB, now time.Time) (*linkState, error) {
+	st := &linkState{tx: tx, now: now, undone: map[string]time.Time{}, linked: map[string]int{}}
+	var albums []AlbumRef
+	var songs []SongRef
+	var artists []ArtistRef
+	for _, rows := range []any{&albums, &songs, &artists} {
+		if err := tx.Find(rows).Error; err != nil {
+			return nil, err
 		}
 	}
-	gone := func(id string) bool { _, ok := albums[id]; return !ok }
+	st.oldAlbums = byID(albums, func(a AlbumRef) string { return a.AlbumID })
+	st.oldSongs = byID(songs, func(s SongRef) string { return s.SongID })
+	st.oldArtists = byID(artists, func(a ArtistRef) string { return a.ArtistID })
+	st.albums, st.songs, st.artists = maps.Clone(st.oldAlbums), maps.Clone(st.oldSongs), maps.Clone(st.oldArtists)
+	var undone []Relink
+	if err := tx.Select("kind", "from_id", "undone_at").Where("undone_at IS NOT NULL").Find(&undone).Error; err != nil {
+		return nil, err
+	}
+	for _, l := range undone {
+		if k := l.Kind + l.FromID; l.UndoneAt.After(st.undone[k]) {
+			st.undone[k] = *l.UndoneAt
+		}
+	}
+	var err error
+	st.data, err = loadDataIDs(tx)
+	return st, err
+}
 
-	// where the songs are now, and where they came from
-	songs := make(map[string]SongRef, len(lib.Songs))
-	inAlbum := map[string][]string{}
-	cameFrom := map[string][]string{}
+// merge updates the refs to what Navidrome has now.
+func (st *linkState) merge(lib Library) {
+	now := &st.now
+	since := func(known bool, since, gone *time.Time) *time.Time {
+		if known && gone == nil {
+			return since
+		}
+		return now
+	}
+	inLib := map[string]bool{}
+	for _, a := range lib.Albums {
+		old, ok := st.oldAlbums[a.AlbumID]
+		a.Since, a.GoneAt = since(ok, old.Since, old.GoneAt), nil
+		st.albums[a.AlbumID] = a
+		inLib[a.AlbumID] = true
+	}
 	for _, so := range lib.Songs {
-		if old, ok := oldSongs[so.SongID]; ok {
+		if so.AlbumID != "" && !inLib[so.AlbumID] { // not listed, but there
+			old, ok := st.oldAlbums[so.AlbumID]
+			old.AlbumID, old.Since, old.GoneAt = so.AlbumID, since(ok, old.Since, old.GoneAt), nil
+			st.albums[so.AlbumID] = old
+			inLib[so.AlbumID] = true
+		}
+	}
+	for id, a := range st.albums {
+		if !inLib[id] && a.GoneAt == nil {
+			a.GoneAt = now
+			st.albums[id] = a
+		}
+	}
+
+	clear(inLib)
+	for _, so := range lib.Songs {
+		old, ok := st.oldSongs[so.SongID]
+		so.Since, so.GoneAt = since(ok, old.Since, old.GoneAt), nil
+		if ok {
 			so.PrevAlbumID, so.MovedAt = old.PrevAlbumID, old.MovedAt
 			if old.AlbumID != so.AlbumID {
 				// moved on from an album nobody touched: still look for the
 				// one before it, if that has data waiting
-				waiting := old.PrevAlbumID != "" && data.albums[old.PrevAlbumID] && gone(old.PrevAlbumID)
-				if data.albums[old.AlbumID] || !waiting {
-					so.PrevAlbumID, so.MovedAt = old.AlbumID, &now
+				waiting := old.PrevAlbumID != "" && st.hasAlbumData(old.PrevAlbumID) && !st.albumThere(old.PrevAlbumID)
+				if st.hasAlbumData(old.AlbumID) || !waiting {
+					so.PrevAlbumID, so.MovedAt = old.AlbumID, now
 				}
 			}
 			if so.PrevAlbumID == so.AlbumID {
 				so.PrevAlbumID, so.MovedAt = "", nil
 			}
 		}
-		songs[so.SongID] = so
-		inAlbum[so.AlbumID] = append(inAlbum[so.AlbumID], so.SongID)
-		if so.PrevAlbumID != "" {
-			cameFrom[so.PrevAlbumID] = append(cameFrom[so.PrevAlbumID], so.SongID)
-		}
+		st.songs[so.SongID] = so
+		inLib[so.SongID] = true
 	}
-	lostSongs := map[string]int{} // by the album they were last in
-	for id, old := range oldSongs {
-		if _, ok := songs[id]; !ok {
-			lostSongs[old.AlbumID]++
+	for id, so := range st.songs {
+		if !inLib[id] && so.GoneAt == nil {
+			so.GoneAt = now
+			st.songs[id] = so
 		}
 	}
 
-	// renamedTo is the album that old became, or "". It must hold most of
-	// old's songs, consist mostly of them, and contain no song that was
-	// already somewhere else: splits and merges are for a person to decide.
-	renamedTo := func(old AlbumRef) string {
-		since := old.GoneAt.Add(-retagWindow)
-		to, moved := "", map[string]bool{}
-		for _, id := range cameFrom[old.AlbumID] {
-			so := songs[id]
-			if so.MovedAt == nil || so.MovedAt.Before(since) {
-				continue
-			}
-			if to != "" && so.AlbumID != to {
-				return ""
-			}
-			to = so.AlbumID
-			moved[id] = true
-		}
-		if to == "" || len(moved) <= lostSongs[old.AlbumID] || 2*len(moved) <= len(inAlbum[to]) {
-			return ""
-		}
-		for _, id := range inAlbum[to] {
-			if _, known := oldSongs[id]; known && !moved[id] {
-				return ""
-			}
-		}
-		return to
+	clear(inLib)
+	for _, a := range lib.Artists {
+		old, ok := st.oldArtists[a.ArtistID]
+		a.Since, a.GoneAt = since(ok, old.Since, old.GoneAt), nil
+		st.artists[a.ArtistID] = a
+		inLib[a.ArtistID] = true
 	}
-
-	forwarded := map[string]SongRef{} // lost songs of albums that were renamed
-	keepAlbum := map[string]bool{}    // gone, but with data still waiting
-	for id, old := range oldAlbums {
-		if !gone(id) || !data.albums[id] {
-			continue
-		}
-		if old.GoneAt == nil {
-			old.GoneAt = &now
-		}
-		to := renamedTo(old)
-		if to == "" || data.edited[to] {
-			keepAlbum[id] = true
-			albums[id] = old // written below; gone() is not used past here for it
-			continue
-		}
-		link := AlbumRelink{
-			FromID: id, FromName: old.Name, FromArtist: old.Artist,
-			ToID: to, ToName: albums[to].Name, ToArtist: albums[to].Artist, CreatedAt: now,
-		}
-		if err := moveAlbumData(tx, id, to); err != nil {
-			return err
-		}
-		if err := tx.Create(&link).Error; err != nil {
-			return err
-		}
-		res.Relinked = append(res.Relinked, link)
-		data.edited[to] = data.edited[to] || data.edited[id]
-		delete(data.edited, id)
-		for _, sid := range cameFrom[id] {
-			so := songs[sid]
-			so.PrevAlbumID, so.MovedAt = "", nil
-			songs[sid] = so
-		}
-		for sid, so := range oldSongs {
-			if _, ok := songs[sid]; !ok && so.AlbumID == id {
-				so.AlbumID = to
-				forwarded[sid] = so
-			}
+	for id, a := range st.artists {
+		if !inLib[id] && a.GoneAt == nil {
+			a.GoneAt = now
+			st.artists[id] = a
 		}
 	}
 
-	for id := range data.edited {
-		if _, ok := albums[id]; !ok || keepAlbum[id] {
-			res.LostAlbums++
+	// data from before there were refs, for ids that are no longer there
+	for id, d := range st.data.albums {
+		if _, ok := st.albums[id]; !ok {
+			st.albums[id] = AlbumRef{AlbumID: id, Name: d.title, Artist: d.artist, GoneAt: now}
 		}
 	}
-	for id := range data.songs {
-		if _, ok := songs[id]; !ok {
-			res.LostSongs++
+	for id := range st.data.songs {
+		if _, ok := st.songs[id]; !ok {
+			st.songs[id] = SongRef{SongID: id, GoneAt: now}
 		}
 	}
-	// a lost song is remembered for its own data or as part of its album
-	for id, old := range oldSongs {
-		if _, ok := songs[id]; !ok && (data.songs[id] || keepAlbum[old.AlbumID] || keepAlbum[old.PrevAlbumID]) {
-			if f, ok := forwarded[id]; ok {
-				old = f
-			}
-			songs[id] = old
+	for id := range st.data.artists {
+		if _, ok := st.artists[id]; !ok {
+			st.artists[id] = ArtistRef{ArtistID: id, GoneAt: now}
 		}
 	}
-	artists := byID(lib.Artists, func(a ArtistRef) string { return a.ArtistID })
-	for _, old := range artistRows {
-		if _, ok := artists[old.ArtistID]; !ok && data.artists[old.ArtistID] {
-			artists[old.ArtistID] = old
-		}
-	}
-
-	if err := saveRefs(tx, "album_id", oldAlbums, albums, func(a, b AlbumRef) bool {
-		same := sameTime(a.GoneAt, b.GoneAt)
-		a.GoneAt, b.GoneAt = nil, nil
-		return same && a == b
-	}); err != nil {
-		return err
-	}
-	if err := saveRefs(tx, "song_id", oldSongs, songs, func(a, b SongRef) bool {
-		same := sameTime(a.MovedAt, b.MovedAt)
-		a.MovedAt, b.MovedAt = nil, nil
-		return same && a == b
-	}); err != nil {
-		return err
-	}
-	return saveRefs(tx, "artist_id", byID(artistRows, func(a ArtistRef) string { return a.ArtistID }), artists,
-		func(a, b ArtistRef) bool { return a == b })
 }
 
-// moveAlbumData gives everything stored for one album to another, which must
-// have nothing of its own but perhaps a place in the cabinet (then it keeps it).
-func moveAlbumData(tx *gorm.DB, from, to string) error {
-	var target AlbumMeta
-	if err := tx.Where("album_id = ?", to).Limit(1).Find(&target).Error; err != nil {
+func (st *linkState) albumThere(id string) bool {
+	a, ok := st.albums[id]
+	return ok && a.GoneAt == nil
+}
+
+func (st *linkState) songThere(id string) bool {
+	so, ok := st.songs[id]
+	return ok && so.GoneAt == nil
+}
+
+func (st *linkState) artistThere(id string) bool {
+	a, ok := st.artists[id]
+	return ok && a.GoneAt == nil
+}
+
+func (st *linkState) hasAlbumData(id string) bool { _, ok := st.data.albums[id]; return ok }
+func (st *linkState) hasSongData(id string) bool  { _, ok := st.data.songs[id]; return ok }
+
+// lostSongs are the songs that are gone, by the album they were last in. With
+// data, only those that have some.
+func (st *linkState) lostSongs(withData bool) map[string][]SongRef {
+	m := map[string][]SongRef{}
+	for id, so := range st.songs {
+		if so.GoneAt != nil && (!withData || st.hasSongData(id)) {
+			m[so.AlbumID] = append(m[so.AlbumID], so)
+		}
+	}
+	for _, list := range m {
+		slices.SortFunc(list, bySongOrder)
+	}
+	return m
+}
+
+// songsThere are the songs Navidrome has, by album.
+func (st *linkState) songsThere() map[string][]SongRef {
+	m := map[string][]SongRef{}
+	for _, so := range st.songs {
+		if so.GoneAt == nil {
+			m[so.AlbumID] = append(m[so.AlbumID], so)
+		}
+	}
+	for _, list := range m {
+		slices.SortFunc(list, bySongOrder)
+	}
+	return m
+}
+
+// save drops the refs nothing depends on any more and writes what changed.
+func (st *linkState) save() error {
+	// albums that are gone but still needed, for their data or their songs'
+	waiting := map[string]bool{}
+	for id := range st.data.albums {
+		waiting[id] = !st.albumThere(id)
+	}
+	for id := range st.data.songs {
+		if so := st.songs[id]; so.GoneAt != nil && !st.albumThere(so.AlbumID) {
+			waiting[so.AlbumID] = true
+		}
+	}
+	maps.DeleteFunc(st.albums, func(id string, a AlbumRef) bool { return a.GoneAt != nil && !waiting[id] })
+	maps.DeleteFunc(st.songs, func(id string, so SongRef) bool {
+		return so.GoneAt != nil && !st.hasSongData(id) && !waiting[so.AlbumID] && !waiting[so.PrevAlbumID]
+	})
+	maps.DeleteFunc(st.artists, func(id string, a ArtistRef) bool { return a.GoneAt != nil && !st.data.artists[id] })
+
+	if err := saveRefs(st.tx, "album_id", st.oldAlbums, st.albums, func(a, b AlbumRef) bool {
+		same := sameTime(a.GoneAt, b.GoneAt) && sameTime(a.Since, b.Since)
+		a.GoneAt, b.GoneAt, a.Since, b.Since = nil, nil, nil, nil
+		return same && a == b
+	}); err != nil {
 		return err
 	}
-	set := map[string]any{"album_id": to}
-	if target.ShelfOrder != nil {
-		set["shelf_order"] = *target.ShelfOrder
-	}
-	var n int64
-	if err := tx.Model(&AlbumMeta{}).Where("album_id = ?", from).Count(&n).Error; err != nil {
+	if err := saveRefs(st.tx, "song_id", st.oldSongs, st.songs, func(a, b SongRef) bool {
+		same := sameTime(a.MovedAt, b.MovedAt) && sameTime(a.GoneAt, b.GoneAt) && sameTime(a.Since, b.Since)
+		a.MovedAt, b.MovedAt, a.GoneAt, b.GoneAt, a.Since, b.Since = nil, nil, nil, nil, nil, nil
+		return same && a == b
+	}); err != nil {
 		return err
 	}
-	if n > 0 {
-		if err := tx.Delete(&AlbumMeta{}, "album_id = ?", to).Error; err != nil {
-			return err
-		}
-		if err := tx.Model(&AlbumMeta{}).Where("album_id = ?", from).UpdateColumns(set).Error; err != nil {
-			return err
-		}
-	}
-	for _, model := range []any{&Asset{}, &BookletPage{}} {
-		if err := tx.Model(model).Where("album_id = ?", from).UpdateColumn("album_id", to).Error; err != nil {
-			return err
-		}
-	}
-	return nil
+	return saveRefs(st.tx, "artist_id", st.oldArtists, st.artists, func(a, b ArtistRef) bool {
+		return a.ArtistID == b.ArtistID && a.Name == b.Name && sameTime(a.GoneAt, b.GoneAt) && sameTime(a.Since, b.Since)
+	})
+}
+
+// AlbumData says what Liner stores for an album.
+type AlbumData struct {
+	Details bool `json:"details,omitempty"` // text, colours, packaging
+	Images  int  `json:"images,omitempty"`
+	Pages   int  `json:"pages,omitempty"` // of the booklet
+	Shelf   bool `json:"-"`               // has a place in the cabinet
+
+	title, artist string // Liner's own, if set
+}
+
+// edited leaves out albums that only have a place in the cabinet: arranging it
+// gives every album one.
+func (d AlbumData) edited() bool { return d.Details || d.Images > 0 || d.Pages > 0 }
+
+// SongData says what Liner stores for a song.
+type SongData struct {
+	Lyrics        bool `json:"lyrics,omitempty"`
+	Title         bool `json:"title,omitempty"`
+	Kind          bool `json:"kind,omitempty"`
+	Accompaniment bool `json:"accompaniment,omitempty"` // has one, or is one
+	Booklet       bool `json:"booklet,omitempty"`       // a page belongs to it
+	// own: stored under the song's id, not merely pointing at it
+	own bool
 }
 
 // dataIDs are the ids Liner stores something for.
 type dataIDs struct {
-	albums map[string]bool
-	// edited leaves out albums that only have a place in the cabinet: arranging
-	// it gives every album one.
-	edited  map[string]bool
-	songs   map[string]bool
+	albums  map[string]AlbumData
+	songs   map[string]SongData
 	artists map[string]bool
 }
 
+// keptPrefix marks the owner of artwork and booklet pages that a link
+// replaced: "~" and the link's number, which is never an id of Navidrome's.
+const (
+	keptPrefix = "~"
+	notKept    = " NOT LIKE '~%'"
+)
+
+func metaEdited(m AlbumMeta) bool {
+	return m.Title != "" || m.Artist != "" || m.Year != 0 || m.Genre != "" || m.Color != "" || m.Ink != "" ||
+		m.Notes != "" || m.ObiText != "" || m.Packaging != ""
+}
+
 func loadDataIDs(tx *gorm.DB) (dataIDs, error) {
-	d := dataIDs{albums: map[string]bool{}, edited: map[string]bool{}, songs: map[string]bool{}, artists: map[string]bool{}}
-	const edited = "title <> '' OR artist <> '' OR year <> 0 OR genre <> '' OR color <> '' OR ink <> '' OR notes <> '' OR obi_text <> '' OR packaging <> ''"
+	d := dataIDs{albums: map[string]AlbumData{}, songs: map[string]SongData{}, artists: map[string]bool{}}
+	var metas []AlbumMeta
+	if err := tx.Find(&metas).Error; err != nil {
+		return d, err
+	}
+	for _, m := range metas {
+		if a := (AlbumData{Details: metaEdited(m), Shelf: m.ShelfOrder != nil, title: m.Title, artist: m.Artist}); a.Details || a.Shelf {
+			d.albums[m.AlbumID] = a
+		}
+	}
 	for _, q := range []struct {
 		model  any
 		column string
 		where  string
-		into   []map[string]bool
+		add    func(id string)
 	}{
-		{&AlbumMeta{}, "album_id", "shelf_order IS NOT NULL", []map[string]bool{d.albums}},
-		{&AlbumMeta{}, "album_id", edited, []map[string]bool{d.albums, d.edited}},
-		{&Asset{}, "album_id", "album_id <> ''", []map[string]bool{d.albums, d.edited}},
-		{&BookletPage{}, "album_id", "album_id <> ''", []map[string]bool{d.albums, d.edited}},
-		{&Asset{}, "artist_id", "artist_id <> ''", []map[string]bool{d.artists}},
-		{&BookletPage{}, "song_id", "song_id <> ''", []map[string]bool{d.songs}},
-		{&Lyric{}, "song_id", "", []map[string]bool{d.songs}},
-		{&SongAccompaniment{}, "song_id", "", []map[string]bool{d.songs}},
-		{&SongAccompaniment{}, "accompaniment_song_id", "", []map[string]bool{d.songs}},
-		{&SongMark{}, "song_id", "", []map[string]bool{d.songs}},
-		{&SongTitle{}, "song_id", "", []map[string]bool{d.songs}},
+		{&Asset{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Images++; d.albums[id] = a }},
+		{&BookletPage{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Pages++; d.albums[id] = a }},
+		{&Asset{}, "artist_id", "artist_id <> '' AND artist_id" + notKept, func(id string) { d.artists[id] = true }},
+		{&BookletPage{}, "song_id", "song_id <> '' AND album_id" + notKept, func(id string) { s := d.songs[id]; s.Booklet = true; d.songs[id] = s }},
+		{&Lyric{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Lyrics, s.own = true, true; d.songs[id] = s }},
+		{&SongTitle{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Title, s.own = true, true; d.songs[id] = s }},
+		{&SongMark{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Kind, s.own = true, true; d.songs[id] = s }},
+		{&SongAccompaniment{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Accompaniment, s.own = true, true; d.songs[id] = s }},
+		{&SongAccompaniment{}, "accompaniment_song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Accompaniment = true; d.songs[id] = s }},
 	} {
 		var ids []string
-		db := tx.Model(q.model)
-		if q.where != "" {
-			db = db.Where(q.where)
-		}
-		if err := db.Distinct().Pluck(q.column, &ids).Error; err != nil {
+		if err := tx.Model(q.model).Where(q.where).Pluck(q.column, &ids).Error; err != nil {
 			return d, err
 		}
 		for _, id := range ids {
-			for _, m := range q.into {
-				m[id] = true
-			}
+			q.add(id)
 		}
 	}
 	return d, nil
@@ -353,20 +443,15 @@ func saveRefs[T any](tx *gorm.DB, key string, old, want map[string]T, same func(
 		}
 	}
 	const batch = 500
-	for len(changed) > 0 {
-		n := min(batch, len(changed))
-		part := changed[:n]
+	for part := range slices.Chunk(changed, batch) {
 		if err := upsert(tx, &part); err != nil {
 			return err
 		}
-		changed = changed[n:]
 	}
-	for len(drop) > 0 {
-		n := min(batch, len(drop))
-		if err := tx.Where(key+" IN ?", drop[:n]).Delete(new(T)).Error; err != nil {
+	for part := range slices.Chunk(drop, batch) {
+		if err := tx.Where(key+" IN ?", part).Delete(new(T)).Error; err != nil {
 			return err
 		}
-		drop = drop[n:]
 	}
 	return nil
 }

@@ -1,9 +1,10 @@
-import { CircleUser, Languages, MonitorPlay, Server, Users } from 'lucide-react'
+import { CircleUser, Languages, Link2, MonitorPlay, Server, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
 import { AccountSection } from './AccountSection'
 import { InterfaceSection } from './InterfaceSection'
+import { LibrarySection } from './LibrarySection'
 import { PlaybackSection } from './PlaybackSection'
 import { ServerSection } from './ServerSection'
 import { UsersSection } from './UsersSection'
@@ -24,6 +25,7 @@ export const SECTIONS: readonly SettingsSection[] = [
   { id: 'interface', labelKey: 'settings.interface.title', icon: Languages, component: InterfaceSection },
   { id: 'playback', labelKey: 'settings.playback.title', icon: MonitorPlay, component: PlaybackSection },
   { id: 'server', labelKey: 'settings.server.title', icon: Server, component: ServerSection, admin: true },
+  { id: 'library', labelKey: 'settings.library.title', icon: Link2, component: LibrarySection, admin: true },
   { id: 'users', labelKey: 'settings.users.title', icon: Users, component: UsersSection, admin: true },
 ]
 

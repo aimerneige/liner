@@ -15,8 +15,8 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots cabinet packaging styles offset alac artist-refresh song-titles artist-split)
-ND_PORT=${ND_PORT:-24533} LINER_PORT=${LINER_PORT:-28080}
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots cabinet packaging styles offset alac artist-refresh song-titles artist-split library-links)
+ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
 IMAGE=mcr.microsoft.com/playwright:v$VERSION-noble
@@ -35,7 +35,7 @@ stop_liner() {
 }
 cleanup() {
   stop_liner
-  docker rm -f "$TAG-nd" "$TAG-pw" >/dev/null 2>&1 || true
+  docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-pw" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -55,25 +55,33 @@ python3 scripts/gen-test-library.py dev/music # writes only what is missing
 # rootless Docker already maps container root to us; rootful needs --user
 USER_ARG=(--user "$(id -u):$(id -g)")
 docker info --format '{{.SecurityOptions}}' | grep -q rootless && USER_ARG=()
-mkdir -p "$WORK/nd"
-docker run -d --name "$TAG-nd" "${USER_ARG[@]}" -p "127.0.0.1:$ND_PORT:4533" -e ND_DEVAUTOCREATEADMINPASSWORD="$PASS" \
-  -e ND_LOGLEVEL=warn -v "$ROOT/dev/music:/music:ro,z" -v "$WORK/nd:/data:z" deluan/navidrome:latest >/dev/null
-ND=http://127.0.0.1:$ND_PORT
-wait_http "$ND/ping"
 scanned() {
-  curl -s "$ND/rest/getAlbumList2?u=admin&p=$PASS&v=1.16.1&c=e2e&f=json&type=newest&size=500" |
+  curl -s "$1/rest/getAlbumList2?u=admin&p=$PASS&v=1.16.1&c=e2e&f=json&type=newest&size=500" |
     python3 -c 'import json,sys; print(len(json.load(sys.stdin)["subsonic-response"].get("albumList2",{}).get("album",[])))' 2>/dev/null || echo 0
 }
-# done once the number of albums stops growing
-N=0
-for _ in $(seq 1 120); do
-  sleep 1
-  M=$(scanned)
-  [ "$M" -gt 0 ] && [ "$M" = "$N" ] && break
-  N=$M
-done
-[ "$N" -gt 0 ] || { echo "navidrome found no albums"; docker logs --tail 20 "$TAG-nd"; exit 1; }
-echo "$N albums"
+start_navidrome() { # name, port, music folder
+  local url=http://127.0.0.1:$2 n=0 m
+  mkdir -p "$WORK/$1"
+  docker run -d --name "$TAG-$1" "${USER_ARG[@]}" -p "127.0.0.1:$2:4533" -e ND_DEVAUTOCREATEADMINPASSWORD="$PASS" \
+    -e ND_LOGLEVEL=warn -v "$3:/music:ro,z" -v "$WORK/$1:/data:z" deluan/navidrome:latest >/dev/null
+  wait_http "$url/ping"
+  # done once the number of albums stops growing
+  for _ in $(seq 1 120); do
+    sleep 1
+    m=$(scanned "$url")
+    [ "$m" -gt 0 ] && [ "$m" = "$n" ] && break
+    n=$m
+  done
+  [ "$n" -gt 0 ] || { echo "navidrome found no albums"; docker logs --tail 20 "$TAG-$1"; exit 1; }
+  echo "$n albums"
+}
+ND=http://127.0.0.1:$ND_PORT
+start_navidrome nd "$ND_PORT" "$ROOT/dev/music"
+if [[ " ${TESTS[*]} " == *" library-links "* ]]; then
+  # the same music on another server, with one album renamed and one missing
+  python3 scripts/gen-test-library.py "$WORK/music2" --moved >/dev/null
+  start_navidrome nd2 "$ND2_PORT" "$WORK/music2"
+fi
 
 FAILED=()
 for t in "${TESTS[@]}"; do
@@ -94,7 +102,7 @@ for t in "${TESTS[@]}"; do
   esac
   if timeout -k 10 400 docker run --rm --name "$TAG-pw" --network host "${USER_ARG[@]}" -e HOME=/tmp \
     -e LINER_URL="http://127.0.0.1:$LINER_PORT" -e LINER_USER=admin -e LINER_PASS="$PASS" -e THEME="${THEME:-dark}" \
-    -e ND_URL="$ND" -e ND_USER=admin -e ND_PASS="$PASS" \
+    -e ND_URL="$ND" -e ND2_URL="http://127.0.0.1:$ND2_PORT" -e ND_USER=admin -e ND_PASS="$PASS" \
     -v "$ROOT/web:/w:z" -v "$OUT/$t:/out:z" -w /w "$IMAGE" node "e2e/$t.mjs" /out >"$OUT/$t/test.log" 2>&1; then
     echo "ok"
   else

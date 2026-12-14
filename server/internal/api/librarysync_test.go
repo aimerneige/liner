@@ -58,7 +58,7 @@ func TestLibrarySync(t *testing.T) {
 	}
 
 	db := openTestDB(t)
-	s, _, admin := newLiner(t, db, config.Config{})
+	s, router, admin := newLiner(t, db, config.Config{})
 	s.syncLibrary(t.Context()) // not connected: nothing to do
 	s.navidrome.Store(&subsonic.Creds{Base: nd.URL, User: "nd"})
 	admin.want(200, "PUT", "/api/albums/old/packaging", gin.H{"obiEnabled": true})
@@ -73,7 +73,7 @@ func TestLibrarySync(t *testing.T) {
 	set("old")
 	s.syncLibrary(t.Context())
 	var refs []store.SongRef
-	if db.Find(&refs); len(refs) != 3 || refs[0].Title != "t1" {
+	if db.Order("song_id").Find(&refs); len(refs) != 3 || refs[0].Title != "t1" {
 		t.Fatalf("%+v", refs)
 	}
 	n := reads
@@ -103,6 +103,46 @@ func TestLibrarySync(t *testing.T) {
 	// a last look before the connection is replaced
 	set("newer")
 	scan.LastScan = "3"
-	admin.want(200, "PUT", "/api/settings/navidrome", gin.H{"url": nd.URL, "username": "other", "password": "x"})
+	other := gin.H{"url": nd.URL, "username": "other", "password": "x"}
+	admin.want(200, "PUT", "/api/settings/navidrome", other)
 	on("newer")
+
+	// what a change would mean is told without changing anything
+	songs = nil
+	for _, id := range []string{"7", "8", "9"} {
+		songs = append(songs, subsonic.Song{ID: id, AlbumID: "elsewhere", Title: "other " + id})
+	}
+	albums = []subsonic.Album{{ID: "elsewhere", Name: "Elsewhere"}}
+	if r := admin.want(200, "POST", "/api/settings/navidrome/preview", other); r["albums"].(map[string]any)["missing"] != 1.0 {
+		t.Fatalf("%v", r)
+	}
+	on("newer")
+	scan.Scanning = true
+	if r := admin.want(409, "POST", "/api/settings/navidrome/preview", other); r["code"] != "scanning" {
+		t.Fatalf("%v", r)
+	}
+	scan.Scanning = false
+
+	// links by hand
+	r := admin.want(200, "POST", "/api/settings/library/check", nil)
+	lost := r["lost"].(map[string]any)["albums"].([]any)
+	if len(lost) != 1 || lost[0].(map[string]any)["id"] != "newer" || r["status"].(map[string]any)["syncedAt"] == nil {
+		t.Fatalf("%v", r)
+	}
+	if r := admin.want(200, "GET", "/api/settings/library/targets?kind=album&q=else", nil); len(r["targets"].([]any)) != 1 {
+		t.Fatalf("%v", r)
+	}
+	admin.want(400, "GET", "/api/settings/library/targets?kind=x&q=", nil)
+	if r := admin.want(409, "POST", "/api/settings/library/links", gin.H{"kind": "album", "from": "newer", "to": "nope"}); r["code"] != "noTarget" {
+		t.Fatalf("%v", r)
+	}
+	r = admin.want(200, "POST", "/api/settings/library/links", gin.H{"kind": "album", "from": "newer", "to": "elsewhere"})
+	on("elsewhere")
+	last := r["history"].([]any)[0].(map[string]any)
+	admin.want(200, "DELETE", "/api/settings/library/links/"+strconv.Itoa(int(last["id"].(float64))), nil)
+	on("newer")
+	admin.want(404, "DELETE", "/api/settings/library/links/999", nil)
+
+	admin.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	login(t, router, "bob", "bob-pass").want(403, "GET", "/api/settings/library", nil)
 }

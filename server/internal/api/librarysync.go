@@ -7,6 +7,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"liner/internal/store"
@@ -29,6 +30,16 @@ type librarySync struct {
 	// last problem and loss reported, so that each is logged only once
 	problem, lost string
 	wake          chan struct{}
+	// status is the same for the settings page, readable during a sync
+	status atomic.Pointer[libraryStatus]
+	// refs is held while the refs or links change, but not while reading from
+	// Navidrome, so that a person never waits for that.
+	refs sync.Mutex
+}
+
+type libraryStatus struct {
+	SyncedAt *time.Time `json:"syncedAt"`
+	Problem  string     `json:"problem,omitempty"`
 }
 
 // WatchLibrary keeps the refs up to date until ctx ends.
@@ -55,11 +66,18 @@ func (s *Server) wakeLibrary() {
 }
 
 // syncLibrary reads the library if Navidrome has scanned since last time.
-func (s *Server) syncLibrary(ctx context.Context) {
+func (s *Server) syncLibrary(ctx context.Context) { s.syncLibraryNow(ctx, false) }
+
+// syncLibraryNow reads it in any case if force is set. It returns false if
+// that is being done already.
+func (s *Server) syncLibraryNow(ctx context.Context, force bool) bool {
 	if !s.library.mu.TryLock() {
-		return // being read right now; do not wait for a server that may hang
+		return false // do not wait for a server that may hang
 	}
 	defer s.library.mu.Unlock()
+	if force {
+		s.library.seen = ""
+	}
 	problem := ""
 	if err := s.trySyncLibrary(ctx); err != nil && !errors.Is(err, subsonic.ErrNotConnected) && ctx.Err() == nil {
 		problem = err.Error()
@@ -68,6 +86,13 @@ func (s *Server) syncLibrary(ctx context.Context) {
 		log.Printf("library sync: %s (will retry)", problem)
 	}
 	s.library.problem = problem
+	st := &libraryStatus{Problem: problem}
+	if !s.library.at.IsZero() {
+		at := s.library.at
+		st.SyncedAt = &at
+	}
+	s.library.status.Store(st)
+	return true
 }
 
 func (s *Server) trySyncLibrary(ctx context.Context) error {
@@ -77,6 +102,9 @@ func (s *Server) trySyncLibrary(ctx context.Context) error {
 		return err
 	}
 	seen := cr.Base + "\n" + cr.User + "\n" + status.LastScan
+	if status.Scanning && s.library.at.IsZero() {
+		return errScanning
+	}
 	if status.Scanning || (seen == s.library.seen && time.Since(s.library.at) < libraryMaxAge) {
 		return nil
 	}
@@ -88,23 +116,31 @@ func (s *Server) trySyncLibrary(ctx context.Context) error {
 	if after, err := s.scanStatus(ctx, cr); err != nil {
 		return err
 	} else if after.Scanning || after.LastScan != status.LastScan {
-		return nil
+		return errScanning
 	}
 	if len(lib.Songs) == 0 {
-		return errors.New("Navidrome has no songs; keeping what is known")
+		return errNoSongs
 	}
+	s.library.refs.Lock()
 	res, err := store.SyncLibrary(s.db, lib, time.Now().UTC().Truncate(time.Millisecond))
+	s.library.refs.Unlock()
 	if err != nil {
 		return err
 	}
 	s.library.seen, s.library.at = seen, time.Now()
-	for _, l := range res.Relinked {
-		log.Printf("library sync: %q by %q is now %q by %q, its Liner data moved along (%s -> %s)",
-			l.FromName, l.FromArtist, l.ToName, l.ToArtist, l.FromID, l.ToID)
+	for _, l := range res.Links {
+		if l.Kind == store.KindAlbumLink {
+			log.Printf("library sync: %q by %q is now %q by %q, its Liner data moved along (%s -> %s)",
+				l.FromName, l.FromDetail, l.ToName, l.ToDetail, l.FromID, l.ToID)
+		}
+	}
+	if res.Songs.Linked+res.Artists.Linked > 0 {
+		log.Printf("library sync: the data of %d songs and %d artists moved to their new ids", res.Songs.Linked, res.Artists.Linked)
 	}
 	lost := ""
-	if res.LostAlbums > 0 || res.LostSongs > 0 {
-		lost = fmt.Sprintf("%d albums and %d songs with Liner data are not in Navidrome; the data is kept", res.LostAlbums, res.LostSongs)
+	if a, so, ar := res.Albums, res.Songs, res.Artists; a.Review+a.Missing+so.Review+so.Missing+ar.Review+ar.Missing > 0 {
+		lost = fmt.Sprintf("%d albums, %d songs and %d artists with Liner data are not in Navidrome; the data is kept, see Settings > Data links",
+			a.Review+a.Missing, so.Review+so.Missing, ar.Review+ar.Missing)
 	}
 	if lost != "" && lost != s.library.lost {
 		log.Printf("library sync: %s", lost)
@@ -112,6 +148,11 @@ func (s *Server) trySyncLibrary(ctx context.Context) error {
 	s.library.lost = lost
 	return nil
 }
+
+var (
+	errScanning = errors.New("Navidrome is scanning")
+	errNoSongs  = errors.New("Navidrome has no songs; keeping what is known")
+)
 
 // scanStatus fails fast: it also runs while someone waits to replace a
 // connection that may be dead.

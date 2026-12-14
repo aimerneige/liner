@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, type NavidromeConnection, type ServerSettings } from '../../api/client'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { api, ApiError, type LinkPreview, type NavidromeConnection, type ServerSettings } from '../../api/client'
 import { useT } from '../../i18n'
 import { toast, useUI } from '../../store/ui'
+import { PreviewTable } from './PreviewTable'
 import { Group, Row, Switch } from './parts'
 
 type BoolKey = 'netease' | 'artistImages' | 'albumCovers'
@@ -73,6 +74,13 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // before another library takes over: what becomes of the data
+  const [preview, setPreview] = useState<LinkPreview | string>()
+  const input = { url: url.trim(), username: username.trim(), password }
+  const edit = (set: (v: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
+    set(e.target.value)
+    setPreview(undefined)
+  }
 
   const run = async (change: () => Promise<ServerSettings>) => {
     setBusy(true)
@@ -83,16 +91,39 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
       // possibly another library: drop everything loaded from the previous one
       setTimeout(() => location.reload(), 900)
     } catch (e) {
-      const code = e instanceof ApiError ? e.code : undefined
-      if (code === 'wrongCredentials') setError(t('settings.server.errors.wrongCredentials'))
-      else if (code === 'unreachable') setError(t('settings.server.errors.unreachable', { error: (e as Error).message }))
-      else setError((e as Error).message)
+      setError(connectionError(e as Error))
       setBusy(false)
     }
   }
+  const connectionError = (e: Error) => {
+    const code = e instanceof ApiError ? e.code : undefined
+    if (code === 'wrongCredentials') return t('settings.server.errors.wrongCredentials')
+    if (code === 'unreachable') return t('settings.server.errors.unreachable', { error: e.message })
+    return e.message
+  }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    void run(() => api.connectNavidrome({ url: url.trim(), username: username.trim(), password }))
+    const sameServer = input.url.replace(/\/+$/, '') === conn.url && input.username === conn.username
+    if (preview || !conn.username || sameServer) void connect()
+    else void compare()
+  }
+  const connect = () => run(() => api.connectNavidrome(input))
+  const compare = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const p = await api.previewNavidrome(input)
+      const total = [p.albums, p.songs, p.artists].reduce((n, x) => n + x.same + x.linked + x.review + x.missing, 0)
+      if (!total) return void connect() // no data yet, nothing to tell
+      setPreview(p)
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : undefined
+      if (code === 'wrongCredentials' || code === 'unreachable') setError(connectionError(e as Error))
+      else if (code === 'scanning') setPreview(t('settings.library.preview.scanning'))
+      else if (code === 'empty') setPreview(t('settings.library.preview.empty'))
+      else setPreview(t('settings.library.preview.failed', { error: (e as Error).message }))
+    }
+    setBusy(false)
   }
   const hint = conn.saved
     ? t('settings.server.fromSettings', { url: conn.defaultUrl })
@@ -113,13 +144,13 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
             autoComplete="off"
             placeholder="http://navidrome:4533"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={edit(setUrl)}
           />
         </label>
         <div className="set-inline">
           <label className="field">
             {t('settings.server.username')}
-            <input className="input" autoCapitalize="none" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <input className="input" autoCapitalize="none" autoComplete="off" value={username} onChange={edit(setUsername)} />
           </label>
           <label className="field">
             {t('settings.server.password')}
@@ -129,7 +160,7 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
               autoComplete="new-password"
               placeholder={conn.username ? t('settings.server.passwordAgain') : undefined}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={edit(setPassword)}
             />
           </label>
         </div>
@@ -138,11 +169,17 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
             {error}
           </div>
         )}
+        {preview && <PreviewTable preview={preview} />}
         <div className="set-inline">
           <button className="btn primary" disabled={busy || !url.trim() || !username.trim() || !password}>
-            {busy && <span className="spinner" />} {t('settings.server.testAndSave')}
+            {busy && <span className="spinner" />} {preview ? t('settings.library.preview.confirm') : t('settings.server.testAndSave')}
           </button>
-          {conn.saved && (
+          {preview && (
+            <button type="button" className="btn" disabled={busy} onClick={() => setPreview(undefined)}>
+              {t('common.actions.cancel')}
+            </button>
+          )}
+          {conn.saved && !preview && (
             <button type="button" className="btn" disabled={busy} onClick={() => void run(api.resetNavidrome)}>
               {t('settings.server.useDefault')}
             </button>

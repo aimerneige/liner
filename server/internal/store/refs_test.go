@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -25,9 +26,26 @@ func lib(lines ...string) Library {
 	return l
 }
 
+// refsDB is an empty SQLite database, or the one in LINER_TEST_DRIVER and
+// LINER_TEST_DSN, which is emptied first (MySQL needs sql_mode=PIPES_AS_CONCAT).
 func refsDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	db, err := Open("sqlite", filepath.Join(t.TempDir(), "t.db"))
+	driver, dsn := "sqlite", filepath.Join(t.TempDir(), "t.db")
+	if d := os.Getenv("LINER_TEST_DRIVER"); d != "" {
+		driver, dsn = d, os.Getenv("LINER_TEST_DSN")
+	}
+	db, err := Open(driver, dsn)
+	if err == nil && driver != "sqlite" {
+		tables, _ := db.Migrator().GetTables()
+		for _, table := range tables {
+			if err := db.Migrator().DropTable(table); err != nil {
+				t.Fatal(err)
+			}
+		}
+		d, _ := db.DB()
+		d.Close()
+		db, err = Open(driver, dsn)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +122,7 @@ func TestSyncLibraryMovesEverythingAndRecordsIt(t *testing.T) {
 	// the cabinet was arranged before the sync: no reason to hold back
 	db.Create(&AlbumMeta{AlbumID: "A2", ShelfOrder: &seven})
 	res := sync(t, db, day0.Add(time.Hour), lib("A2: 1 2", "B: 5"))
-	if len(res.Relinked) != 1 || res.LostAlbums != 0 || res.LostSongs != 0 {
+	if len(res.Links) != 1 || res.Albums != (Tally{Same: 1, Linked: 1}) || res.Songs != (Tally{Same: 1}) {
 		t.Fatalf("%+v", res)
 	}
 	var m AlbumMeta
@@ -119,7 +137,7 @@ func TestSyncLibraryMovesEverythingAndRecordsIt(t *testing.T) {
 			t.Fatalf("%T on %v", model, ids)
 		}
 	}
-	var link AlbumRelink
+	var link Relink
 	db.First(&link)
 	if link.FromID != "A" || link.ToID != "A2" || link.FromName != "Name A" || link.ToName != "Name A2" {
 		t.Fatalf("%+v", link)
@@ -132,7 +150,7 @@ func TestSyncLibraryNeverOverwrites(t *testing.T) {
 	sync(t, db, day0, lib("A: 1 2"))
 	db.Create(&Asset{AlbumID: "A2", Kind: KindCover})
 	res := sync(t, db, day0.Add(time.Hour), lib("A2: 1 2"))
-	if len(res.Relinked) != 0 || res.LostAlbums != 1 || notesOf(t, db) != "A" {
+	if len(res.Links) != 0 || res.Albums != (Tally{Same: 1, Review: 1}) || notesOf(t, db) != "A" {
 		t.Fatalf("%+v", res)
 	}
 	// once the other data is removed, the way is free
@@ -150,10 +168,10 @@ func TestSyncLibraryRemembersWhatIsNeeded(t *testing.T) {
 	db.Create(&SongAccompaniment{SongID: "7", AccompanimentSongID: "8"})
 	db.Create(&Asset{ArtistID: "ar1", Kind: KindArtist})
 	l := lib("A: 1 2", "B: 5 6", "C: 7 8 9")
-	l.Artists = []ArtistRef{{"ar1", "One"}, {"ar2", "Two"}}
+	l.Artists = []ArtistRef{{ArtistID: "ar1", Name: "One"}, {ArtistID: "ar2", Name: "Two"}}
 	sync(t, db, day0, l)
 	res := sync(t, db, day0.Add(time.Hour), lib("Z: z"))
-	if res.LostAlbums != 1 || res.LostSongs != 3 {
+	if res.Albums != (Tally{Missing: 1}) || res.Songs != (Tally{Missing: 3}) {
 		t.Fatalf("%+v", res)
 	}
 	ids := func(model any, col string) string {
@@ -161,7 +179,7 @@ func TestSyncLibraryRemembersWhatIsNeeded(t *testing.T) {
 		db.Model(model).Order(col).Pluck(col, &out)
 		return strings.Join(out, " ")
 	}
-	if got := fmt.Sprint(ids(&AlbumRef{}, "album_id"), "|", ids(&SongRef{}, "song_id"), "|", ids(&ArtistRef{}, "artist_id")); got != "A Z|1 2 5 7 8 z|ar1" {
+	if got := fmt.Sprint(ids(&AlbumRef{}, "album_id"), "|", ids(&SongRef{}, "song_id"), "|", ids(&ArtistRef{}, "artist_id")); got != "A B C Z|1 2 5 6 7 8 9 z|ar1" {
 		t.Fatalf("remembered: %s", got)
 	}
 	var a AlbumRef

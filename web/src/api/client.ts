@@ -45,6 +45,84 @@ export interface ServerSettings {
   albumCovers: ServerSwitch
 }
 
+/** How Liner's data of one kind fares when Navidrome's ids change. */
+export interface LinkTally {
+  same: number
+  linked: number
+  /** has candidates, somebody has to choose */
+  review: number
+  missing: number
+}
+
+export interface LinkPreview {
+  albums: LinkTally
+  songs: LinkTally
+  artists: LinkTally
+}
+
+export type LinkKind = 'album' | 'song' | 'artist'
+
+/** Something in Navidrome that lost data may belong to. */
+export interface LinkTarget {
+  id: string
+  name: string
+  artist?: string
+  album?: string
+  year?: number
+  disc?: number
+  track?: number
+  duration?: number
+  /** of an album: how many songs it has, and how many of them fit */
+  songs?: number
+  matched?: number
+  /** has data of its own, which a link would replace */
+  occupied: boolean
+}
+
+export interface LostSong {
+  id: string
+  name: string
+  artist: string
+  disc: number
+  track: number
+  duration: number
+  data: { lyrics?: boolean; title?: boolean; kind?: boolean; accompaniment?: boolean; booklet?: boolean }
+  candidates: LinkTarget[]
+}
+
+export interface LostAlbum {
+  id: string
+  name: string
+  artist: string
+  year?: number
+  /** false: the album is there, only songs are lost */
+  gone: boolean
+  data: { details?: boolean; images?: number; pages?: number }
+  candidates: LinkTarget[]
+  songs: LostSong[]
+}
+
+export interface LostArtist {
+  id: string
+  name: string
+  candidates: LinkTarget[]
+}
+
+export interface LinkGroup {
+  id: number
+  at: string
+  /** unset: linked automatically */
+  by?: string
+  undone: boolean
+  links: { kind: LinkKind; fromName: string; fromDetail: string; toName: string; toDetail: string }[]
+}
+
+export interface LibraryLinks {
+  status: { syncedAt: string | null; problem?: string }
+  lost: { albums: LostAlbum[]; artists: LostArtist[] }
+  history: LinkGroup[]
+}
+
 export interface Song {
   id: string
   title: string
@@ -427,6 +505,15 @@ export const api = {
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
+  /** what connecting there would mean for Liner's data; changes nothing */
+  previewNavidrome: (c: { url: string; username: string; password: string }) =>
+    request<LinkPreview>('POST', '/settings/navidrome/preview', c),
+  libraryLinks: () => request<LibraryLinks>('GET', '/settings/library'),
+  checkLibrary: () => request<LibraryLinks>('POST', '/settings/library/check'),
+  linkTargets: (kind: LinkKind, text: string, signal?: AbortSignal) =>
+    request<{ targets: LinkTarget[] }>('GET', '/settings/library/targets' + q({ kind, q: text }), undefined, signal).then((r) => r.targets),
+  link: (l: { kind: LinkKind; from: string; to: string; replace: boolean }) => request<LibraryLinks>('POST', '/settings/library/links', l),
+  unlink: (group: number) => request<LibraryLinks>('DELETE', `/settings/library/links/${group}`),
   resetNavidrome: () => request<ServerSettings>('DELETE', '/settings/navidrome'),
   users: () => request<{ users: User[] }>('GET', '/users'),
   createUser: (u: { username: string; password: string; role: Role }) => request<User>('POST', '/users', u),

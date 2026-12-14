@@ -179,6 +179,128 @@ ul.set-note {
 .set-user-password {
   flex-basis: 100%;
 }
+.set-preview {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.set-preview table {
+  width: 100%;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+}
+.set-preview caption {
+  padding-bottom: 8px;
+  text-align: left;
+  font-weight: 500;
+}
+.set-preview th {
+  padding: 5px 8px 5px 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.set-preview td,
+.set-preview thead th {
+  padding: 5px 0 5px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.set-preview td.none {
+  color: var(--text-3);
+}
+.set-preview td.review,
+.set-preview td.missing {
+  font-weight: 700;
+}
+.set-preview td.missing {
+  color: var(--danger-text);
+}
+.set-lost {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 18px;
+  font-size: 14px;
+}
+.set-lost + .set-lost,
+.set-history + .set-history {
+  border-top: 1px solid var(--line);
+}
+.set-lost-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.set-lost summary,
+.set-missing summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.set-missing > summary {
+  margin: 0 0 8px 4px;
+  font-weight: 600;
+}
+.set-missing .set-note {
+  margin-bottom: 10px;
+}
+.set-lost-song {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0 2px 14px;
+  font-size: 13.5px;
+}
+.set-targets,
+.set-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.set-found {
+  grid-column: 1 / -1;
+}
+.set-targets > .set-link {
+  margin-left: 0;
+  font-size: 12.5px;
+}
+.set-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.set-target-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.set-target-text small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.set-target .btn {
+  flex: none;
+}
+.set-history svg {
+  vertical-align: -2px;
+}
+.set-history.undone .set-label div {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
 .settings-body .select option {
   background: var(--bg-2);
 }

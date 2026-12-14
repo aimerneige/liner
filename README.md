@@ -75,13 +75,16 @@ docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
 
 有些多碟专辑没有写碟号标签，只按 `CD1`、`Disc 2 标题` 这样的文件夹分碟。Liner 会从文件夹名识别碟号和碟名（有标签时以标签为准）。这需要 Navidrome 提供真实路径，所以连接时 Liner 会为自己的播放器（Navidrome 的「设置 → 播放器 → liner」）打开「报告真实路径」，不影响其他客户端。旧版本保存的连接没有打开这一项：在这里重新连接一次，或在 Navidrome 中手动打开即可。
 
-### 改标签后数据如何跟随
+### 换 Navidrome 或改标签后数据如何对应
 
-Liner 的数据按 Navidrome 的 ID 保存，而专辑 ID 由标签算出：改了专辑名等标签，ID 就会变。Liner 每分钟检查 Navidrome 是否扫描过，扫描过就重新记录每张专辑、每首歌和艺术家对应的原始标签；发现专辑 ID 消失时，根据其中歌曲的去向，把元数据、包装、图片、歌词本和唱片柜位置移到新专辑，并写入日志。逐个文件修改、中途被扫描到也没关系，24 小时内改完即可。
+Liner 的数据按 Navidrome 的 ID 保存，而 ID 会变：专辑 ID 由标签算出，改专辑名就会变；歌曲 ID 在首次入库时随机生成，Navidrome 重新建库后全部改变。Liner 每分钟检查 Navidrome 是否扫描过，扫描过就重新记录每张专辑、每首歌和艺术家的原始标签。ID 消失时，凭这些记录找到新的 ID，把数据移过去：
 
-只有去向明确时才会自动移动。专辑被拆开、合并，或新专辑已经有自己的数据时不会处理，原数据保留在数据库中，日志会给出数量。Navidrome 正在扫描、连不上或曲库为空时不做任何判断。
+- **改了标签**：歌曲 ID 不变，看专辑里的歌去了哪张专辑。逐个文件修改也可以，24 小时内改完即可。
+- **换了 Navidrome**：按 MusicBrainz ID，或专辑名 + 艺术家 + 曲目对应专辑；在同一张专辑内按歌名、碟号、音轨号和时长对应歌曲；按名字对应艺术家照片。
 
-歌词、歌名等歌曲数据在改标签、移动文件时不受影响；但换成重新建库的 Navidrome 后，歌曲 ID 会全部改变，目前还不能自动关联。更换机器时请连同 Navidrome 的数据目录一起迁移。
+只有唯一且明确、目标上也没有数据时才会自动关联。其余（专辑被拆开或合并、改了名字又换了服务器等）列在「设置 → 数据关联」中，由管理员从候选中选择，或搜索后手动关联。目标已有数据时，确认后会替换。自动和手动的关联都可以撤销，被替换的数据也会恢复；撤销过的不会再自动关联。没有对应项的数据一直保留，不会删除。
+
+在「设置 → 服务器」中连接另一台 Navidrome 时，会先显示有多少数据不受影响、能自动关联、需要确认或找不到，确认后才切换。Navidrome 正在扫描、连不上或曲库为空时不做任何判断。收藏和播放统计保存在 Navidrome 账号中，不会转移。
 
 ### 设置的优先级
 
@@ -130,6 +133,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | --- | --- |
 | `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
 | `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
+| `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
@@ -221,6 +225,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT | `/api/songs/:id/kind` | 管理员 | 标记伴奏 / 纯音乐 |
 | GET | `/api/settings` | 管理员 | 服务器设置 |
 | PUT / DELETE | `/api/settings/navidrome` | 管理员 | 连接 Navidrome / 恢复默认 |
+| POST | `/api/settings/navidrome/preview` | 管理员 | 预览换成另一台 Navidrome 后数据能否对应，不做更改 |
+| GET / POST | `/api/settings/library` · `/api/settings/library/check` | 管理员 | 待关联的数据和关联记录；立即重新读取音乐库 |
+| GET | `/api/settings/library/targets?kind=&q=` | 管理员 | 搜索可关联的专辑 / 歌曲 / 艺术家（`album` / `song` / `artist`） |
+| POST / DELETE | `/api/settings/library/links` · `/api/settings/library/links/:group` | 管理员 | `{"kind","from","to","replace"}` 手动关联；撤销一组关联 |
 | PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`artistImages`；`value: null` 恢复默认 |
 | GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |
 
@@ -236,7 +244,7 @@ server/
   internal/lyrics      LRCLIB、网易云、打分排序
   internal/artistimg   Deezer 艺术家照片
   internal/coverart    Deezer、iTunes 专辑封面
-  internal/api         Gin 路由：认证、用户、设置、资料库、媒体代理、元数据、歌词本、歌词、伴奏
+  internal/api         Gin 路由：认证、用户、设置、数据关联、资料库、媒体代理、元数据、歌词本、歌词、伴奏
 web/src
   api/                 API 客户端与类型
   audio/               音频格式选择与转码回退；引擎入口

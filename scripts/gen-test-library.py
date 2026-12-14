@@ -5,10 +5,11 @@ Writes quiet sine-tone WAV files with ID3v2.3 tags (title, artist, album, track,
 disc, year, genre) and, but for one album, an embedded PNG cover, so Navidrome can index them.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
-    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums]
+    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved]
 
 The optional second argument adds that many synthetic albums (10 short
-tracks each) for load testing.
+tracks each) for load testing. With --moved instead, one album has another
+name and one is missing, for trying out a change of servers.
 """
 import functools
 import math
@@ -126,8 +127,12 @@ def synthetic(n):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "dev/music"
-    extra = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    for a in ALBUMS + list(synthetic(extra)):
+    moved = sys.argv[2:] == ["--moved"]
+    extra = int(sys.argv[2]) if len(sys.argv) > 2 and not moved else 0
+    albums = ALBUMS + list(synthetic(extra))
+    if moved:
+        albums = [dict(a, album={"范特西": "Fantasy"}.get(a["album"], a["album"])) for a in albums if a["artist"] != "fripSide"]
+    for a in albums:
         cover = a["color"] and png(240, 240, a["color"])
         d = os.path.join(out, a["artist"], a["album"])
         os.makedirs(d, exist_ok=True)
