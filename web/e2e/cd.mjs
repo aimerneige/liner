@@ -27,6 +27,43 @@ const checkCase = async () => {
   assert.equal(await page.locator('.hf-case').evaluate((el) => getComputedStyle(el).transform), 'none')
 }
 
+// Each brightness level must have exactly one square emitter pattern everywhere
+// on the glass, including the text, counters, progress boundary and icons.
+const checkMatrix = async () => {
+  const display = page.locator('.hf-vfd canvas[data-pitch]')
+  await display.waitFor()
+  const result = await display.evaluate((el) => {
+    const pitch = Number(el.dataset.pitch)
+    const ctx = el.getContext('2d')
+    const { width, height } = el
+    const rect = el.getBoundingClientRect()
+    if (width % pitch || height % pitch || ctx.imageSmoothingEnabled) return 'fractional matrix'
+    if (Math.round(rect.width * devicePixelRatio) !== width || Math.round(rect.height * devicePixelRatio) !== height) {
+      return 'scaled backing store'
+    }
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer)
+    const patterns = new Map()
+    for (let y = 0; y < height; y += pitch) {
+      for (let x = 0; x < width; x += pitch) {
+        const base = y * width + x
+        const reference = patterns.get(pixels[base])
+        if (reference === undefined) {
+          patterns.set(pixels[base], base)
+          continue
+        }
+        for (let dy = 0; dy < pitch; dy++) {
+          for (let dx = 0; dx < pitch; dx++) {
+            const offset = dy * width + dx
+            if (pixels[base + offset] !== pixels[reference + offset]) return 'inconsistent dot'
+          }
+        }
+      }
+    }
+    return patterns.size >= 4 && patterns.size <= 6 ? 'ok' : 'unexpected brightness levels'
+  })
+  assert.equal(result, 'ok')
+}
+
 await step('alignment', async () => {
   await checkCase()
   await page.locator('.hf-case').hover()
@@ -54,6 +91,7 @@ await step('transport', async () => {
   await page.locator(`.hf-vfd [data-line="${line}"][aria-current=true]`).click()
   await paused(false)
   assert.ok(Math.abs((await time()) - line * 4) < 1)
+  await checkMatrix()
   await shot('stereo')
 })
 
@@ -112,6 +150,7 @@ await step('mobile', async () => {
   await checkCase()
   const rack = await page.locator('.hf-rack').boundingBox()
   assert.ok((await page.locator('.hf-vfd').boundingBox()).y >= rack.y + rack.height)
+  await checkMatrix()
   await shot('mobile')
   await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) => route.fulfill({ json: { found: false } }))
   await press('下一首')

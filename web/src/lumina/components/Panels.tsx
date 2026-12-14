@@ -162,23 +162,28 @@ export function SettingsPanel() {
         )}
       </Section>
 
-      <Section title={t('lyrics.lumina.settings.fontSection')} hint={t('lyrics.lumina.settings.fontHint')}>
-        <div className="font-list">
-          {(['auto', ...Object.keys(FONTS)] as FontId[]).map((f) => {
-            if (f !== 'auto') ensureFont(f)
-            return (
-              <button
-                key={f}
-                className={'font-item' + (s.font === f ? ' on' : '')}
-                onClick={() => set('font', f)}
-                style={{ fontFamily: f === 'auto' ? undefined : FONTS[f].stack }}
-              >
-                <span className="fi-sample">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoSample') : '光の歌 Lumina'}</span>
-                <span className="fi-name">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoName') : fontLabel(f, t)}</span>
-              </button>
-            )
-          })}
-        </div>
+      <Section
+        title={t('lyrics.lumina.settings.fontSection')}
+        hint={s.style === 'cd' ? t('lyrics.lumina.cd.bitmapHint') : t('lyrics.lumina.settings.fontHint')}
+      >
+        {s.style !== 'cd' && (
+          <div className="font-list">
+            {(['auto', ...Object.keys(FONTS)] as FontId[]).map((f) => {
+              if (f !== 'auto') ensureFont(f)
+              return (
+                <button
+                  key={f}
+                  className={'font-item' + (s.font === f ? ' on' : '')}
+                  onClick={() => set('font', f)}
+                  style={{ fontFamily: f === 'auto' ? undefined : FONTS[f].stack }}
+                >
+                  <span className="fi-sample">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoSample') : '光の歌 Lumina'}</span>
+                  <span className="fi-name">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoName') : fontLabel(f, t)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         <Slider
           label={t('lyrics.lumina.settings.fontSize')}
           value={s.fontScale}
@@ -188,15 +193,17 @@ export function SettingsPanel() {
           onChange={up('fontScale')}
           fmt={(v) => `${Math.round(v * 100)}%`}
         />
-        <Slider
-          label={t('lyrics.lumina.settings.fontWeight')}
-          value={s.weight}
-          min={-4}
-          max={1}
-          step={1}
-          onChange={up('weight')}
-          fmt={(v) => (v > 0 ? `+${v * 100}` : `${v * 100}`)}
-        />
+        {s.style !== 'cd' && (
+          <Slider
+            label={t('lyrics.lumina.settings.fontWeight')}
+            value={s.weight}
+            min={-4}
+            max={1}
+            step={1}
+            onChange={up('weight')}
+            fmt={(v) => (v > 0 ? `+${v * 100}` : `${v * 100}`)}
+          />
+        )}
         <Toggle
           label={t('lyrics.lumina.settings.pangu')}
           hint={t('lyrics.lumina.settings.panguHint')}

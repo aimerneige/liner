@@ -87,6 +87,7 @@ export function fontLabel(id: Exclude<FontId, 'auto'>, translate: TranslateFn = 
 }
 
 export function resolveFont(font: FontId, style: StyleId) {
+  if (style === 'cd') return 'monospace' // LD-80 loads its own bitmap data.
   const id = font === 'auto' ? STYLE_FONT[style] : font
   ensureFont(id)
   return FONTS[id].stack
