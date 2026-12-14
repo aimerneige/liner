@@ -167,11 +167,12 @@ func TestSyncLibraryRemembersWhatIsNeeded(t *testing.T) {
 	db.Create(&Lyric{SongID: "5", Content: "la"})
 	db.Create(&SongAccompaniment{SongID: "7", AccompanimentSongID: "8"})
 	db.Create(&Asset{ArtistID: "ar1", Kind: KindArtist})
+	db.Create(&Asset{ArtistID: NameIDPrefix + "x", Kind: KindArtist}) // Liner's own id
 	l := lib("A: 1 2", "B: 5 6", "C: 7 8 9")
 	l.Artists = []ArtistRef{{ArtistID: "ar1", Name: "One"}, {ArtistID: "ar2", Name: "Two"}}
 	sync(t, db, day0, l)
 	res := sync(t, db, day0.Add(time.Hour), lib("Z: z"))
-	if res.Albums != (Tally{Missing: 1}) || res.Songs != (Tally{Missing: 3}) {
+	if res.Albums != (Tally{Missing: 1}) || res.Songs != (Tally{Missing: 3}) || res.Artists != (Tally{Missing: 1}) {
 		t.Fatalf("%+v", res)
 	}
 	ids := func(model any, col string) string {

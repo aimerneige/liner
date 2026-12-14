@@ -55,7 +55,7 @@ func uniqueNames(names []string) []string {
 // artist that comes out of a split; findArtist also finds Navidrome's by it.
 func nameID(name string) string {
 	h := sha256.Sum256([]byte(foldName(name)))
-	return "liner-" + hex.EncodeToString(h[:16])
+	return store.NameIDPrefix + hex.EncodeToString(h[:16])
 }
 
 // creditMarks are the splits set by hand, by store.ArtistCredit key.
@@ -248,7 +248,7 @@ func (s *Server) splitArtistHits(ctx context.Context, q string, hits []subsonic.
 		names := marks.split(hit.Name)
 		if whole(hit.Name, names) {
 			// a track artist may also be half of a joint album credit
-			if a, ok := by[foldName(hit.Name)]; ok && strings.HasPrefix(a.ID, "liner-") {
+			if a, ok := by[foldName(hit.Name)]; ok && strings.HasPrefix(a.ID, store.NameIDPrefix) {
 				hit = a
 			}
 			add(hit)

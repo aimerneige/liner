@@ -53,6 +53,10 @@ type SongRef struct {
 	GoneAt      *time.Time
 }
 
+// NameIDPrefix starts the ids Liner itself gives to artists it knows by name
+// only. They depend on nothing but the name, so they are never lost.
+const NameIDPrefix = "liner-"
+
 // ArtistRef names a Navidrome artist.
 type ArtistRef struct {
 	ArtistID string `gorm:"primaryKey;size:64"`
@@ -409,7 +413,7 @@ func loadDataIDs(tx *gorm.DB) (dataIDs, error) {
 	}{
 		{&Asset{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Images++; d.albums[id] = a }},
 		{&BookletPage{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Pages++; d.albums[id] = a }},
-		{&Asset{}, "artist_id", "artist_id <> '' AND artist_id" + notKept, func(id string) { d.artists[id] = true }},
+		{&Asset{}, "artist_id", "artist_id <> '' AND artist_id NOT LIKE '" + NameIDPrefix + "%' AND artist_id" + notKept, func(id string) { d.artists[id] = true }},
 		{&BookletPage{}, "song_id", "song_id <> '' AND album_id" + notKept, func(id string) { s := d.songs[id]; s.Booklet = true; d.songs[id] = s }},
 		{&Lyric{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Lyrics, s.own = true, true; d.songs[id] = s }},
 		{&SongTitle{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Title, s.own = true, true; d.songs[id] = s }},

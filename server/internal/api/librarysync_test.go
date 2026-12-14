@@ -53,7 +53,8 @@ func TestLibrarySync(t *testing.T) {
 		albums = []subsonic.Album{{ID: album, Name: album}}
 		songs = nil
 		for _, id := range []string{"1", "2", "3"} {
-			songs = append(songs, subsonic.Song{ID: id, AlbumID: album, Title: "t\x00" + id})
+			songs = append(songs, subsonic.Song{ID: id, AlbumID: album, Title: "t\x00" + id, ArtistID: "solo", Artist: "Guest",
+				Artists: []subsonic.ArtistID3{{ID: "duo", Name: "Duo"}}})
 		}
 	}
 
@@ -75,6 +76,11 @@ func TestLibrarySync(t *testing.T) {
 	var refs []store.SongRef
 	if db.Order("song_id").Find(&refs); len(refs) != 3 || refs[0].Title != "t1" {
 		t.Fatalf("%+v", refs)
+	}
+	// artists without an album of their own are known from the songs
+	var artists []string
+	if db.Model(&store.ArtistRef{}).Order("artist_id").Pluck("name", &artists); len(artists) != 2 || artists[0] != "Duo" || artists[1] != "Guest" {
+		t.Fatalf("%v", artists)
 	}
 	n := reads
 	s.syncLibrary(t.Context())

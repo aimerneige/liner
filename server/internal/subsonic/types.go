@@ -29,6 +29,12 @@ type Song struct {
 	BitDepth     int    `json:"bitDepth,omitempty"`
 	Starred      string `json:"starred,omitempty"`
 	PlayCount    int    `json:"playCount,omitempty"`
+	// OpenSubsonic: everybody credited, with the composers and so on
+	Artists      []ArtistID3 `json:"artists,omitempty"`
+	AlbumArtists []ArtistID3 `json:"albumArtists,omitempty"`
+	Contributors []struct {
+		Artist ArtistID3 `json:"artist"`
+	} `json:"contributors,omitempty"`
 	// OpenSubsonic: the recording
 	MusicBrainzID string `json:"musicBrainzId,omitempty"`
 	ReplayGain    *struct {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -195,8 +196,25 @@ func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Libr
 			Artist: noNUL(so.Artist), DiscNo: disc, Track: so.Track, Duration: so.Duration, Path: noNUL(so.Path),
 		})
 	}
+	// the list of artists has only those of albums, but others have a page too
+	known := map[string]bool{}
+	add := func(id, name string) {
+		if id != "" && !known[id] {
+			known[id] = true
+			lib.Artists = append(lib.Artists, store.ArtistRef{ArtistID: id, Name: noNUL(name)})
+		}
+	}
 	for _, a := range artists {
-		lib.Artists = append(lib.Artists, store.ArtistRef{ArtistID: a.ID, Name: noNUL(a.Name)})
+		add(a.ID, a.Name)
+	}
+	for _, so := range songs {
+		for _, a := range slices.Concat(so.Artists, so.AlbumArtists) {
+			add(a.ID, a.Name)
+		}
+		for _, c := range so.Contributors {
+			add(c.Artist.ID, c.Artist.Name)
+		}
+		add(so.ArtistID, so.Artist)
 	}
 	return lib, nil
 }
