@@ -242,7 +242,6 @@ export function NowPlaying() {
             palette={palette}
             accent={accent}
             album={album?.id === song?.albumId ? album : undefined}
-            onOpenBooklet={() => setBookletOpen(true)}
           />
         ) : (
           <div className="np-empty">

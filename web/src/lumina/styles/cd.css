@@ -576,8 +576,8 @@
     0 0 0 0.17cqw #56260e, inset 0 0.24cqw #ffcf9b, inset 0 -0.26cqw #9e3914,
     0 0.5cqw #67260c, 0 0.85cqw 0.6cqw #2e170a80;
 }
-.st-cd :is(.hf-rack button, .hf-booklet):enabled:hover { filter: brightness(1.13); }
-.st-cd :is(.hf-rack button, .hf-booklet):enabled:active {
+.hf-rack button:enabled:hover { filter: brightness(1.13); }
+.hf-rack button:enabled:active {
   transform: translateY(0.3cqw);
   filter: brightness(0.91);
   box-shadow: 0 0 0 0.2cqw #29241e, inset 0 0.5cqw 0.85cqw #190b0466;
@@ -671,22 +671,7 @@
   font: italic 900 5cqw/1 Georgia, serif;
   letter-spacing: -0.07em;
 }
-.hf-booklet {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  margin-left: auto;
-  margin-bottom: 0.55cqw;
-  width: 22cqw;
-  height: 6cqw;
-  gap: 1.4cqw;
-  font-size: 1.85cqw;
-}
-.hf-booklet svg { fill: none; stroke-width: 2.2; width: 3.3cqw; height: 3.3cqw; }
 
-@container (max-height: 400px) {
-  .hf-booklet { height: 7.7cqw; width: 26cqw; font-size: 2.15cqw; }
-}
 @container (max-width: 530px) {
   .hf-player { height: 27cqw; }
   .hf-transport { width: 67%; height: 30%; bottom: 10%; }

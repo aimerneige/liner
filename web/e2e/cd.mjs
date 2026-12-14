@@ -127,7 +127,7 @@ await step('tray', async () => {
 })
 
 await step('booklet', async () => {
-  await page.click('.hf-booklet')
+  await page.keyboard.press('b')
   await page.waitForSelector('.bk.embedded')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.bk.embedded', { state: 'detached' })

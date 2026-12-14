@@ -1,4 +1,4 @@
-import { BookOpen, FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react'
+import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { sized } from '../../api/client'
@@ -255,7 +255,7 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
   )
 }
 
-function LyricMonitor({ track, lyrics, settings, album, onOpenBooklet, number }: StyleProps & { number: string }) {
+function LyricMonitor({ track, lyrics, settings, number }: StyleProps & { number: string }) {
   const t = useT()
   const duration = usePlayer((s) => s.duration)
   const kind = usePlayer((s) => s.lyricsPayload?.kind ?? s.queue[s.index]?.kind)
@@ -282,16 +282,6 @@ function LyricMonitor({ track, lyrics, settings, album, onOpenBooklet, number }:
         <div className="hf-panel-strip">
           <b>Liner</b>
           <span>LD-80 &nbsp; DOT MATRIX DISPLAY</span>
-          {album && onOpenBooklet && (
-            <button
-              className="hf-key hf-booklet"
-              onClick={onOpenBooklet}
-              title={t('lyrics.lumina.controls.viewBooklet')}
-              aria-label={t('player.booklet.openBooklet')}
-            >
-              <BookOpen /> BOOKLET
-            </button>
-          )}
         </div>
       </div>
     </section>

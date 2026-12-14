@@ -15,7 +15,6 @@ export interface StyleProps {
   accent: string
   settings: Settings
   album?: AlbumDetail
-  onOpenBooklet?: () => void
 }
 
 export function seekToLine(line: LyricLine) {
