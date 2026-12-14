@@ -12,7 +12,6 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
 	"liner/internal/coverart"
 	"liner/internal/store"
@@ -221,7 +220,7 @@ func hasUpload(covers []store.Asset) bool {
 // replaceFetchedCover saves a fetched cover over an earlier fetched one, never
 // over an upload.
 func (s *Server) replaceFetchedCover(a *store.Asset, data []byte) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.assetTransaction(a, data, func(tx *assetTx) error {
 		var old []store.Asset
 		if err := tx.Select("id", "source").Where("album_id = ? AND kind = ?", a.AlbumID, store.KindCover).Find(&old).Error; err != nil {
 			return err
@@ -233,10 +232,10 @@ func (s *Server) replaceFetchedCover(a *store.Asset, data []byte) error {
 		for i, o := range old {
 			ids[i] = o.ID
 		}
-		if err := deleteAssets(tx, ids); err != nil {
+		if err := tx.deleteAssets(ids...); err != nil {
 			return err
 		}
-		return createAsset(tx, a, data)
+		return tx.Create(a).Error
 	})
 }
 

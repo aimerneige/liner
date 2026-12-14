@@ -96,7 +96,7 @@ func TestArtistLookupsAreCachedInDatabase(t *testing.T) {
 
 	// pruning drops long-unused pictures
 	s.db.Model(&store.RemoteImage{}).Where("1 = 1").Update("used_at", time.Now().Add(-2*remoteImageIdle))
-	if err := store.PruneRemoteCache(s.db, time.Now().Add(-remoteSearchTTL), time.Now().Add(-remoteImageIdle)); err != nil {
+	if err := store.PruneRemoteCache(s.db, s.files.Remote, time.Now().Add(-remoteSearchTTL), time.Now().Add(-remoteImageIdle)); err != nil {
 		t.Fatal(err)
 	}
 	var n int64

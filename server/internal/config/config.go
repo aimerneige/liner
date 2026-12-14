@@ -5,6 +5,7 @@ package config
 import (
 	"bufio"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +17,9 @@ type Config struct {
 	// Database: sqlite | postgres | mysql
 	DBDriver string
 	DBDSN    string
+
+	// DataDir holds uploaded pictures and the picture cache.
+	DataDir string
 
 	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533, and the
 	// account Liner uses there. Defaults for the connection on the settings page.
@@ -44,10 +48,12 @@ type Config struct {
 
 func Load() Config {
 	loadDotEnv(".env")
+	driver, dsn := strings.ToLower(env("LINER_DB_DRIVER", "sqlite")), env("LINER_DB_DSN", "data/liner.db")
 	return Config{
 		Addr:                 env("LINER_ADDR", ":8080"),
-		DBDriver:             strings.ToLower(env("LINER_DB_DRIVER", "sqlite")),
-		DBDSN:                env("LINER_DB_DSN", "data/liner.db"),
+		DBDriver:             driver,
+		DBDSN:                dsn,
+		DataDir:              env("LINER_DATA_DIR", defaultDataDir(driver, dsn)),
 		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
 		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),
 		NavidromeUser:        env("LINER_NAVIDROME_USER", ""),
@@ -63,6 +69,17 @@ func Load() Config {
 		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
 	}
+}
+
+// defaultDataDir is the folder of the SQLite file, or else ./data.
+func defaultDataDir(driver, dsn string) string {
+	if driver == "sqlite" || driver == "sqlite3" {
+		path, _, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
+		if path != "" && !strings.HasPrefix(path, ":memory:") {
+			return filepath.Dir(path)
+		}
+	}
+	return "data"
 }
 
 func env(k, def string) string {

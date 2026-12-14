@@ -236,9 +236,9 @@ func (s *Server) deleteUser(c *gin.Context) {
 	if u == nil {
 		return
 	}
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		if u.AvatarID != nil {
-			if err := deleteAssets(tx, []uint{*u.AvatarID}); err != nil {
+			if err := tx.deleteAssets(*u.AvatarID); err != nil {
 				return err
 			}
 		}
@@ -304,20 +304,20 @@ const maxAvatarMB = 4 // the web client sends a 512 px crop
 func (s *Server) setAvatar(sess *store.Session, a *store.Asset, data []byte) error {
 	key := store.UserKey(sess.Username)
 	defer s.users.drop(key)
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.assetTransaction(a, data, func(tx *assetTx) error {
 		var row store.User
 		if err := tx.First(&row, "user_key = ?", key).Error; err != nil {
 			return err
 		}
 		if row.AvatarID != nil {
-			if err := deleteAssets(tx, []uint{*row.AvatarID}); err != nil {
+			if err := tx.deleteAssets(*row.AvatarID); err != nil {
 				return err
 			}
 		}
 		var id *uint
 		if a != nil {
 			a.Kind = store.KindAvatar
-			if err := createAsset(tx, a, data); err != nil {
+			if err := tx.Create(a).Error; err != nil {
 				return err
 			}
 			id = &a.ID

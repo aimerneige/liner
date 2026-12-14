@@ -39,7 +39,7 @@ export default function ArtistPage() {
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="artist-hero">
-        <Cover src={a?.imageUrl || sized(a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
+        <Cover src={sized(a?.imageUrl || a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
         <div>
           <div className="page-sub">{t('library.artists.title')}</div>
           <h1 className="page-title" style={{ fontSize: 44 }}>

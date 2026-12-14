@@ -36,7 +36,7 @@ function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
     >
       <div className="acard-art" onClick={open} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
         <div className="acard-disc">
-          <Disc art={album.discUrl ?? sized(album.coverUrl, 300)} size="100%" />
+          <Disc art={sized(album.discUrl ?? album.coverUrl, 300)} size="100%" />
         </div>
         <div className="acard-cover">
           <Cover src={sized(album.coverUrl, 400)} alt={album.name} fallback={album.name} />

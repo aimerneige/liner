@@ -27,7 +27,8 @@ services:
       # Owner of ./liner-data on the host (run `id` to see yours); default 1000
       # PUID: 1000
       # PGID: 1000
-      # SQLite by default. For PostgreSQL, uncomment the postgres service and:
+      # SQLite by default; pictures are files in ./liner-data with every
+      # database, so keep that volume. For PostgreSQL, uncomment the postgres service and:
       # LINER_DB_DRIVER: postgres
       # LINER_DB_DSN: host=postgres user=liner password=liner dbname=liner sslmode=disable
       # For MySQL / MariaDB:

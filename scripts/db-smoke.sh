@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-test Liner against a database provider.
 #   scripts/db-smoke.sh <driver> <dsn> [navidrome_user] [navidrome_password]
-# Starts the server on 127.0.0.1:8091, exercises upserts, blobs, ordering,
+# Starts the server on 127.0.0.1:8091, exercises upserts, pictures, ordering,
 # accounts and settings, then stops it. Use an empty database. Requires a running Navidrome at $LINER_NAVIDROME_URL.
 set -euo pipefail
 DRIVER=$1
@@ -12,12 +12,13 @@ BIN=${LINER_BIN:-server/liner}
 B=http://127.0.0.1:8091/api
 JAR=$(mktemp)
 LOG=$(mktemp)
+DATA=$(mktemp -d)
 
 # the Navidrome account doubles as Liner's first administrator
 LINER_NAVIDROME_USER=$USER_ LINER_NAVIDROME_PASSWORD=$PASS LINER_ADMIN_USER=$USER_ LINER_ADMIN_PASSWORD=$PASS \
-  LINER_ADDR=127.0.0.1:8091 LINER_DB_DRIVER=$DRIVER LINER_DB_DSN=$DSN LINER_WEB_DIR=/nonexistent "$BIN" >"$LOG" 2>&1 &
+  LINER_ADDR=127.0.0.1:8091 LINER_DB_DRIVER=$DRIVER LINER_DB_DSN=$DSN LINER_DATA_DIR=$DATA LINER_WEB_DIR=/nonexistent "$BIN" >"$LOG" 2>&1 &
 PID=$!
-trap 'kill $PID 2>/dev/null || true; rm -f "$JAR"' EXIT
+trap 'kill $PID 2>/dev/null || true; rm -rf "$JAR" "$DATA"' EXIT
 for _ in $(seq 1 50); do curl -sf $B/health >/dev/null && break; sleep 0.2; done
 curl -sf $B/health >/dev/null || { echo "server did not start:"; cat "$LOG"; exit 1; }
 
@@ -35,7 +36,7 @@ for c in '#112233' '#445566'; do
 done
 [ "$(curl -sf -b "$JAR" "$B/albums/$AID" | json 'd["color"]+"|"+d["notes"]')" = '#445566|多字节 ✓' ] || fail "meta roundtrip"
 
-# image blob (replaces previous cover)
+# picture (replaces previous cover)
 IMG=$(mktemp --suffix=.png)
 python3 - "$IMG" <<'EOF'
 import struct, sys, zlib
@@ -45,8 +46,10 @@ open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>I
 EOF
 curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" >/dev/null || fail upload1
 URL=$(curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" | json 'd["url"]') || fail upload2
-[ "$(curl -sf -b "$JAR" "http://127.0.0.1:8091$URL" | cmp - "$IMG" && echo same)" = same ] || fail "blob roundtrip"
+[ "$(curl -sf -b "$JAR" "http://127.0.0.1:8091$URL" | cmp - "$IMG" && echo same)" = same ] || fail "picture roundtrip"
 [ "$(curl -sf -b "$JAR" "$B/albums/$AID" | json 'len([a for a in d["assets"] if a["kind"]=="cover"])')" = 1 ] || fail "cover replaced"
+[ "$(curl -sf -o /dev/null -w '%{content_type}' -b "$JAR" "http://127.0.0.1:8091$URL?size=100")" = image/jpeg ] || fail "smaller copy"
+[ "$(find "$DATA/assets" -type f | wc -l)" = 1 ] || fail "picture files"
 
 # avatar (replaces the previous one), then a saved setting
 for _ in 1 2; do

@@ -27,7 +27,7 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(config.Config{MaxUploadMB: 8, NavidromeUser: "nd", NavidromePassword: "x"}, db)
+	s := New(config.Config{MaxUploadMB: 8, NavidromeUser: "nd", NavidromePassword: "x"}, db, testFiles(t))
 	r := gin.New()
 	r.Use(func(c *gin.Context) { c.Set("session", &store.Session{Username: "admin"}) })
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)
@@ -37,6 +37,15 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	r.POST("/albums/:id/booklet", s.createBookletPage)
 	r.PATCH("/booklet/:pageId", s.updateBookletPage)
 	return s, r
+}
+
+func testFiles(t *testing.T) *store.Files {
+	t.Helper()
+	f, err := store.OpenFiles(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
 }
 
 func do(r http.Handler, method, path, body string) *httptest.ResponseRecorder {

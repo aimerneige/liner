@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"time"
 
 	"gorm.io/gorm"
@@ -24,12 +25,12 @@ type RemoteSearch struct {
 
 // RemoteImage caches a picture downloaded from an outside catalogue, keyed by
 // its URL. Catalogue CDN URLs carry the picture's hash, so they never change.
+// The picture itself is the file Files.Remote names by Key.
 type RemoteImage struct {
 	Key       string `gorm:"primaryKey;column:cache_key;size:64"` // sha256(URL), hex
 	URL       string `gorm:"type:text"`
 	Mime      string `gorm:"size:64"`
 	Size      int64
-	Data      []byte
 	FetchedAt time.Time `gorm:"index"`
 	UsedAt    time.Time `gorm:"index"`
 }
@@ -78,7 +79,7 @@ func PutSearch(db *gorm.DB, provider, query string, v any) error {
 var ErrNotCached = errors.New("not cached")
 
 // GetImage returns a cached picture and marks it used.
-func GetImage(db *gorm.DB, url string) (data []byte, mime string, err error) {
+func GetImage(db *gorm.DB, dir FileDir, url string) (data []byte, mime string, err error) {
 	var row RemoteImage
 	key := cacheKey(url)
 	if err := db.Where("cache_key = ?", key).Limit(1).Find(&row).Error; err != nil {
@@ -87,23 +88,43 @@ func GetImage(db *gorm.DB, url string) (data []byte, mime string, err error) {
 	if row.Key == "" {
 		return nil, "", ErrNotCached
 	}
+	if data, err = dir.Read(key); errors.Is(err, fs.ErrNotExist) {
+		return nil, "", ErrNotCached // the cache folder was emptied
+	} else if err != nil {
+		return nil, "", err
+	}
 	// only touch UsedAt once a day, so reads stay reads
 	if time.Since(row.UsedAt) > 24*time.Hour {
 		db.Model(&RemoteImage{}).Where("cache_key = ?", key).Update("used_at", time.Now().UTC())
 	}
-	return row.Data, row.Mime, nil
+	return data, row.Mime, nil
 }
 
-func PutImage(db *gorm.DB, url, mime string, data []byte) error {
-	now := time.Now().UTC()
-	return upsert(db, &RemoteImage{Key: cacheKey(url), URL: url, Mime: mime, Size: int64(len(data)), Data: data, FetchedAt: now, UsedAt: now})
+func PutImage(db *gorm.DB, dir FileDir, url, mime string, data []byte) error {
+	now, key := time.Now().UTC(), cacheKey(url)
+	if err := dir.Put(key, data); err != nil {
+		return err
+	}
+	return upsert(db, &RemoteImage{Key: key, URL: url, Mime: mime, Size: int64(len(data)), FetchedAt: now, UsedAt: now})
 }
 
 // PruneRemoteCache drops searches fetched before searchBefore and pictures
 // not used since imageBefore.
-func PruneRemoteCache(db *gorm.DB, searchBefore, imageBefore time.Time) error {
+func PruneRemoteCache(db *gorm.DB, dir FileDir, searchBefore, imageBefore time.Time) error {
 	if err := db.Where("fetched_at < ?", searchBefore).Delete(&RemoteSearch{}).Error; err != nil {
 		return err
 	}
-	return db.Where("used_at < ?", imageBefore).Delete(&RemoteImage{}).Error
+	var keys []string
+	if err := db.Model(&RemoteImage{}).Where("used_at < ?", imageBefore).Pluck("cache_key", &keys).Error; err != nil {
+		return err
+	}
+	for _, k := range keys {
+		if err := dir.Remove(k); err != nil {
+			return err
+		}
+		if err := db.Delete(&RemoteImage{}, "cache_key = ?", k).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

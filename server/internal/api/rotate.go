@@ -6,8 +6,6 @@ import (
 	"errors"
 	"image"
 	"image/draw"
-	"image/jpeg"
-	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -167,11 +165,6 @@ func rotateImage(data []byte, deg int) ([]byte, string, error) {
 		}
 	}
 
-	var out bytes.Buffer
-	if dst.Opaque() {
-		err = jpeg.Encode(&out, dst, &jpeg.Options{Quality: 92})
-		return out.Bytes(), "image/jpeg", err
-	}
-	err = png.Encode(&out, dst)
-	return out.Bytes(), "image/png", err
+	out, err := encodeImage(dst)
+	return out, http.DetectContentType(out), err
 }

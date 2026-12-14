@@ -122,13 +122,13 @@ func openTestDB(t *testing.T) *gorm.DB {
 func newLiner(t *testing.T, db *gorm.DB, cfg config.Config) (*Server, http.Handler, *browser) {
 	t.Helper()
 	cfg.SessionTTL, cfg.AdminUser, cfg.AdminPassword = time.Hour, "root", "root-pass"
-	s := New(cfg, db)
+	s := New(cfg, db, testFiles(t))
 	h := s.Router()
 	return s, h, login(t, h, "root", "root-pass")
 }
 
 func TestSetupCreatesFirstAdministratorOnce(t *testing.T) {
-	h := New(config.Config{SessionTTL: time.Hour}, openTestDB(t)).Router()
+	h := New(config.Config{SessionTTL: time.Hour}, openTestDB(t), testFiles(t)).Router()
 	b := &browser{t: t, h: h}
 	if m := b.want(200, "GET", "/api/auth/setup", nil); m["required"] != true {
 		t.Fatalf("setup: %v", m)
@@ -210,7 +210,7 @@ func TestAvatar(t *testing.T) {
 	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
 	bob := login(t, h, "bob", "bob-pass")
 	count := func() (n int64) {
-		db.Model(&store.AssetBlob{}).Count(&n)
+		db.Model(&store.Asset{}).Count(&n)
 		return
 	}
 	first := bob.want(200, "PUT", "/api/auth/me/avatar", pngUpload())["avatarUrl"]

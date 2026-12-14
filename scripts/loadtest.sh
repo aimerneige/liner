@@ -83,6 +83,7 @@ dsn() {
   esac
 }
 reset_db() {
+  rm -rf "${OUT:?}/data"
   case $1 in
     sqlite) rm -f "$OUT"/bench-*.db* ;;
     postgres) docker exec $TAG-pg psql -qU liner -d liner -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null ;;
@@ -97,7 +98,7 @@ for d in $DRIVERS; do
     reset_db "$d"
     LINER_NAVIDROME_USER=admin LINER_NAVIDROME_PASSWORD="$PASS" LINER_ADMIN_USER=admin LINER_ADMIN_PASSWORD="$PASS" \
       LINER_ADDR=127.0.0.1:$LINER_PORT LINER_NAVIDROME_URL=http://127.0.0.1:$ND_PORT LINER_DB_DRIVER=$d \
-      LINER_DB_DSN="$(dsn "$d" "$c")" LINER_WEB_DIR=/nonexistent LINER_NETEASE=false \
+      LINER_DB_DSN="$(dsn "$d" "$c")" LINER_DATA_DIR="$OUT/data" LINER_WEB_DIR=/nonexistent LINER_NETEASE=false \
       server/liner >"$OUT/server-$d-$c.log" 2>&1 &
     LINER_PID=$!
     for _ in $(seq 1 100); do curl -sf http://127.0.0.1:$LINER_PORT/api/health >/dev/null && break; sleep 0.1; done

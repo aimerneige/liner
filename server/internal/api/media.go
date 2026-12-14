@@ -9,8 +9,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-
-	"liner/internal/store"
 )
 
 // proxy relays a Navidrome binary endpoint, forwarding conditional and range
@@ -133,44 +131,4 @@ func (s *Server) stream(c *gin.Context) {
 		}
 	}
 	s.proxy(c, "stream", q, "private, no-transform")
-}
-
-func (s *Server) serveAsset(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
-	if err != nil {
-		bad(c, "bad id")
-		return
-	}
-	var a store.Asset
-	if err := s.db.Select("id", "mime", "sha256").First(&a, id).Error; err != nil {
-		fail(c, err)
-		return
-	}
-	deg := queryRotation(c)
-	etag := `"` + a.SHA256 + `"`
-	if deg != 0 {
-		etag = `"` + a.SHA256 + "-r" + strconv.Itoa(deg) + `"`
-	}
-	c.Header("ETag", etag)
-	// Asset ids are never reused for different content, so they can be cached forever.
-	c.Header("Cache-Control", "private, max-age=31536000, immutable")
-	if c.GetHeader("If-None-Match") == etag {
-		c.Status(http.StatusNotModified)
-		return
-	}
-	var blob store.AssetBlob
-	if err := s.db.First(&blob, "asset_id = ?", id).Error; err != nil {
-		fail(c, err)
-		return
-	}
-	if deg != 0 {
-		data, mime, err := rotateImage(blob.Data, deg)
-		if err != nil {
-			fail(c, err)
-			return
-		}
-		c.Data(http.StatusOK, mime, data)
-		return
-	}
-	c.Data(http.StatusOK, a.Mime, blob.Data)
 }

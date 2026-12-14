@@ -636,9 +636,15 @@ export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(s
  */
 export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 
-/** Navidrome covers accept a size; Liner-uploaded assets are served as-is. */
+/**
+ * Uploaded pictures shown larger than this keep their full resolution, so the
+ * print stays readable in the 3D case and the booklet.
+ */
+const MAX_ASSET_COPY = 800
+
+/** The picture at about `size` pixels, for Navidrome covers and Liner's own pictures. */
 export function sized(url: string | undefined, size: number): string | undefined {
   if (!url) return undefined
-  if (url.startsWith('/api/cover/')) return `${url}${url.includes('?') ? '&' : '?'}size=${size}`
+  if (url.startsWith('/api/cover/') || (url.startsWith('/api/assets/') && size <= MAX_ASSET_COPY)) return `${url}${url.includes('?') ? '&' : '?'}size=${size}`
   return url
 }

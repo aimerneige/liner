@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 
 	"liner/internal/artistimg"
 	"liner/internal/store"
@@ -41,13 +40,13 @@ func (s *Server) withArtistImages(vs []ArtistView) {
 // saveArtistImage replaces the artist's picture.
 func (s *Server) saveArtistImage(artistID string, a *store.Asset, data []byte) error {
 	a.ArtistID, a.Kind = artistID, store.KindArtist
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.assetTransaction(a, data, func(tx *assetTx) error {
 		var old []uint
 		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id = ?", store.KindArtist, artistID).Pluck("id", &old)
-		if err := deleteAssets(tx, old); err != nil {
+		if err := tx.deleteAssets(old...); err != nil {
 			return err
 		}
-		return createAsset(tx, a, data)
+		return tx.Create(a).Error
 	})
 }
 
@@ -78,10 +77,10 @@ func (s *Server) uploadArtistImage(c *gin.Context) {
 }
 
 func (s *Server) deleteArtistImage(c *gin.Context) {
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		var ids []uint
 		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id = ?", store.KindArtist, c.Param("id")).Pluck("id", &ids)
-		return deleteAssets(tx, ids)
+		return tx.deleteAssets(ids...)
 	})
 	if err != nil {
 		fail(c, err)

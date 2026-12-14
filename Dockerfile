@@ -24,7 +24,8 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 ENV LINER_ADDR=:8080 \
     LINER_WEB_DIR=/app/web \
     LINER_DB_DRIVER=sqlite \
-    LINER_DB_DSN=/data/liner.db
+    LINER_DB_DSN=/data/liner.db \
+    LINER_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8080
 # runs as root only long enough to fix /data ownership, then drops to PUID:PGID

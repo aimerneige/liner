@@ -111,7 +111,7 @@ export default function ArtistsPage() {
             transition={{ delay: Math.min(i, 30) * 0.015, type: 'spring', stiffness: 300, damping: 26 }}
           >
             <Link to={`/artist/${a.id}`} className="artist-card">
-              <Cover src={a.imageUrl || sized(a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} />
+              <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} />
               <div className="artist-name">{a.name}</div>
               <div className="faint" style={{ fontSize: 12.5 }}>
                 {t('library.artists.albumCount', { count: a.albumCount })}

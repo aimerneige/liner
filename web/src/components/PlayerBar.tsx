@@ -51,7 +51,7 @@ export function PlayerBar() {
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             >
               <button className="pb-art" onClick={() => P.setNowPlaying(true)} aria-label={t('player.bar.expandNowPlaying')}>
-                <Disc art={discArt ?? sized(song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
+                <Disc art={sized(discArt ?? song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
                 <motion.img
                   layoutId="np-cover"
                   className="pb-cover"

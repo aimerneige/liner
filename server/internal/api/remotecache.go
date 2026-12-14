@@ -9,7 +9,7 @@ import (
 	"liner/internal/store"
 )
 
-// Answers of outside catalogues are kept in Liner's database so picking,
+// Answers of outside catalogues are kept in Liner's database and cache folder so picking,
 // re-picking and "fetch all" do not ask again for the same thing.
 const (
 	remoteSearchTTL      = 30 * 24 * time.Hour // a catalogue's pictures rarely change
@@ -53,7 +53,7 @@ func cachedSearch[T any](s *Server, provider, query string, search func() ([]T, 
 // cachedPicture downloads a picture through the cache. download must refuse
 // foreign hosts: only URLs it accepted are ever cached, so a hit needs no new check.
 func (s *Server) cachedPicture(ctx context.Context, raw string, download func(context.Context, string) ([]byte, error)) ([]byte, string, error) {
-	if data, mime, err := store.GetImage(s.db, raw); err == nil {
+	if data, mime, err := store.GetImage(s.db, s.files.Remote, raw); err == nil {
 		return data, mime, nil
 	}
 	data, err := download(ctx, raw)
@@ -61,7 +61,7 @@ func (s *Server) cachedPicture(ctx context.Context, raw string, download func(co
 		return nil, "", err
 	}
 	mime := http.DetectContentType(data)
-	if err := store.PutImage(s.db, raw, mime, data); err != nil {
+	if err := store.PutImage(s.db, s.files.Remote, raw, mime, data); err != nil {
 		log.Printf("cache picture %s: %v", raw, err)
 	}
 	return data, mime, nil
@@ -72,7 +72,7 @@ func (s *Server) cachedPicture(ctx context.Context, raw string, download func(co
 func (s *Server) pruneRemoteCache() {
 	for {
 		now := time.Now().UTC()
-		if err := store.PruneRemoteCache(s.db, now.Add(-remoteSearchTTL), now.Add(-remoteImageIdle)); err != nil {
+		if err := store.PruneRemoteCache(s.db, s.files.Remote, now.Add(-remoteSearchTTL), now.Add(-remoteImageIdle)); err != nil {
 			log.Printf("prune remote cache: %v", err)
 		}
 		time.Sleep(24 * time.Hour)

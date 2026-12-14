@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
@@ -111,10 +110,7 @@ func TestSidewaysAlbumGetsUprightAndPrintedCovers(t *testing.T) {
 	}
 
 	// an uploaded cover is what the angle was chosen for
-	a := &store.Asset{AlbumID: "a", Kind: store.KindCover, Mime: "image/png", SHA256: "x"}
-	if err := createAsset(s.db, a, cornerPNG(t, 8, 8, color.Black)); err != nil {
-		t.Fatal(err)
-	}
+	a := addAsset(t, s, cornerPNG(t, 8, 8, color.Black))
 	if got := songs(); got[0].CoverURL != assetURL(a.ID)+"?rotate=90" {
 		t.Errorf("song with uploaded cover: %q", got[0].CoverURL)
 	}
@@ -135,10 +131,7 @@ func TestRotatedCoverAndAssetAreServed(t *testing.T) {
 	}))
 	defer nd.Close()
 	s.sub = subsonic.New(nd.URL, 0)
-	a := &store.Asset{AlbumID: "a", Kind: store.KindCover, Mime: "image/png", SHA256: "x"}
-	if err := createAsset(s.db, a, pic); err != nil {
-		t.Fatal(err)
-	}
+	addAsset(t, s, pic)
 
 	for _, path := range []string{"/cover/a", "/assets/1"} {
 		if w := do(r, "GET", path, ""); w.Code != 200 || !isRed(t, w.Body.Bytes(), .25, .25) {

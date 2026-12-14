@@ -18,12 +18,14 @@ import (
 	"liner/internal/config"
 	"liner/internal/coverart"
 	"liner/internal/lyrics"
+	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
 type Server struct {
 	cfg       config.Config
 	db        *gorm.DB
+	files     *store.Files
 	sub       *subsonic.Client
 	lyrics    *lyrics.Service
 	artistImg *artistimg.Deezer
@@ -42,13 +44,20 @@ type Server struct {
 	// none can finish with a password that was just replaced.
 	accountsMu sync.RWMutex
 
+	// assetsMu is held while assets change, see assetTransaction.
+	assetsMu sync.Mutex
+	// resizing limits how many pictures are resized at once.
+	resizing chan struct{}
+
 	library librarySync
 }
 
-func New(cfg config.Config, db *gorm.DB) *Server {
+func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 	s := &Server{
 		cfg:       cfg,
 		db:        db,
+		files:     files,
+		resizing:  make(chan struct{}, 3),
 		sub:       subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:    lyrics.NewService(cfg.EnableNetEase),
 		artistImg: artistimg.NewDeezer(),

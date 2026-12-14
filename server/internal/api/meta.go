@@ -203,23 +203,6 @@ func imageAsset(data []byte) (*store.Asset, error) {
 	return &store.Asset{Mime: mime, Size: int64(len(data)), Width: cfg.Width, Height: cfg.Height, SHA256: hex.EncodeToString(sum[:])}, nil
 }
 
-func createAsset(tx *gorm.DB, a *store.Asset, data []byte) error {
-	if err := tx.Omit("Blob").Create(a).Error; err != nil {
-		return err
-	}
-	return tx.Create(&store.AssetBlob{AssetID: a.ID, Data: data}).Error
-}
-
-func deleteAssets(tx *gorm.DB, ids []uint) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	if err := tx.Where("asset_id IN ?", ids).Delete(&store.AssetBlob{}).Error; err != nil {
-		return err
-	}
-	return tx.Where("id IN ?", ids).Delete(&store.Asset{}).Error
-}
-
 // uploadAsset stores cover/back/spine/disc/obi/slipcase artwork, replacing any
 // previous image of the same kind (and disc number).
 func (s *Server) uploadAsset(c *gin.Context) {
@@ -248,13 +231,13 @@ func (s *Server) uploadAsset(c *gin.Context) {
 		return
 	}
 	a.AlbumID, a.Kind, a.DiscNo = albumID, kind, disc
-	err = s.db.Transaction(func(tx *gorm.DB) error {
+	err = s.assetTransaction(a, data, func(tx *assetTx) error {
 		var old []uint
 		tx.Model(&store.Asset{}).Where("album_id = ? AND kind = ? AND disc_no = ?", albumID, kind, disc).Pluck("id", &old)
-		if err := deleteAssets(tx, old); err != nil {
+		if err := tx.deleteAssets(old...); err != nil {
 			return err
 		}
-		return createAsset(tx, a, data)
+		return tx.Create(a).Error
 	})
 	if err != nil {
 		fail(c, err)
@@ -269,12 +252,12 @@ func (s *Server) deleteAsset(c *gin.Context) {
 		bad(c, "bad id")
 		return
 	}
-	err = s.db.Transaction(func(tx *gorm.DB) error {
+	err = s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		// Detach from booklet pages that use it.
 		if err := tx.Model(&store.BookletPage{}).Where("asset_id = ?", id).Update("asset_id", nil).Error; err != nil {
 			return err
 		}
-		return deleteAssets(tx, []uint{uint(id)})
+		return tx.deleteAssets(uint(id))
 	})
 	if err != nil {
 		fail(c, err)
@@ -305,7 +288,7 @@ func (s *Server) createBookletPage(c *gin.Context) {
 		bad(c, "a page needs an image or text")
 		return
 	}
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(asset, data, func(tx *assetTx) error {
 		var maxPos *int
 		tx.Model(&store.BookletPage{}).Where("album_id = ?", albumID).Select("MAX(position)").Scan(&maxPos)
 		page.Position = 0
@@ -321,7 +304,7 @@ func (s *Server) createBookletPage(c *gin.Context) {
 			page.Position = p
 		}
 		if asset != nil {
-			if err := createAsset(tx, asset, data); err != nil {
+			if err := tx.Create(asset).Error; err != nil {
 				return err
 			}
 			page.AssetID = &asset.ID
@@ -360,15 +343,15 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 		asset.AlbumID, asset.Kind = page.AlbumID, store.KindBooklet
 	}
 	removeImage := c.PostForm("removeImage") == "true"
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(asset, data, func(tx *assetTx) error {
 		if (asset != nil || removeImage) && page.AssetID != nil {
-			if err := deleteAssets(tx, []uint{*page.AssetID}); err != nil {
+			if err := tx.deleteAssets(*page.AssetID); err != nil {
 				return err
 			}
 			page.AssetID = nil
 		}
 		if asset != nil {
-			if err := createAsset(tx, asset, data); err != nil {
+			if err := tx.Create(asset).Error; err != nil {
 				return err
 			}
 			page.AssetID = &asset.ID
@@ -388,9 +371,9 @@ func (s *Server) deleteBookletPage(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		if page.AssetID != nil {
-			if err := deleteAssets(tx, []uint{*page.AssetID}); err != nil {
+			if err := tx.deleteAssets(*page.AssetID); err != nil {
 				return err
 			}
 		}

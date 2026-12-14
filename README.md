@@ -16,8 +16,8 @@
 浏览器 (React + Vite)  ──/api──▶  Liner (Gin + GORM)  ──Subsonic──▶  Navidrome
                                        │                          (音乐文件、标签、播放统计)
                                        ▼
-                         SQLite / PostgreSQL / MySQL
-                   (元数据覆盖、图片、歌词本、歌词、用户、设置)
+                         SQLite / PostgreSQL / MySQL  +  数据目录
+                   (元数据覆盖、歌词本、歌词、用户、设置)   (图片文件)
 ```
 
 - **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；浏览器不能解码的格式（如 Chrome / Firefox 中的 ALAC `.m4a`）自动改用 `?format=flac` 无损转码，Liner 等 Navidrome 转码缓存就绪后再返回，因此首次播放也能拖动（需要 Navidrome 的转码缓存处于开启状态，默认开启）；封面经 `/api/cover/:id` 代理。
@@ -45,6 +45,20 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 ```
 
 表结构由 GORM 自动迁移。SQLite 使用纯 Go 驱动（无需 CGO），开启 WAL。
+
+### 图片与备份
+
+图片以文件形式保存在数据目录（Docker 中是 `/data`，即 `./liner-data`），数据库只记录它们的信息：
+
+| 路径 | 内容 | 备份 |
+| --- | --- | --- |
+| `liner.db` | SQLite 数据库（用 PostgreSQL / MySQL 时没有） | 需要 |
+| `assets/` | 上传和获取的原图，以内容的 SHA-256 命名，相同的图片只存一份 | 需要 |
+| `cache/` | 缩略图和外站图片缓存 | 不需要，可随时删除 |
+
+备份时先停止 Liner，再复制数据库和 `assets/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
+
+旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
 
 ## 用户与设置
 
@@ -167,6 +181,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_NAVIDROME_CONCURRENCY` | `4` | 同时发往 Navidrome 的请求上限（实测 2–4 吞吐最高，超过 16 会下降 4–5 倍） |
 | `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
+| `LINER_DATA_DIR` | SQLite 文件所在目录，否则 `data` | 图片和图片缓存的目录（Docker 镜像中为 `/data`） |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
 | `LINER_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true`，cookie 只经 HTTPS 发送 |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP |
@@ -207,7 +222,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
 | GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据） |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
-| GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?rotate=` | | 媒体（`rotate` 为顺时针 90 / 180 / 270） |
+| GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?size=&rotate=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 一档，更大则为原图；`rotate` 为顺时针 90 / 180 / 270） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |
@@ -239,7 +254,7 @@ server/
   cmd/liner            入口；reset-admin 子命令
   cmd/liner-bench      压力测试客户端
   internal/config      环境变量
-  internal/store       GORM 模型、迁移与多数据库驱动
+  internal/store       GORM 模型、迁移与多数据库驱动；图片文件
   internal/subsonic    Navidrome / Subsonic 客户端
   internal/lyrics      LRCLIB、网易云、打分排序
   internal/artistimg   Deezer 艺术家照片

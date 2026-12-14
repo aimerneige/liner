@@ -36,7 +36,14 @@ func main() {
 		resetAdmin(db, os.Args[2])
 		return
 	}
-	app := api.New(cfg, db)
+	files, err := store.OpenFiles(cfg.DataDir)
+	if err != nil {
+		log.Fatalf("pictures: %v", err)
+	}
+	if err := store.MoveBlobsToFiles(db, files); err != nil {
+		log.Fatalf("database: %v", err)
+	}
+	app := api.New(cfg, db, files)
 	background, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
 	go app.WatchLibrary(background)

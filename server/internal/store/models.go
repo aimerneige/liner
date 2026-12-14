@@ -55,8 +55,8 @@ var AlbumAssetKinds = map[string]bool{
 	KindBookletBack: true, KindBackInside: true, KindSpineRight: true, KindSlipcase: true,
 }
 
-// Asset is an uploaded image. Bytes live in AssetBlob so listing assets never
-// loads image data.
+// Asset is an uploaded image. Its bytes are the file Files.Assets names by
+// SHA256; assets with the same picture share it.
 type Asset struct {
 	ID       uint   `gorm:"primaryKey"`
 	AlbumID  string `gorm:"size:64;index"`
@@ -69,14 +69,8 @@ type Asset struct {
 	Size      int64
 	Width     int
 	Height    int
-	SHA256    string `gorm:"size:64"`
+	SHA256    string `gorm:"size:64;index"`
 	CreatedAt time.Time
-	Blob      *AssetBlob `gorm:"constraint:OnDelete:CASCADE" json:"-"`
-}
-
-type AssetBlob struct {
-	AssetID uint `gorm:"primaryKey"`
-	Data    []byte
 }
 
 // BookletPage is one page of an album's booklet (歌词本): an image, text

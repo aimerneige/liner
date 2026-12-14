@@ -1,5 +1,5 @@
-// Package store owns Liner's own database (metadata, artwork, booklets,
-// lyrics). The driver is chosen at runtime so the same build works with
+// Package store owns Liner's own database (metadata, booklets, lyrics) and the
+// folder with its pictures. The driver is chosen at runtime so the same build works with
 // SQLite, PostgreSQL and MySQL/MariaDB.
 package store
 
@@ -61,7 +61,7 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 			sqlDB.SetConnMaxLifetime(30 * time.Minute)
 		}
 	}
-	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &AssetBlob{}, &BookletPage{}, &Lyric{}, &SongAccompaniment{}, &SongMark{}, &SongTitle{}, &ArtistCredit{}, &RemoteSearch{}, &RemoteImage{}, &AlbumRef{}, &SongRef{}, &ArtistRef{}, &Relink{}); err != nil {
+	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &BookletPage{}, &Lyric{}, &SongAccompaniment{}, &SongMark{}, &SongTitle{}, &ArtistCredit{}, &RemoteSearch{}, &RemoteImage{}, &AlbumRef{}, &SongRef{}, &ArtistRef{}, &Relink{}); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	if err := migrateAlbumRelinks(db); err != nil {
@@ -79,11 +79,11 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 // is misleading.
 func checkWritableDir(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("sqlite: cannot create data directory %s: %w", dir, err)
+		return fmt.Errorf("cannot create data directory %s: %w", dir, err)
 	}
 	f, err := os.CreateTemp(dir, ".liner-write-test-*")
 	if err != nil {
-		return fmt.Errorf("sqlite: data directory %s is not writable by uid %d (%w); "+
+		return fmt.Errorf("data directory %s is not writable by uid %d (%w); "+
 			"fix its ownership or permissions (in Docker: set PUID/PGID or chown the mounted folder)",
 			dir, os.Getuid(), err)
 	}

@@ -1271,7 +1271,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
                 aria-label={t('packaging.editor.booklet.viewLarge')}
                 title={t('packaging.editor.booklet.viewLarge')}
               >
-                <img src={p.imageUrl} alt="" className="ed-page-thumb" draggable={false} />
+                <img src={sized(p.imageUrl, 200)} alt="" className="ed-page-thumb" draggable={false} />
               </button>
             ) : (
               <div className="ed-page-thumb text">Aa</div>
