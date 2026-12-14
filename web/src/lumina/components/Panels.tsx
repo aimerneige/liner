@@ -2,11 +2,12 @@
 // drawers are replaced by Liner's queue and lyric tools; settings and help
 // keep lumina's layout and options.
 import { type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FONTS, ensureFont, fontLabel } from '../core/fonts'
-import { currentOffsetMs, useStore, DEFAULT_SETTINGS, type FontId, type Settings } from '../core/store'
+import { currentOffsetMs, useStore, DEFAULT_SETTINGS, STYLE_KEYS, type FontId, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
-import { STYLES, styleText } from '../styles/registry'
+import { STYLES, styleById, styleText } from '../styles/registry'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { IClose } from './Icons'
@@ -126,28 +127,8 @@ export function SettingsPanel() {
 
   return (
     <Drawer title={t('lyrics.lumina.settings.title')}>
-      <Section title={t('lyrics.lumina.settings.styleSection')} hint={t('lyrics.lumina.settings.styleHint')}>
-        <div className="style-grid">
-          {STYLES.map((st) => {
-            const txt = styleText(st.id, t)
-            return (
-              <button
-                key={st.id}
-                className={'style-card' + (s.style === st.id ? ' on' : '')}
-                onClick={() => set('style', st.id)}
-                style={{ '--sw': st.swatch } as CSSProperties}
-              >
-                <span className="sc-sw" />
-                <span className="sc-name">
-                  {txt.name}
-                  <kbd>{st.key}</kbd>
-                </span>
-                <span className="sc-en">{st.en}</span>
-                <span className="sc-desc">{txt.desc}</span>
-              </button>
-            )
-          })}
-        </div>
+      <Section title={t('lyrics.lumina.settings.styleSection')}>
+        <StyleLink />
         {s.style === 'ktv' && (
           <div style={{ marginTop: 12 }}>
             <Seg
@@ -319,13 +300,81 @@ export function SettingsPanel() {
   )
 }
 
+function StyleLink() {
+  const t = useT()
+  const current = styleById(useStore((s) => s.settings.style))
+  return (
+    <button className="style-link" onClick={() => useStore.getState().set({ panel: 'styles' })}>
+      <span className="style-swatch" style={{ background: current.swatch }} />
+      <span>{styleText(current.id, t).name}<small>{t('lyrics.lumina.controls.styleTitle')}</small></span>
+      <ChevronRight size={16} />
+    </button>
+  )
+}
+
+export function StylePanel() {
+  const t = useT()
+  const { style, styleKeys } = useStore((s) => s.settings)
+  const setSetting = useStore((s) => s.setSetting)
+  const owners = new Map(STYLES.map(({ id }) => [styleKeys[id], id]))
+  return (
+    <Drawer title={t('lyrics.lumina.controls.styleTitle')} wide>
+      <p className="style-hint">{t('lyrics.lumina.settings.styleHint')}</p>
+      <div className="style-picker">
+        {STYLES.map(({ id, swatch }) => {
+          const { name, desc } = styleText(id, t)
+          const label = t('lyrics.lumina.settings.styleKey', { name })
+          return (
+            <div className={'style-row' + (style === id ? ' on' : '')} key={id}>
+              <button
+                className="sp-chip"
+                data-style={id}
+                aria-pressed={style === id}
+                onClick={() => useStore.getState().selectStyle(id)}
+              >
+                <span className="style-swatch" style={{ background: swatch }} />
+                <span>{name}{style === id && <Check size={15} />}<small>{desc}</small></span>
+              </button>
+              <label className="style-key" title={label}>
+                {styleKeys[id] ? <kbd>{styleKeys[id]}</kbd> : <Keyboard size={18} />}
+                <select
+                  aria-label={label}
+                  value={styleKeys[id] ?? ''}
+                  onChange={(event) => {
+                    const keys = { ...styleKeys }
+                    const key = event.target.value
+                    if (key) keys[id] = key
+                    else delete keys[id]
+                    setSetting('styleKeys', keys)
+                    event.target.blur()
+                  }}
+                >
+                  <option value="">{t('lyrics.lumina.settings.unbound')}</option>
+                  {STYLE_KEYS.map((key) => {
+                    const owner = owners.get(key)
+                    const taken = owner && owner !== id
+                    return (
+                      <option key={key} value={key} disabled={taken}>
+                        {taken ? key + ' · ' + styleText(owner, t).name : key}
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+            </div>
+          )
+        })}
+      </div>
+    </Drawer>
+  )
+}
+
 export function HelpPanel() {
   const t = useT()
   const keys: [string, string][] = [
     ['Space', t('lyrics.lumina.help.space')],
     ['← / →', t('lyrics.lumina.help.leftRight')],
     ['↑ / ↓', t('lyrics.lumina.help.upDown')],
-    ['1 – 0 / C', t('lyrics.lumina.help.numbers')],
     ['[ / ]', t('lyrics.lumina.help.brackets')],
     ['Y', t('lyrics.lumina.help.tapSync')],
     ['T', t('lyrics.lumina.help.trans')],
@@ -337,6 +386,7 @@ export function HelpPanel() {
   ]
   return (
     <Drawer title={t('lyrics.lumina.help.title')}>
+      <StyleLink />
       <div className="keys">
         {keys.map(([k, d]) => (
           <div key={k} className="key-row">

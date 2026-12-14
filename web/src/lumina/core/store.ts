@@ -18,7 +18,7 @@ import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
-export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd'
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'livehouse' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd'
 
 export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
 
@@ -28,8 +28,23 @@ export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
 export type IdleVisual = 'spectrogram' | 'radial' | 'bars' | 'wave' | 'off'
 export const IDLE_VISUALS: IdleVisual[] = ['spectrogram', 'radial', 'bars', 'wave', 'off']
 
+// The remaining letters are used by Now Playing (booklet, help, transport, etc.).
+export const STYLE_KEYS = Array.from('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter((key) => !'BFHLMPSTY'.includes(key))
+export type StyleKeys = Partial<Record<StyleId, string>>
+
+function restoreStyleKeys(saved: unknown): StyleKeys {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return DEFAULT_SETTINGS.styleKeys
+  const keys: StyleKeys = {}
+  for (const id of Object.keys(STYLE_FONT) as StyleId[]) {
+    const key = (saved as StyleKeys)[id]
+    if (key && STYLE_KEYS.includes(key) && !Object.values(keys).includes(key)) keys[id] = key
+  }
+  return keys
+}
+
 export interface Settings {
   style: StyleId
+  styleKeys: StyleKeys
   font: FontId
   fontScale: number
   weight: number
@@ -54,6 +69,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   style: 'apple',
+  styleKeys: { apple: '1', ktv: '2', spotify: '3' },
   font: 'auto',
   fontScale: 1,
   weight: 0,
@@ -73,8 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.9,
 }
 
-// The retired presets keep their keyboard slots. Older browsers may also have
-// saved the settings without a version, so normalise them on every hydration.
+// Older browsers saved settings without a version. Normalise on every hydration.
 type SavedSettings = Partial<Omit<Settings, 'style'>> & { style?: StyleId | 'neon' | 'zen' | 'lab' | 'station'; labMode?: string }
 
 function restoreSettings(saved: unknown): Settings {
@@ -84,11 +99,12 @@ function restoreSettings(saved: unknown): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...rest,
+    styleKeys: restoreStyleKeys(rest.styleKeys),
     style: selected && Object.hasOwn(STYLE_FONT, selected) ? selected : DEFAULT_SETTINGS.style,
   }
 }
 
-export type Panel = null | 'settings' | 'queue' | 'lyrics' | 'help'
+export type Panel = null | 'settings' | 'queue' | 'lyrics' | 'help' | 'styles'
 
 interface State {
   panel: Panel
@@ -97,6 +113,7 @@ interface State {
   currentKey: string | null
   baseOffset: number
   set: (p: Partial<Pick<State, 'panel' | 'settings'>>) => void
+  selectStyle: (style: StyleId) => void
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => void
   toast: (text: string) => void
   /** set the personal offset of a song, by default the current one */
@@ -113,6 +130,7 @@ export const useStore = create<State>()(
       currentKey: null,
       baseOffset: 0,
       set: (p) => set(p),
+      selectStyle: (style) => set((s) => ({ settings: { ...s.settings, style }, panel: null })),
       setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),
       toast: (text) => useUI.getState().toast(text),
       setOffset: (ms, songId) => {

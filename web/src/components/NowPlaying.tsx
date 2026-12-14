@@ -13,7 +13,7 @@ import { currentOffsetMs, useStore } from '../lumina/core/store'
 import type { Track } from '../lumina/core/types'
 import { Stage } from '../lumina/components/Stage'
 import { Controls, toggleFullscreen } from '../lumina/components/Controls'
-import { HelpPanel, SettingsPanel } from '../lumina/components/Panels'
+import { HelpPanel, SettingsPanel, StylePanel } from '../lumina/components/Panels'
 import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { tapSync } from '../lyrics/load'
@@ -144,12 +144,17 @@ export function NowPlaying() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (t.closest('input, textarea, [contenteditable], dialog[open]')) return
+      if (t.closest('select') && e.key !== 'Escape') return
       const st = useStore.getState()
       const P = usePlayer.getState()
       const lines = P.lyrics?.lines ?? []
       const k = e.key
-      const style = STYLES.find((s) => s.key === k.toUpperCase())
+      if (!e.repeat && !bookletOpenRef.current && (!st.panel || st.panel === 'styles')) {
+        const style = STYLES.find((s) => st.settings.styleKeys[s.id] === k.toUpperCase())
+        if (style) return st.selectStyle(style.id)
+      }
       if (k === ' ' || ((k === 'ArrowLeft' || k === 'ArrowRight') && e.shiftKey)) return
       if (k === 'ArrowLeft') {
         if (!bookletOpenRef.current) engine.seek(engine.mediaTime - 5)
@@ -166,7 +171,6 @@ export function NowPlaying() {
         engine.seekLyric(lines[ni].start - 0.05)
       } else if (k === '[' || k === '{') st.setOffset(currentOffsetMs() - (e.shiftKey ? 10 : 100))
       else if (k === ']' || k === '}') st.setOffset(currentOffsetMs() + (e.shiftKey ? 10 : 100))
-      else if (style) st.setSetting('style', style.id)
       else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
       else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
@@ -207,6 +211,7 @@ export function NowPlaying() {
 
   const def = styleById(settings.style)
   const hideChrome = idle && playing && !panel
+  const drawerOpen = panel === 'settings' || panel === 'help' || panel === 'styles'
   const closePanel = () => set({ panel: null })
 
   return (
@@ -319,11 +324,12 @@ export function NowPlaying() {
           />
         </div>
 
-        <div className={'panel-host' + (panel === 'settings' || panel === 'help' ? ' open' : '')}>
+        <div className={'panel-host' + (drawerOpen ? ' open' : '')}>
           {panel === 'settings' && <SettingsPanel />}
           {panel === 'help' && <HelpPanel />}
+          {panel === 'styles' && <StylePanel />}
         </div>
-        {(panel === 'settings' || panel === 'help') && <div className="panel-scrim" onClick={closePanel} />}
+        {drawerOpen && <div className="panel-scrim" onClick={closePanel} />}
       </div>
 
       <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>

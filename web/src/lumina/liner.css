@@ -134,14 +134,12 @@ button.chip {
   }
 }
 
-/* The stereo faceplates own the transport. Keep the style picker wide,
-   but leave the space on either side of the tools available to the deck. */
+/* The stereo faceplates own the transport. Leave the space on either side of the tools available to the deck. */
 .dock-wrap.deck-tools {
   bottom: max(10px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
-.app:not(.idle) .deck-tools .dock,
-.app:not(.idle) .deck-tools .style-picker {
+.app:not(.idle) .deck-tools .dock {
   pointer-events: auto;
 }
 .deck-tools .dock {
@@ -164,36 +162,5 @@ button.chip {
   .deck-tools .dock-right .style-btn {
     padding: 0;
     justify-content: center;
-  }
-}
-
-
-/* Keep the ten number keys in two rows, with a separate CD preset. */
-.sp-chip[data-style='cd'] {
-  grid-column: 1 / -1;
-}
-@media (min-width: 861px) {
-  .style-picker {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .sp-chip[data-style='cd'] {
-    grid-area: 1 / 6 / 3 / 7;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    box-shadow: inset 0 0 0 1px #c797626b;
-  }
-  .sp-chip[data-style='cd'] .sw {
-    width: 64px;
-    height: 36px;
-    margin-bottom: 4px;
-    border-radius: 3px;
-    border-inline: 3px solid #915330;
-    background:
-      radial-gradient(circle, #7a736a 32%, #eee7dc 38%, transparent 44%) 96% center / 14px 14px no-repeat,
-      linear-gradient(90deg, #36261b, #ffb458 6% 45%, #493a30 46% 54%, #ffb458 55% 94%, #36261b) 38% center / 26px 8px no-repeat,
-      linear-gradient(90deg, #84e4d3, #46a992) center 13% / 42px 3px no-repeat,
-      linear-gradient(#211f1b 27%, #f8f2e7 28%, #b7ab9b 68%, #332c23 70% 74%, #e8dfd3 76%, #a7a196);
   }
 }

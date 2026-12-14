@@ -5,7 +5,7 @@ import { engine } from '../core/engine'
 import { useFrame, findLineIndex } from '../core/hooks'
 import { currentOffsetMs, useStore } from '../core/store'
 import { fmtTime } from '../core/text'
-import { STYLES, styleById, styleText } from '../styles/registry'
+import { styleById, styleText } from '../styles/registry'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
@@ -113,7 +113,6 @@ export function Controls({
   const setOffset = useStore((s) => s.setOffset)
   const toast = useStore((s) => s.toast)
   useStore((s) => s.currentKey)
-  const [picker, setPicker] = useState(false)
   const [fs, setFs] = useState(!!document.fullscreenElement)
   const offset = currentOffsetMs()
   document.onfullscreenchange = () => setFs(!!document.fullscreenElement)
@@ -125,28 +124,6 @@ export function Controls({
 
   return (
     <div className={deck ? 'dock-wrap deck-tools' : 'dock-wrap'}>
-      {picker && (
-        <div className="style-picker" onMouseLeave={() => setPicker(false)}>
-          {STYLES.map((s) => (
-            <button
-              key={s.id}
-              data-style={s.id}
-              title={styleText(s.id, t).desc}
-              className={'sp-chip' + (s.id === settings.style ? ' on' : '')}
-              onClick={() => {
-                setSetting('style', s.id)
-                if (deck || s.id === 'cd') setPicker(false)
-              }}
-              style={{ '--sw': s.swatch } as CSSProperties}
-            >
-              <span className="sw" />
-              <span className="nm">{styleText(s.id, t).name}</span>
-              <span className="en">{s.en}</span>
-              <kbd>{s.key}</kbd>
-            </button>
-          ))}
-        </div>
-      )}
       <div className="dock">
         <div className="dock-track" onClick={() => togglePanel('queue')}>
           <button
@@ -244,7 +221,13 @@ export function Controls({
           >
             <ITrans />
           </button>
-          <button className={'ib style-btn' + (picker ? ' on' : '')} onClick={() => setPicker((p) => !p)} title={t('lyrics.lumina.controls.styleTitle')}>
+          <button
+            className={'ib style-btn' + (panel === 'styles' ? ' on' : '')}
+            onClick={() => togglePanel('styles')}
+            aria-expanded={panel === 'styles'}
+            aria-label={t('lyrics.lumina.controls.styleTitle')}
+            title={t('lyrics.lumina.controls.styleTitle')}
+          >
             <span className="sw" style={{ background: cur.swatch }} />
             <span className="lbl">{styleText(cur.id, t).name}</span>
           </button>

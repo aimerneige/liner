@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { DEFAULT_SETTINGS, useStore } from '../core/store'
+import { DEFAULT_SETTINGS, STYLE_KEYS, useStore } from '../core/store'
 import { STYLE_FONT } from '../core/fonts'
 import {
   ARC_RADIUS,
@@ -21,21 +21,34 @@ describe('lyric style selection', () => {
     useStore.persist.clearStorage()
   })
 
-  it('keeps the ten number keys and gives the CD player a separate shortcut', () => {
-    expect(STYLES.map((s) => s.key).join('')).toEqual('1234567890C')
+  it('binds only the first three themes and keeps player shortcuts available', () => {
+    expect(DEFAULT_SETTINGS.styleKeys).toEqual({ apple: '1', ktv: '2', spotify: '3' })
+    expect(STYLE_KEYS.join('')).not.toMatch(/[BFHLMPSTY]/)
+    expect(STYLES.map(s => s.id)).toContain('livehouse')
     expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length)
     for (const style of STYLES) expect(STYLE_FONT[style.id]).toBeDefined()
   })
 
+  it('restores custom shortcuts including cleared defaults and drops collisions', async () => {
+    useStore.getState().setSetting('styleKeys', { live: '4', livehouse: '1', cd: 'C', prism: '4', apple: 'F' })
+    await useStore.persist.rehydrate()
+    expect(useStore.getState().settings.styleKeys).toEqual({ live: '4', livehouse: '1', cd: 'C' })
+    useStore.getState().setSetting('styleKeys', {})
+    await useStore.persist.rehydrate()
+    expect(useStore.getState().settings.styleKeys).toEqual({})
+  })
+
   it.each([
-    ['neon', 'tide', '7'],
-    ['zen', 'bloom', '9'],
-    ['lab', 'prism', '0'],
-    ['station', 'prism', '0'],
-    ['prism', 'prism', '0'],
-    ['vinyl', 'vinyl', '8'],
-    ['cd', 'cd', 'C'],
-  ])('restores %s in its previous slot without losing listener preferences', async (style, next, key) => {
+    ['live', 'live'],
+    ['livehouse', 'livehouse'],
+    ['neon', 'tide'],
+    ['zen', 'bloom'],
+    ['lab', 'prism'],
+    ['station', 'prism'],
+    ['prism', 'prism'],
+    ['vinyl', 'vinyl'],
+    ['cd', 'cd'],
+  ])('restores %s without losing listener preferences', async (style, next) => {
     const prefs = { fontScale: 1.4, showRoman: false, offsets: { song: -135 }, accent: '#abc123' }
     localStorage.setItem(
       'lumina-settings',
@@ -47,7 +60,7 @@ describe('lyric style selection', () => {
     await useStore.persist.rehydrate()
     const { settings } = useStore.getState()
     expect(settings).toEqual({ ...DEFAULT_SETTINGS, ...prefs, style: next })
-    expect(styleById(settings.style).key).toBe(key)
+    expect(styleById(settings.style).id).toBe(next)
   })
 })
 
