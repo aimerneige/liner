@@ -1,4 +1,4 @@
-// Full-screen player hosting lumina's ten visual styles. The shell follows
+// Full-screen player hosting lumina's visual styles. The shell follows
 // lumina-lyrics/src/App.tsx (stage, idle-hiding chrome, dock, drawers and
 // shortcuts); tracks, lyrics and playback come from Liner's player store.
 import { AnimatePresence, motion } from 'motion/react'
@@ -149,6 +149,7 @@ export function NowPlaying() {
       const P = usePlayer.getState()
       const lines = P.lyrics?.lines ?? []
       const k = e.key
+      const style = STYLES.find((s) => s.key === k.toUpperCase())
       if (k === ' ' || ((k === 'ArrowLeft' || k === 'ArrowRight') && e.shiftKey)) return
       if (k === 'ArrowLeft') {
         if (!bookletOpenRef.current) engine.seek(engine.mediaTime - 5)
@@ -165,10 +166,8 @@ export function NowPlaying() {
         engine.seekLyric(lines[ni].start - 0.05)
       } else if (k === '[' || k === '{') st.setOffset(currentOffsetMs() - (e.shiftKey ? 10 : 100))
       else if (k === ']' || k === '}') st.setOffset(currentOffsetMs() + (e.shiftKey ? 10 : 100))
-      else if (/^[0-9]$/.test(k)) {
-        const s = STYLES.find((x) => x.key === k)
-        if (s) st.setSetting('style', s.id)
-      } else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
+      else if (style) st.setSetting('style', style.id)
+      else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
       else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
       else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
@@ -242,6 +241,8 @@ export function NowPlaying() {
             lyrics={status === 'ready' ? lyrics : undefined}
             palette={palette}
             accent={accent}
+            album={album?.id === song?.albumId ? album : undefined}
+            onOpenBooklet={() => setBookletOpen(true)}
           />
         ) : (
           <div className="np-empty">

@@ -121,17 +121,21 @@ export function Controls({
   const togglePanel = (p: typeof panel) => set({ panel: panel === p ? null : p })
   const cur = styleById(settings.style)
   const cover = sized(song?.coverUrl, 120)
+  const deck = cur.id === 'cd' && !!song && !bookletOpen
 
   return (
-    <div className="dock-wrap">
+    <div className={deck ? 'dock-wrap deck-tools' : 'dock-wrap'}>
       {picker && (
         <div className="style-picker" onMouseLeave={() => setPicker(false)}>
           {STYLES.map((s) => (
             <button
               key={s.id}
+              data-style={s.id}
+              title={styleText(s.id, t).desc}
               className={'sp-chip' + (s.id === settings.style ? ' on' : '')}
               onClick={() => {
                 setSetting('style', s.id)
+                if (deck || s.id === 'cd') setPicker(false)
               }}
               style={{ '--sw': s.swatch } as CSSProperties}
             >
@@ -158,54 +162,64 @@ export function Controls({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-          {cover ? <img src={cover} alt="" /> : <div className="ph" />}
-          <div className="dt-meta">
-            <div className="dt-title">{song?.title ?? t('player.nowPlaying.empty')}</div>
-            <div className="dt-artist">{song ? `${song.artist} — ${song.album}` : ''}</div>
-          </div>
+          {!deck && (
+            <>
+              {cover ? <img src={cover} alt="" /> : <div className="ph" />}
+              <div className="dt-meta">
+                <div className="dt-title">{song?.title ?? t('player.nowPlaying.empty')}</div>
+                <div className="dt-artist">{song ? `${song.artist} — ${song.album}` : ''}</div>
+              </div>
+            </>
+          )}
         </div>
-        <div className="dock-center">
-          <div className="dock-btns">
-            <button className="ib" onClick={P.prev} title={t('player.bar.prev')}>
-              <IPrev />
-            </button>
-            <button className="ib play" onClick={P.toggle} title={t('lyrics.lumina.controls.playPauseTitle')}>
-              {playing ? <IPause /> : <IPlay />}
-            </button>
-            <button className="ib" onClick={() => P.next()} title={t('player.bar.next')}>
-              <INext />
-            </button>
+        {!deck && (
+          <div className="dock-center">
+            <div className="dock-btns">
+              <button className="ib" onClick={P.prev} title={t('player.bar.prev')}>
+                <IPrev />
+              </button>
+              <button className="ib play" onClick={P.toggle} title={t('lyrics.lumina.controls.playPauseTitle')}>
+                {playing ? <IPause /> : <IPlay />}
+              </button>
+              <button className="ib" onClick={() => P.next()} title={t('player.bar.next')}>
+                <INext />
+              </button>
+            </div>
+            <Timeline />
           </div>
-          <Timeline />
-        </div>
+        )}
         <div className="dock-right">
-          <div className="offset" title={t('lyrics.lumina.controls.offsetTitle')}>
-            <button onClick={() => setOffset(offset - 100)}>−</button>
-            <span
-              onClick={() => {
-                setOffset(0)
-                toast(t('lyrics.lumina.controls.offsetReset'))
-              }}
-            >
-              {offset > 0 ? '+' : ''}
-              {(offset / 1000).toFixed(2)}s
-            </span>
-            <button onClick={() => setOffset(offset + 100)}>+</button>
-          </div>
-          <div className="vol">
-            <button className="ib" onClick={() => P.setVolume(volume > 0 ? 0 : 0.9)}>
-              <IVolume muted={volume === 0} />
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={volume}
-              onChange={(e) => P.setVolume(+e.target.value)}
-              style={{ '--v': volume } as CSSProperties}
-            />
-          </div>
+          {!deck && (
+            <>
+              <div className="offset" title={t('lyrics.lumina.controls.offsetTitle')}>
+                <button onClick={() => setOffset(offset - 100)}>−</button>
+                <span
+                  onClick={() => {
+                    setOffset(0)
+                    toast(t('lyrics.lumina.controls.offsetReset'))
+                  }}
+                >
+                  {offset > 0 ? '+' : ''}
+                  {(offset / 1000).toFixed(2)}s
+                </span>
+                <button onClick={() => setOffset(offset + 100)}>+</button>
+              </div>
+              <div className="vol">
+                <button className="ib" onClick={() => P.setVolume(volume > 0 ? 0 : 0.9)}>
+                  <IVolume muted={volume === 0} />
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={volume}
+                  onChange={(e) => P.setVolume(+e.target.value)}
+                  style={{ '--v': volume } as CSSProperties}
+                />
+              </div>
+            </>
+          )}
           {song && onToggleBooklet && (
             <button
               className={'ib' + (bookletOpen ? ' on' : '') + (hasBoundPage ? ' has-dot' : '')}

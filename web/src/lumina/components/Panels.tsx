@@ -318,7 +318,7 @@ export function HelpPanel() {
     ['Space', t('lyrics.lumina.help.space')],
     ['← / →', t('lyrics.lumina.help.leftRight')],
     ['↑ / ↓', t('lyrics.lumina.help.upDown')],
-    ['1 – 0', t('lyrics.lumina.help.numbers')],
+    ['1 – 0 / C', t('lyrics.lumina.help.numbers')],
     ['[ / ]', t('lyrics.lumina.help.brackets')],
     ['Y', t('lyrics.lumina.help.tapSync')],
     ['T', t('lyrics.lumina.help.trans')],

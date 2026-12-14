@@ -18,7 +18,7 @@ import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
-export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'station'
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'station' | 'cd'
 
 export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
 

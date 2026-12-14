@@ -66,6 +66,7 @@ export const STYLE_FONT: Record<StyleId, Exclude<FontId, 'auto'>> = {
   vinyl: 'mincho',
   bloom: 'mincho',
   station: 'sans',
+  cd: 'serif',
 }
 
 const loaded = new Set<string>()

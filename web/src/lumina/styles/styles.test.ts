@@ -11,9 +11,9 @@ describe('lyric style selection', () => {
     useStore.persist.clearStorage()
   })
 
-  it('keeps all ten shortcuts unique and backed by a font', () => {
-    expect(STYLES.map((s) => s.key).join('')).toEqual('1234567890')
-    expect(new Set(STYLES.map((s) => s.id)).size).toBe(10)
+  it('keeps the ten number keys and gives the CD player a separate shortcut', () => {
+    expect(STYLES.map((s) => s.key).join('')).toEqual('1234567890C')
+    expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length)
     for (const style of STYLES) expect(STYLE_FONT[style.id]).toBeDefined()
   })
 
@@ -22,6 +22,7 @@ describe('lyric style selection', () => {
     ['zen', 'bloom', '9'],
     ['lab', 'station', '0'],
     ['vinyl', 'vinyl', '8'],
+    ['cd', 'cd', 'C'],
   ])('restores %s in its previous slot without losing listener preferences', async (style, next, key) => {
     const prefs = { fontScale: 1.4, showRoman: false, offsets: { song: -135 }, accent: '#abc123' }
     localStorage.setItem(

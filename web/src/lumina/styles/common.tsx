@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
+import type { AlbumDetail } from '../../api/client'
 import { useT } from '../../i18n'
 import { IDLE_VISUALS, useStore, type Settings } from '../core/store'
 import { IdleVisual } from '../visual/IdleVisual'
@@ -13,6 +14,8 @@ export interface StyleProps {
   palette: Palette
   accent: string
   settings: Settings
+  album?: AlbumDetail
+  onOpenBooklet?: () => void
 }
 
 export function seekToLine(line: LyricLine) {
