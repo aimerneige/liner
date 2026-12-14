@@ -6,10 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"log"
-	"regexp"
+	"net/http"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
@@ -19,9 +18,10 @@ import (
 	"liner/internal/subsonic"
 )
 
-// Navidrome keeps a credit such as "みきと, まじ娘" as one artist unless the
-// file has a tag per artist. Liner splits it into the people named, by the
-// rules of splitCredit or as marked by hand (store.ArtistCredit).
+// Who an album's credit names comes from Navidrome when the file's tags say so
+// (subsonic.Album.Artists). Otherwise Navidrome keeps "みきと, まじ娘" as one
+// artist, and so does Liner until an editor splits the credit by hand
+// (store.ArtistCredit); separators are never guessed at.
 
 // ArtistRef is one artist of an album's credit. ID is empty when there is no
 // page to link to.
@@ -34,72 +34,6 @@ const (
 	maxCreditNames   = 32
 	maxCreditNameLen = 191
 )
-
-var (
-	// "AC/DC", "22/7": a name, not two
-	shortSlashName = regexp.MustCompile(`^[A-Za-z0-9]{1,3}[/×][A-Za-z0-9]{1,3}$`)
-	listSeparator  = regexp.MustCompile(`(?i)^(?:\s*[,，、;；]\s*|\s+(?:feat\.?|ft\.|featuring)\s+)`)
-	pairSeparator  = regexp.MustCompile(`(?i)^(?:\s*[/／×]\s*|\s+x\s+)`)
-)
-
-// splitCredit returns the artists named in a credit, or the credit itself when
-// it names one. "&", "+" and "・" are left alone: they are part of too many
-// names.
-func splitCredit(credit string) []string {
-	credit = strings.TrimSpace(credit)
-	var out []string
-	for _, part := range cutCredit(credit, listSeparator, splitsList) {
-		if shortSlashName.MatchString(part) {
-			out = append(out, part)
-			continue
-		}
-		out = append(out, cutCredit(part, pairSeparator, nil)...)
-	}
-	if out = uniqueNames(out); len(out) == 0 {
-		return []string{credit}
-	}
-	return out
-}
-
-// splitsList keeps names with a comma of their own whole: "Tyler, The
-// Creator", "10,000 Maniacs", "Earth, Wind & Fire".
-func splitsList(before, sep, after string) bool {
-	if !strings.Contains(sep, ",") {
-		return true
-	}
-	l, _ := utf8.DecodeLastRuneInString(before)
-	r, _ := utf8.DecodeRuneInString(after)
-	if sep == "," && unicode.IsDigit(l) && unicode.IsDigit(r) {
-		return false
-	}
-	after = strings.ToLower(after)
-	return !strings.HasPrefix(after, "the ") && !strings.Contains(after, " & ") && !strings.Contains(after, " and ")
-}
-
-// cutCredit cuts s at every separator outside brackets that ok accepts.
-func cutCredit(s string, sep *regexp.Regexp, ok func(before, sep, after string) bool) []string {
-	var out []string
-	start, depth := 0, 0
-	for i := 0; i < len(s); {
-		r, n := utf8.DecodeRuneInString(s[i:])
-		switch {
-		case strings.ContainsRune("([（［【「『", r):
-			depth++
-		case strings.ContainsRune(")]）］】」』", r):
-			depth = max(depth-1, 0)
-		case depth == 0:
-			m := sep.FindString(s[i:])
-			if m != "" && (ok == nil || ok(s[start:i], m, s[i+len(m):])) {
-				out = append(out, s[start:i])
-				i += len(m)
-				start = i
-				continue
-			}
-		}
-		i += n
-	}
-	return append(out, s[start:])
-}
 
 // foldName is what two spellings of one artist have in common.
 func foldName(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
@@ -148,7 +82,7 @@ func (m creditMarks) split(credit string) []string {
 			return names
 		}
 	}
-	return splitCredit(credit)
+	return []string{credit}
 }
 
 // whole reports whether the names are just the credit itself.
@@ -156,13 +90,27 @@ func whole(credit string, names []string) bool {
 	return len(names) == 1 && foldName(names[0]) == foldName(credit)
 }
 
-// refs are the artists of an album. linked is false for a credit Navidrome
-// does not know (typed into Liner), whose artists may have no page.
-func (m creditMarks) refs(credit, artistID string, linked bool) []ArtistRef {
+// taggedArtists reports whether the file's tags name the artists of the credit
+// shown, which may have been changed in Liner.
+func taggedArtists(a *subsonic.Album, credit string) bool {
+	return len(a.Artists) > 1 && credit == a.Artist
+}
+
+// refs are the artists of an album shown with this credit.
+func (m creditMarks) refs(a *subsonic.Album, credit string) []ArtistRef {
+	if taggedArtists(a, credit) {
+		out := make([]ArtistRef, len(a.Artists))
+		for i, x := range a.Artists {
+			out[i] = ArtistRef{ID: x.ID, Name: x.Name}
+		}
+		return out
+	}
 	names := m.split(credit)
 	if whole(credit, names) {
-		return []ArtistRef{{ID: artistID, Name: credit}}
+		return []ArtistRef{{ID: a.ArtistID, Name: credit}}
 	}
+	// artists of a credit typed into Liner may have no page
+	linked := credit == a.Artist
 	out := make([]ArtistRef, len(names))
 	for i, n := range names {
 		out[i].Name = n
@@ -330,7 +278,8 @@ func (s *Server) splitArtistHits(ctx context.Context, q string, hits []subsonic.
 }
 
 // putAlbumArtists marks by hand which artists the album's credit names. It
-// applies to every album with the same credit; no names returns to the rules.
+// applies to every album with the same credit; no names, or the credit itself,
+// undoes it. Artists named by the file's tags cannot be changed here.
 func (s *Server) putAlbumArtists(c *gin.Context) {
 	var body struct {
 		Names []string `json:"names"`
@@ -360,8 +309,12 @@ func (s *Server) putAlbumArtists(c *gin.Context) {
 		bad(c, "this album has no artist")
 		return
 	}
+	if taggedArtists(a, credit) {
+		c.JSON(http.StatusConflict, gin.H{"error": "the file's tags already name this album's artists"})
+		return
+	}
 	key := store.ArtistCreditKey(credit)
-	if len(names) == 0 || slices.Equal(names, splitCredit(credit)) {
+	if len(names) == 0 || whole(credit, names) {
 		err = s.db.Delete(&store.ArtistCredit{}, "credit_key = ?", key).Error
 	} else {
 		var raw []byte

@@ -117,14 +117,16 @@ type AlbumDetail struct {
 		Year   int    `json:"year,omitempty"`
 		Genre  string `json:"genre,omitempty"`
 	} `json:"original"`
-	Notes   string            `json:"notes"`
-	ObiText string            `json:"obiText"`
-	BackURL string            `json:"backUrl,omitempty"`
-	ObiURL  string            `json:"obiUrl,omitempty"`
-	Discs   []DiscView        `json:"discs"`
-	Assets  []AssetView       `json:"assets"`
-	Booklet []BookletPageView `json:"booklet"`
-	CanEdit bool              `json:"canEdit"`
+	// ArtistsTagged: Artists comes from the file's tags, not from Liner
+	ArtistsTagged bool              `json:"artistsTagged,omitempty"`
+	Notes         string            `json:"notes"`
+	ObiText       string            `json:"obiText"`
+	BackURL       string            `json:"backUrl,omitempty"`
+	ObiURL        string            `json:"obiUrl,omitempty"`
+	Discs         []DiscView        `json:"discs"`
+	Assets        []AssetView       `json:"assets"`
+	Booklet       []BookletPageView `json:"booklet"`
+	CanEdit       bool              `json:"canEdit"`
 }
 
 func coverURL(id string) string {
@@ -216,7 +218,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 		}
 		v.ShelfOrder = m.ShelfOrder
 	}
-	v.Artists = x.marks.refs(v.Artist, a.ArtistID, v.Artist == a.Artist)
+	v.Artists = x.marks.refs(&a, v.Artist)
 	if id, ok := x.covers[a.ID]; ok {
 		v.CoverURL = assetURL(id)
 	}
@@ -294,6 +296,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	id := c.Param("id")
 	x := s.loadExtras([]string{id})
 	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
+	d.ArtistsTagged = taggedArtists(a, d.Artist)
 	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
 	if m, ok := x.meta[id]; ok {
 		d.Notes, d.ObiText = m.Notes, m.ObiText

@@ -121,7 +121,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | 脚本 | 内容 |
 | --- | --- |
 | `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
-| `artist-split` | 联名专辑艺术家的拆分、链接，以及手动标记 |
+| `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
@@ -201,7 +201,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
-| PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组恢复自动拆分 |
+| PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 封面 / 背面 / 侧脊 / 碟面 / OBI / 纸质外壳 |

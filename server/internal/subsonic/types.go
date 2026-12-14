@@ -40,11 +40,19 @@ type DiscTitle struct {
 	Title string `json:"title"`
 }
 
+// ArtistID3 is one artist of a credit.
+type ArtistID3 struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type Album struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	Artist     string      `json:"artist,omitempty"`
-	ArtistID   string      `json:"artistId,omitempty"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Artist   string `json:"artist,omitempty"`
+	ArtistID string `json:"artistId,omitempty"`
+	// Artists are the album artists the tags name (OpenSubsonic)
+	Artists    []ArtistID3 `json:"artists,omitempty"`
 	CoverArt   string      `json:"coverArt,omitempty"`
 	SongCount  int         `json:"songCount"`
 	Duration   int         `json:"duration"`

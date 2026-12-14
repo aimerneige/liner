@@ -134,11 +134,11 @@ type SongTitle struct {
 }
 
 // ArtistCredit is a hand-set split of an album artist credit that names
-// several artists ("A & B"), for every album with that credit.
+// several artists ("A × B"), for every album with that credit.
 type ArtistCredit struct {
 	Key       string `gorm:"primaryKey;column:credit_key;size:64"` // ArtistCreditKey(Credit)
 	Credit    string `gorm:"type:text"`
-	Names     string `gorm:"type:text"` // JSON array; one name = do not split
+	Names     string `gorm:"type:text"` // JSON array
 	UpdatedAt time.Time
 	UpdatedBy string `gorm:"size:191"`
 }

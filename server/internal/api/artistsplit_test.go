@@ -16,48 +16,17 @@ import (
 	"liner/internal/subsonic"
 )
 
-func TestSplitCredit(t *testing.T) {
-	for credit, want := range map[string]string{
-		"みきと, まじ娘":             "みきと|まじ娘",
-		"陈致逸/HOYO-MiX":         "陈致逸|HOYO-MiX",
-		"H△G × Mili":           "H△G|Mili",
-		"GigaP x Reol":         "GigaP|Reol",
-		"fripSide×angela":      "fripSide|angela",
-		"A、B；C / D":            "A|B|C|D",
-		"Aimer feat. LiSA":     "Aimer|LiSA",
-		"Reol, reol , ":        "Reol",
-		"majiko (A, B / C), D": "majiko (A, B / C)|D",
-		// one artist each
-		"AC/DC":               "AC/DC",
-		"22/7":                "22/7",
-		"Tyler, The Creator":  "Tyler, The Creator",
-		"10,000 Maniacs":      "10,000 Maniacs",
-		"Earth, Wind & Fire":  "Earth, Wind & Fire",
-		"Simon & Garfunkel":   "Simon & Garfunkel",
-		"Lil Nas X":           "Lil Nas X",
-		"SawanoHiroyuki[nZk]": "SawanoHiroyuki[nZk]",
-		"majiko (まじ娘)":        "majiko (まじ娘)",
-		"虹ヶ咲学園スクールアイドル同好会": "虹ヶ咲学園スクールアイドル同好会",
-		"Various Artists": "Various Artists",
-		" / ":             "/",
-		"":                "",
-	} {
-		if got := strings.Join(splitCredit(credit), "|"); got != want {
-			t.Errorf("%q: got %q, want %q", credit, got, want)
-		}
-	}
-}
-
 func TestJointAlbumArtists(t *testing.T) {
 	// Navidrome: one artist per credit, as its tags say
 	albums := []subsonic.Album{
 		{ID: "al1", Name: "Joint", Artist: "みきと, まじ娘", ArtistID: "joint", Year: 2014},
 		{ID: "al2", Name: "Solo", Artist: "まじ娘", ArtistID: "maji", Year: 2016},
 		{ID: "al3", Name: "Duo", Artist: "Simon & Garfunkel", ArtistID: "sg", Year: 1970},
+		{ID: "al4", Name: "Tagged", Artist: "まじ娘 / X", ArtistID: "maji", Artists: []subsonic.ArtistID3{{ID: "maji", Name: "まじ娘"}, {ID: "x", Name: "X"}}},
 	}
 	artist := func(id string) (a subsonic.Artist) {
 		for _, al := range albums {
-			if al.ArtistID == id {
+			if al.ArtistID == id && al.Artists == nil {
 				a = subsonic.Artist{ID: id, Name: al.Artist, AlbumCount: 1, Album: []subsonic.Album{al}}
 			}
 		}
@@ -133,8 +102,23 @@ func TestJointAlbumArtists(t *testing.T) {
 		return d.Artists
 	}
 
-	list := get("/api/artists").Artists
-	if got := names(list); got != "Simon & Garfunkel|まじ娘|みきと" {
+	// a credit is never split on its own
+	if got := names(get("/api/artists").Artists); got != "Simon & Garfunkel|まじ娘|みきと, まじ娘" {
+		t.Fatalf("unmarked artists: %s", got)
+	}
+	if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
+		t.Fatalf("unmarked: %+v", refs)
+	}
+	// unless the tags name its artists, which then cannot be changed
+	if refs := albumArtists("al4"); len(refs) != 2 || refs[0].ID != "maji" || refs[1].ID != "x" {
+		t.Fatalf("tagged: %+v", refs)
+	}
+	admin.want(409, "PUT", "/api/albums/al4/artists", gin.H{"names": []string{"y"}})
+
+	reader.want(403, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"x"}})
+	admin.want(400, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"a\nb"}})
+	admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{" みきと ", "", "まじ娘"}})
+	if got := names(get("/api/artists").Artists); got != "Simon & Garfunkel|まじ娘|みきと" {
 		t.Fatalf("artists: %s", got)
 	}
 	refs := albumArtists("al1")
@@ -158,26 +142,21 @@ func TestJointAlbumArtists(t *testing.T) {
 		t.Fatalf("search: %+v", v.Artists)
 	}
 
-	// by hand: split what the rules leave alone, join what they split
-	reader.want(403, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{"x"}})
-	admin.want(400, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{"a\nb"}})
-	admin.want(200, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{" Simon ", "", "Garfunkel"}})
-	admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"みきと, まじ娘"}})
-	if got := names(get("/api/artists").Artists); got != "Garfunkel|Simon|まじ娘|みきと, まじ娘" {
-		t.Fatalf("marked artists: %s", got)
+	// nothing, or the credit itself, forgets the mark
+	for _, undo := range [][]string{{}, {"みきと, まじ娘"}} {
+		admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"みきと", "まじ娘"}})
+		admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": undo})
+		if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
+			t.Fatalf("undone: %+v", refs)
+		}
 	}
-	if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
-		t.Fatalf("marked whole: %+v", refs)
-	}
-	// nothing, or what the rules say, forgets the mark
-	admin.want(200, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{}})
-	admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"みきと", "まじ娘"}})
 	var n int64
 	if s.db.Model(&store.ArtistCredit{}).Count(&n); n != 0 {
 		t.Fatalf("%d marks left", n)
 	}
 	// an artist typed into Liner is unknown to Navidrome: shown, not linked
 	admin.want(200, "PUT", "/api/albums/al3/meta", gin.H{"artist": "Foo × Bar"})
+	admin.want(200, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{"Foo", "Bar"}})
 	if refs := albumArtists("al3"); len(refs) != 2 || refs[1] != (ArtistRef{Name: "Bar"}) {
 		t.Fatalf("overridden: %+v", refs)
 	}

@@ -168,8 +168,9 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
           rows={Math.min(Math.max((names ?? split).split('\n').length, 2), 8)}
           value={names ?? split}
           onChange={(e) => setNames(e.target.value)}
+          readOnly={album.artistsTagged}
         />
-        <small className="faint">{t('packaging.editor.meta.artistSplitHint')}</small>
+        <small className="faint">{t(album.artistsTagged ? 'packaging.editor.meta.artistSplitTagged' : 'packaging.editor.meta.artistSplitHint')}</small>
       </label>
       <label className="field">
         {t('packaging.editor.meta.year')}

@@ -47,6 +47,12 @@ ALBUMS = [
         "color": (120, 70, 150),
         "tracks": [(1, 1, "Duet", 30), (1, 2, "Duet (Instrumental)", 30)],
     },
+    {
+        # a credit Navidrome splits by itself
+        "album": "Tagged Pair", "artist": "YOASOBI / Reol", "year": 2023, "genre": "J-Pop",
+        "color": (60, 130, 150),
+        "tracks": [(1, 1, "Pair", 30), (1, 2, "Pair (Instrumental)", 30)],
+    },
 ]
 
 

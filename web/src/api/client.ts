@@ -230,6 +230,8 @@ export function nextDiscNo(a: AlbumDetail): number {
 }
 
 export interface AlbumDetail extends Album {
+  /** `artists` comes from the file's tags and cannot be changed in Liner */
+  artistsTagged?: boolean
   original: { name: string; artist: string; year?: number; genre?: string }
   notes: string
   obiText: string
@@ -480,7 +482,7 @@ export const api = {
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),
-  /** which artists the album's credit names; none = split automatically */
+  /** which artists the album's credit names; none = the credit as a whole */
   saveAlbumArtists: (albumId: string, names: string[]) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/artists`, { names }),
   uploadAsset: (albumId: string, kind: Asset['kind'], file: Blob, disc?: number) => {
