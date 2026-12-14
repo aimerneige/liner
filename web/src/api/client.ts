@@ -81,11 +81,19 @@ export interface Song {
 export type SongKind = 'accompaniment' | 'instrumental'
 
 
+/** an artist named in an album's credit; without an id it has no page */
+export interface ArtistRef {
+  id?: string
+  name: string
+}
+
 export interface Album {
   id: string
   name: string
   artist: string
   artistId?: string
+  /** the artists `artist` names: more than one for a joint credit */
+  artists?: ArtistRef[]
   year?: number
   genre?: string
   songCount: number
@@ -472,6 +480,9 @@ export const api = {
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),
+  /** which artists the album's credit names; none = split automatically */
+  saveAlbumArtists: (albumId: string, names: string[]) =>
+    request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/artists`, { names }),
   uploadAsset: (albumId: string, kind: Asset['kind'], file: Blob, disc?: number) => {
     const f = new FormData()
     f.set('kind', kind)

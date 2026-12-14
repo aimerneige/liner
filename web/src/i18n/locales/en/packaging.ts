@@ -148,6 +148,8 @@ export const packaging = {
       hint: 'Leave blank to use tags from Navidrome. Overrides are stored in Liner only and never modify audio files.',
       albumTitle: 'Album Title',
       artist: 'Artist',
+      artistSplit: 'Artists Named',
+      artistSplitHint: 'One per line. Joint credits are split automatically; correct a wrong split here, or clear the box to split automatically again. Applies to every album with the same credit.',
       year: 'Year',
       genre: 'Genre',
       caseColor: 'Case Color',

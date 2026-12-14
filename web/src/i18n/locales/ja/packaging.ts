@@ -148,6 +148,8 @@ export const packaging = {
       hint: '空欄の場合は Navidrome のタグを使用します。ここでの変更は Liner 内のみに保存され、音楽ファイルは書き換えません。',
       albumTitle: 'アルバム名',
       artist: 'アーティスト',
+      artistSplit: '含まれるアーティスト',
+      artistSplitHint: '1 行に 1 組。連名は自動で分割されます。誤りはここで修正でき、空にすると自動分割に戻ります。同じ表記のすべてのアルバムに適用されます。',
       year: 'リリース年',
       genre: 'ジャンル',
       caseColor: 'ケース色',

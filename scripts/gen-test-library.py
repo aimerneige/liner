@@ -41,6 +41,12 @@ ALBUMS = [
         "color": None,
         "tracks": [(1, 1, "only my railgun", 257), (1, 2, "late in autumn", 284)],
     },
+    {
+        # a joint credit, one half of which has an album of its own
+        "album": "Joint Single", "artist": "YOASOBI × Mili", "year": 2022, "genre": "J-Pop",
+        "color": (120, 70, 150),
+        "tracks": [(1, 1, "Duet", 30), (1, 2, "Duet (Instrumental)", 30)],
+    },
 ]
 
 

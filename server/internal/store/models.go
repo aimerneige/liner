@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Session is a logged-in browser.
 type Session struct {
@@ -128,6 +131,21 @@ type SongTitle struct {
 	Title     string `gorm:"size:512"`
 	UpdatedAt time.Time
 	UpdatedBy string `gorm:"size:191"`
+}
+
+// ArtistCredit is a hand-set split of an album artist credit that names
+// several artists ("A & B"), for every album with that credit.
+type ArtistCredit struct {
+	Key       string `gorm:"primaryKey;column:credit_key;size:64"` // ArtistCreditKey(Credit)
+	Credit    string `gorm:"type:text"`
+	Names     string `gorm:"type:text"` // JSON array; one name = do not split
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}
+
+// ArtistCreditKey ignores case, like the rest of Liner's artist matching.
+func ArtistCreditKey(credit string) string {
+	return cacheKey(strings.ToLower(strings.TrimSpace(credit)))
 }
 
 // Song kinds a user can mark by hand. A marked song has no vocals to sing

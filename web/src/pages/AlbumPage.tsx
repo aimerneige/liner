@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Archive, BookOpen, Heart, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
 import { BookletReader } from '../components/BookletReader'
 import { CaseInspector } from '../components/CaseInspector'
+import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
@@ -166,7 +167,7 @@ export default function AlbumPage() {
               </div>
               <h1 className="album-title">{base?.name ?? ' '}</h1>
               <div className="album-artist">
-                {base?.artistId ? <Link to={`/artist/${base.artistId}`}>{base.artist}</Link> : base?.artist}
+                {base && <ArtistLinks album={base} />}
               </div>
               {album && (
                 <div className="album-stats faint">

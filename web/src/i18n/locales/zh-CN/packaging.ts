@@ -146,6 +146,8 @@ export const packaging = {
       hint: '留空表示使用 Navidrome 中的标签。这些修改只保存在 Liner，不会改动音乐文件。',
       albumTitle: '专辑名',
       artist: '艺术家',
+      artistSplit: '包含的艺术家',
+      artistSplitHint: '每行一位。多位艺术家会自动拆分；拆错时可在这里修改，清空则恢复自动拆分。对署名相同的所有专辑生效。',
       year: '年份',
       genre: '流派',
       caseColor: '盒身颜色',

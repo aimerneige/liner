@@ -47,17 +47,19 @@ type SongView struct {
 }
 
 type AlbumView struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Artist    string `json:"artist"`
-	ArtistID  string `json:"artistId,omitempty"`
-	Year      int    `json:"year,omitempty"`
-	Genre     string `json:"genre,omitempty"`
-	SongCount int    `json:"songCount"`
-	Duration  int    `json:"duration"`
-	Created   string `json:"created,omitempty"`
-	Starred   bool   `json:"starred"`
-	CoverURL  string `json:"coverUrl"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Artist   string `json:"artist"`
+	ArtistID string `json:"artistId,omitempty"`
+	// Artists are the people Artist names: more than one for a joint credit
+	Artists   []ArtistRef `json:"artists"`
+	Year      int         `json:"year,omitempty"`
+	Genre     string      `json:"genre,omitempty"`
+	SongCount int         `json:"songCount"`
+	Duration  int         `json:"duration"`
+	Created   string      `json:"created,omitempty"`
+	Starred   bool        `json:"starred"`
+	CoverURL  string      `json:"coverUrl"`
 	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
 	SourceCoverURL string `json:"sourceCoverUrl"`
 	// the cover as printed on the case, when CoverURL had to be turned upright
@@ -152,6 +154,7 @@ type albumExtras struct {
 	obis   map[string]uint
 	slips  map[string]uint
 	discs  map[string]uint
+	marks  creditMarks
 }
 
 func (s *Server) loadExtras(ids []string) albumExtras {
@@ -162,6 +165,7 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 	if len(ids) == 0 {
 		return x
 	}
+	x.marks = s.creditMarks()
 	var metas []store.AlbumMeta
 	s.db.Where("album_id IN ?", ids).Find(&metas)
 	for _, m := range metas {
@@ -212,6 +216,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 		}
 		v.ShelfOrder = m.ShelfOrder
 	}
+	v.Artists = x.marks.refs(v.Artist, a.ArtistID, v.Artist == a.Artist)
 	if id, ok := x.covers[a.ID]; ok {
 		v.CoverURL = assetURL(id)
 	}
@@ -415,36 +420,44 @@ func artistView(a subsonic.Artist) ArtistView {
 }
 
 func (s *Server) listArtists(c *gin.Context) {
-	as, err := s.sub.Artists(c, s.creds())
+	as, err := s.artistGroups(c)
 	if err != nil {
 		fail(c, err)
 		return
 	}
 	out := make([]ArtistView, len(as))
 	for i, a := range as {
-		out[i] = artistView(a)
+		out[i] = artistView(a.Artist)
 	}
 	s.withArtistImages(out)
 	c.JSON(200, gin.H{"artists": out})
 }
 
 func (s *Server) getArtist(c *gin.Context) {
-	a, err := s.sub.Artist(c, s.creds(), c.Param("id"))
+	a, err := s.findArtist(c, c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	ids := make([]string, len(a.Album))
-	for i, al := range a.Album {
+	list, err := s.artistAlbums(c, a)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	if len(a.sources) > 1 {
+		a.AlbumCount = len(list)
+	}
+	ids := make([]string, len(list))
+	for i, al := range list {
 		ids[i] = al.ID
 	}
 	x := s.loadExtras(ids)
-	albums := make([]AlbumView, len(a.Album))
-	for i, al := range a.Album {
+	albums := make([]AlbumView, len(list))
+	for i, al := range list {
 		albums[i] = x.view(al)
 	}
 	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
-	av := []ArtistView{artistView(*a)}
+	av := []ArtistView{artistView(a.Artist)}
 	s.withArtistImages(av)
 	c.JSON(200, gin.H{"artist": av[0], "albums": albums})
 }
@@ -458,6 +471,10 @@ func (s *Server) search(c *gin.Context) {
 	const limit = 20
 	r, err := s.sub.Search(c, s.creds(), q, limit)
 	if err != nil {
+		fail(c, err)
+		return
+	}
+	if r.Artist, err = s.splitArtistHits(c, q, r.Artist); err != nil {
 		fail(c, err)
 		return
 	}

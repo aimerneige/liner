@@ -686,3 +686,9 @@
   min-height: 120px;
   max-height: 60vh;
 }
+
+.textarea.ed-artists {
+  min-height: 0;
+  font-family: var(--font);
+  font-size: 14px;
+}
