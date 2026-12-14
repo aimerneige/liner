@@ -94,13 +94,12 @@
   cursor: pointer;
   transform-origin: left center;
   transition:
-    transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1),
+    transform 0.67s cubic-bezier(0.2, 0.86, 0.21, 1),
     opacity 0.6s ease,
     filter 0.6s ease,
     background-color 0.3s;
   opacity: 0.32;
   text-wrap: balance;
-  will-change: transform;
 }
 .ap-view.manual .ap-line {
   transition:
@@ -121,37 +120,42 @@
   transform-origin: right center;
 }
 .ap-line .w {
-  --hi: rgba(255, 255, 255, 1);
-  --lo: rgba(255, 255, 255, 0.38);
   display: inline-block;
-  color: transparent;
-  background-image: linear-gradient(
-    90deg,
-    var(--hi) 0%,
-    var(--hi) calc(var(--p) * 130% - 30%),
-    var(--lo) calc(var(--p) * 130%),
-    var(--lo) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  transform: translateY(calc(var(--p) * -0.055em * var(--int)));
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
+  max-width: 100%;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
 }
-.ap-line:not(.active) .w {
-  --p: 0 !important;
-  transition: --p 0.7s ease;
-  --lo: rgba(255, 255, 255, 1);
-  --hi: rgba(255, 255, 255, 1);
+.ap-line.active .w {
+  --edge: calc(var(--p) * (100% + 0.5em) - 0.25em);
+  color: transparent;
+  background: linear-gradient(90deg,
+    white calc(var(--edge) - 0.25em),
+    color-mix(in srgb, var(--pal-light) 50%, white) var(--edge),
+    #ffffff70 calc(var(--edge) + 0.25em));
+  background-clip: text;
+  transform: translateY(calc((-0.045em * var(--p) - 0.07em * var(--pulse)) * var(--int)));
+}
+.ap-line.active .w[data-s='1'] {
+  filter: drop-shadow(0 0 calc(0.22em * var(--pulse)) #fff9);
+}
+.ap-line.active .w.long {
+  scale: calc(1 + var(--pulse) * 0.075 * var(--int));
 }
 .ap-line .w.gap {
   margin-left: 0.22em;
 }
-/* emphasis on long sustained words: glow peaks mid-word */
-.ap-line.active .w.long {
-  text-shadow: none;
-  filter: drop-shadow(0 0 calc(var(--p) * (1 - var(--p)) * 4 * 14px * var(--int)) rgba(255, 255, 255, 0.55));
-  transform: translateY(calc(var(--p) * -0.055em * var(--int))) scale(calc(1 + var(--p) * (1 - var(--p)) * 0.18 * var(--int)));
+.ap-line.active:not(.timed) .ap-main .w {
+  animation: ap-ripple 510ms var(--ease) calc(200ms * var(--order)) backwards;
+}
+@keyframes ap-ripple {
+  from { opacity: 0.55; translate: 0 0.12em; }
+  45% { translate: 0 -0.08em; text-shadow: 0 0 0.32em #fffa; }
+}
+.ap-line.active .ap-tr, .ap-line.active .ap-roman {
+  animation: ap-sub 500ms 60ms var(--ease) backwards;
+}
+@keyframes ap-sub {
+  from { opacity: 0.3; translate: 0 0.35em; }
 }
 .ap-bgv-wrap {
   display: grid;
@@ -191,7 +195,7 @@
   height: 1.2em;
   font-size: calc(clamp(26px, 3.1vw, 50px) * var(--scale));
   margin: 0.2em 0 0.4em;
-  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1);
+  transition: transform 0.67s cubic-bezier(0.2, 0.86, 0.21, 1);
 }
 .ap-tail {
   height: 70vh;
@@ -221,7 +225,7 @@
 @keyframes il-in {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    scale: 0.6;
   }
 }
 

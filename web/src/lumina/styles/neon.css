@@ -251,7 +251,7 @@
 .nn-line {
   position: relative;
   cursor: pointer;
-  animation: nn-glitch-in 0.55s steps(1) both;
+  max-width: 100%;
 }
 .nn-main {
   position: relative;
@@ -263,20 +263,39 @@
   letter-spacing: 0.03em;
   text-wrap: balance;
 }
+.nn-line .w {
+  display: inline-block;
+  max-width: 100%;
+}
 .nn-main .w {
+  position: relative;
+  animation: nn-lock 290ms steps(4) calc(150ms * var(--order)) backwards;
   color: transparent;
-  -webkit-text-stroke: 1.2px color-mix(in srgb, var(--neon) 70%, transparent);
-  background-image: linear-gradient(90deg, #fff calc(var(--p) * 100%), transparent calc(var(--p) * 100%));
+  -webkit-text-stroke: 0.025em color-mix(in srgb, var(--neon) 70%, transparent);
+  background-image: linear-gradient(90deg, #fff calc(var(--p) * 100%), rgba(12, 1, 38, 0.72) calc(var(--p) * 100%));
   -webkit-background-clip: text;
   background-clip: text;
   transition: filter 0.2s;
 }
-.nn-main .w[data-s='1'],
 .nn-main .w[data-s='2'] {
+  text-shadow: 0 0 0.12em color-mix(in srgb, var(--neon) 42%, transparent);
+  -webkit-text-stroke-width: 0;
+}
+.nn-main .w[data-s='1']::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--p) * 100%);
+  inset-block: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 5px var(--cy), 0 0 10px 2px var(--cy);
+  opacity: var(--pulse);
+}
+.nn-main .w[data-s='1'] {
   -webkit-text-stroke: 1.2px var(--neon);
   filter: drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 18px var(--neon));
 }
-.nn-main .w.gap {
+.nn-line .w.gap {
   margin-left: 0.25em;
 }
 .nn-ghost {
@@ -288,9 +307,10 @@
   letter-spacing: 0.03em;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: 0.55;
+  opacity: 0.36;
   text-wrap: balance;
   height: fit-content;
+  animation: nn-glitch 340ms steps(1) backwards;
 }
 .nn-ghost.a {
   color: var(--mg);
@@ -300,43 +320,27 @@
   color: var(--cy);
   transform: translate(calc(var(--rgb) * 1px), calc(var(--rgb) * -0.3px));
 }
-.nn-line.done .nn-main .w {
+.nn-line.done .nn-line .w {
+  display: inline-block;
+  max-width: 100%;
+}
+.nn-main .w {
+  position: relative;
+  animation: nn-lock 290ms steps(4) calc(150ms * var(--order)) backwards;
   filter: drop-shadow(0 0 4px var(--neon));
   opacity: 0.6;
 }
-.st-neon.glitching .nn-line {
-  animation: nn-glitch 0.18s steps(1) both;
-}
 .st-neon.glitching .nn-ghost {
-  opacity: 0.9;
+  opacity: 0.95;
+  animation: nn-split 170ms steps(3);
 }
-@keyframes nn-glitch-in {
-  0% {
-    clip-path: inset(40% 0 45% 0);
-    transform: translateX(-20px);
-    opacity: 1;
-  }
-  15% {
-    clip-path: inset(10% 0 70% 0);
-    transform: translateX(14px) skewX(12deg);
-  }
-  30% {
-    clip-path: inset(70% 0 5% 0);
-    transform: translateX(-8px);
-  }
-  45% {
-    clip-path: inset(0 0 0 0);
-    transform: translateX(5px) skewX(-6deg);
-  }
-  60% {
-    clip-path: inset(30% 0 30% 0);
-    transform: none;
-  }
-  75%,
-  100% {
-    clip-path: inset(-20% -10% -20% -10%);
-    transform: none;
-  }
+@keyframes nn-lock {
+  from { opacity: 0.2; translate: -0.28em 0; scale: 1.12 0.42; }
+  55% { translate: 0.06em 0; scale: 1 1.14; }
+}
+@keyframes nn-split {
+  from { translate: -0.3em 0.06em; clip-path: inset(15% 0 50%); }
+  to { translate: 0.23em -0.06em; clip-path: inset(55% 0 20%); }
 }
 @keyframes nn-glitch {
   0% {
@@ -376,9 +380,20 @@
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--mg), var(--cy));
-  transform-origin: left;
-  transform: scaleX(0);
+  position: relative;
+  width: 0;
   box-shadow: 0 0 10px var(--cy);
+}
+.nn-prog i::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  background: white;
+  rotate: 45deg;
+  box-shadow: 0 0 8px 2px var(--cy);
 }
 .nn-tr {
   margin-top: 12px;
@@ -398,4 +413,20 @@
   50% {
     opacity: 0;
   }
+}
+
+.nn-line::before {
+  content: '';
+  position: absolute;
+  inset: -40% -15%;
+  background: radial-gradient(ellipse, #090318db 10%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.nn-tr {
+  text-shadow: 0 1px 4px black;
+}
+.nn-next {
+  color: #97f9ff;
+  text-shadow: 0 1px 4px #090318;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { useFrame, useLyricState, paintWords } from '../core/hooks'
+import { AnimatePresence, motion } from 'motion/react'
+import { useFrame, useLyricState } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { hexToRgb, hslToRgb, rgbToHsl, toHex } from '../core/color'
@@ -90,13 +91,8 @@ function Penlights({ colors }: { colors: string[] }) {
 }
 
 function LiveLine({ line, cls, showTr, pangu }: { line: LyricLine; cls: string; showTr: boolean; pangu: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useFrame((f) => {
-    paintWords(ref.current?.querySelector('.lv-main') ?? null, line.words, f.t)
-    if (line.background) paintWords(ref.current?.querySelector('.lv-bgv') ?? null, line.background.words, f.t)
-  })
   return (
-    <div className={'lv-line ' + cls} ref={ref} onClick={() => seekToLine(line)}>
+    <div className={'lv-line ' + cls + (line.wordTimed ? ' timed' : '')} onClick={() => seekToLine(line)}>
       <LineText className="lv-main" words={line.words} text={line.text} chars pangu={pangu} />
       {line.background && <LineText className="lv-bgv" words={line.background.words} pangu={pangu} />}
       {showTr && line.translation && (
@@ -115,10 +111,6 @@ export default function LiveStyle({ track, lyrics, palette, accent, settings }: 
   const idx = st.index
   const cur = idx >= 0 ? lines[idx] : undefined
   const show = cur && !st.interlude ? cur : undefined
-  const prev = useRef<LyricLine | undefined>(undefined)
-  const leaving = prev.current && prev.current.id !== show?.id ? prev.current : undefined
-  prev.current = show
-
   const [h] = rgbToHsl(hexToRgb(accent))
   const pink = '#ff4f9a'
   const agentColors =
@@ -178,22 +170,22 @@ export default function LiveStyle({ track, lyrics, palette, accent, settings }: 
       {!lines.length && <NoLyrics track={track} />}
 
       <div className="lv-stage">
-        {leaving && (
-          <div className="lv-leave" key={'l' + leaving.id}>
-            <div className={'lv-line ' + LAYOUTS[leaving.id % 4]}>
-              <span className="lv-main lt">{leaving.text}</span>
-            </div>
-          </div>
-        )}
-        {show && (
-          <LiveLine
-            key={show.id}
-            line={show}
-            cls={LAYOUTS[show.id % 4]}
-            showTr={settings.showTranslation}
-            pangu={settings.pangu}
-          />
-        )}
+        <AnimatePresence>
+          {show && (
+            <motion.div
+              key={show.id}
+              className="lv-phrase"
+              exit={{ y: '-12vh', skewY: -7, opacity: 0, scale: 0.8, transition: { duration: settings.intensity ? 0.22 : 0 } }}
+            >
+              <LiveLine
+                line={show}
+                cls={LAYOUTS[show.id % 4]}
+                showTr={settings.showTranslation}
+                pangu={settings.pangu}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
         {st.interlude && (
           <div className="lv-call" key={'call' + idx}>
             <span>Say</span>

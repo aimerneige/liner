@@ -32,7 +32,7 @@ interface Card {
 }
 
 function linePos(i: number) {
-  return new THREE.Vector3(Math.sin(i * 0.82) * 5.2, Math.cos(i * 0.57) * 2.4, -i * 15)
+  return new THREE.Vector3(Math.sin(i * 0.82) * 4, 0, -i * 15)
 }
 
 export default function SpaceStyle({ track, lyrics, palette, accent, settings }: StyleProps) {
@@ -81,15 +81,18 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         uCamZ: { value: 0 },
         uMouse: { value: new THREE.Vector2(9, 9) },
         uBeat: { value: 0 },
+        uWarp: { value: 0 },
         uC1: { value: new THREE.Color(P.current.palette.light) },
         uC2: { value: new THREE.Color(P.current.accent) },
         uPx: { value: renderer.getPixelRatio() },
       },
       vertexShader: `
         attribute float seed;
-        uniform float uTime, uTravel, uCamZ, uBeat, uPx;
+        uniform float uTime, uTravel, uCamZ, uBeat, uPx, uWarp;
         uniform vec2 uMouse;
         varying float vSeed; varying float vFade;
+        varying vec2 vAxis;
+        varying float vStretch;
         void main(){
           vec3 p = position;
           // wrap stars in a 300-unit tunnel that follows the camera
@@ -101,20 +104,25 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
           vec2 ndc = gl_Position.xy / gl_Position.w;
           vec2 d = ndc - uMouse;
           float r = length(d);
-          float push = smoothstep(0.32, 0.0, r) * 0.18;
+          float push = (1.0 - smoothstep(0.0, 0.32, r)) * 0.18;
           ndc += normalize(d + 1e-5) * push;
           gl_Position.xy = ndc * gl_Position.w;
           float tw = 0.65 + 0.35 * sin(uTime * (1.0 + seed * 3.0) + seed * 40.0);
-          gl_PointSize = (1.2 + seed * 2.6) * (1.0 + uBeat * 0.8) * tw * uPx * (60.0 / -mv.z);
+          vAxis = normalize(vec2(mv.x, -mv.y) + 1e-5);
+          vStretch = 1.0 + uWarp * min(1.0, length(ndc)) * (2.0 + 4.0 * seed);
+          float size = (1.2 + seed * 2.6) * (1.0 + uBeat * 0.8) * tw * uPx;
+          gl_PointSize = min(64.0, size * vStretch * 60.0 / max(4.0, -mv.z));
           vSeed = seed;
-          vFade = smoothstep(-260.0, -60.0, mv.z) * smoothstep(-0.5, -6.0, mv.z);
+          vFade = smoothstep(-260.0, -60.0, mv.z) * (1.0 - smoothstep(-6.0, -0.5, mv.z));
         }`,
       fragmentShader: `
         uniform vec3 uC1, uC2; varying float vSeed; varying float vFade;
+        varying vec2 vAxis;
+        varying float vStretch;
         void main(){
           vec2 c = gl_PointCoord - 0.5;
-          float d = length(c);
-          float a = smoothstep(0.5, 0.0, d);
+          float d = length(vec2(dot(c, vAxis), dot(c, vec2(-vAxis.y, vAxis.x)) * vStretch));
+          float a = 1.0 - smoothstep(0.0, 0.5, d);
           a = a * a;
           vec3 col = mix(uC1, uC2, step(0.82, vSeed));
           gl_FragColor = vec4(col * a * 1.4, a * vFade);
@@ -184,10 +192,10 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     const layout = (card: Card) => {
       const { ctx, line } = card
       const maxW = TEX_W * 0.88
-      let fontPx = 112
+      let fontPx = Math.min(128, 112 * P.current.settings.fontScale)
       const weight = 800 + (P.current.settings.weight ?? 0) * 100
       let boxes: WordBox[] = []
-      for (let attempt = 0; attempt < 6; attempt++) {
+      for (let attempt = 0; attempt < 20; attempt++) {
         ctx.font = `${weight} ${fontPx}px ${fontStack}`
         boxes = []
         const rows: WordBox[][] = [[]]
@@ -202,7 +210,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
           rows[rows.length - 1].push({ x, y: 0, w: ctx.measureText(t.trimEnd()).width, text: t.trimEnd() })
           x += width
         }
-        if (rows.length <= 2) {
+        if (rows.length <= 2 && rows.every((row) => row.every((b) => b.w <= maxW))) {
           const lh = fontPx * 1.18
           const hasTr = !!line.translation && P.current.settings.showTranslation
           const total = rows.length * lh + (hasTr ? fontPx * 0.62 : 0)
@@ -223,7 +231,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
 
     const draw = (card: Card, t: number, active: boolean) => {
       const { ctx, line, boxes, fontPx } = card
-      const sig = active ? line.words.map((w) => wordProgress(w, t).toFixed(2)).join() : 'idle'
+      const sig = !active ? 'idle' : line.wordTimed ? line.words.map((w) => wordProgress(w, t).toFixed(2)).join() : 'lit'
       if (sig === card.lastSig) return
       card.lastSig = sig
       const weight = 800 + (P.current.settings.weight ?? 0) * 100
@@ -232,12 +240,12 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       ctx.textBaseline = 'alphabetic'
       // base
       ctx.shadowBlur = 0
-      ctx.fillStyle = active ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.85)'
+      ctx.fillStyle = active ? 'rgba(225,235,255,0.56)' : 'rgba(255,255,255,0.85)'
       for (const b of boxes) ctx.fillText(b.text, b.x, b.y)
       if (active) {
         ctx.save()
         ctx.shadowColor = P.current.accent
-        ctx.shadowBlur = 28
+        ctx.shadowBlur = 12
         ctx.fillStyle = '#ffffff'
         line.words.forEach((w, i) => {
           const b = boxes[i]
@@ -250,15 +258,21 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
           ctx.clip()
           ctx.fillText(b.text, b.x, b.y)
           ctx.restore()
+          if (p < 1) {
+            // A small star tracks the leading edge in the card's own plane.
+            ctx.beginPath()
+            ctx.arc(b.x + b.w * p, b.y + fontPx * 0.16, fontPx * 0.045, 0, 2 * Math.PI)
+            ctx.fill()
+          }
         })
         ctx.restore()
       }
       if (line.translation && P.current.settings.showTranslation) {
-        ctx.font = `600 ${fontPx * 0.4}px ${fontStack}`
+        ctx.font = `600 ${fontPx * 0.48}px ${fontStack}`
         ctx.fillStyle = 'rgba(255,255,255,0.7)'
         ctx.textAlign = 'center'
         const lastY = boxes.length ? boxes[boxes.length - 1].y : TEX_H / 2
-        ctx.fillText(line.translation, TEX_W / 2, lastY + fontPx * 0.72)
+        ctx.fillText(line.translation, TEX_W / 2, lastY + fontPx * 0.76, TEX_W * 0.9)
         ctx.textAlign = 'left'
       }
       card.tex.needsUpdate = true
@@ -271,14 +285,16 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const ctx = canvas.getContext('2d')!
       const tex = new THREE.CanvasTexture(canvas)
       tex.colorSpace = THREE.SRGBColorSpace
-      tex.anisotropy = 4
+      tex.generateMipmaps = false
+      tex.minFilter = THREE.LinearFilter
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
       const mesh = new THREE.Mesh(cardGeo, mat)
       const p = linePos(i)
       mesh.position.copy(p)
-      mesh.rotation.y = -Math.sin(i * 0.82) * 0.28
+      mesh.rotation.y = -Math.sin(i * 0.82) * 0.14
       mesh.rotation.z = Math.sin(i * 1.3) * 0.04
       mesh.userData.index = i
+      mat.opacity = 0
       scene.add(mesh)
       const card: Card = { line, mesh, tex, canvas, ctx, boxes: [], fontPx: 100, lastSig: '' }
       layout(card)
@@ -295,7 +311,8 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
 
     /* ---------------- interaction ---------------- */
     const mouse = new THREE.Vector2(9, 9)
-    const mouseSmooth = new THREE.Vector2(0, 0)
+    const center = new THREE.Vector2()
+    const mouseSmooth = new THREE.Vector2()
     const onMove = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect()
       mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
@@ -306,7 +323,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const r = renderer.domElement.getBoundingClientRect()
       const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       ray.setFromCamera(m, camera)
-      const hits = ray.intersectObjects([...cards.values()].map((c) => c.mesh))
+      const hits = ray.intersectObjects([...cards.values()].filter((c) => c.mesh.visible).map((c) => c.mesh))
       if (hits[0]) {
         const i = hits[0].object.userData.index as number
         const line = P.current.lyrics?.lines[i]
@@ -320,6 +337,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     const resize = () => {
       const w = el.clientWidth
       const h = el.clientHeight
+      if (!w || !h) return
       renderer.setSize(w, h, false)
       camera.aspect = w / h
       camera.fov = w < h ? 72 : 55
@@ -333,43 +351,41 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     let focus = -1
     const camPos = new THREE.Vector3(0, 0, 14)
     const look = new THREE.Vector3(0, 0, 0)
-    let fontsReady = false
-    void document.fonts?.ready.then(() => {
-      fontsReady = true
+    const refreshFonts = () => {
       for (const c of cards.values()) {
         layout(c)
         c.lastSig = ''
       }
-    })
+    }
+    document.fonts.addEventListener('loadingdone', refreshFonts)
 
     const unsub = engine.subscribe((f) => {
       const { lyrics, settings } = P.current
       const lines = lyrics?.lines ?? []
       const st = computeState(lyrics, f.t)
-      const sigNow = `${P.current.font}|${settings.showTranslation}|${settings.weight}`
+      const sigNow = `${P.current.font}|${settings.showTranslation}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
         fontStack = P.current.font
-        for (const c of cards.values()) {
-          layout(c)
-          c.lastSig = ''
-        }
+        refreshFonts()
       }
       const I = settings.intensity
       // continuous focus: blends toward the next line as the gap closes
       let target = Math.max(0, st.index)
-      if (st.index >= 0 && st.gap && lines[st.index + 1]) {
+      if (I && st.index >= 0 && st.gap && lines[st.index + 1]) {
         const a = lines[st.index].end
         const b = lines[st.index + 1].start
         const k = Math.min(1, Math.max(0, (f.t - a) / Math.max(0.3, b - a)))
         target = st.index + k * k * (3 - 2 * k)
       }
-      if (focus < 0) focus = target
-      focus += (target - focus) * Math.min(1, f.dt * 3.2)
+      const jump = focus < 0 || Math.abs(target - focus) > 1.45 || !I
+      if (jump) focus = target
+      const warp = Math.min(1, Math.abs(target - focus) * 2.5) * I
+      focus += (target - focus) * (1 - Math.exp(-f.dt * 7))
 
       // maintain a window of cards around the focus
-      const lo = Math.max(0, Math.floor(focus) - 2)
-      const hi = Math.min(lines.length - 1, Math.floor(focus) + 7)
+      const lo = Math.max(0, Math.floor(focus) - 1)
+      const hi = Math.min(lines.length - 1, Math.floor(focus) + 3)
       for (const k of [...cards.keys()]) if (k < lo || k > hi || cards.get(k)!.line !== lines[k]) dropCard(k)
       for (let i = lo; i <= hi; i++) if (!cards.has(i)) cards.set(i, makeCard(i, lines[i]))
 
@@ -377,32 +393,40 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const a = linePos(Math.floor(focus))
       const b = linePos(Math.floor(focus) + 1)
       const fp = a.lerp(b, focus - Math.floor(focus))
-      mouseSmooth.lerp(mouse.x > 5 ? new THREE.Vector2(0, 0) : mouse, Math.min(1, f.dt * 2.5))
-      const sway = Math.sin(f.now / 4200) * 0.6
+      mouseSmooth.lerp(mouse.x > 5 ? center : mouse, Math.min(1, f.dt * 2.5))
+      // Frame the entire card on portrait screens. Settle directly on a seek.
+      const sway = Math.sin(f.now / 4200) * 0.45 * I
+      const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      const distance = Math.max(9.3, PLANE_W * 0.58 / (camera.aspect * halfHeight))
       camPos.set(
-        fp.x * 0.75 + mouseSmooth.x * 1.6 * I + sway,
-        fp.y * 0.75 + mouseSmooth.y * 1.0 * I,
-        fp.z + 10.5 - engine.beat * 0.5 * I,
+        fp.x * 0.88 + mouseSmooth.x * I + sway,
+        mouseSmooth.y * 0.8 * I,
+        fp.z + distance - engine.beat * 0.25 * I,
       )
-      camera.position.lerp(camPos, Math.min(1, f.dt * 4))
-      look.lerp(fp, Math.min(1, f.dt * 5))
+      camera.position.lerp(camPos, jump ? 1 : 1 - Math.exp(-f.dt * 12))
+      look.copy(fp)
+      look.y = -distance * halfHeight * 0.12
       camera.lookAt(look)
-      camera.rotation.z += Math.sin(f.now / 5200) * 0.025 * I
+      camera.rotation.z += Math.sin(f.now / 5200) * 0.018 * I + Math.sin(focus * Math.PI) * warp * 0.045
 
       // cards: depth-of-field via opacity & subtle float
       for (const [i, c] of cards) {
         const d = i - focus
         const mat = c.mesh.material as THREE.MeshBasicMaterial
         const active = i === st.index && !st.gap
-        const op = d < -0.2 ? Math.max(0, 1 + d * 1.1) * 0.6 : 1 / (1 + Math.max(0, d) * 0.9)
-        mat.opacity += (op - mat.opacity) * Math.min(1, f.dt * 6)
-        const base = linePos(i)
-        c.mesh.position.y = base.y + Math.sin(f.now / 1800 + i) * 0.12 * I
-        const s = active ? 1 + engine.beat * 0.025 * I : 0.96
+        // The next two lines recede below the vocal instead of crossing its baseline.
+        const fade = d < 0 ? Math.max(0, 1 + d * 1.8) : Math.max(0, 1 - d / 2.6) ** 2
+        mat.opacity = active ? Math.max(0.85, fade) : fade
+        c.mesh.visible = mat.opacity > 0.015
+        if (!c.mesh.visible) continue
+        c.mesh.position.y = -d * (5.6 + Math.max(0, d - 1) * 1.8) + Math.sin(f.now / 1800 + i) * 0.09 * I
+        c.mesh.rotation.z = Math.sin(i * 1.3) * (0.012 + Math.min(1, Math.abs(d)) * 0.06)
+        const s = active ? 1 + engine.beat * 0.02 * I : 0.94
         c.mesh.scale.setScalar(c.mesh.scale.x + (s - c.mesh.scale.x) * Math.min(1, f.dt * 8))
-        if (fontsReady || f.now > 1500) draw(c, f.t, active)
+        draw(c, f.t, active)
       }
       const cur = cards.get(st.index)
+      glow.visible = !!cur
       if (cur) {
         glow.position.copy(cur.mesh.position).add(new THREE.Vector3(0, 0, -0.6))
         glow.material.opacity = (st.gap ? 0.08 : 0.28) + engine.beat * 0.25 * I
@@ -410,10 +434,11 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       }
 
       // stars travel faster with energy and during interludes
-      travel += f.dt * (4 + engine.energy * 26 * I + (st.interlude ? 30 : 0))
+      travel += f.dt * ((4 + engine.energy * 26 + (st.interlude ? 30 : 0)) * I + warp * 45)
+      starMat.uniforms.uWarp.value = warp + (st.interlude ? I * 0.45 : 0)
       starMat.uniforms.uTravel.value = travel
       starMat.uniforms.uCamZ.value = camera.position.z
-      starMat.uniforms.uTime.value = f.now / 1000
+      starMat.uniforms.uTime.value = I ? f.now / 1000 : 0
       starMat.uniforms.uBeat.value = engine.beat * I
       starMat.uniforms.uMouse.value.copy(mouse)
       starMat.uniforms.uC2.value.set(P.current.accent)
@@ -427,6 +452,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
 
     return () => {
       unsub()
+      document.fonts.removeEventListener('loadingdone', refreshFonts)
       ro.disconnect()
       renderer.domElement.removeEventListener('pointermove', onMove)
       renderer.domElement.removeEventListener('pointerleave', onLeave)
@@ -442,7 +468,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       renderer.forceContextLoss()
       renderer.domElement.remove()
     }
-  }, [])
+  }, [settings.perf])
 
   return (
     <div className="st-space" style={{ '--acc': accent } as CSSProperties}>

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { useFrame, useLyricState, paintWords } from '../core/hooks'
+import { useRef, type CSSProperties } from 'react'
+import { useFrame, useLyricScroll, useLyricState } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
@@ -16,10 +16,8 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
   const recRef = useRef<HTMLDivElement>(null)
   const armRef = useRef<HTMLDivElement>(null)
   const needleRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const sheetRef = useRef<HTMLDivElement>(null)
-  const [y, setY] = useState(0)
-  const phys = useRef({ angle: 0, omega: 0, arm: -32, vu: 0 })
+  const { viewRef, listRef, y } = useLyricScroll(lines, idx, 0.34)
+  const phys = useRef({ angle: 0, omega: 0, arm: -14, vu: 0 })
 
   useFrame((f) => {
     const P = phys.current
@@ -30,9 +28,9 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
     P.omega += (target - P.omega) * Math.min(1, f.dt * k)
     P.angle = (P.angle + P.omega * f.dt) % 360
     if (recRef.current) recRef.current.style.transform = `rotate(${P.angle.toFixed(2)}deg)`
-    // tonearm: rest at -32°, tracks from outer (0°) to inner groove (24°)
+    // tonearm: the rod rests vertically, then pivots across the grooves
     const d = engine.audio.duration || 1
-    const armTarget = playing || engine.mediaTime > 0.5 ? 2 + (engine.mediaTime / d) * 22 : -32
+    const armTarget = playing || engine.mediaTime > 0.5 ? 8 + (engine.mediaTime / d) * 21 : -14
     P.arm += (armTarget - P.arm) * Math.min(1, f.dt * 2.2)
     if (armRef.current) {
       armRef.current.style.transform = `rotate(${P.arm.toFixed(2)}deg)`
@@ -41,17 +39,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
     // VU meter with ballistic smoothing
     P.vu += (Math.min(1, engine.energy * 2.2) - P.vu) * Math.min(1, f.dt * 9)
     if (needleRef.current) needleRef.current.style.transform = `rotate(${(-48 + P.vu * 96).toFixed(1)}deg)`
-    if (listRef.current) {
-      const el = listRef.current.querySelector<HTMLElement>(`[data-line="${idx}"] .vn-main`)
-      if (el && lines[idx]) paintWords(el, lines[idx].words, f.t)
-    }
   })
-
-  useLayoutEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-line="${Math.max(0, idx)}"]`)
-    const sheet = sheetRef.current
-    if (el && sheet) setY(Math.max(0, el.offsetTop - sheet.clientHeight * 0.38))
-  }, [idx, lines.length, settings.fontScale, settings.showTranslation])
 
   return (
     <div className="st-vinyl" style={{ '--label': palette.vibrant } as CSSProperties}>
@@ -112,7 +100,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
           </div>
         </div>
 
-        <div className="vn-sheet" ref={sheetRef}>
+        <div className="vn-sheet">
           <div className="vn-sheet-head">
             <div className="vn-side">SIDE A · TRACK 01</div>
             <div className="vn-title">{track.title}</div>
@@ -121,7 +109,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
           {!lines.length ? (
             <NoLyrics track={track} hint={t('lyrics.lumina.vinyl.noLyricsHint')} />
           ) : (
-            <div className="vn-scroll">
+            <div className="vn-scroll" ref={viewRef}>
               <div className="vn-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>
                 {lines.map((l, i) => (
                   <div
@@ -132,7 +120,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
                   >
                     <span className="vn-no">{ROMAN[i % 12]}</span>
                     <div>
-                      <LineText className="vn-main" words={l.words} text={l.text} pangu={settings.pangu} />
+                      <LineText sync={i === idx} className="vn-main" words={l.words} text={l.text} pangu={settings.pangu} />
                       {settings.showTranslation && l.translation && <div className="vn-tr">{l.translation}</div>}
                     </div>
                   </div>

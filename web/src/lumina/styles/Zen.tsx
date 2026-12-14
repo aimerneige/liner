@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
-import { useFrame, useLyricState, paintWords, lineProgress } from '../core/hooks'
+import { useFrame, useLyricState, lineProgress } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
@@ -13,7 +13,7 @@ function ZenLine({ line, role, pangu }: { line: LyricLine; role: 'cur' | 'prev';
   const vertical = line.lang !== 'en' && line.lang !== 'ko'
   return (
     <div className={`zn-line ${role} ${vertical ? 'v' : 'h'}`} onClick={() => seekToLine(line)}>
-      <LineText className="zn-main" words={line.words} text={line.text} pangu={pangu} />
+      <LineText sync={role === 'cur'} className="zn-main" words={line.words} text={line.text} pangu={pangu} />
       {line.background && role === 'cur' && <div className="zn-bgv">{line.background.text}</div>}
     </div>
   )
@@ -27,8 +27,9 @@ export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps
   const cur = idx >= 0 ? lines[idx] : undefined
   const prev = idx > 0 ? lines[idx - 1] : undefined
   const ensoRef = useRef<SVGPathElement>(null)
+  const lastOffset = useRef(-1)
+  const tip = useRef<SVGCircleElement>(null)
   const ensoWrap = useRef<HTMLDivElement>(null)
-  const stage = useRef<HTMLDivElement>(null)
   const breath = useRef(0)
 
   useFrame((f) => {
@@ -36,14 +37,20 @@ export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps
     breath.current += f.dt * (engine.audio.paused ? 0.6 : 1)
     const b = (Math.sin((breath.current / 8) * Math.PI * 2) + 1) / 2
     if (ensoWrap.current) {
-      ensoWrap.current.style.transform = `translate(-50%,-50%) scale(${(0.94 + b * 0.06 * settings.intensity + engine.bass * 0.03 * settings.intensity).toFixed(4)}) rotate(${(-20 + b * 3).toFixed(2)}deg)`
+      ensoWrap.current.style.transform = `translate(-50%,-50%) scale(${(0.94 + b * 0.06 * settings.intensity + engine.bass * 0.03 * settings.intensity).toFixed(4)}) rotate(${(-20 + b * 3 * settings.intensity).toFixed(2)}deg)`
     }
     if (ensoRef.current) {
-      const p = cur && !st.gap ? lineProgress(cur, f.t) : st.interlude ? 1 : 0
+      const p = cur ? lineProgress(cur, f.t) : 0
       const shown = 0.04 + p * 0.9
-      ensoRef.current.style.strokeDashoffset = String(ENSO_LEN * (1 - shown))
+      const path = ensoRef.current
+      const offset = Math.round(ENSO_LEN * (1 - shown))
+      if (offset !== lastOffset.current) {
+        lastOffset.current = offset
+        path.style.strokeDashoffset = String(offset)
+        const point = path.getPointAtLength(shown * path.getTotalLength())
+        tip.current?.setAttribute('transform', `translate(${point.x} ${point.y})`)
+      }
     }
-    if (cur && stage.current) paintWords(stage.current.querySelector('.zn-line.cur .zn-main'), cur.words, f.t)
   })
 
   const han = track.title.match(/[\u3400-\u9fff]/g)
@@ -78,8 +85,9 @@ export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps
             pathLength={ENSO_LEN}
             strokeDasharray={ENSO_LEN}
             strokeDashoffset={ENSO_LEN}
-            filter="url(#zn-brush)"
+            filter={settings.perf === 'eco' ? undefined : 'url(#zn-brush)'}
           />
+          <circle ref={tip} r="4.5" fill="var(--seal)" opacity="0.76" />
         </svg>
       </div>
 
@@ -95,7 +103,7 @@ export default function ZenStyle({ track, lyrics, accent, settings }: StyleProps
 
       {!lines.length && <NoLyrics track={track} hint={t('lyrics.lumina.zen.noLyricsHint')} />}
 
-      <div className="zn-stage" ref={stage}>
+      <div className="zn-stage">
         {prev && <ZenLine key={'p' + prev.id} line={prev} role="prev" pangu={settings.pangu} />}
         {cur && !st.interlude && <ZenLine key={'c' + cur.id} line={cur} role="cur" pangu={settings.pangu} />}
       </div>

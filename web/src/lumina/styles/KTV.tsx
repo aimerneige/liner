@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AudioLines, Check, RotateCcw, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
-import { useFrame, useLyricState, paintWords, wordProgress } from '../core/hooks'
+import { useFrame, useLyricState, wordProgress } from '../core/hooks'
 import { engine, type KaraokeMode } from '../core/engine'
 import type { LyricLine } from '../core/types'
 import { LineText } from '../components/LineText'
@@ -36,9 +36,8 @@ function KtvRow({
   const t = useT()
   const wrap = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
-  const fill = useRef<HTMLDivElement>(null)
+  const stack = useRef<HTMLDivElement>(null)
   const dots = useRef<HTMLDivElement>(null)
-  const bgv = useRef<HTMLDivElement>(null)
   const pos = useRef<{ l: number; w: number }[]>([])
   const total = useRef(1)
 
@@ -48,7 +47,7 @@ function KtvRow({
       const b = base.current
       const w = wrap.current
       if (!b || !w) return
-      const lw = b.parentElement!.parentElement!
+      const lw = stack.current!.parentElement!
       lw.style.setProperty('--fit', '1')
       const spans = Array.from(b.querySelectorAll<HTMLElement>('[data-w]'))
       pos.current = spans.map((s) => ({ l: s.offsetLeft, w: s.offsetWidth }))
@@ -59,28 +58,37 @@ function KtvRow({
     }
     measure()
     const ro = new ResizeObserver(measure)
-    if (wrap.current) ro.observe(wrap.current)
+    if (wrap.current?.parentElement) ro.observe(wrap.current.parentElement)
+    if (base.current) ro.observe(base.current)
     void document.fonts?.ready.then(measure)
     return () => ro.disconnect()
-  }, [line])
+  }, [line, pangu])
 
   useFrame((f) => {
-    if (!line || !fill.current) return
+    const el = stack.current
+    if (!line || !el) return
     const t = f.t
     const words = line.words
     let x = 0
+    let hop = 0
     for (let i = 0; i < words.length; i++) {
       const w = words[i]
       const p = pos.current[i]
       if (!p) break
       if (t >= w.end) x = p.l + p.w
       else if (t > w.start) {
-        x = p.l + p.w * wordProgress(w, t)
+        const progress = wordProgress(w, t)
+        x = p.l + p.w * progress
+        hop = 4 * progress * (1 - progress)
         break
       } else break
     }
-    const pct = Math.min(100, (x / Math.max(1, total.current)) * 100)
-    fill.current.style.clipPath = `inset(-30% ${(100 - pct).toFixed(3)}% -30% -2%)`
+    const done = t >= (words.at(-1)?.end ?? line.end)
+    const pct = done ? 100 : Math.min(100, (x / Math.max(1, total.current)) * 100)
+    el.style.setProperty('--sweep', `${pct.toFixed(3)}%`)
+    el.style.setProperty('--hop', hop.toFixed(3))
+    el.classList.toggle('singing', t >= line.start && t < line.end)
+    el.classList.toggle('sweeping', hop > 0)
     // countdown dots before the line, if preceded by a long gap
     if (dots.current) {
       const gap = line.start - prevEnd
@@ -88,7 +96,6 @@ function KtvRow({
       const n = gap > 2.5 && left > 0 && left < 3.2 ? Math.ceil(left / 0.8) : 0
       if (dots.current.dataset.n !== String(n)) dots.current.dataset.n = String(n)
     }
-    if (line.background && bgv.current) paintWords(bgv.current, line.background.words, t)
   })
 
   if (!line) return <div className={`ktv-row ${side}`} ref={wrap} />
@@ -103,7 +110,7 @@ function KtvRow({
   return (
     <div className={`ktv-row ${side}`} ref={wrap} style={{ '--fillc': color } as CSSProperties} onClick={() => seekToLine(line)}>
       {line.background && (
-        <div className="ktv-bgv" ref={bgv}>
+        <div className="ktv-bgv">
           <span className="ktv-bgv-tag">{t('lyrics.lumina.ktv.bgVocalTag')}</span>
           <LineText words={line.background.words} pangu={pangu} />
         </div>
@@ -116,13 +123,14 @@ function KtvRow({
           <i />
         </div>
         {singer && <span className="ktv-singer">{singer}</span>}
-        <div className="ktv-stack">
+        <div className="ktv-stack" ref={stack}>
           <div className="ktv-base" ref={base}>
-            <LineText words={line.words} text={line.text} pangu={pangu} />
+            <LineText sync={false} words={line.words} text={line.text} pangu={pangu} />
           </div>
-          <div className="ktv-fill" ref={fill} aria-hidden>
-            <LineText words={line.words} text={line.text} pangu={pangu} />
+          <div className="ktv-fill" aria-hidden>
+            <LineText sync={false} words={line.words} text={line.text} pangu={pangu} />
           </div>
+          {line.wordTimed && <span className="ktv-comet" aria-hidden />}
         </div>
       </div>
       {showTr && line.translation && <div className="ktv-tr">{line.translation}</div>}
@@ -479,7 +487,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   const [accLoading, setAccLoading] = useState(engine.accompanimentLoading)
   const [accError, setAccError] = useState(engine.accompanimentError)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [showTitle, setShowTitle] = useState(true)
+  const [showTitle, setShowTitle] = useState(() => engine.time < Math.min((lines[0]?.start ?? 6) - 3.4, 9))
   const prevErrRef = useRef(false)
 
   const ktvMode = settings.ktvMode

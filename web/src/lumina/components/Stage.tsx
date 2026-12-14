@@ -1,5 +1,6 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import gsap from 'gsap'
+import { usePrefersReducedMotion } from '../core/hooks'
 import { useStore, type StyleId } from '../core/store'
 import { styleById, styleText } from '../styles/registry'
 import type { StyleProps } from '../styles/common'
@@ -35,6 +36,8 @@ class StyleBoundary extends Component<{ children: ReactNode; name: string }, { e
 export function Stage(props: Omit<StyleProps, 'settings'>) {
   const t = useT()
   const settings = useStore((s) => s.settings)
+  const reduced = usePrefersReducedMotion()
+  const still = reduced || settings.intensity === 0
   const [shown, setShown] = useState<StyleId>(settings.style)
   const curtain = useRef<HTMLDivElement>(null)
   const busy = useRef<gsap.core.Timeline | null>(null)
@@ -44,7 +47,10 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
     if (settings.style === shown && !busy.current) return
     target.current = settings.style
     const el = curtain.current
-    if (!el) {
+    if (still || !el) {
+      busy.current?.kill()
+      busy.current = null
+      if (el) gsap.set(el, { display: 'none', opacity: 1, scale: 1 })
       setShown(settings.style)
       return
     }
@@ -63,7 +69,7 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
     )
     const tl = gsap.timeline()
     busy.current = tl
-    tl.set(el, { display: 'flex' })
+    tl.set(el, { display: 'flex', opacity: 1, scale: 1 })
       .fromTo(
         el,
         { clipPath: 'circle(0% at 50% 50%)' },
@@ -96,13 +102,18 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
         busy.current = null
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.style])
+  }, [settings.style, still])
+
+  useEffect(() => () => {
+    busy.current?.kill()
+    busy.current = null
+  }, [])
 
   const def = styleById(shown)
   const defTxt = styleText(def.id, t)
   const Comp = def.comp
   return (
-    <div className="stage">
+    <div className="stage" data-still={still} data-perf={settings.perf}>
       <StyleBoundary key={shown} name={defTxt.name}>
         <Suspense
           fallback={
@@ -113,7 +124,7 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
           }
         >
           <div className="stage-layer" key={shown + props.track.id}>
-            <Comp {...props} settings={settings} />
+            <Comp {...props} settings={reduced ? { ...settings, intensity: 0 } : settings} />
           </div>
         </Suspense>
       </StyleBoundary>

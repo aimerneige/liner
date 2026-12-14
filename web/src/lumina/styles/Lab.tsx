@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { engine } from '../core/engine'
-import { computeState, useFrame, useLyricState, paintWords, wordProgress } from '../core/hooks'
+import { computeState, useFrame, useLyricState, wordProgress } from '../core/hooks'
 import { hexToRgb } from '../core/color'
 import { resolveFont } from '../core/fonts'
 import { useStore } from '../core/store'
@@ -24,6 +24,8 @@ interface Box {
 
 function ParticleText({ lyrics, accent, settings }: StyleProps) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const st = useLyricState(lyrics)
+  const current = !st.interlude ? lyrics?.lines[st.index] : undefined
   const font = resolveFont(settings.font, settings.style)
   const P = useRef({ lyrics, accent, settings, font })
   P.current = { lyrics, accent, settings, font }
@@ -47,7 +49,12 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
     let H = 0
     let dpr = 1
     let boxes: Box[] = []
-    let lineId = -2
+    let drawn: LyricLine | undefined
+    let layout = ''
+    const invalidate = () => {
+      layout = ''
+    }
+    document.fonts.addEventListener('loadingdone', invalidate)
     let active = 0
     const mouse = { x: -9999, y: -9999, down: false }
 
@@ -57,7 +64,7 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
       H = Math.round(cv.clientHeight * dpr)
       cv.width = W
       cv.height = H
-      lineId = -2 // force rebuild
+      invalidate()
     }
     resize()
     for (let i = 0; i < MAX; i++) {
@@ -72,7 +79,7 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
       tw.fill(-1)
       active = 0
       boxes = []
-      if (!line) return
+      if (!line || W < 2 || H < 2) return
       const S = 0.5 // sample at half res
       off.width = Math.round(W * S)
       off.height = Math.round(H * S)
@@ -80,10 +87,10 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
       const oh = off.height
       og.clearRect(0, 0, ow, oh)
       const weight = 900 + (P.current.settings.weight ?? 0) * 100
-      let fs = Math.min(ow / 7, oh / 4.2) * P.current.settings.fontScale
+      let fs = Math.min(ow / 7, oh / 5.6) * P.current.settings.fontScale
       const maxW = ow * 0.86
       let rows: { word: number; x: number; w: number }[][] = []
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < 18; k++) {
         og.font = `${weight} ${fs}px ${P.current.font}`
         rows = [[]]
         let x = 0
@@ -96,11 +103,11 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
           rows[rows.length - 1].push({ word: i, x, w: tw2 })
           x += og.measureText(w.text).width
         })
-        if (rows.length <= 3) break
+        if (rows.length <= 3 && rows.every((row) => row.every((r) => r.w <= maxW)) && rows.length * fs < oh * 0.52) break
         fs *= 0.86
       }
       const lh = fs * 1.15
-      let y = oh / 2 - ((rows.length - 1) * lh) / 2 + fs * 0.35
+      let y = oh * 0.45 - ((rows.length - 1) * lh) / 2 + fs * 0.35
       og.fillStyle = '#fff'
       og.textBaseline = 'alphabetic'
       boxes = new Array(line.words.length)
@@ -167,25 +174,35 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
       const { lyrics, accent, settings } = P.current
       const st = computeState(lyrics, f.t)
       const line = st.index >= 0 && !st.interlude ? lyrics?.lines[st.index] : undefined
-      const id = line?.id ?? -1
-      if (id !== lineId) {
-        lineId = id
+      const I = settings.intensity
+      const signature = `${P.current.font}|${settings.fontScale}|${settings.weight}`
+      if (line !== drawn || signature !== layout) {
+        drawn = line
+        layout = signature
         build(line)
       }
-      const I = settings.intensity
       const [ar, ag, ab] = hexToRgb(accent)
-      // motion trails
+      // Scale the spring and trail decay by elapsed time, bounded after a stalled frame.
+      const step = Math.min(3, f.dt * 60)
+      const decay = I ? 1 - Math.pow(0.67, step) : 1
       g.globalCompositeOperation = 'source-over'
-      g.fillStyle = `rgba(4,4,10,${0.28 + (1 - Math.min(1, I)) * 0.5})`
+      g.fillStyle = `rgba(4,4,10,${decay})`
       g.fillRect(0, 0, W, H)
       const time = f.now / 1000
-      const turb = (0.25 + engine.energy * 2.2 * I) * dpr
-      const k = 0.06
-      const damp = 0.82
+      const turb = (0.18 + engine.energy * 1.35) * dpr * I
+      const k = 0.075
+      const damp = Math.pow(0.75, step)
+      const drift = Math.pow(0.96, step)
       const R = 120 * dpr
       const prog = line ? line.words.map((w) => wordProgress(w, f.t)) : []
       // two passes: dim then bright, to batch fillStyle changes
       g.globalCompositeOperation = 'lighter'
+      // Fade in a faint silhouette as the swarm settles, especially for dense CJK strokes.
+      if (active && !mouse.down) {
+        g.globalAlpha = decay * 0.16
+        g.drawImage(off, 0, 0, W, H)
+        g.globalAlpha = 1
+      }
       let litN = 0
       g.fillStyle = 'rgba(170,180,255,0.28)'
       for (let i = 0; i < MAX; i++) {
@@ -195,23 +212,33 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
         const fx = Math.sin(sy * 2.1 + time * 0.6 + seed[i] * 6) + Math.cos(sx * 1.3 - time * 0.4)
         const fy = Math.cos(sx * 2.3 - time * 0.5 + seed[i] * 6) - Math.sin(sy * 1.7 + time * 0.3)
         if (i < active) {
-          vx[i] = (vx[i] + (tx[i] - px[i]) * k + fx * turb * 0.35) * damp
-          vy[i] = (vy[i] + (ty[i] - py[i]) * k + fy * turb * 0.35) * damp
+          const p = prog[tw[i]] ?? 0
+          const b = boxes[tw[i]]
+          // A crest of sparks runs across the letter at the sung edge.
+          const edge = p > 0 && p < 1 ? Math.max(0, 1 - Math.abs(tx[i] - b.x - b.w * p) / (16 * dpr)) : 0
+          const rise = edge * seed[i] * seed[i] * 22 * dpr * I
+          vx[i] = (vx[i] + ((tx[i] - px[i]) * k + fx * turb * 0.35) * step) * damp
+          vy[i] = (vy[i] + ((ty[i] - rise - py[i]) * k + fy * turb * 0.35) * step) * damp
+          if (!I) {
+            px[i] = tx[i]
+            py[i] = ty[i]
+            vx[i] = vy[i] = 0
+          }
         } else {
-          vx[i] = (vx[i] + fx * 0.06 * dpr) * 0.96
-          vy[i] = (vy[i] + fy * 0.06 * dpr) * 0.96
+          vx[i] = (vx[i] + fx * 0.06 * dpr * step * I) * drift
+          vy[i] = (vy[i] + fy * 0.06 * dpr * step * I) * drift
         }
         const dx = px[i] - mouse.x
         const dy = py[i] - mouse.y
         const d2 = dx * dx + dy * dy
         if (d2 < R * R) {
           const d = Math.sqrt(d2) + 0.001
-          const force = ((R - d) / R) * (mouse.down ? -2.4 : 3.2) * dpr
+          const force = ((R - d) / R) * (mouse.down ? -2.4 : 3.2) * dpr * step * I
           vx[i] += (dx / d) * force
           vy[i] += (dy / d) * force
         }
-        px[i] += vx[i]
-        py[i] += vy[i]
+        px[i] += vx[i] * step
+        py[i] += vy[i] * step
         if (i >= active) {
           if (px[i] < 0) px[i] += W
           else if (px[i] > W) px[i] -= W
@@ -242,14 +269,22 @@ function ParticleText({ lyrics, accent, settings }: StyleProps) {
     return () => {
       unsub()
       ro.disconnect()
+      document.fonts.removeEventListener('loadingdone', invalidate)
       cv.removeEventListener('pointermove', onMove)
       cv.removeEventListener('pointerleave', onLeave)
       cv.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointerup', onUp)
     }
-  }, [])
+  }, [settings.perf])
 
-  return <canvas ref={ref} className="lab-canvas" />
+  return (
+    <>
+      <canvas ref={ref} className="lab-canvas" />
+      {settings.showTranslation && current?.translation && (
+        <div className="lab-caption" key={current.id}>{current.translation}</div>
+      )}
+    </>
+  )
 }
 
 /* ================================================================== */
@@ -262,22 +297,15 @@ function Liquid({ lyrics, palette, accent, settings, track }: StyleProps) {
   const cur = st.index >= 0 && !st.interlude ? lines[st.index] : undefined
   const disp = useRef<SVGFEDisplacementMapElement>(null)
   const turb = useRef<SVGFETurbulenceElement>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const born = useRef(0)
-  useEffect(() => {
-    born.current = performance.now()
-  }, [cur?.id])
+  const last = useRef(0)
   useFrame((f) => {
-    const I = settings.intensity
-    const age = (f.now - born.current) / 1000
-    // melt in: very wobbly at birth, settling, then reacting to the bass
-    const settle = Math.max(0, 1 - age / 0.9)
-    const scale = 4 + engine.bass * 46 * I + settle * 120 + engine.beat * 18 * I
+    if (f.now - last.current < 32 || !cur || !settings.intensity || settings.perf === 'eco') return
+    last.current = f.now
+    const settle = Math.max(0, 1 - (f.t - cur.start) / 0.75)
+    const scale = (5 + engine.bass * 24 + settle * 70 + engine.beat * 12) * settings.intensity
     disp.current?.setAttribute('scale', scale.toFixed(1))
-    const bf = 0.008 + Math.sin(f.now / 3000) * 0.003
+    const bf = 0.008 + Math.sin(f.t / 3) * 0.003
     turb.current?.setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 2.2).toFixed(4)}`)
-    turb.current?.setAttribute('seed', String(Math.floor(f.now / 1400) % 50))
-    if (cur && box.current) paintWords(box.current.querySelector('.lq-main'), cur.words, f.t)
   })
   return (
     <div
@@ -299,7 +327,7 @@ function Liquid({ lyrics, palette, accent, settings, track }: StyleProps) {
           <feDisplacementMap ref={disp} in="SourceGraphic" in2="n" scale="20" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <div className="lq-stage" ref={box}>
+      <div className="lq-stage">
         {cur && (
           <div className="lq-line" key={cur.id} onClick={() => seekToLine(cur)}>
             <LineText className="lq-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
@@ -347,12 +375,12 @@ function Kinetic({ lyrics, accent, palette, settings }: StyleProps) {
   const composed = line && pos.word >= line.words.length
   const len = word ? Array.from(word.text.trim()).length : 1
   const size = Math.max(0.5, Math.min(1.6, 3.4 / Math.sqrt(len + 0.6)))
-  const move = MOVES[((pos.line + 1) * 7 + pos.word * 3) % MOVES.length]
+  const move = MOVES[((pos.line + 1) * 7 + pos.word * 5) % MOVES.length]
   const colorful = (pos.word + pos.line) % 3 === 0
   return (
     <div className="lab-kinetic" ref={root} style={{ '--acc': accent, '--bg2': palette.dark } as CSSProperties}>
       <div className="k-flash" key={'fl' + pos.line + '-' + pos.word} />
-      {line && (
+      {line && !composed && (
         <div className="k-trail" key={'t' + line.id}>
           {line.words.map((w, i) => (
             <span
@@ -370,16 +398,22 @@ function Kinetic({ lyrics, accent, palette, settings }: StyleProps) {
           <div
             className={'k-big ' + move + (colorful ? ' acc' : '')}
             key={pos.line + '-' + pos.word}
-            style={{ '--size': size } as CSSProperties}
+            style={{
+              '--size': size,
+              '--attack': `${Math.max(0.075, Math.min(0.32, (word.end - word.start) * 0.55))}s`,
+            } as CSSProperties}
             lang={line?.lang === 'ja' ? 'ja' : undefined}
           >
             {word.text.trim()}
           </div>
         </div>
       )}
+      {word && settings.showTranslation && line?.translation && (
+        <div className="lab-caption" key={line.id}>{line.translation}</div>
+      )}
       {composed && line && (
         <div className="k-composed" key={'c' + line.id} onClick={() => seekToLine(line)}>
-          {line.text}
+          <LineText words={line.words} text={line.text} sync={false} pangu={settings.pangu} />
           {settings.showTranslation && line.translation && <small>{line.translation}</small>}
         </div>
       )}

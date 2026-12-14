@@ -177,6 +177,9 @@
   max-width: 100%;
 }
 .ktv-row.b {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   align-self: flex-end;
   text-align: right;
   max-width: 100%;
@@ -184,12 +187,13 @@
 @keyframes ktv-in {
   from {
     opacity: 0;
-    transform: translateY(0.3em) scaleY(0.6);
+    transform: translateY(0.28em) scale(0.96);
   }
 }
 .ktv-line-wrap {
   position: relative;
   display: inline-flex;
+  width: max-content;
   align-items: center;
   gap: 0.25em;
   transform: scale(var(--fit, 1));
@@ -222,8 +226,42 @@
   text-shadow:
     0 0 0.25em color-mix(in srgb, var(--fillc) 70%, transparent),
     0.04em 0.06em 0.1em rgba(0, 0, 0, 0.5);
-  clip-path: inset(-30% 100% -30% -2%);
+  clip-path: inset(-30% calc(100% - var(--sweep, 0%)) -30% -2%);
   will-change: clip-path;
+}
+.ktv-stack.singing {
+  animation: ktv-cue 440ms var(--ease);
+}
+@keyframes ktv-cue {
+  35% { translate: 0 -0.08em; filter: drop-shadow(0 0 0.25em var(--fillc)); }
+}
+.ktv-comet {
+  position: absolute;
+  left: var(--sweep, 0%);
+  bottom: 92%;
+  width: 0.15em;
+  height: 0.15em;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0.06em white, 0 0 0.15em 0.055em var(--fillc);
+  transform: translate(-50%, calc(-0.19em * var(--hop, 0) * var(--int)));
+  opacity: 0;
+  transition: opacity 100ms;
+  pointer-events: none;
+}
+.ktv-comet::before {
+  content: '';
+  position: absolute;
+  width: 0.15em;
+  height: calc(1.32em + 0.19em * var(--hop, 0) * var(--int));
+  top: 0;
+  left: 0;
+  background: linear-gradient(transparent, #fffd 35%, var(--fillc) 80%, transparent);
+  clip-path: polygon(50% 0, 85% 60%, 50% 100%, 15% 60%);
+  mix-blend-mode: screen;
+}
+.sweeping .ktv-comet {
+  opacity: 1;
 }
 .ktv-stack .w.gap {
   margin-left: 0.2em;
@@ -332,9 +370,22 @@
 }
 @media (max-width: 700px) {
   .ktv-top {
+    flex-direction: column;
+    align-items: flex-start;
     left: 14px;
     right: 56px;
     gap: 8px;
+  }
+  .ktv-controls {
+    max-width: calc(100vw - 28px);
+  }
+  .ktv-controls .ktv-acc-pop {
+    left: 0;
+    right: auto;
+  }
+  .ktv-src-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ktv-mode span {
     padding: 5px 10px;

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { useLyricState } from '../core/hooks'
+import { useMemo, useRef, type CSSProperties } from 'react'
+import { lineProgress, useFrame, useLyricScroll, useLyricState } from '../core/hooks'
 import { hexToRgb, hslToRgb, rgbToHsl, toHex } from '../core/color'
 import { formatLabel } from '../core/store'
 import { useT } from '../../i18n'
@@ -13,9 +13,11 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const idx = st.index
-  const listRef = useRef<HTMLDivElement>(null)
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [y, setY] = useState(0)
+  const { viewRef, listRef, y } = useLyricScroll(lines, idx, 0.32)
+  const meter = useRef<HTMLSpanElement>(null)
+  useFrame(({ t }) => {
+    if (meter.current && lines[idx]) meter.current.style.transform = `scaleY(${lineProgress(lines[idx], t)})`
+  })
 
   const card = useMemo(() => {
     const [h, s] = rgbToHsl(hexToRgb(settings.accent ?? palette.dominant))
@@ -24,13 +26,6 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
       deep: toHex(hslToRgb(h, Math.min(0.7, s * 0.8 + 0.15), 0.2)),
     }
   }, [palette, settings.accent])
-
-  useLayoutEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-line="${Math.max(0, idx)}"]`)
-    const box = boxRef.current
-    if (!el || !box) return
-    setY(Math.max(0, el.offsetTop - box.clientHeight * 0.3))
-  }, [idx, lines.length, settings.fontScale, settings.showTranslation])
 
   return (
     <div className="st-spotify" style={{ '--card': card.bg, '--deep': card.deep, '--acc': accent } as CSSProperties}>
@@ -47,7 +42,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
             </div>
             <span className="sp-pill">Lyrics</span>
           </header>
-          <div className="sp-box" ref={boxRef}>
+          <div className="sp-box" ref={viewRef}>
             {!lines.length ? (
               <NoLyrics track={track} hint={t('lyrics.lumina.spotify.noLyricsHint')} />
             ) : (
@@ -59,6 +54,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
                     className={'sp-line' + (i === idx ? ' active' : i < idx ? ' past' : '')}
                     onClick={() => seekToLine(l)}
                   >
+                    {i === idx && <span className="sp-meter" aria-hidden><span ref={meter} /></span>}
                     <span className="sp-text">{settings.pangu ? panguSpace(l.text) : l.text}</span>
                     {settings.showTranslation && l.translation && <span className="sp-tr">{l.translation}</span>}
                   </div>
@@ -80,7 +76,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
           {track.album && <div className="sp-now-album">{track.album}</div>}
           <div className="sp-now-next">
             <div className="sp-now-label">{t('lyrics.lumina.spotify.nextLine')}</div>
-            <div className="sp-next-text">{lines[idx + 1]?.text ?? '—'}</div>
+            <div className="sp-next-text" key={idx}>{lines[idx + 1]?.text ?? '—'}</div>
           </div>
         </aside>
       </div>

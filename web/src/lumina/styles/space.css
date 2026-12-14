@@ -47,3 +47,7 @@
   opacity: 0.4;
   pointer-events: none;
 }
+@media (max-width: 720px) {
+  .sx-meta { left: 20px; top: 18px; }
+  .sx-hint { display: none; }
+}

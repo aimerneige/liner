@@ -1,8 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { useFrame, useLyricState, paintWords } from '../core/hooks'
+import { AnimatePresence, motion } from 'motion/react'
+import { useFrame, useLyricState } from '../core/hooks'
+import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
-import { seekToLine, type StyleProps } from './common'
+import { NoLyrics, seekToLine, type StyleProps } from './common'
 import './cinema.css'
 
 function timecode(t: number) {
@@ -18,17 +20,14 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const tcRef = useRef<HTMLSpanElement>(null)
-  const subRef = useRef<HTMLDivElement>(null)
-  const [opening, setOpening] = useState(true)
+  const [opening, setOpening] = useState(() => engine.time < (lines[0]?.start ?? 8) - 0.8)
   const idx = st.index
   const cur = idx >= 0 && !st.gap ? lines[idx] : undefined
-  const prev = useRef<{ id: number; node: typeof cur } | null>(null)
-  const leaving = prev.current && prev.current.id !== cur?.id ? prev.current.node : undefined
-  prev.current = { id: cur?.id ?? -1, node: cur }
-
   useFrame((f) => {
-    if (tcRef.current) tcRef.current.textContent = timecode(f.t)
-    if (cur && subRef.current) paintWords(subRef.current.querySelector('.cn-cur .cn-main'), cur.words, f.t)
+    const tc = tcRef.current
+    const code = timecode(f.t)
+    if (tc && tc.textContent !== code) tc.textContent = code
+
     const first = lines[0]?.start ?? 8
     const o = f.t < first - 0.8
     if (o !== opening) setOpening(o)
@@ -62,7 +61,8 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
         <span>2.39 : 1 · 24 FPS</span>
       </div>
 
-      <div className={'cn-opening' + (opening ? ' show' : '')}>
+      {!lines.length && <NoLyrics track={track} />}
+      <div className={'cn-opening' + (opening && lines.length ? ' show' : '')}>
         <div className="cn-op-small">A SONG BY</div>
         <div className="cn-op-artist">{track.artist}</div>
         <div className="cn-op-rule" />
@@ -82,21 +82,24 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
         </div>
       )}
 
-      <div className="cn-subs" ref={subRef}>
+      <div className="cn-subs">
         {cur && <div className="cn-flare" key={'f' + cur.id} />}
-        {leaving && (
-          <div className="cn-sub cn-out" key={'o' + leaving.id}>
-            <div className="cn-main lt">{leaving.text}</div>
-            {settings.showTranslation && leaving.translation && <div className="cn-tr">{leaving.translation}</div>}
-          </div>
-        )}
-        {cur && (
-          <div className="cn-sub cn-cur" key={'c' + cur.id} onClick={() => seekToLine(cur)}>
-            <LineText className="cn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
-            {cur.background && <div className="cn-bgv">({cur.background.text})</div>}
-            {settings.showTranslation && cur.translation && <div className="cn-tr">{cur.translation}</div>}
-          </div>
-        )}
+        <AnimatePresence>
+          {cur && (
+            <motion.div
+              className="cn-sub"
+              key={cur.id}
+              exit={{ opacity: 0, y: -18, scale: 1.035, transition: { duration: settings.intensity ? 0.26 : 0 } }}
+              onClick={() => seekToLine(cur)}
+            >
+              <div className="cn-cur">
+                <LineText className="cn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
+                {cur.background && <div className="cn-bgv">({cur.background.text})</div>}
+                {settings.showTranslation && cur.translation && <div className="cn-tr">{cur.translation}</div>}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )

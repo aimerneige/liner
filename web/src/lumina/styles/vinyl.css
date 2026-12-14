@@ -69,6 +69,7 @@
   place-items: center;
 }
 .vn-plinth {
+  container-type: inline-size;
   position: relative;
   width: min(44vw, 72vh);
   aspect-ratio: 1.18;
@@ -208,7 +209,7 @@
   left: -0.45vmin;
   top: 0;
   width: 0.9vmin;
-  height: min(30vw, 48vh);
+  height: 53cqw;
   border-radius: 1vmin;
   background: linear-gradient(90deg, #888, #f2f2f2 45%, #999);
   transform-origin: 50% 0;
@@ -346,11 +347,11 @@
 }
 .vn-list {
   padding: 18% 7% 0;
-  transition: transform 1s cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: transform 0.72s cubic-bezier(0.24, 0.78, 0.2, 1);
 }
 .vn-line {
   display: grid;
-  grid-template-columns: 2.6em 1fr;
+  grid-template-columns: 2.6em minmax(0, 1fr);
   gap: 0.4em;
   padding: 0.5em 0;
   cursor: pointer;
@@ -375,20 +376,50 @@
 }
 .vn-main {
   display: block;
-  font-size: calc(clamp(18px, 1.7vw, 28px) * var(--scale));
+  font-size: calc(clamp(20px, 2vw, 32px) * var(--scale));
   font-weight: calc(600 + var(--wadj));
   line-height: 1.5;
-  transition: font-size 0.5s;
+  transform-origin: left;
+  scale: 0.9;
+  transition: scale 0.48s var(--ease);
 }
 .vn-line.on {
   color: #2a1d12;
 }
 .vn-line.on .vn-main {
-  font-size: calc(clamp(22px, 2.2vw, 36px) * var(--scale));
+  scale: 1;
+}
+.vn-line.on .vn-no {
+  color: #a33217;
+  font-weight: 800;
+  animation: vn-imprint 380ms var(--ease);
+}
+@keyframes vn-imprint {
+  from { transform: rotate(-14deg) scale(1.55); opacity: 0.1; }
+}
+.vn-main .w {
+  display: inline-block;
+  max-width: 100%;
 }
 .vn-line.on .w {
-  color: rgb(42 29 18 / calc(0.3 + var(--p) * 0.7));
-  text-shadow: 0 0 calc((1 - var(--p)) * 4px) rgba(42, 29, 18, 0.4);
+  position: relative;
+  color: transparent;
+  background: linear-gradient(90deg, #2a1d12 calc(var(--p) * 100%), #56341c80 0);
+  background-clip: text;
+  animation: vn-ink 420ms var(--ease) calc(165ms * var(--order)) backwards;
+}
+.vn-line.on .w::after {
+  content: '';
+  position: absolute;
+  inset: auto -0.02em 0.04em;
+  height: 0.065em;
+  background: #a6371d;
+  opacity: calc(0.52 + var(--pulse) * 0.44);
+  transform-origin: left;
+  transform: scaleX(var(--p));
+}
+@keyframes vn-ink {
+  from { translate: -0.15em 0; opacity: 0.32; }
 }
 .vn-line .w.gap {
   margin-left: 0.22em;
@@ -428,6 +459,7 @@
     width: min(78vw, 36vh);
   }
   .vn-sheet {
+    min-height: 0;
     height: 100%;
     transform: none;
   }

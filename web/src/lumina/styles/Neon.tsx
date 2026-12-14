@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
-import { useFrame, useLyricState, paintWords, lineProgress } from '../core/hooks'
+import { useFrame, useLyricState, lineProgress } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { Spectrum } from '../visual/Spectrum'
@@ -16,7 +16,6 @@ export default function NeonStyle({ track, lyrics, accent, settings }: StyleProp
   const idx = st.index
   const cur = idx >= 0 ? lines[idx] : undefined
   const root = useRef<HTMLDivElement>(null)
-  const lineRef = useRef<HTMLDivElement>(null)
   const hud = useRef<{
     tc?: HTMLElement | null
     bpm?: HTMLElement | null
@@ -34,19 +33,15 @@ export default function NeonStyle({ track, lyrics, accent, settings }: StyleProp
     el.style.setProperty('--rgb', (1 + engine.bass * 7 * I + engine.beat * 4 * I).toFixed(2))
     el.style.setProperty('--speed', (0.4 + engine.energy * 2.2).toFixed(2))
     el.style.setProperty('--beat', (engine.beat * I).toFixed(3))
-    if (cur && lineRef.current) {
-      paintWords(lineRef.current.querySelector('.nn-main'), cur.words, f.t)
-      if (cur.background) paintWords(lineRef.current.querySelector('.nn-bgv'), cur.background.words, f.t)
-    }
-    // random glitch bursts on strong beats
-    if (engine.beat > 0.95 && Math.random() < 0.18 * I && f.now > glitchUntil.current) {
-      glitchUntil.current = f.now + 180
+    // Split the colour channels briefly on strong beats, leaving the main text readable.
+    if (I > 0 && engine.beat > 0.92 && f.now > glitchUntil.current + 480) {
+      glitchUntil.current = f.now + 170
       el.classList.add('glitching')
     } else if (f.now > glitchUntil.current && el.classList.contains('glitching')) el.classList.remove('glitching')
     const H = hud.current
     if (H.tc) H.tc.textContent = fmtTimePrecise(f.t)
     if (H.bpm) H.bpm.textContent = engine.bpm ? String(engine.bpm).padStart(3, '0') : '---'
-    if (H.prog && cur) H.prog.style.transform = `scaleX(${lineProgress(cur, f.t)})`
+    if (H.prog && cur) H.prog.style.width = `${(lineProgress(cur, f.t) * 100).toFixed(2)}%`
     if (H.sig) H.sig.style.setProperty('--sig', engine.energy.toFixed(2))
     if (H.hex && f.now - lastHex.current > 90) {
       lastHex.current = f.now
@@ -122,16 +117,15 @@ export default function NeonStyle({ track, lyrics, accent, settings }: StyleProp
           <div
             className={'nn-line' + (st.gap ? ' done' : '')}
             key={cur.id}
-            ref={lineRef}
             data-text={cur.text}
             onClick={() => seekToLine(cur)}
           >
             <LineText className="nn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
             <div className="nn-ghost a" aria-hidden>
-              {cur.text}
+              <LineText sync={false} words={cur.words} text={cur.text} pangu={settings.pangu} />
             </div>
             <div className="nn-ghost b" aria-hidden>
-              {cur.text}
+              <LineText sync={false} words={cur.words} text={cur.text} pangu={settings.pangu} />
             </div>
             {cur.background && <LineText className="nn-bgv" words={cur.background.words} pangu={settings.pangu} />}
             <div className="nn-prog">

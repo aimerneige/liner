@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { engine, type FrameInfo } from './engine'
 import type { LyricLine, Lyrics, Word } from './types'
 
@@ -81,31 +81,40 @@ export function useLyricState(lyrics: Lyrics | undefined): LyricState {
   return st
 }
 
-/**
- * Write per-word progress into CSS custom properties. Elements must have
- * [data-w] children in the same order as line.words.
- */
-export function paintWords(container: HTMLElement | null, words: Word[], t: number, cache?: WeakMap<HTMLElement, HTMLElement[]>) {
-  if (!container) return
-  let els = cache?.get(container)
-  if (!els) {
-    els = Array.from(container.querySelectorAll<HTMLElement>('[data-w]'))
-    cache?.set(container, els)
-  }
-  for (let i = 0; i < els.length; i++) {
-    const w = words[i]
-    if (!w) continue
-    const p = wordProgress(w, t)
-    const el = els[i]
-    const prev = el.dataset.p
-    const ps = p.toFixed(3)
-    if (prev !== ps) {
-      el.style.setProperty('--p', ps)
-      el.dataset.p = ps
-      const state = p <= 0 ? '0' : p >= 1 ? '2' : '1'
-      if (el.dataset.s !== state) el.dataset.s = state
+/** Keep the singing line anchored even when fonts, translations or the viewport change. */
+export function useLyricScroll(lines: LyricLine[], index: number, anchor: number) {
+  const viewRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [y, setY] = useState(0)
+  useLayoutEffect(() => {
+    const view = viewRef.current
+    const list = listRef.current
+    const target = list?.querySelector<HTMLElement>(`[data-line="${Math.max(0, index)}"]`)
+    if (!target || !list || !view) return
+    // Skip the flight through unrelated lines on mount and large seeks.
+    const previous = Number(list.dataset.focus)
+    list.dataset.focus = String(index)
+    if (!Number.isFinite(previous) || Math.abs(index - previous) > 1) {
+      list.classList.add('snap')
     }
-  }
+    const measure = () => {
+      const top = Math.min(view.clientHeight * anchor, (view.clientHeight - target.offsetHeight) / 2)
+      setY(target.offsetTop - Math.max(0, top))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(view)
+    observer.observe(list)
+    observer.observe(target)
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => list.classList.remove('snap'))
+    })
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [index, lines, anchor])
+  return { viewRef, listRef, y }
 }
 
 export function useInterval(cb: () => void, ms: number) {

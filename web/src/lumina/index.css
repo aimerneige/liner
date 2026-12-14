@@ -203,3 +203,20 @@ select {
     animation: none;
   }
 }
+
+/* The pulse peaks mid-note and falls back to zero on both sides. */
+.lt .w {
+  --pulse: calc(4 * var(--p) * (1 - var(--p)));
+}
+.stage .snap, .stage .snap [data-line] {
+  transition: none !important;
+}
+.stage[data-still='true'] .stage-layer *,
+.stage[data-still='true'] .stage-layer *::before,
+.stage[data-still='true'] .stage-layer *::after {
+  --int: 0 !important;
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}

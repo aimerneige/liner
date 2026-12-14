@@ -60,7 +60,6 @@
   stroke-width: 15;
   stroke-linecap: round;
   opacity: 0.13;
-  transition: stroke-dashoffset 0.25s linear;
 }
 .zn-seal {
   position: absolute;
@@ -113,18 +112,21 @@
 }
 .zn-line {
   cursor: pointer;
-  animation: zn-in 2.2s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  min-width: 0;
 }
 .zn-line.v {
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  max-height: 100%;
+  height: 100%;
+  text-align: center;
+  text-wrap: balance;
 }
 .zn-line.h {
   max-width: 60vw;
   text-align: center;
 }
 .zn-main {
+  max-inline-size: 100%;
   display: block;
   font-size: calc(clamp(26px, 3.4vw, 54px) * var(--scale));
   font-weight: calc(400 + var(--wadj));
@@ -135,8 +137,26 @@
   letter-spacing: 0.12em;
 }
 .zn-line.cur .w {
-  opacity: calc(0.14 + var(--p) * 0.86);
-  filter: blur(calc((1 - var(--p)) * 2.4px));
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+  opacity: calc(0.32 + var(--p) * 0.68);
+  animation: zn-ink 740ms calc(290ms * var(--order)) var(--ease) backwards;
+}
+.zn-line.cur .w[data-s='1'] {
+  color: color-mix(in srgb, var(--seal) calc(85% * var(--pulse)), #1d1b19);
+}
+.zn-line.cur .w[data-s='1']::after {
+  content: '';
+  position: absolute;
+  inset: -0.2em;
+  border-radius: 58% 42% 68% 32%;
+  background: radial-gradient(closest-side, var(--seal), transparent);
+  opacity: calc(0.16 * var(--pulse));
+  scale: calc(0.5 + var(--p));
+}
+@keyframes zn-ink {
+  from { opacity: 0.1; filter: blur(4px); translate: 0 -0.18em; }
 }
 .zn-line.prev {
   opacity: 0.22;
@@ -149,7 +169,7 @@
   from {
     opacity: 0;
     filter: blur(6px);
-    letter-spacing: 0.6em;
+    transform: translateY(0.4em);
   }
 }
 @keyframes zn-recede {
@@ -175,9 +195,32 @@
   font-size: calc(clamp(13px, 1.05vw, 17px) * var(--scale));
   letter-spacing: 0.3em;
   color: rgba(29, 27, 25, 0.5);
-  animation: zn-in 2.6s 0.4s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  animation: zn-in 1.1s 0.15s cubic-bezier(0.2, 0.6, 0.2, 1) both;
   padding: 0 10vw;
 }
 .st-zen .no-lyrics {
   color: #1d1b19;
+}
+
+/* Keep the current phrase centred across changes of writing direction. */
+.zn-line.prev.h {
+  position: absolute;
+  bottom: 0;
+  max-width: 85%;
+}
+.zn-stage:has(.cur.v) .prev.h,
+.zn-stage:has(.cur.h) .prev.v {
+  display: none;
+}
+.zn-line.cur.h {
+  max-width: 78vw;
+}
+.zn-line.prev.h .zn-main {
+  font-size: calc(clamp(14px, 1.45vw, 22px) * var(--scale));
+}
+@media (max-width: 650px) {
+  .zn-enso { width: 86vw; }
+  .zn-line.v .zn-main { letter-spacing: 0.22em; }
+  .zn-seal { right: 4vw; width: 38px; font-size: 16px; }
+  .zn-meta { left: 4vw; }
 }
