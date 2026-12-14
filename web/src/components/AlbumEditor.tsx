@@ -36,7 +36,7 @@ import {
   getThemeLabel,
   getThicknessPresetLabel,
 } from '../packaging/labels'
-import { packAlbum } from '../packaging/liner'
+import { discTag, packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
 import {
@@ -61,6 +61,7 @@ export interface EditorSection {
   id: string
   titleKey:
     | 'packaging.editor.sections.meta'
+    | 'packaging.editor.sections.titles'
     | 'packaging.editor.sections.art'
     | 'packaging.editor.sections.pack'
     | 'packaging.editor.sections.booklet'
@@ -71,6 +72,7 @@ export interface EditorSection {
 
 export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
+  { id: 'ed-titles', titleKey: 'packaging.editor.sections.titles' },
   { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
   { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
   { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
@@ -87,13 +89,14 @@ interface Props {
 /** every editable part of an album, as sections of the edit page */
 export function AlbumEditor({ album, onChanged }: Props) {
   const t = useT()
-  const refresh = async () => {
-    const fresh = await api.album(album.id)
-    usePlayer.getState().syncCovers(fresh.discs.flatMap((d) => d.tracks))
+  const applyAlbum = (fresh: AlbumDetail) => {
+    usePlayer.getState().syncSongDetails(fresh.discs.flatMap((d) => d.tracks))
     onChanged(fresh)
   }
+  const refresh = async () => applyAlbum(await api.album(album.id))
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
+    'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
     'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
@@ -183,6 +186,96 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
         </button>
       </div>
     </div>
+  )
+}
+
+function SongTitles({ album, onChanged }: Props) {
+  const t = useT()
+  const [drafts, setDrafts] = useState(new Map<string, string>())
+  const [saving, setSaving] = useState(false)
+  const discs = album.discs.filter((d) => d.tracks.length)
+  const change = (id: string, title: string) => setDrafts((prev) => new Map(prev).set(id, title))
+  const edits: [string, string][] = []
+  for (const disc of discs) {
+    for (const song of disc.tracks) {
+      const draft = drafts.get(song.id)?.trim()
+      if (draft === undefined) continue
+      const title = draft === (song.originalTitle ?? song.title) ? '' : draft
+      if (title !== (song.originalTitle === undefined ? '' : song.title)) edits.push([song.id, title])
+    }
+  }
+
+  const save = async () => {
+    if (saving || !edits.length) return
+    setSaving(true)
+    try {
+      onChanged(await api.saveSongTitles(album.id, Object.fromEntries(edits)))
+      setDrafts(new Map())
+      toast(t('common.actions.saved'), 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      className="ed-acc-list"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save()
+      }}
+    >
+      <p className="muted ed-hint">{t('packaging.editor.titles.hint')}</p>
+      {discs.map((disc) => (
+        <div key={disc.no} className="ed-acc-list">
+          {discs.length > 1 && <strong className="ed-mini">{discTag(album, disc)} {disc.title}</strong>}
+          {disc.tracks.map((song, index) => {
+            const original = song.originalTitle ?? song.title
+            const value = drafts.get(song.id) ?? song.title
+            const number = song.track || index + 1
+            const reset = t('packaging.editor.titles.reset', { title: original })
+            return (
+              <div key={song.id} className="ed-title-row">
+                <span className="ed-acc-no">{number}</span>
+                <input
+                  className="input"
+                  aria-label={`${discTag(album, disc)} · ${number} · ${original}`}
+                  value={value}
+                  placeholder={original}
+                  maxLength={512}
+                  disabled={saving}
+                  onChange={(e) => change(song.id, e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="icon-btn sm"
+                  disabled={saving || !value || (value === original && song.originalTitle === undefined)}
+                  title={reset}
+                  aria-label={reset}
+                  onClick={() => change(song.id, '')}
+                >
+                  <RotateCcw size={15} />
+                </button>
+                {value && value !== original && <small className="muted">Navidrome · {original}</small>}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <div className="ed-row">
+        <span className="spacer" />
+        {!!drafts.size && (
+          <button type="button" className="btn ghost" disabled={saving} onClick={() => setDrafts(new Map())}>
+            {t('common.actions.cancel')}
+          </button>
+        )}
+        <button className="btn primary" disabled={!edits.length || saving}>
+          {saving ? <span className="spinner" /> : <Check size={16} />} {t('packaging.editor.titles.save')}
+        </button>
+      </div>
+    </form>
   )
 }
 

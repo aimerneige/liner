@@ -176,7 +176,7 @@ function candidatePayload(c: LyricsCandidate): Partial<LyricsPayload> {
 
 function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) => void }) {
   const t = useT()
-  const [q, setQ] = useState({ title: song.title, artist: song.artist, album: song.album })
+  const [q, setQ] = useState({ title: song.originalTitle ?? song.title, artist: song.artist, album: song.album })
   const [results, setResults] = useState<LyricsCandidate[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>()
   const [loading, setLoading] = useState(false)

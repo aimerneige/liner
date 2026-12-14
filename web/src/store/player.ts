@@ -64,8 +64,8 @@ interface PlayerState {
   reloadLyrics: () => Promise<void>
   setAccompanimentPayload: (p: AccompanimentPayload | undefined) => void
   reloadAccompaniment: () => Promise<void>
-  /** take over the covers of reloaded songs (an album's cover was changed or turned) */
-  syncCovers: (songs: Song[]) => void
+  /** Update display metadata in place without interrupting playback. */
+  syncSongDetails: (songs: Song[]) => void
   patchSong: (id: string, patch: Partial<Song>) => void
 }
 
@@ -286,7 +286,9 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const { queue, index, unshuffled } = get()
       const cur = queue[index]
       if (unshuffled) {
-        const i = unshuffled.indexOf(cur)
+        // Metadata edits can replace the same song in each list with different objects.
+        let i = unshuffled.indexOf(cur)
+        if (i < 0 && cur) i = unshuffled.findIndex((song) => song.id === cur.id)
         set({ queue: unshuffled, unshuffled: null, index: Math.max(0, i) })
       } else {
         if (!cur) return
@@ -344,11 +346,26 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const s = get().current()
       if (s) await loadAccompaniment(s)
     },
-    syncCovers(songs) {
-      const covers = new Map(songs.map((s) => [s.id, s.coverUrl]))
-      const fix = (q: Song[]) => q.map((s) => ({ ...s, coverUrl: covers.get(s.id) ?? s.coverUrl }))
-      if (!get().queue.some((s) => (covers.get(s.id) ?? s.coverUrl) !== s.coverUrl)) return
-      set({ queue: fix(get().queue), unshuffled: get().unshuffled && fix(get().unshuffled!) })
+    syncSongDetails(songs) {
+      const byId = new Map(songs.map((s) => [s.id, s]))
+      const sync = (s: Song) => {
+        const fresh = byId.get(s.id)
+        if (!fresh || (s.title === fresh.title && s.originalTitle === fresh.originalTitle && s.coverUrl === fresh.coverUrl)) return s
+        return { ...s, title: fresh.title, originalTitle: fresh.originalTitle, coverUrl: fresh.coverUrl }
+      }
+      const { queue, index, unshuffled, accompaniment } = get()
+      const next = queue.map(sync)
+      if (next.some((s, i) => s !== queue[i])) {
+        set({ queue: next, unshuffled: unshuffled?.map(sync) ?? null })
+        if (next[index] && next[index] !== queue[index]) updateMediaSession(next[index])
+      }
+      if (!accompaniment) return
+      const { accompaniment: acc, vocalLink } = accompaniment
+      const nextAcc = acc && sync(acc)
+      const vocal = vocalLink?.vocal && sync(vocalLink.vocal)
+      if (nextAcc !== acc || vocal !== vocalLink?.vocal) {
+        set({ accompaniment: { ...accompaniment, accompaniment: nextAcc, vocalLink: vocalLink && { ...vocalLink, vocal } } })
+      }
     },
     patchSong(id, patch) {
       const fix = (q: Song[]) => q.map((s) => (s.id === id ? { ...s, ...patch } : s))

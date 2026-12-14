@@ -130,6 +130,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      titles: 'Song titles',
       meta: 'Details',
       art: 'Artwork',
       pack: 'Packaging',
@@ -137,6 +138,11 @@ export const packaging = {
       lyrics: 'Lyrics',
       acc: 'Accompaniment',
       kinds: 'Accompaniment / Instrumental',
+    },
+    titles: {
+      hint: 'Changes are saved in Liner for all users. Audio files and Navidrome stay unchanged. Clear a field and save to restore the original title.',
+      reset: 'Restore “{title}”',
+      save: 'Save song titles',
     },
     meta: {
       hint: 'Leave blank to use tags from Navidrome. Overrides are stored in Liner only and never modify audio files.',

@@ -130,6 +130,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      titles: '曲名',
       meta: '基本情報',
       art: 'アートワーク',
       pack: 'パッケージ設定',
@@ -137,6 +138,11 @@ export const packaging = {
       lyrics: '歌詞',
       acc: '伴奏トラック',
       kinds: '伴奏 / インスト',
+    },
+    titles: {
+      hint: '変更は Liner 内だけに保存され、すべてのユーザーに反映されます。音楽ファイルや Navidrome は変更されません。空欄のまま保存すると元の曲名に戻ります。',
+      reset: '「{title}」に戻す',
+      save: '曲名を保存',
     },
     meta: {
       hint: '空欄の場合は Navidrome のタグを使用します。ここでの変更は Liner 内のみに保存され、音楽ファイルは書き換えません。',

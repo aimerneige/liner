@@ -120,6 +120,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 
 | 脚本 | 内容 |
 | --- | --- |
+| `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
@@ -130,7 +131,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`song-titles`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -169,6 +170,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **封面**：没有封面的专辑可以在专辑页一键补全，图片来自 Deezer 和 iTunes。专辑名和艺术家都一致才会自动使用，其他情况在编辑页「挑选封面」中搜索选择。获取的封面只存在 Liner 中，不会改动音乐文件，也不会替换上传的封面，可以随时移除。
 - **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
+- 管理员可在「专辑 → 编辑 → 歌曲名」一次修改多首歌的显示名称。所有用户都能看到新名称，原名和新名都能搜索。清空输入框或点右侧的恢复按钮，再点「保存歌曲名」，即可恢复 Navidrome 当前的歌名。修改只保存在 Liner 数据库，不写入音乐文件或 Navidrome。在线歌词匹配默认使用原名。
 - **包装扫描图**：每张印刷品整张扫描上传一次，把线对准纸边和折痕即可切成各个面：歌词本正反面 2 张，封底背卡 3 + 1 张，OBI 纸带 3 张；内页跨页切成两页。纸盒（Digipak / 纸套）改为外侧 3 张、内侧 2 张。没上传的面自动生成。
 - **纸质外壳**：少数专辑在盒子外还有一层纸壳。在编辑页打开「纸质外壳」后才会出现上传入口，唱片柜和 360° 查看中才会出现「取下外壳」。同时有 OBI 时，纸带套在外壳外面，随外壳一起取下。
 - **横印封面**：有些封面是横着印的。在编辑页的封面图稿下把它「转正」后，唱片柜仍按实物方向显示，其他地方都用转正的封面；360° 查看时可用按钮或 Q / E 键把盒子逆 / 顺时针旋转 90°。
@@ -198,6 +200,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
+| PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 封面 / 背面 / 侧脊 / 碟面 / OBI / 纸质外壳 |
 | POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本 |

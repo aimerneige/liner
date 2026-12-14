@@ -38,6 +38,7 @@ export default function AlbumPage() {
       const d = await api.album(id)
       setAlbum(d)
       albumCache.set(id, d)
+      usePlayer.getState().syncSongDetails(d.discs.flatMap((disc) => disc.tracks))
     } catch (e) {
       setError((e as Error).message)
     }

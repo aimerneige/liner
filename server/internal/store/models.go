@@ -121,6 +121,15 @@ type SongAccompaniment struct {
 	UpdatedBy  string `gorm:"size:191"`
 }
 
+// SongTitle overrides only the displayed title. The original is always read
+// from Navidrome, so clearing an override picks up any subsequent tag edits.
+type SongTitle struct {
+	SongID    string `gorm:"primaryKey;size:64"`
+	Title     string `gorm:"size:512"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}
+
 // Song kinds a user can mark by hand. A marked song has no vocals to sing
 // along to, so Liner shows no lyrics for it and never fetches any.
 const (

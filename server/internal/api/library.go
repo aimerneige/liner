@@ -42,6 +42,8 @@ type SongView struct {
 	VocalShowLyrics         bool `json:"vocalShowLyrics,omitempty"`
 	// Kind is a hand-set mark: "accompaniment" or "instrumental"; empty = normal song
 	Kind string `json:"kind,omitempty"`
+	// OriginalTitle is present only when the title is overridden in Liner.
+	OriginalTitle *string `json:"originalTitle,omitempty"`
 }
 
 type AlbumView struct {
@@ -280,6 +282,11 @@ func (s *Server) getAlbum(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	s.writeAlbum(c, a)
+}
+
+func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
+	id := c.Param("id")
 	x := s.loadExtras([]string{id})
 	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
 	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
@@ -448,7 +455,8 @@ func (s *Server) search(c *gin.Context) {
 		c.JSON(200, gin.H{"artists": []any{}, "albums": []any{}, "songs": []any{}})
 		return
 	}
-	r, err := s.sub.Search(c, s.creds(), q, 20)
+	const limit = 20
+	r, err := s.sub.Search(c, s.creds(), q, limit)
 	if err != nil {
 		fail(c, err)
 		return
@@ -467,6 +475,7 @@ func (s *Server) search(c *gin.Context) {
 	for i, a := range r.Album {
 		albums[i] = x.view(a)
 	}
+	r.Song = s.mergeTitleMatches(c.Request.Context(), q, r.Song, limit)
 	songs := make([]SongView, len(r.Song))
 	for i, so := range r.Song {
 		songs[i] = songView(so)

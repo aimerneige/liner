@@ -48,6 +48,8 @@ export interface ServerSettings {
 export interface Song {
   id: string
   title: string
+  /** Navidrome title, present only when overridden in Liner. */
+  originalTitle?: string
   album: string
   albumId: string
   artist: string
@@ -426,6 +428,8 @@ export const api = {
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
+  saveSongTitles: (id: string, titles: Record<string, string>) =>
+    request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { titles }).then(withExtraDiscs),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
   artist: (id: string) => request<{ artist: Artist; albums: Album[] }>('GET', `/artists/${encodeURIComponent(id)}`),
   search: (query: string, signal?: AbortSignal) =>

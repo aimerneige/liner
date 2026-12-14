@@ -128,6 +128,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      titles: '歌曲名',
       meta: '基本信息',
       art: '封面与包装',
       pack: '包装设置',
@@ -135,6 +136,11 @@ export const packaging = {
       lyrics: '歌词',
       acc: '伴奏关联',
       kinds: '伴奏 / 纯音乐',
+    },
+    titles: {
+      hint: '改名仅保存在 Liner，所有用户可见。不会修改音乐文件或 Navidrome。清空输入框并保存即可恢复原名。',
+      reset: '恢复原名「{title}」',
+      save: '保存歌曲名',
     },
     meta: {
       hint: '留空表示使用 Navidrome 中的标签。这些修改只保存在 Liner，不会改动音乐文件。',

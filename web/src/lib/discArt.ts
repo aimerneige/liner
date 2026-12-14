@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type AlbumDetail } from '../api/client'
+import { usePlayer } from '../store/player'
 import { albumCache } from './cache'
 
 const loading = new Map<string, Promise<AlbumDetail | undefined>>()
@@ -30,6 +31,8 @@ export function useDiscArt(albumId: string | undefined, discNo: number | undefin
       p = api
         .album(albumId)
         .then((d) => {
+          // A restored queue can predate edits made on another device.
+          usePlayer.getState().syncSongDetails(d.discs.flatMap((disc) => disc.tracks))
           albumCache.set(albumId, d)
           return d
         })

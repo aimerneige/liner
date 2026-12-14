@@ -601,6 +601,16 @@
   flex-direction: column;
   gap: 8px;
 }
+.ed-title-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ed-title-row small {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
 .ed-acc-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
