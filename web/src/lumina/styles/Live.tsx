@@ -44,7 +44,9 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
       scene.resize()
       draw()
     })
+    const onLost = (e: Event) => e.preventDefault()
     resize.observe(el)
+    el.addEventListener('webglcontextlost', onLost)
     el.addEventListener('webglcontextrestored', draw)
     const unsubscribe = engine.subscribe(({ now }) => {
       if (document.hidden || now - last < interval - 1) return
@@ -55,6 +57,7 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
     return () => {
       unsubscribe()
       resize.disconnect()
+      el.removeEventListener('webglcontextlost', onLost)
       el.removeEventListener('webglcontextrestored', draw)
       scene.dispose()
     }

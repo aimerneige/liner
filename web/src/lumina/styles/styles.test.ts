@@ -14,6 +14,8 @@ import {
   formatLyricTokens,
 } from './prismMath'
 import { STYLES, styleById } from './registry'
+import { AUDIENCE_ASPECT } from './concert/club'
+import { buildDomeAudience } from './concert/scene'
 
 describe('lyric style selection', () => {
   afterEach(() => {
@@ -150,5 +152,48 @@ describe('prism 3D geometry and optical playhead math', () => {
     const lineTimed = computeLeadUV(boxes, words, 3.0, 1, 5, false, 1000, 400, 80)
     expect(lineTimed.locked).toBe(true)
     expect(lineTimed.lineProg).toBeCloseTo(0.5, 5)
+  })
+})
+
+describe('concert dome and livehouse audience geometry', () => {
+  it('keeps dome arena fans and penlights clear of the runway and circular B-stage while populating upper tiers', () => {
+    const atlas = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
+    const tiers = [
+      { r0: 25.4, r1: 29.0, h: 4.5, y: 5.95, span: 4.12 },
+      { r0: 28.1, r1: 31.8, h: 4.5, y: 10.65, span: 4.18 },
+      { r0: 30.9, r1: 34.8, h: 4.5, y: 15.35, span: 4.24 },
+    ]
+    const { crowdMesh, penlightMesh } = buildDomeAudience(atlas, tiers, 11, false)
+    const crowdPos = crowdMesh.geometry.getAttribute('position')
+    const penPos = penlightMesh.geometry.getAttribute('position')
+
+    expect(crowdPos.count).toBeGreaterThan(8000)
+    expect(penPos.count).toBeGreaterThan(12000)
+    expect(AUDIENCE_ASPECT).toBeCloseTo(4608 / 560, 6)
+
+    // Every arena crowd quad center must stay outside the thrust runway and B-stage security moat.
+    for (let i = 0; i < crowdPos.count; i += 4) {
+      const cx = (crowdPos.getX(i) + crowdPos.getX(i + 1)) * 0.5
+      const cz = crowdPos.getZ(i)
+      if (cz < 12.15) expect(Math.abs(cx)).toBeGreaterThanOrEqual(2.5)
+      expect(Math.hypot(cx, cz - 15)).toBeGreaterThanOrEqual(4.35)
+    }
+
+    // Verify 3D penlights populate both the arena floor and all three banked stadium tiers.
+    let floorSticks = 0
+    let upperSticks = 0
+    for (let i = 0; i < penPos.count; i++) {
+      const py = penPos.getY(i)
+      if (py < 4.8) floorSticks++
+      else if (py > 13.0) upperSticks++
+    }
+    expect(floorSticks).toBeGreaterThan(3000)
+    expect(upperSticks).toBeGreaterThan(2000)
+
+    crowdMesh.geometry.dispose()
+    crowdMesh.material.dispose()
+    penlightMesh.geometry.dispose()
+    penlightMesh.material.dispose()
+    atlas.dispose()
   })
 })
