@@ -3,10 +3,10 @@ import { clamp01, lineProgress, wordProgress } from '../core/hooks'
 import { isCJK } from '../core/text'
 import type { Word } from '../core/types'
 
-export const FLOOR_Y = -2.35
+export const FLOOR_Y = -2.72
 export const ARC_RADIUS = 13.8
 export const ARC_SPAN = 0.66 // ~37.8° concave wraparound
-export const CRYSTAL_BASE = { x: 0, y: 2.08, z: -1.55 } as const
+export const CRYSTAL_BASE = { x: 0, y: 2.18, z: -1.55 } as const
 
 export interface RibbonSample {
   x: number

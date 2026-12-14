@@ -21,7 +21,7 @@ import {
 } from './prismMath'
 import './prism.css'
 
-const CARD_H = 2.56
+const CARD_H = 2.15
 const BEAM_SEGS = 22
 
 interface LyricArcCard {
@@ -51,17 +51,21 @@ function makeFallbackDataTexture(): THREE.DataTexture {
 }
 
 const ENV_GLSL = /* glsl */ `
-  vec3 prismEnv(vec3 dir, vec3 cDark, vec3 cDom, vec3 cVib, vec3 cAcc, float time) {
+  vec3 spectralWheel(float t) {
+    return 0.55 + 0.45 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+  }
+  vec3 prismEnv(vec3 dir, vec3 cDark, vec3 cDom, vec3 cVib, vec3 cAcc, float time, float dispersionShift) {
     float y = clamp(dir.y, -1.0, 1.0);
-    vec3 base = mix(cDark * 0.45, cDom * 0.85, smoothstep(-0.6, 0.35, y));
+    vec3 base = mix(cDark * 0.45, cDom * 0.9, smoothstep(-0.6, 0.35, y));
     float az = atan(dir.z, dir.x);
-    float ribbon1 = pow(max(0.0, sin(az * 2.0 + time * 0.55 + y * 3.2)), 4.0) * smoothstep(-0.3, 0.7, y);
-    float ribbon2 = pow(max(0.0, cos(az * 3.0 - time * 0.42 - y * 2.4)), 5.0) * (1.0 - abs(y - 0.15));
+    vec3 specHue = mix(spectralWheel(az / 6.28318 + dispersionShift + time * 0.06), cAcc, 0.38);
+    float ribbon1 = pow(max(0.0, sin(az * 2.0 + time * 0.55 + y * 3.2 + dispersionShift * 3.5)), 3.5) * smoothstep(-0.35, 0.75, y);
+    float ribbon2 = pow(max(0.0, cos(az * 3.0 - time * 0.42 - y * 2.4 - dispersionShift * 2.8)), 4.5) * (1.0 - abs(y - 0.15));
     // Studio softbox highlights for razor-sharp gem facets
-    float softTop = smoothstep(0.72, 0.96, y) * 1.55;
-    float keyStrip = smoothstep(0.86, 0.985, dot(normalize(dir), normalize(vec3(0.58, 0.62, 0.52)))) * 2.2;
-    float rimStrip = smoothstep(0.88, 0.99, dot(normalize(dir), normalize(vec3(-0.74, 0.32, -0.58)))) * 1.65;
-    return base + cVib * ribbon1 * 1.15 + cAcc * ribbon2 * 1.25 + vec3(0.95, 0.98, 1.0) * (softTop + keyStrip) + cAcc * rimStrip;
+    float softTop = smoothstep(0.68, 0.95, y) * 1.65;
+    float keyStrip = smoothstep(0.84, 0.985, dot(normalize(dir), normalize(vec3(0.58, 0.62, 0.52)))) * 2.4;
+    float rimStrip = smoothstep(0.86, 0.99, dot(normalize(dir), normalize(vec3(-0.74, 0.32, -0.58)))) * 1.85;
+    return base + mix(cVib, specHue, 0.58) * ribbon1 * 1.35 + specHue * ribbon2 * 1.4 + vec3(0.96, 0.99, 1.0) * (softTop + keyStrip) + specHue * rimStrip;
   }
 `
 
@@ -172,13 +176,16 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           float band = exp(-pow((h - 0.19 - w1 * 0.07) * 5.2, 2.0));
           float band2 = exp(-pow((h - 0.34 - w2 * 0.06) * 6.5, 2.0));
 
-          vec3 col = mix(voidCol, uDom * 0.44, smoothstep(-0.15, 0.38, h) * (1.0 - smoothstep(0.4, 0.92, h)));
-          col += uVib * band * (0.28 + uEnergy * 0.35);
-          col += uAcc * band2 * (0.24 + uBeat * 0.22);
+          // Below horizon smoothly sinks into deep obsidian to match the mirror floor
+          float aboveHorizon = smoothstep(-0.08, 0.08, h);
+          vec3 col = mix(voidCol, uDom * 0.42, smoothstep(-0.04, 0.38, h) * (1.0 - smoothstep(0.42, 0.92, h)));
+          col += uVib * band * (0.26 + uEnergy * 0.34) * aboveHorizon;
+          col += mix(uAcc, vec3(0.28, 0.88, 1.0), 0.32) * band2 * (0.22 + uBeat * 0.22) * aboveHorizon;
 
-          // Spectral dispersion horizon glow
-          float horizon = exp(-abs(h + 0.04) * 9.5);
-          col += mix(uDom, uAcc, 0.5 + 0.5 * sin(az * 1.8 + uTime * 0.5)) * horizon * (0.18 + uEnergy * 0.22);
+          // Seamless horizon mist shared with the obsidian floor edge
+          float horizon = exp(-abs(h + 0.015) * 14.0);
+          vec3 mistHue = mix(uDom * 0.7, mix(uAcc, vec3(0.24, 0.78, 1.0), 0.35), 0.5 + 0.5 * sin(az * 1.6 + uTime * 0.4));
+          col += mistHue * horizon * (0.16 + uEnergy * 0.18);
 
           if (uMode > 0.5 && uHasCover > 0.5) {
             vec2 cuv = vec2(clamp(az / 3.14159 * 0.65 + 0.5, 0.02, 0.98), clamp(h * 0.85 + 0.38, 0.02, 0.98));
@@ -333,26 +340,27 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
             vec3 N = normalize(vWorldNormal);
             ${isBack ? 'N = -N;' : ''}
 
-            // 3-wavelength Cauchy chromatic dispersion
-            vec3 rR = refract(-V, N, 0.635);
-            vec3 rG = refract(-V, N, 0.675);
-            vec3 rB = refract(-V, N, 0.715);
+            // 3-wavelength Cauchy chromatic dispersion with true spectral separation
+            vec3 rR = refract(-V, N, 0.61);
+            vec3 rG = refract(-V, N, 0.67);
+            vec3 rB = refract(-V, N, 0.73);
             vec3 refl = reflect(-V, N);
 
             vec3 disp;
-            disp.r = prismEnv(length(rR) > 0.01 ? rR : refl, uDark, uDom, uVib, uAcc, uTime).r;
-            disp.g = prismEnv(length(rG) > 0.01 ? rG : refl, uDark, uDom, uVib, uAcc, uTime + 0.18).g;
-            disp.b = prismEnv(length(rB) > 0.01 ? rB : refl, uDark, uDom, uVib, uAcc, uTime + 0.36).b;
+            disp.r = prismEnv(length(rR) > 0.01 ? rR : refl, uDark, uDom, uVib, uAcc, uTime, 0.0).r;
+            disp.g = prismEnv(length(rG) > 0.01 ? rG : refl, uDark, uDom, uVib, uAcc, uTime, 0.24).g;
+            disp.b = prismEnv(length(rB) > 0.01 ? rB : refl, uDark, uDom, uVib, uAcc, uTime, 0.52).b;
 
             float ndv = max(0.0, dot(V, N));
-            float fresnel = 0.08 + 0.92 * pow(1.0 - ndv, 3.1);
-            vec3 envRefl = prismEnv(refl, uDark, uDom, uVib, uAcc, uTime * 0.8);
+            float fresnel = 0.10 + 0.90 * pow(1.0 - ndv, 2.9);
+            vec3 envRefl = prismEnv(refl, uDark, uDom, uVib, uAcc, uTime * 0.8, 0.18);
 
-            // Screen-space anti-aliased barycentric crystal ridge bevels
+            // Screen-space anti-aliased barycentric crystal ridge bevels with prismatic fire
             vec3 dB = fwidth(vBary);
-            vec3 smoothB = smoothstep(vec3(0.0), dB * 1.45, vBary);
+            vec3 smoothB = smoothstep(vec3(0.0), dB * 1.5, vBary);
             float ridge = 1.0 - min(min(smoothB.x, smoothB.y), smoothB.z);
-            vec3 spectralEdge = mix(vec3(1.0, 0.38, 0.76), vec3(0.28, 0.96, 1.0), 0.5 + 0.5 * sin(vLocalY * 3.0 + ndv * 5.0));
+            vec3 spectralEdge = spectralWheel(vLocalY * 0.45 + ndv * 0.85 + uTime * 0.08);
+            spectralEdge = mix(spectralEdge, mix(vec3(0.28, 0.95, 1.0), uAcc, 0.45), 0.35);
 
             ${
               isBack
@@ -765,6 +773,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         uBass: { value: 0 },
         uBeat: { value: 0 },
         uEnergy: { value: 0 },
+        uDim: { value: settings.bgDim },
         uDark: { value: new THREE.Color(palette.dark) },
         uDom: { value: new THREE.Color(palette.dominant) },
         uVib: { value: new THREE.Color(palette.vibrant) },
@@ -785,7 +794,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime, uBass, uBeat, uEnergy, uUseMirror;
+        uniform float uTime, uBass, uBeat, uEnergy, uUseMirror, uDim;
         uniform vec3 uDark, uDom, uVib, uAcc;
         uniform sampler2D uMirrorTex;
         varying vec3 vWorldPos;
@@ -794,48 +803,50 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         void main() {
           vec2 stageXZ = vWorldPos.xz - vec2(0.0, -1.45);
           float r = length(stageXZ);
-          float fade = 1.0 - smoothstep(7.0, 29.0, r);
+          float fade = 1.0 - smoothstep(10.0, 34.0, r);
 
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float fresnel = 0.16 + 0.72 * pow(1.0 - max(0.0, V.y), 2.8);
+          float fresnel = 0.26 + 0.74 * pow(1.0 - max(0.0, V.y), 2.3);
 
           // Concentric acoustic bass ripples across the obsidian floor
           float wavePhase = r * 4.4 - uTime * 3.8;
           vec2 rDir = stageXZ / max(0.001, r);
-          vec2 ripple = rDir * sin(wavePhase) * (0.0022 + uBass * 0.0095 + uBeat * 0.006) * exp(-r * 0.08);
+          vec2 ripple = rDir * sin(wavePhase) * (0.0024 + uBass * 0.01 + uBeat * 0.0065) * exp(-r * 0.075);
 
           vec3 reflCol = vec3(0.0);
           if (uUseMirror > 0.5 && vMirrorClip.w > 0.0) {
             vec2 mUv = (vMirrorClip.xy / vMirrorClip.w) * 0.5 + 0.5 + ripple;
+            float inBounds = step(0.001, mUv.x) * step(mUv.x, 0.999) * step(0.001, mUv.y) * step(mUv.y, 0.999);
             // 5-tap distance-softened glossy reflection kernel
-            float blur = 0.0018 + clamp(r * 0.00028, 0.0, 0.0045);
+            float blur = 0.0016 + clamp(r * 0.00026, 0.0, 0.0042);
             vec2 m0 = clamp(mUv, 0.002, 0.998);
-            reflCol = (
-              texture2D(uMirrorTex, m0).rgb * 0.36 +
-              texture2D(uMirrorTex, clamp(mUv + vec2(blur, blur * 0.6), 0.002, 0.998)).rgb * 0.16 +
-              texture2D(uMirrorTex, clamp(mUv + vec2(-blur, blur * 0.6), 0.002, 0.998)).rgb * 0.16 +
-              texture2D(uMirrorTex, clamp(mUv + vec2(blur * 0.6, -blur), 0.002, 0.998)).rgb * 0.16 +
-              texture2D(uMirrorTex, clamp(mUv + vec2(-blur * 0.6, -blur), 0.002, 0.998)).rgb * 0.16
+            reflCol = inBounds * (
+              texture2D(uMirrorTex, m0).rgb * 0.40 +
+              texture2D(uMirrorTex, clamp(mUv + vec2(blur, blur * 0.6), 0.002, 0.998)).rgb * 0.15 +
+              texture2D(uMirrorTex, clamp(mUv + vec2(-blur, blur * 0.6), 0.002, 0.998)).rgb * 0.15 +
+              texture2D(uMirrorTex, clamp(mUv + vec2(blur * 0.6, -blur), 0.002, 0.998)).rgb * 0.15 +
+              texture2D(uMirrorTex, clamp(mUv + vec2(-blur * 0.6, -blur), 0.002, 0.998)).rgb * 0.15
             );
           } else {
-            // Eco single-pass analytical glow reflection
-            float corePool = exp(-r * 0.24) * (0.35 + uEnergy * 0.45);
+            float corePool = exp(-r * 0.22) * (0.4 + uEnergy * 0.48);
             reflCol = mix(uDom, uAcc, 0.55) * corePool;
           }
 
-          vec3 obsidian = mix(vec3(0.012, 0.015, 0.028), uDark * 0.35, 0.45);
+          // Match sky voidCol & subtle horizon mist at far distance so there is zero hard horizon seam
+          vec3 voidCol = mix(vec3(0.012, 0.015, 0.032), uDark * 0.42, 0.55) * (1.0 - uDim * 0.84);
+          float az = atan(vWorldPos.x, -vWorldPos.z);
+          vec3 horizonMist = mix(uDom * 0.5, mix(uAcc, vec3(0.24, 0.78, 1.0), 0.35), 0.5 + 0.5 * sin(az * 1.6 + uTime * 0.4)) * (0.09 + uEnergy * 0.1) * (1.0 - uDim * 0.84);
+          vec3 obsidian = mix(voidCol + horizonMist * smoothstep(14.0, 34.0, r), voidCol * 0.82, fade);
 
           // Micro-etched polar acoustic range rings + radial azimuth lines
           float ringGrid = smoothstep(0.955, 0.998, cos(r * 2.25)) * exp(-r * 0.075);
           float radials = smoothstep(0.988, 0.9995, cos(atan(stageXZ.y, stageXZ.x) * 12.0)) * smoothstep(1.2, 3.0, r) * exp(-r * 0.09);
-          // Amphitheater seating track ring at R = 8.2
-          float trackRing = exp(-abs(r - 8.25) * 8.0) * (0.28 + uEnergy * 0.32);
-          // Outward beat pulse ring
+          float trackRing = exp(-abs(r - 8.25) * 8.0) * (0.32 + uEnergy * 0.36);
           float shockR = mod(uTime * 5.2, 16.0);
-          float shock = exp(-abs(r - shockR) * 3.8) * (1.0 - shockR / 16.0) * (0.18 + uBeat * 0.45);
+          float shock = exp(-abs(r - shockR) * 3.8) * (1.0 - shockR / 16.0) * (0.2 + uBeat * 0.48);
 
-          vec3 etch = mix(uVib, uAcc, 0.6) * (ringGrid * 0.14 + radials * 0.09 + trackRing + shock);
-          vec3 col = obsidian + reflCol * fresnel * 0.92 * fade + etch * fade;
+          vec3 etch = mix(mix(uVib, vec3(0.32, 0.9, 1.0), 0.28), uAcc, 0.58) * (ringGrid * 0.15 + radials * 0.1 + trackRing + shock);
+          vec3 col = obsidian + reflCol * fresnel * 1.38 * fade + etch * fade;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -877,30 +888,36 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           uniform vec3 uAcc, uVib;
           varying vec2 vUv;
           void main() {
-            if (uOpacity <= 0.01) discard;
-            // Soft rounded holographic pill SDF in UV space (aspect ~3.5 : 1)
-            vec2 p = (vUv - 0.5) * vec2(3.5, 1.0);
-            vec2 b = vec2(1.58, 0.41);
-            vec2 d = abs(p) - b;
-            float sdf = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.075;
-            float fillMask = 1.0 - smoothstep(-0.02, 0.045, sdf);
+            if (uOpacity <= 0.01 || (uActive < 0.05 && uHover < 0.05)) discard;
+            // Sleek frameless holographic smoked-glass blade (snug around typography, soft feathered horizontal wings)
+            float xMask = smoothstep(0.02, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 0.98, vUv.x));
+            float yMask = smoothstep(0.11, 0.24, vUv.y) * (1.0 - smoothstep(0.76, 0.89, vUv.y));
+            float fillMask = xMask * yMask;
             if (fillMask <= 0.004) discard;
 
-            float border = exp(-abs(sdf) * 34.0);
-            // Smoked obsidian backdrop ensures 100% crisp typography legibility
-            float baseAlpha = (0.12 + uActive * (0.48 + uDim * 0.26) + uHover * 0.14) * fillMask;
-            vec3 glassCol = mix(vec3(0.025, 0.032, 0.068), uVib * 0.12, 0.25);
+            float baseAlpha = (uActive * (0.52 + uDim * 0.24) + uHover * 0.22) * fillMask;
+            vec3 glassCol = mix(vec3(0.018, 0.024, 0.052), uVib * 0.08, 0.2);
 
-            // Chromatic rim + active bottom progress rail
-            float railX = clamp((vUv.x - 0.045) / 0.91, 0.0, 1.0);
-            float bottomEdge = exp(-abs(vUv.y - 0.055) * 48.0) * step(0.045, vUv.x) * step(vUv.x, 0.955);
-            float progFill = smoothstep(railX - 0.015, railX + 0.005, uProgress);
-            float progTip = exp(-abs(railX - uProgress) * 36.0) * step(0.005, uProgress) * step(uProgress, 0.995);
+            // Delicate holographic progress laser rail along the lower edge + subtle top hair-line
+            float railSpan = smoothstep(0.10, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 0.90, vUv.x));
+            float railX = clamp((vUv.x - 0.12) / 0.76, 0.0, 1.0);
+            float bottomLine = exp(-abs(vUv.y - 0.135) * 95.0) * railSpan;
+            float topLine = exp(-abs(vUv.y - 0.865) * 110.0) * railSpan * 0.35;
+            float progFill = 1.0 - smoothstep(uProgress - 0.01, uProgress + 0.012, railX);
+            float progTip = exp(-abs(railX - uProgress) * 44.0) * step(0.005, uProgress) * step(uProgress, 0.995);
 
-            vec3 specBorder = mix(uVib, uAcc, vUv.x) * border * (0.18 + uActive * 0.58 + uHover * 0.42);
-            vec3 railCol = (mix(uVib, uAcc, railX) * (1.0 - progFill) + vec3(1.0) * progTip * 1.4) * bottomEdge * uActive * 0.88;
-            vec3 col = glassCol + specBorder + railCol;
-            float outAlpha = clamp((baseAlpha + border * (0.1 + uActive * 0.36 + uHover * 0.26) + bottomEdge * uActive * 0.45) * uOpacity, 0.0, 0.94);
+            vec3 spectralRail = mix(vec3(0.28, 0.94, 1.0), uAcc, railX);
+            vec3 railCol = bottomLine * (
+              spectralRail * (0.18 + progFill * 0.85) +
+              vec3(1.0) * progTip * 1.5
+            ) * uActive + spectralRail * topLine * (uActive * 0.45 + uHover * 0.75);
+
+            // Precision corner ticks
+            float cornerX = (exp(-abs(vUv.x - 0.11) * 140.0) + exp(-abs(vUv.x - 0.89) * 140.0)) * step(0.13, vUv.y) * step(vUv.y, 0.21);
+            vec3 tickCol = mix(vec3(0.45, 0.96, 1.0), uAcc, 0.5) * cornerX * (uActive * 0.55 + uHover * 0.65);
+
+            vec3 col = glassCol + railCol + tickCol;
+            float outAlpha = clamp((baseAlpha + bottomLine * uActive * 0.62 + topLine * (uActive * 0.25 + uHover * 0.4) + cornerX * 0.4) * uOpacity, 0.0, 0.92);
             gl_FragColor = vec4(col, outAlpha);
           }
         `,
@@ -1034,11 +1051,11 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       ctx.textBaseline = 'alphabetic'
       ctx.textAlign = 'left'
 
-      // 1. Romaji / phonetic line above main lyric
-      if (line.romanization && settings.showRoman) {
+      // 1. Romaji / phonetic line above main lyric (shown on active focal card for uncluttered 3D cues)
+      if (active && line.romanization && settings.showRoman) {
         const firstY = boxes.length ? boxes[0].y : texH * 0.5
         ctx.font = `500 ${Math.max(13, fontPx * 0.34)}px ${fontStack}`
-        ctx.fillStyle = active ? 'rgba(188, 224, 255, 0.82)' : 'rgba(200, 216, 245, 0.55)'
+        ctx.fillStyle = 'rgba(188, 228, 255, 0.86)'
         ctx.textAlign = 'center'
         ctx.fillText(line.romanization, texW / 2, firstY - fontPx * 0.96, texW * 0.86)
         ctx.textAlign = 'left'
@@ -1130,34 +1147,32 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         }
       }
 
-      // 5. Backing vocals
-      if (bgBoxes.length && line.background) {
+      // 5. Backing vocals (shown on active focal card)
+      if (active && bgBoxes.length && line.background) {
         ctx.font = `600 ${bgFontPx}px ${fontStack}`
         ctx.fillStyle = 'rgba(195, 214, 248, 0.45)'
         for (const b of bgBoxes) ctx.fillText(b.text, b.x, b.y)
-        if (active) {
-          ctx.fillStyle = 'rgba(240, 248, 255, 0.92)'
-          for (const b of bgBoxes) {
-            const w = line.background.words[b.wordIndex]
-            const p = w ? wordProgress(w, timeSec) : 0
-            if (p <= 0) continue
-            ctx.save()
-            ctx.beginPath()
-            ctx.rect(b.x - 3, b.y - bgFontPx * 1.08, b.w * p + 6, bgFontPx * 1.4)
-            ctx.clip()
-            ctx.fillText(b.text, b.x, b.y)
-            ctx.restore()
-          }
+        ctx.fillStyle = 'rgba(240, 248, 255, 0.92)'
+        for (const b of bgBoxes) {
+          const w = line.background.words[b.wordIndex]
+          const p = w ? wordProgress(w, timeSec) : 0
+          if (p <= 0) continue
+          ctx.save()
+          ctx.beginPath()
+          ctx.rect(b.x - 3, b.y - bgFontPx * 1.08, b.w * p + 6, bgFontPx * 1.4)
+          ctx.clip()
+          ctx.fillText(b.text, b.x, b.y)
+          ctx.restore()
         }
       }
 
-      // 6. Translation
-      if (line.translation && settings.showTranslation) {
+      // 6. Translation (shown on active focal card so queued 3D neighbor arcs stay airy & overlap-free)
+      if (active && line.translation && settings.showTranslation) {
         const anchorY = bgBoxes.length
           ? bgBoxes[bgBoxes.length - 1].y + fontPx * 0.52
           : (boxes.length ? boxes[boxes.length - 1].y : texH * 0.52) + fontPx * 0.62
         ctx.font = `600 ${Math.max(15, fontPx * 0.43)}px ${fontStack}`
-        ctx.fillStyle = active ? 'rgba(235, 243, 255, 0.86)' : 'rgba(210, 224, 248, 0.58)'
+        ctx.fillStyle = 'rgba(235, 244, 255, 0.9)'
         ctx.textAlign = 'center'
         ctx.fillText(line.translation, texW / 2, anchorY, texW * 0.88)
         ctx.textAlign = 'left'
@@ -1275,7 +1290,12 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         if (c.group.visible && c.textMat.opacity > 0.08) targets.push(c.textMesh)
       }
       const hits = raycaster.intersectObjects(targets, false)
-      return hits[0] ? (hits[0].object.userData.cardIndex as number) : -1
+      for (const h of hits) {
+        // Ignore transparent outer ribbon padding so foreground margins never block neighbor 3D arcs
+        if (h.uv && (h.uv.y < 0.22 || h.uv.y > 0.80 || h.uv.x < 0.08 || h.uv.x > 0.92)) continue
+        return h.object.userData.cardIndex as number
+      }
+      return -1
     }
 
     const onPointerDown = (e: PointerEvent) => {
@@ -1604,20 +1624,20 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         const isCueHead = lState.index < 0 && i === 0
         const active = isCurrent || isCueHead
 
-        const fade = d < 0 ? Math.max(0, 1 + d * 1.38) * 0.44 : Math.max(0, 1 - d / 2.45) ** 1.75
-        const opacity = active ? Math.max(0.94, fade) : fade * 0.72
+        const fade = d < 0 ? Math.max(0, 1 + d * 1.42) * 0.36 : Math.max(0, 1 - d / 2.35) ** 1.85
+        const opacity = active ? Math.max(0.96, fade) : fade * 0.62
         c.group.visible = opacity > 0.02
         if (!c.group.visible) continue
 
-        const scale = active ? 1 + engine.beat * 0.016 * Math.min(1, I) : Math.max(0.78, 0.92 - Math.max(0, d) * 0.06)
-        const minSafeY = FLOOR_Y + CARD_H * 0.56 * scale
+        const scale = active ? 1 + engine.beat * 0.016 * Math.min(1, I) : Math.max(0.76, 0.88 - Math.max(0, d) * 0.07)
+        const minSafeY = FLOOR_Y + CARD_H * 0.48 * scale
         const rawY =
           d >= 0
-            ? -0.28 - d * 0.88 + Math.sin(animT * 1.6 + i) * 0.03 * Math.min(1, I)
-            : -0.28 - d * 0.84
+            ? -0.22 - d * 1.18 + Math.sin(animT * 1.6 + i) * 0.025 * Math.min(1, I)
+            : -0.22 - d * 0.96
         const y = Math.max(minSafeY, rawY)
-        const z = d >= 0 ? 3.15 - d * 1.65 : 3.15 + d * 1.75
-        const rotX = d >= 0 ? -0.025 - d * 0.055 : 0.075
+        const z = d >= 0 ? 3.2 - d * 1.25 : 3.2 + d * 1.55
+        const rotX = d >= 0 ? -0.02 - d * 0.06 : 0.08
 
         c.group.position.set(0, y, z)
         c.group.rotation.set(rotX, 0, 0)
@@ -1625,7 +1645,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         c.group.updateMatrixWorld()
 
         c.textMat.opacity = opacity
-        drawCard(c, f.t, isCurrent)
+        drawCard(c, f.t, active)
 
         const lead = computeLeadUV(
           c.boxes,
@@ -1778,6 +1798,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       floorMat.uniforms.uBass.value = engine.bass * I
       floorMat.uniforms.uBeat.value = engine.beat * I
       floorMat.uniforms.uEnergy.value = engine.energy * I
+      floorMat.uniforms.uDim.value = st.bgDim
       floorMat.uniforms.uDark.value.set(pal.dark)
       floorMat.uniforms.uDom.value.set(pal.dominant)
       floorMat.uniforms.uVib.value.set(pal.vibrant)
