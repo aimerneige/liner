@@ -65,7 +65,7 @@ export const STYLE_FONT: Record<StyleId, Exclude<FontId, 'auto'>> = {
   tide: 'serif',
   vinyl: 'mincho',
   bloom: 'mincho',
-  station: 'sans',
+  prism: 'sans',
   cd: 'sans',
 }
 

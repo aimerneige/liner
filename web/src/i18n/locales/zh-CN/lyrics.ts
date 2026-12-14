@@ -145,7 +145,7 @@ export const lyrics = {
       tide: { name: '月潮', desc: '月光海面 · 波纹倒影 · 远岬灯塔' },
       vinyl: { name: '黑胶', desc: '唱片旋转 · 唱臂 · 胶片颗粒' },
       bloom: { name: '花间', desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落' },
-      station: { name: '始发站', desc: '机械翻牌 · 行程灯带 · 歌词时刻表' },
+      prism: { name: '棱镜', desc: '色散晶核 · 环形声场 · 镜面全息台' },
       cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏' },
     },
     cd: {
@@ -220,6 +220,10 @@ export const lyrics = {
     },
     space: {
       hint: '移动鼠标拨开星尘 · 点击歌词跳转',
+    },
+    prism: {
+      hint: '拖拽旋转 3D 视角 · 滚轮缩放 · 点击歌词跳转',
+      resetView: '重置视角',
     },
   },
 } as const

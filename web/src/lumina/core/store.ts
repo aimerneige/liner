@@ -18,7 +18,7 @@ import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
-export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'station' | 'cd'
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd'
 
 export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
 
@@ -75,11 +75,12 @@ export const DEFAULT_SETTINGS: Settings = {
 
 // The retired presets keep their keyboard slots. Older browsers may also have
 // saved the settings without a version, so normalise them on every hydration.
-type SavedSettings = Partial<Omit<Settings, 'style'>> & { style?: StyleId | 'neon' | 'zen' | 'lab'; labMode?: string }
+type SavedSettings = Partial<Omit<Settings, 'style'>> & { style?: StyleId | 'neon' | 'zen' | 'lab' | 'station'; labMode?: string }
 
 function restoreSettings(saved: unknown): Settings {
   const { style, labMode: _removed, ...rest } = (saved as { settings?: SavedSettings })?.settings ?? {}
-  const selected = style === 'neon' ? 'tide' : style === 'zen' ? 'bloom' : style === 'lab' ? 'station' : style
+  const selected =
+    style === 'neon' ? 'tide' : style === 'zen' ? 'bloom' : style === 'lab' || style === 'station' ? 'prism' : style
   return {
     ...DEFAULT_SETTINGS,
     ...rest,

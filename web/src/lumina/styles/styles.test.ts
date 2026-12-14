@@ -1,8 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { DEFAULT_SETTINGS, useStore } from '../core/store'
 import { STYLE_FONT } from '../core/fonts'
-import { lineWords } from '../core/text'
-import { layoutFlaps } from './flaps'
+import {
+  ARC_RADIUS,
+  ARC_SPAN,
+  FLOOR_Y,
+  arcPointOnRibbon,
+  computeLeadUV,
+  computeMirroredCameraPose,
+  createArcRibbonGeometry,
+  createCrystalGeometry,
+  formatLyricTokens,
+} from './prismMath'
 import { STYLES, styleById } from './registry'
 
 describe('lyric style selection', () => {
@@ -20,7 +30,9 @@ describe('lyric style selection', () => {
   it.each([
     ['neon', 'tide', '7'],
     ['zen', 'bloom', '9'],
-    ['lab', 'station', '0'],
+    ['lab', 'prism', '0'],
+    ['station', 'prism', '0'],
+    ['prism', 'prism', '0'],
     ['vinyl', 'vinyl', '8'],
     ['cd', 'cd', 'C'],
   ])('restores %s in its previous slot without losing listener preferences', async (style, next, key) => {
@@ -39,33 +51,91 @@ describe('lyric style selection', () => {
   })
 })
 
-describe('station flap layout', () => {
-  it('retains word timing indices and grapheme clusters across rows', () => {
-    const words = [
-      { text: '夜', start: 0, end: 1 },
-      { text: 'écho 🎙️', start: 1, end: 4 },
-    ]
-    const { rows } = layoutFlaps(words, 310, 165, 1.6, true)
-    const cells = rows.flat().filter((c) => c !== null)
-    expect(cells.map((c) => c.char)).toEqual(['夜', 'é', 'c', 'h', 'o', '🎙️'])
-    expect(cells.map((c) => c.word)).toEqual([0, 1, 1, 1, 1, 1])
+describe('prism 3D geometry and optical playhead math', () => {
+  it('wraps the concave lyric ribbon forward at the wings with inward-facing normals', () => {
+    const left = arcPointOnRibbon(0, 0.5, ARC_RADIUS, ARC_SPAN, 2.5)
+    const center = arcPointOnRibbon(0.5, 0.5, ARC_RADIUS, ARC_SPAN, 2.5)
+    const right = arcPointOnRibbon(1, 0.5, ARC_RADIUS, ARC_SPAN, 2.5)
+
+    expect(left.x).toBeLessThan(0)
+    expect(center.x).toBeCloseTo(0, 6)
+    expect(right.x).toBeGreaterThan(0)
+    expect(right.x).toBeCloseTo(-left.x, 6)
+    // Concave wrap: wings step forward (+Z) relative to center apex
+    expect(left.z).toBeGreaterThan(center.z)
+    expect(right.z).toBeCloseTo(left.z, 6)
+    // Surface normals tilt inward toward the listener axis (x = 0, +Z)
+    expect(left.nx).toBeGreaterThan(0)
+    expect(right.nx).toBeLessThan(0)
+    expect(center.nz).toBeCloseTo(1, 6)
+
+    const ribbonGeo = createArcRibbonGeometry(ARC_RADIUS, ARC_SPAN, 2.5, 16, 2)
+    expect(ribbonGeo.getAttribute('position').count).toBe(17 * 3)
+    expect(ribbonGeo.getIndex()!.count).toBe(16 * 2 * 6)
+    ribbonGeo.dispose()
   })
 
-  it.each([
-    [315, 98],
-    [732, 127],
-    [1200, 340],
-  ])('fits a long verse into %dx%d without dropping letters', (w, h) => {
-    const text = '直到最后的列车离开车站 we keep on dreaming until tomorrow'
-    const { rows, columns, pitch, aspect } = layoutFlaps(lineWords(text, 0), w, h, 1.6, true)
-    expect(rows.every((row) => row.length === columns)).toBe(true)
-    expect(pitch * columns).toBeLessThanOrEqual(w + 0.01)
-    expect(pitch * aspect * rows.length).toBeLessThanOrEqual(h + 0.01)
-    expect(
-      rows
-        .flat()
-        .map((tile) => tile?.char)
-        .join(''),
-    ).toEqual(text.replaceAll(' ', ''))
+  it('constructs outward-facing flat crystal facets with barycentric ridge attributes', () => {
+    const geo = createCrystalGeometry(0.9, 1.3, 8)
+    const pos = geo.getAttribute('position')
+    const norm = geo.getAttribute('normal')
+    const bary = geo.getAttribute('aBary')
+
+    expect(pos.count).toBe(8 * 6 * 3)
+    expect(norm.count).toBe(pos.count)
+    expect(bary.count).toBe(pos.count)
+
+    for (let t = 0; t < pos.count; t += 3) {
+      const mx = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3
+      const my = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3
+      const mz = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3
+      const dot = mx * norm.getX(t) + my * norm.getY(t) + mz * norm.getZ(t)
+      expect(dot).toBeGreaterThan(0)
+      expect(bary.getX(t) + bary.getY(t + 1) + bary.getZ(t + 2)).toBe(3)
+    }
+    geo.dispose()
+  })
+
+  it('projects floor points identically between main and mirrored cameras', () => {
+    const camPos = new THREE.Vector3(2.4, 1.6, 11.2)
+    const lookPos = new THREE.Vector3(0, -0.1, -0.4)
+    const mirrored = computeMirroredCameraPose(camPos, lookPos, FLOOR_Y)
+
+    expect(mirrored.pos.y + camPos.y).toBeCloseTo(2 * FLOOR_Y, 6)
+    expect(mirrored.look.y + lookPos.y).toBeCloseTo(2 * FLOOR_Y, 6)
+    // Any point Q on y = FLOOR_Y is equidistant from camPos and mirrored.pos
+    const q = new THREE.Vector3(-1.7, FLOOR_Y, 2.3)
+    expect(q.distanceTo(camPos)).toBeCloseTo(q.distanceTo(mirrored.pos), 6)
+  })
+
+  it('tracks word-timed and line-timed leading edges while preserving pangu token indices', () => {
+    const words = [
+      { text: '夜', start: 1, end: 2 },
+      { text: 'Echo', start: 2, end: 4 },
+      { text: '光', start: 4, end: 5 },
+    ]
+    const tokens = formatLyricTokens(words, true)
+    expect(tokens).toHaveLength(words.length)
+    expect(tokens[0]).toBe('夜\u2009')
+    expect(tokens[1]).toBe('Echo\u2009')
+    expect(tokens[2]).toBe('光')
+
+    const boxes = [
+      { x: 200, y: 240, w: 100, text: '夜', wordIndex: 0 },
+      { x: 320, y: 240, w: 200, text: 'Echo', wordIndex: 1 },
+      { x: 540, y: 240, w: 100, text: '光', wordIndex: 2 },
+    ]
+    const before = computeLeadUV(boxes, words, 0.5, 1, 5, true, 1000, 400, 80)
+    expect(before.locked).toBe(false)
+    expect(before.u).toBeCloseTo(0.2, 5)
+
+    const mid = computeLeadUV(boxes, words, 3.0, 1, 5, true, 1000, 400, 80)
+    expect(mid.locked).toBe(true)
+    // Halfway through 'Echo' (x=320, w=200 => px=420 => u=0.42)
+    expect(mid.u).toBeCloseTo(0.42, 5)
+
+    const lineTimed = computeLeadUV(boxes, words, 3.0, 1, 5, false, 1000, 400, 80)
+    expect(lineTimed.locked).toBe(true)
+    expect(lineTimed.lineProg).toBeCloseTo(0.5, 5)
   })
 })

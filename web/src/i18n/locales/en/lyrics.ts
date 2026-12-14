@@ -147,7 +147,7 @@ export const lyrics = {
       tide: { name: 'Moon Tide', desc: 'Moonlit sea · Rippled reflections · Lighthouse' },
       vinyl: { name: 'Vinyl', desc: 'Spinning LP · Tonearm · Film grain' },
       bloom: { name: 'In Bloom', desc: 'Paper flowers · Butterfly flight · Falling petals' },
-      station: { name: 'Departure', desc: 'Split flaps · Route lights · Lyric timetable' },
+      prism: { name: 'Prism', desc: 'Chromatic crystal · 3D sound ring · Mirror stage' },
       cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Monochrome dot-matrix VFD' },
     },
     cd: {
@@ -222,6 +222,10 @@ export const lyrics = {
     },
     space: {
       hint: 'Move pointer to part stardust · Click a line to seek',
+    },
+    prism: {
+      hint: 'Drag to orbit 3D stage · Scroll to zoom · Click a line to seek',
+      resetView: 'Reset View',
     },
   },
 } satisfies TranslationSchema['lyrics']

@@ -131,13 +131,14 @@ export const STYLES: StyleDef[] = [
     light: true,
   },
   {
-    id: 'station',
-    name: '始发站',
-    en: 'Departure',
-    desc: '机械翻牌 · 行程灯带 · 歌词时刻表',
+    id: 'prism',
+    name: '棱镜',
+    en: 'Prism',
+    desc: '色散晶核 · 环形声场 · 镜面全息台',
     key: '0',
-    swatch: 'linear-gradient(180deg,#ffb229 25%,#151618 26% 48%,#636366 49%,#101112 52%)',
-    ...lazyStyle(() => import('./Station')),
+    swatch:
+      'radial-gradient(circle at 50% 32%, #ffffff 4%, #5ef2ff 9%, transparent 28%), linear-gradient(128deg, #070812 22%, #23144a 44%, #ff3e8a 51%, #35e8ff 58%, #091326 76%, #04050a)',
+    ...lazyStyle(() => import('./Prism')),
   },
   {
     id: 'cd',

@@ -147,7 +147,7 @@ export const lyrics = {
       tide: { name: '月の潮', desc: '月明かりの海 · 揺れる水鏡 · 灯台' },
       vinyl: { name: 'レコード', desc: 'ターンテーブル · トーンアーム · フィルム粒子' },
       bloom: { name: '花の庭', desc: '紙の花 · 歌に沿う蝶 · 舞う花びら' },
-      station: { name: '始発駅', desc: '反転フラップ · 路線ランプ · 歌詞の時刻表' },
+      prism: { name: 'プリズム', desc: '分光クリスタル · 3D 音響リング · 鏡面ステージ' },
       cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・単色ドットマトリクス VFD' },
     },
     cd: {
@@ -222,6 +222,10 @@ export const lyrics = {
     },
     space: {
       hint: 'マウスで星屑をかき分け · 歌詞クリックでジャンプ',
+    },
+    prism: {
+      hint: 'ドラッグで 3D 視点回転 · ホイールでズーム · 歌詞クリックでジャンプ',
+      resetView: '視点をリセット',
     },
   },
 } satisfies TranslationSchema['lyrics']
