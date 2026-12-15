@@ -1,6 +1,6 @@
 import { useStore as useLumina } from '../lumina/core/store'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Eye, FileUp, RotateCcw, Search, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Eye, FileUp, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type LyricsCandidate, type LyricsPayload, type Song, type SongKind } from '../api/client'
 import { engine } from '../audio/engine'
@@ -14,6 +14,9 @@ import './lyricspanel.css'
 import { confirmDialog } from './ConfirmDialog'
 
 type Tab = 'search' | 'edit' | 'offset'
+
+/** A search result shown on the stage while the panel steps aside. */
+type Peek = { key: string; title: string; provider: string; use: () => Promise<boolean> }
 
 const isCurrent = (song: Song) => usePlayer.getState().current()?.id === song.id
 
@@ -35,19 +38,35 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   const song = draft?.song ?? current
   const songPayload = draft ? draft.payload : original.current
   const loading = !draft && status === 'loading'
+  // while previewing, the panel slides aside so the lyrics can be seen
+  const [peek, setPeek] = useState<Peek | null>(null)
+  if (peek && !previewing) setPeek(null)
 
   useEffect(() => onDraft(!!draft), [draft, onDraft])
   useEffect(() => () => onDraft(false), [onDraft])
 
   // leaving while previewing restores the saved lyrics
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // Escape while peeking brings the panel back; the capture phase runs
+      // before NowPlaying, which would close it
+      if (peek) {
+        e.preventDefault()
+        e.stopPropagation()
+        setPeek(null)
+      } else close()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   })
   const close = () => {
-    if (usePlayer.getState().previewing) usePlayer.getState().setLyricsPayload(original.current)
+    exitPreview()
     onClose()
+  }
+  const exitPreview = () => {
+    if (usePlayer.getState().previewing) usePlayer.getState().setLyricsPayload(original.current)
+    setPeek(null)
   }
 
   // playback may have moved on while it was being saved
@@ -64,12 +83,46 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
 
   return (
     <>
-      <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />
+      <AnimatePresence>
+        {!peek && <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {peek && (
+          <motion.div
+            key="peek"
+            className="lp-peek"
+            role="status"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+          >
+            <span className="lp-peek-label">
+              <span className="lp-peek-kicker">{t('lyrics.panel.peekLabel')}</span>
+              <span className="lp-peek-title">
+                {peek.title} <span className="faint">· {peek.provider}</span>
+              </span>
+            </span>
+            <button className="btn sm ghost" onClick={() => setPeek(null)} title={t('lyrics.panel.peekBackTitle')}>
+              <ArrowLeft size={14} /> {t('lyrics.panel.peekBack')}
+            </button>
+            <button className="btn sm ghost" onClick={exitPreview}>
+              <X size={14} /> {t('lyrics.panel.peekExit')}
+            </button>
+            <button className="btn sm primary" onClick={() => void peek.use().then((ok) => ok && setPeek(null))}>
+              <Check size={14} /> {t('lyrics.panel.use')}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <motion.aside
         className="drawer lp"
         initial={{ x: '100%' }}
-        animate={{ x: 0 }}
+        animate={{ x: peek ? 'calc(100% + 40px)' : 0 }}
         exit={{ x: '100%' }}
+        // stays mounted while peeking, so the search results are kept
+        inert={!!peek}
+        aria-hidden={peek ? true : undefined}
         transition={{ type: 'spring', stiffness: 300, damping: 34 }}
       >
         <div className="drawer-head">
@@ -129,7 +182,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
               transition={{ duration: 0.18 }}
             >
               {loading && <span className="spinner" />}
-              {!loading && tab === 'search' && <SearchTab song={song} onSaved={saved} />}
+              {!loading && tab === 'search' && <SearchTab song={song} onSaved={saved} onPeek={setPeek} />}
               {!loading && tab === 'edit' && (
                 <EditTab
                   song={song}
@@ -175,7 +228,7 @@ function candidatePayload(c: LyricsCandidate): Partial<LyricsPayload> {
   }
 }
 
-function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) => void }) {
+function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsPayload) => void; onPeek: (p: Peek) => void }) {
   const t = useT()
   const [q, setQ] = useState({ title: song.originalTitle ?? song.title, artist: song.artist, album: song.album })
   const [results, setResults] = useState<LyricsCandidate[] | null>(null)
@@ -209,6 +262,7 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
     const p = { found: true, stored: false, ...candidatePayload(c) } as LyricsPayload
     usePlayer.getState().setLyricsPayload(p, true)
     setPreviewKey(c.key)
+    onPeek({ key: c.key, title: c.title, provider: providerLabel(c.provider, t), use: () => use(c) })
     if (engine.audio.paused) usePlayer.getState().toggle()
   }
 
@@ -219,8 +273,10 @@ function SearchTab({ song, onSaved }: { song: Song; onSaved: (p: LyricsPayload) 
       onSaved(p)
       setPreviewKey(null)
       toast(t('lyrics.panel.saved'), 'success')
+      return true
     } catch (e) {
       toast((e as Error).message, 'error')
+      return false
     } finally {
       setBusy(null)
     }
