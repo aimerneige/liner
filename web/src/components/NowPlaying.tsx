@@ -182,6 +182,8 @@ export function NowPlaying() {
       const t = e.target as HTMLElement
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       if (t.closest('input, textarea, [contenteditable], dialog[open]')) return
+      // a case inspector opened from here stands on top and takes the keys
+      if (document.querySelector('.ci.over-np')) return
       if (t.closest('select, .ui-select') && e.key !== 'Escape') return
       const st = useStore.getState()
       const P = usePlayer.getState()

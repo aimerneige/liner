@@ -23,6 +23,8 @@ interface Props {
   initialDiscNo?: number
   /** show the cover in its printed orientation (opened from the cabinet) */
   asPrinted?: boolean
+  /** opened from inside Now Playing: stand above it and take its keys */
+  overNowPlaying?: boolean
   onClose: () => void
 }
 
@@ -46,7 +48,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * edges, scroll to zoom, open/close lid, flip multi-disc trays, remove/attach
  * the OBI sash, or turn on the showcase turntable.
  */
-export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, onClose }: Props) {
+export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, overNowPlaying = false, onClose }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
@@ -100,8 +102,9 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Now Playing (lyrics) can be pulled up over the inspector: its keys win
-      if (booklet !== null || usePlayer.getState().nowPlayingOpen) return
+      // Now Playing (lyrics) can be pulled up over the inspector: its keys win,
+      // unless the inspector was opened from it and stands on top.
+      if (booklet !== null || (!overNowPlaying && usePlayer.getState().nowPlayingOpen)) return
       if (e.key === 'Escape') {
         e.preventDefault()
         onClose()
@@ -141,7 +144,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [booklet, onClose])
+  }, [booklet, onClose, overNowPlaying])
 
   const base = detail ?? initial
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
@@ -278,7 +281,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
 
   return createPortal(
     <motion.div
-      className="ci"
+      className={'ci' + (overNowPlaying ? ' over-np' : '')}
       style={{ '--ci-bg': art.color } as CSSProperties}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

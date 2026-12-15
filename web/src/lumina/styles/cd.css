@@ -142,9 +142,18 @@
   box-shadow: inset 0 0 0 1px #35312c, 1px 0 #fff9, 2px 0 #181613;
 }
 /* The album's real case stands on the deck in place of the drawn one. */
+.hf-case {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.hf-case:focus-visible { outline: 2px solid #ffd9a0; outline-offset: 0.4cqw; }
+/* The real case stands upright on the stand. Its stage is taller than the
+   case but centred on it, so the case fills the shelf exactly. */
 .hf-case.hf-case-real {
   justify-content: center;
-  align-items: end;
+  align-items: center;
   aspect-ratio: auto;
   border-radius: 0;
   background: none;

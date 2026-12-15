@@ -14,8 +14,8 @@ import './jewelcase.css'
 // Load Three.js only for cases with a moulded lid.
 const LidFlanges = lazy(() => import('./LidFlanges'))
 
-/** spine: edge-on on the shelf; free: 360° interactive orbit & zoom */
-export type CaseView = 'spine' | 'closed' | 'open' | 'back' | 'free'
+/** spine: edge-on on the shelf; front: closed and square to the viewer; free: 360° interactive orbit & zoom */
+export type CaseView = 'spine' | 'front' | 'closed' | 'open' | 'back' | 'free'
 
 export interface OrbitState {
   rotX: number
@@ -94,6 +94,7 @@ function clamp(min: number, max: number, v: number): number {
 
 export function presetPose(view: Exclude<CaseView, 'free'>) {
   if (view === 'spine') return { rotX: 0, rotY: 90 }
+  if (view === 'front') return { rotX: 0, rotY: 0 }
   if (view === 'back') return { rotX: 6, rotY: 180 }
   if (view === 'open') return { rotX: 9, rotY: 0 }
   return { rotX: 7, rotY: -20 }
@@ -223,7 +224,7 @@ export function JewelCase({
     targetRotX = p.rotX
     targetRotY = nearestAngle(lastYaw.current, p.rotY)
     targetX = open ? W / 2 - hingePivotOffset : 0
-    if (view === 'closed' || view === 'back') targetScale = faceZoom
+    if (view === 'front' || view === 'closed' || view === 'back') targetScale = faceZoom
     lastYaw.current = targetRotY
   }
 

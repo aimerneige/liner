@@ -21,14 +21,19 @@ const centerX = async (selector) => {
   const { x, width } = await page.locator(selector).boundingBox()
   return x + width / 2
 }
-// The album's own closed case stands on the deck, not a drawn stand-in.
+// The album's own case stands upright and square to the viewer on the stand,
+// not a drawn stand-in.
 const checkCase = async () => {
-  await page.locator('.hf-case [data-mesh="jewelCase"]').waitFor()
+  const face = page.locator('.hf-case [data-mesh="jewelCase"]')
+  await face.waitFor()
   assert.equal(await page.locator('.hf-case > .cover').count(), 0)
   const top = await page.locator('.hf-top').boundingBox()
-  const box = await page.locator('.hf-case .jc-stage').boundingBox()
-  assert.ok(box.height <= top.height + 1, `case ${box.height} taller than the shelf ${top.height}`)
-  assert.ok(Math.abs((await centerX('.hf-case')) - (await centerX('.hf-rack'))) < 1)
+  const pad = await page.locator('.hf-top').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
+  const box = await face.boundingBox()
+  // a jewel case is 142 × 125 mm; seen head-on, its outline keeps that ratio
+  assert.ok(Math.abs(box.width / box.height - 142 / 125) < 0.03, `case seen at an angle: ${box.width} × ${box.height}`)
+  assert.ok(Math.abs(box.y + box.height - (top.y + top.height - pad)) < 2, `case bottom ${box.y + box.height} vs stand ${top.y + top.height - pad} (${JSON.stringify(box)})`)
+  assert.ok(Math.abs(box.x + box.width / 2 - (await centerX('.hf-rack'))) < 1)
   assert.equal(await page.locator('.hf-case').evaluate((el) => getComputedStyle(el).transform), 'none')
 }
 
@@ -87,6 +92,20 @@ await step('alignment', async () => {
   await page.locator('.hf-case').hover()
   await checkCase()
   assert.ok((await centerX('.hf-vfd')) > (await centerX('.hf-rack')))
+})
+
+// The case opens the 360° inspector over Now Playing, which keeps its keys
+// away from the lyrics behind it, and closes back to the deck.
+await step('inspect', async () => {
+  await page.click('.hf-case')
+  await page.waitForSelector('.ci.over-np [data-mesh="jewelCase"]')
+  await shot('inspect')
+  const translated = await page.locator('.hf-translation').count()
+  await page.keyboard.press('t')
+  assert.equal(await page.locator('.hf-translation').count(), translated)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.ci', { state: 'detached' })
+  await page.waitForSelector('.hf-transport')
 })
 
 await step('transport', async () => {
