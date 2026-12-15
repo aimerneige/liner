@@ -231,7 +231,7 @@ export function NowPlaying() {
       transition={{ type: 'spring', stiffness: 220, damping: 30, mass: 0.9 }}
     >
       <div
-        className={'app' + (hideChrome ? ' idle' : '') + (def.light ? ' light-ui' : '')}
+        className={'app' + (hideChrome ? ' idle' : '') + (def.light ? ' light-ui' : '') + (settings.lyricSeek ? '' : ' no-lyric-seek')}
         style={
           {
             '--font': font,

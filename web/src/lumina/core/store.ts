@@ -62,6 +62,8 @@ export interface Settings {
   showSpectrum: boolean
   pangu: boolean
   latencyComp: boolean
+  /** clicking a lyric line seeks to it; off guards against accidental jumps */
+  lyricSeek: boolean
   /** personal offsets (ms) by song id */
   offsets: Record<string, number>
   perf: 'high' | 'balanced' | 'eco'
@@ -89,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showSpectrum: true,
   pangu: true,
   latencyComp: true,
+  lyricSeek: true,
   offsets: {},
   perf: 'high',
   ktvMode: 'track',

@@ -43,6 +43,11 @@ export function PlaybackSection() {
           />
         </Row>
       </Group>
+      <Group title={t('settings.playback.lyrics')}>
+        <Row label={t('settings.playback.lyricSeek')} hint={t('settings.playback.lyricSeekHint')}>
+          <Switch label={t('settings.playback.lyricSeek')} on={s.lyricSeek} onChange={(v) => set('lyricSeek', v)} />
+        </Row>
+      </Group>
       <Group title={t('settings.playback.lyricsSync')}>
         <Row label={t('settings.playback.personalOffsets')} hint={t('settings.playback.personalOffsetsHint')}>
           <button className="btn sm" disabled={offsetCount === 0} onClick={() => void clearOffsets()}>

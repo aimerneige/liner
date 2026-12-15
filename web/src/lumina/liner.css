@@ -164,3 +164,9 @@ button.chip {
     justify-content: center;
   }
 }
+
+/* lyric seeking turned off in Settings → Playback: lines no longer look clickable */
+.no-lyric-seek :is(.ap-line, .sp-line, .vn-line, .cn-sub, .bl-line, .bl-neighbor, .ktv-row, .concert-phrase, .td-type, .pr-fb-line, .hf-lines button),
+.no-lyric-seek .pr-mount.hover-card:not(.dragging) canvas {
+  cursor: inherit;
+}

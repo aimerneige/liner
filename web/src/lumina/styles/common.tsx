@@ -18,6 +18,7 @@ export interface StyleProps {
 }
 
 export function seekToLine(line: LyricLine) {
+  if (!useStore.getState().settings.lyricSeek) return
   engine.seekLyric(line.start - 0.05)
   if (engine.audio.paused) void engine.play()
 }
