@@ -5,7 +5,7 @@ import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FONTS, ensureFont, fontLabel } from '../core/fonts'
-import { currentOffsetMs, useStore, DEFAULT_SETTINGS, STYLE_KEYS, type FontId, type Settings } from '../core/store'
+import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type FontId, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
 import { useT } from '../../i18n'
@@ -117,9 +117,6 @@ export function SettingsPanel() {
   const s = useStore((st) => st.settings)
   const set = useStore((st) => st.setSetting)
   const reset = useStore((st) => st.set)
-  const setOffset = useStore((st) => st.setOffset)
-  useStore((st) => st.settings.offsets) // re-render when the offset changes
-  const offset = currentOffsetMs()
   const pal = usePlayer((st) => st.palette) ?? DEFAULT_PALETTE
   const up =
     <K extends keyof Settings>(k: K) =>
@@ -130,18 +127,6 @@ export function SettingsPanel() {
     <Drawer title={t('lyrics.lumina.settings.title')}>
       <Section title={t('lyrics.lumina.settings.styleSection')}>
         <StyleLink />
-        {s.style === 'ktv' && (
-          <div style={{ marginTop: 12 }}>
-            <Seg
-              value={s.ktvMode}
-              options={[
-                ['track', t('lyrics.lumina.settings.ktvPreferTrack')],
-                ['algorithm', t('lyrics.lumina.settings.ktvAlgorithm')],
-              ]}
-              onChange={up('ktvMode')}
-            />
-          </div>
-        )}
         {s.style === 'cd' && (
           <div className="cd-display-mode" style={{ marginTop: 12 }}>
             <Seg
@@ -272,30 +257,6 @@ export function SettingsPanel() {
         <Toggle label={t('lyrics.lumina.settings.showRoman')} value={s.showRoman} onChange={up('showRoman')} />
       </Section>
 
-      <Section title={t('lyrics.lumina.settings.syncSection')} hint={t('lyrics.lumina.settings.syncHint')}>
-        <Slider
-          label={t('lyrics.lumina.settings.personalOffset')}
-          value={offset}
-          min={-5000}
-          max={5000}
-          step={10}
-          onChange={(v) => setOffset(v)}
-          fmt={(v) => `${v > 0 ? '+' : ''}${(v / 1000).toFixed(2)}s`}
-        />
-        <div className="row-btns">
-          {[-500, -100, -10, 10, 100, 500].map((d) => (
-            <button key={d} className="chip" onClick={() => setOffset(offset + d)}>
-              {d > 0 ? '+' : ''}
-              {d}ms
-            </button>
-          ))}
-          <button className="chip" onClick={() => setOffset(0)}>
-            {t('lyrics.panel.resetZero')}
-          </button>
-        </div>
-        <p className="tip">{t('lyrics.lumina.settings.syncTip')}</p>
-      </Section>
-
       <button
         className="chip wide"
         onClick={() => {
@@ -310,8 +271,15 @@ export function SettingsPanel() {
         className="chip wide"
         onClick={() =>
           reset({
-            // perf and latencyComp are on the settings page, not in this drawer
-            settings: { ...DEFAULT_SETTINGS, style: s.style, offsets: s.offsets, perf: s.perf, latencyComp: s.latencyComp },
+            // only the effect options shown here: the rest live on the settings page
+            settings: {
+              ...DEFAULT_SETTINGS,
+              style: s.style,
+              offsets: s.offsets,
+              perf: s.perf,
+              latencyComp: s.latencyComp,
+              ktvMode: s.ktvMode,
+            },
           })
         }
       >

@@ -1,12 +1,18 @@
 import { useT } from '../../i18n'
 import { useStore } from '../../lumina/core/store'
+import { confirmDialog } from '../../components/ConfirmDialog'
 import { Choice, Group, Row, Switch } from './parts'
 
-/** Device-level options of Now Playing; its own drawer keeps the ones worth a live preview. */
+/** Device-level options of Now Playing; its own drawer keeps only the lyric effects, which want a live preview. */
 export function PlaybackSection() {
   const t = useT()
   const s = useStore((st) => st.settings)
   const set = useStore((st) => st.setSetting)
+  const offsetCount = Object.keys(s.offsets).length
+  const clearOffsets = async () => {
+    if (!(await confirmDialog(t('settings.playback.clearOffsetsConfirm', { count: offsetCount }), { danger: true }))) return
+    set('offsets', {})
+  }
   return (
     <>
       <Group>
@@ -23,6 +29,25 @@ export function PlaybackSection() {
         </Row>
         <Row label={t('lyrics.lumina.settings.latencyComp')} hint={t('lyrics.lumina.settings.latencyCompHint')}>
           <Switch label={t('lyrics.lumina.settings.latencyComp')} on={s.latencyComp} onChange={(v) => set('latencyComp', v)} />
+        </Row>
+      </Group>
+      <Group title={t('settings.playback.karaoke')}>
+        <Row label={t('settings.playback.ktvMode')} hint={t('settings.playback.ktvModeHint')}>
+          <Choice
+            value={s.ktvMode}
+            options={[
+              ['track', t('lyrics.lumina.settings.ktvPreferTrack')],
+              ['algorithm', t('lyrics.lumina.settings.ktvAlgorithm')],
+            ]}
+            onChange={(v) => set('ktvMode', v)}
+          />
+        </Row>
+      </Group>
+      <Group title={t('settings.playback.lyricsSync')}>
+        <Row label={t('settings.playback.personalOffsets')} hint={t('settings.playback.personalOffsetsHint')}>
+          <button className="btn sm" disabled={offsetCount === 0} onClick={() => void clearOffsets()}>
+            {offsetCount === 0 ? t('settings.playback.noOffsets') : t('settings.playback.clearOffsets', { count: offsetCount })}
+          </button>
         </Row>
       </Group>
       <p className="set-note">{t('settings.thisBrowser')}</p>
