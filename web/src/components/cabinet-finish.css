@@ -137,3 +137,146 @@
 .shelf .spine-slot[data-peek] .spine-gloss { --shine: 52%; box-shadow: inset 1px 1px #fffd, inset -1px 0 #b7cee580 }
 .shelf .spine-slot[data-peek] + .spine-slot { box-shadow: inset 7px 0 12px #080508cf }
 .shelf .spine-slot[data-peek] + .spine-slot .spine-gloss { box-shadow: inset 5px 0 7px #07040780 }
+
+/* ---------- arranging: shelves, piles of flat cases, dividers ---------- */
+.page .shelf.arranging .shelf-row { outline: none }
+.page .shelf.arranging {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 5px;
+}
+.page .shelf-pile {
+  --case-h: 224px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: var(--case-h);
+  height: var(--row);
+  margin-inline: 2px;
+}
+/* lying down: as long as the case is tall, as high as it is thick */
+.page .shelf-pile .spine-slot.flat {
+  width: 100%;
+  height: max(7px, calc(var(--case-h) * var(--thick-mm, 10.4) / 125));
+  margin-top: 0;
+  background: linear-gradient(180deg, #030204cc, #090507ab 64%, #040202e6);
+  box-shadow: 0 2px 4px -1px #090403c0;
+}
+/* a hand-made pile is never quite square */
+.shelf-pile .spine-slot.flat:nth-child(4n + 1) { translate: 1.5px 0 }
+.shelf-pile .spine-slot.flat:nth-child(4n + 2) { translate: -1px 0 }
+.shelf-pile .spine-slot.flat:nth-child(4n + 3) { translate: 2.5px 0 }
+.spine.flat .spine-turn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(7px, calc(var(--case-h) * var(--thick-mm, 10.4) / 125));
+  height: var(--case-h);
+  translate: -50% -50%;
+  rotate: -90deg;
+  pointer-events: none;
+}
+.page .shelf .spine.flat,
+.page .shelf:not(.arranging) .spine-slot .spine.flat {
+  border-radius: 1px 2px 2px 1px;
+  box-shadow: inset 0 0 0 1px #e7f1f84a, inset 3px 0 0 #e6f0f830, inset -4px 0 0 #bdd4db28, 0 1px 1px #100703a8;
+}
+.spine.flat[data-case-type='fatbox']::after { inset: 14% 0; border: 0; border-block: 1px solid rgba(255, 255, 255, 0.2) }
+.spine.flat.playing::before { left: auto; right: 6px; bottom: auto; top: 50%; margin: -3px 0 0 }
+.page .shelf:not(.arranging) .spine-slot[data-peek] .spine.flat {
+  translate: -6px 0;
+  scale: 1.02;
+  box-shadow: 0 6px 10px -3px #100400dc, inset 0 0 0 1px #fff9;
+}
+.spine.flat.arranging:hover { translate: -6px 0 }
+.spine.flat.arranging:focus-visible { translate: -10px 0 }
+
+/* a wooden partition, floor to ceiling, its label cut into the board */
+.page .shelf-divider {
+  flex: none;
+  position: relative;
+  width: 10px;
+  height: var(--row);
+  margin: 0 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: var(--wood);
+  color: #f1d6ad;
+  box-shadow: inset 1px 0 #ffe2bf5c, inset -1px 0 #140803b0, inset 0 2px 3px #0009,
+    3px 0 7px -1px #000b, -3px 0 7px -1px #0009;
+}
+.page .shelf-divider.labelled { width: 22px }
+.shelf-divider-label {
+  position: absolute;
+  inset: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  writing-mode: vertical-rl;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-shadow: 0 -1px 0 #000a, 0 1px 0 #ffe2bf2e;
+  opacity: 0.88;
+}
+.shelf-divider.arranging { cursor: grab; touch-action: none }
+.shelf-divider.arranging:hover, .shelf-divider.arranging:focus-visible { filter: brightness(1.18) }
+.shelf-divider.arranging:not(.labelled) {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+.shelf-divider.dragging { z-index: 5; cursor: grabbing; filter: brightness(1.25); box-shadow: 0 18px 26px -6px #000c }
+/* arranging: the shelf ends here */
+.shelf-divider.arranging.ends-shelf::after {
+  content: '↵';
+  position: absolute;
+  left: calc(100% + 3px);
+  bottom: 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+/* where the dragged case or divider would go */
+.shelf .spine-slot[data-marker]::after,
+.shelf .shelf-divider[data-marker]::before {
+  content: '';
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  pointer-events: none;
+}
+.shelf .spine-slot[data-marker='before']::after,
+.shelf .shelf-divider[data-marker='before']::before { left: -4px }
+.shelf .spine-slot[data-marker='after']::after,
+.shelf .shelf-divider[data-marker='after']::before { right: -4px }
+.shelf .spine-slot.flat[data-marker]::after { left: 0; right: 0; width: auto; height: 3px; top: auto; bottom: auto }
+.shelf .spine-slot.flat[data-marker='before']::after { top: -3px }
+.shelf .spine-slot.flat[data-marker='after']::after { bottom: -3px }
+
+.divider-editor {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.divider-editor .field { margin: 0 }
+.divider-editor-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.divider-editor .btn { justify-self: start }
+@media (prefers-reduced-motion: reduce) {
+  .shelf-pile .spine-slot.flat { translate: none }
+}

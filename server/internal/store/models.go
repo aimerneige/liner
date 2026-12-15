@@ -29,9 +29,22 @@ type AlbumMeta struct {
 	// (booklet format, spine width, OBI, generated artwork style, disc formats).
 	Packaging string `gorm:"type:text" json:"packaging"`
 	// ShelfOrder is the album's position in the cabinet; nil = not arranged.
-	ShelfOrder *int      `json:"shelfOrder"`
-	UpdatedAt  time.Time `json:"updatedAt"`
-	UpdatedBy  string    `gorm:"size:191" json:"updatedBy"`
+	ShelfOrder *int `json:"shelfOrder"`
+	// ShelfFlat lays the case on its side in the cabinet; neighbouring flat
+	// cases form a pile. Only meaningful with a ShelfOrder.
+	ShelfFlat bool      `json:"shelfFlat"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedBy string    `gorm:"size:191" json:"updatedBy"`
+}
+
+// ShelfDivider is a partition in the cabinet. Pos shares AlbumMeta.ShelfOrder's
+// positions: it stands where an album at that position would.
+type ShelfDivider struct {
+	ID    uint   `gorm:"primaryKey" json:"id"`
+	Pos   int    `gorm:"index" json:"pos"`
+	Label string `gorm:"size:191" json:"label"`
+	// NewShelf ends the current shelf: what follows starts on the next one.
+	NewShelf bool `json:"newShelf"`
 }
 
 // Asset kinds. Disc artwork uses DiscNo (1-based).

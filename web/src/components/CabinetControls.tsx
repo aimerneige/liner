@@ -46,36 +46,36 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       const button = (event.target as Element).closest<HTMLElement>('[data-spine]')
       if (!button || !shelf) return
-      const slot = button.parentElement!
-      const row = slot.parentElement!
-      const i = Array.prototype.indexOf.call(row.children, slot)
       if (event.key === ' ') event.stopPropagation()
       if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
       event.preventDefault()
-      const last = row.childElementCount - 1
-      let next = event.key === 'Home' ? 0 : event.key === 'End' ? last : i
+      // spines across every shelf and pile, in shelf order
+      const all = [...shelf.querySelectorAll<HTMLElement>('[data-spine]')]
+      const i = all.indexOf(button)
+      let next = event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1 : i
       if (event.key === 'ArrowLeft') next--
       if (event.key === 'ArrowRight') next++
-      // A fatbox and a paper sleeve can occupy very different widths.
-      // Find the closest centre on the next visual row, without assuming a fixed grid.
+      // Fatboxes, paper sleeves and piles of flat cases take very different
+      // room: go to the nearest spine above or below, without assuming a grid.
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         const step = event.key === 'ArrowDown' ? 1 : -1
-        const x = slot.offsetLeft + slot.offsetWidth / 2
-        let distance = Infinity
-        let top: number | undefined
-        for (let j = i + step; j >= 0 && j <= last; j += step) {
-          const candidate = row.children[j] as HTMLElement
-          if (candidate.offsetTop === slot.offsetTop) continue
-          top ??= candidate.offsetTop
-          if (candidate.offsetTop !== top) break
-          const d = Math.abs(candidate.offsetLeft + candidate.offsetWidth / 2 - x)
-          if (d < distance) {
-            distance = d
+        const r = button.getBoundingClientRect()
+        const x = r.left + r.width / 2
+        const y = r.top + r.height / 2
+        let best = Infinity
+        for (let j = 0; j < all.length; j++) {
+          const c = all[j].getBoundingClientRect()
+          // only what lies wholly below (above): not the rest of this shelf or pile
+          if (j === i || (step > 0 ? c.top < r.bottom - 1 : c.bottom > r.top + 1)) continue
+          const dy = (c.top + c.height / 2 - y) * step
+          const score = dy + 2 * Math.max(0, Math.abs(c.left + c.width / 2 - x) - c.width / 2)
+          if (score < best) {
+            best = score
             next = j
           }
         }
       }
-      row.children[next]?.querySelector<HTMLButtonElement>('[data-spine]')?.focus()
+      all[next]?.focus()
     }
     shelf.addEventListener('pointerover', inspect)
     shelf.addEventListener('pointerleave', hide)

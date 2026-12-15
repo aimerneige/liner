@@ -74,6 +74,7 @@ type AlbumView struct {
 	// cd-cabinet packaging settings (JSON object) and cabinet position
 	Packaging  json.RawMessage `json:"packaging,omitempty"`
 	ShelfOrder *int            `json:"shelfOrder,omitempty"`
+	ShelfFlat  bool            `json:"shelfFlat,omitempty"`
 }
 
 type AssetView struct {
@@ -217,6 +218,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 			v.Packaging = json.RawMessage(m.Packaging)
 		}
 		v.ShelfOrder = m.ShelfOrder
+		v.ShelfFlat = m.ShelfOrder != nil && m.ShelfFlat
 	}
 	v.Artists = x.marks.refs(&a, v.Artist)
 	if id, ok := x.covers[a.ID]; ok {

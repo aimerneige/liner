@@ -198,7 +198,7 @@ func (st *linkState) moveAlbum(l *Relink, u *linkUndo) error {
 			if row == nil {
 				row = &AlbumMeta{UpdatedAt: m.UpdatedAt, UpdatedBy: m.UpdatedBy}
 			}
-			row.ShelfOrder = m.ShelfOrder
+			row.ShelfOrder, row.ShelfFlat = m.ShelfOrder, m.ShelfFlat
 			break
 		}
 	}
@@ -401,14 +401,14 @@ func (st *linkState) unlinkAlbum(l *Relink, u *linkUndo) error {
 		from, to = cur, u.To
 		if from != nil {
 			c := *from
-			c.ShelfOrder = nil
+			c.ShelfOrder, c.ShelfFlat = nil, false
 			if u.From != nil {
-				c.ShelfOrder = u.From.ShelfOrder
+				c.ShelfOrder, c.ShelfFlat = u.From.ShelfOrder, u.From.ShelfFlat
 			}
 			from = &c
 		}
 		if to != nil && cur != nil {
-			to.ShelfOrder = cur.ShelfOrder // the cabinet may have been arranged since
+			to.ShelfOrder, to.ShelfFlat = cur.ShelfOrder, cur.ShelfFlat // the cabinet may have been arranged since
 		}
 	} else if u.To == nil && cur != nil && !metaEdited(*cur) {
 		to = nil

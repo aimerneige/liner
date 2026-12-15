@@ -32,6 +32,7 @@ func testServer(t *testing.T) (*Server, *gin.Engine) {
 	r.Use(func(c *gin.Context) { c.Set("session", &store.Session{Username: "admin"}) })
 	r.PUT("/albums/:id/meta", s.putAlbumMeta)
 	r.PUT("/shelf/order", s.putShelfOrder)
+	r.GET("/shelf", s.getShelf)
 	r.PUT("/albums/:id/packaging", s.putPackaging)
 	r.POST("/albums/:id/assets", s.uploadAsset)
 	r.POST("/albums/:id/booklet", s.createBookletPage)
@@ -186,5 +187,50 @@ func TestBookletPageSongBinding(t *testing.T) {
 	_ = json.Unmarshal(w.Body.Bytes(), &resp)
 	if resp.Booklet[0].SongID != "" {
 		t.Fatalf("expected empty songId, got %+v", resp.Booklet[0])
+	}
+}
+
+func TestShelfDividersAndFlatAlbums(t *testing.T) {
+	s, r := testServer(t)
+	body := `{"items":[{"album":"a"},{"divider":{"label":" J-Pop ","newShelf":true}},{"album":"b","flat":true},{"album":"c","flat":true},{"divider":{"label":""}}]}`
+	if w := do(r, "PUT", "/shelf/order", body); w.Code != 200 {
+		t.Fatalf("shelf order: %d %s", w.Code, w.Body)
+	}
+	var b store.AlbumMeta
+	s.db.First(&b, "album_id = ?", "b")
+	if b.ShelfOrder == nil || *b.ShelfOrder != 2 || !b.ShelfFlat {
+		t.Fatalf("flat album b: %+v", b)
+	}
+	w := do(r, "GET", "/shelf", "")
+	var got struct{ Dividers []store.ShelfDivider }
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got.Dividers) != 2 {
+		t.Fatalf("dividers: %s", w.Body)
+	}
+	if d := got.Dividers[0]; d.Pos != 1 || d.Label != "J-Pop" || !d.NewShelf {
+		t.Fatalf("first divider: %+v", d)
+	}
+
+	// saving again replaces the dividers; the older form keeps them
+	do(r, "PUT", "/shelf/order", `{"items":[{"divider":{"label":"x"}},{"album":"b"}]}`)
+	do(r, "PUT", "/shelf/order", `{"ids":["c"]}`)
+	w = do(r, "GET", "/shelf", "")
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	if len(got.Dividers) != 1 || got.Dividers[0].Label != "x" || got.Dividers[0].Pos != 0 {
+		t.Fatalf("dividers after resave: %+v", got.Dividers)
+	}
+	s.db.First(&b, "album_id = ?", "b")
+	if b.ShelfFlat || *b.ShelfOrder != 1 {
+		t.Fatalf("b stood up again at 1: %+v", b)
+	}
+
+	for _, bad := range []string{
+		`{"items":[]}`,
+		`{"items":[{"album":"a"},{"album":"a"}]}`,
+		`{"items":[{"album":"a","divider":{"label":"x"}}]}`,
+		`{"items":[{"divider":{"label":"` + strings.Repeat("长", 41) + `"}}]}`,
+	} {
+		if w := do(r, "PUT", "/shelf/order", bad); w.Code != 400 {
+			t.Errorf("%.40s: want 400, got %d", bad, w.Code)
+		}
 	}
 }

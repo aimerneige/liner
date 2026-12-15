@@ -213,7 +213,21 @@ export interface Album {
   packaging?: Packaging
   /** position in the cabinet, when arranged */
   shelfOrder?: number
+  /** lies on its side in the cabinet; flat neighbours form a pile */
+  shelfFlat?: boolean
 }
+
+/** A partition in the cabinet; pos shares the albums' shelfOrder positions. */
+export interface ShelfDivider {
+  id: number
+  pos: number
+  label: string
+  /** what follows starts on the next shelf */
+  newShelf: boolean
+}
+
+/** One place in the cabinet, as saved. */
+export type ShelfItem = { album: string; flat?: boolean } | { divider: { label: string; newShelf: boolean } }
 
 export type PackagingCaseType = 'jewel' | 'slim' | 'fatbox' | 'digipak' | 'sleeve'
 
@@ -643,7 +657,8 @@ export const api = {
   deleteBookletPage: (pageId: number) => request<{ booklet: BookletPage[] }>('DELETE', `/booklet/${pageId}`),
   savePackaging: (albumId: string, p: Packaging) =>
     request<{ packaging: Packaging | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/packaging`, p),
-  saveShelfOrder: (ids: string[]) => request<void>('PUT', '/shelf/order', { ids }),
+  shelf: () => request<{ dividers: ShelfDivider[] }>('GET', '/shelf'),
+  saveShelf: (items: ShelfItem[]) => request<void>('PUT', '/shelf/order', { items }),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
 }

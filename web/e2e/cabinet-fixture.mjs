@@ -31,6 +31,7 @@ await server.listen()
 const browser = await chromium.launch()
 const errors = []
 let savedOrder
+let savedItems
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
 page.setDefaultTimeout(12000)
 page.on('console', m => { if (m.type() === 'error') console.error(m.text().slice(0,200)) })
@@ -43,7 +44,9 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
     return route.fulfill({ json: { packaging: albums[1].packaging } })
   }
   if (path === '/api/shelf/order') {
-    savedOrder = route.request().postDataJSON().ids
+    const body = route.request().postDataJSON()
+    savedItems = body.items
+    savedOrder = body.items ? body.items.filter(i => i.album).map(i => i.album) : body.ids
     return route.fulfill({ json: {} })
   }
   if (path.startsWith('/api/cover/')) {
@@ -335,7 +338,7 @@ try {
   assert.match(await page.locator('.cv-orbit-hint').textContent(), /1\.[1-9]/)
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cv', { state: 'detached' })
-  await page.locator('.page-head button').click()
+  await page.click('.page-head button:has-text("整理唱片柜")')
   await spine.nth(2).hover()
   await page.waitForTimeout(250)
   assert.equal(await page.locator('.cab-lens').count(), 0)
@@ -349,7 +352,41 @@ try {
   await page.waitForTimeout(300)
   assert.equal(savedOrder?.[9], '6')
   assert.equal(await spine.nth(9).getAttribute('data-spine'), '6')
-  await page.locator('.page-head button').click()
+  // clicking lays a case down; flat neighbours pile up
+  const flatIds = [await spine.nth(2).getAttribute('data-spine'), await spine.nth(3).getAttribute('data-spine')]
+  await spine.nth(2).click()
+  await spine.nth(3).focus()
+  await page.keyboard.press('r')
+  await page.waitForSelector('.shelf-pile .spine-slot.flat >> nth=1')
+  assert.equal(await page.locator('.shelf-pile').count(), 1)
+  assert.deepEqual(savedItems.slice(2, 4), flatIds.map(album => ({ album, flat: true })))
+  const lying = await page.locator('.shelf-pile .spine').first().boundingBox()
+  assert.ok(lying.width > lying.height * 5, 'a flat case is wide and low')
+  await page.waitForTimeout(400)
+  await shot('arrange-pile')
+  // a divider, labelled, ending its shelf
+  const shelvesBefore = await page.locator('.shelf-row').count()
+  await page.click('.page-head button:has-text("添加隔断")')
+  await page.waitForSelector('.divider-editor')
+  await page.fill('.divider-editor input.input', 'J-Pop')
+  await page.check('.divider-editor input[type=checkbox]')
+  await page.waitForTimeout(300)
+  await shot('arrange-divider')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.divider-editor', { state: 'detached' })
+  await page.waitForTimeout(700)
+  const divider = savedItems.find(i => i.divider)
+  assert.deepEqual(divider, { divider: { label: 'J-Pop', newShelf: true } })
+  assert.equal(await page.locator('.shelf-row').count(), shelvesBefore + 1)
+  await page.click('.page-head button:has-text("完成整理")')
+  assert.equal(await page.locator('.shelf-divider-label').textContent(), 'J-Pop')
+  await page.waitForTimeout(500)
+  await shot('arranged')
+  // a flat case comes out of the pile too
+  await page.locator('.shelf-pile .spine').first().click()
+  await page.waitForSelector('.jc.is-open')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cv', { state: 'detached' })
   await spine.nth(3).click()
   await page.waitForSelector('.cv')
   await page.keyboard.press('Escape')
@@ -410,7 +447,7 @@ try {
   const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
   })
-  const target = await spine.nth(2).boundingBox()
+  const target = await page.locator('.spine:not(.flat)').nth(2).boundingBox()
   await touch('touchStart', target.x + target.width / 2, target.y + 60)
   await touch('touchEnd')
   await page.waitForSelector('.jc.is-open')

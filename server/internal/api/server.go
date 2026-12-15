@@ -106,6 +106,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/artists", s.listArtists)
 	a.GET("/artists/:id", s.getArtist)
 	a.GET("/search", s.search)
+	a.GET("/shelf", s.getShelf)
 	a.GET("/songs/:id", s.getSong)
 	a.POST("/songs/:id/scrobble", s.scrobble)
 

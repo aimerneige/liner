@@ -53,7 +53,7 @@ func state(t *testing.T, db *gorm.DB) string {
 		if m.ShelfOrder != nil {
 			shelf = *m.ShelfOrder
 		}
-		fmt.Fprintf(&b, "meta %s %s %d\n", m.AlbumID, m.Notes, shelf)
+		fmt.Fprintf(&b, "meta %s %s %d %v\n", m.AlbumID, m.Notes, shelf, m.ShelfFlat)
 	}
 	for _, q := range []string{
 		"SELECT id || ' ' || album_id || ' ' || artist_id FROM assets ORDER BY id",
@@ -74,7 +74,7 @@ func state(t *testing.T, db *gorm.DB) string {
 
 func seed(db *gorm.DB) Library {
 	shelf := 3
-	db.Create(&AlbumMeta{AlbumID: "A", Notes: "mine", ShelfOrder: &shelf})
+	db.Create(&AlbumMeta{AlbumID: "A", Notes: "mine", ShelfOrder: &shelf, ShelfFlat: true})
 	db.Create(&Asset{AlbumID: "A", Kind: KindCover})
 	db.Create(&Asset{ArtistID: "ar", Kind: KindArtist})
 	db.Create(&BookletPage{AlbumID: "A", SongID: "2"})
@@ -113,7 +113,7 @@ func TestRebuiltNavidrome(t *testing.T) {
 				t.Fatalf("%+v", res)
 			}
 			got := state(t, db)
-			for _, part := range []string{"1' la, 5' lo", "1' One", "3' accompaniment", "1' 3' 40", " 2'\n"} {
+			for _, part := range []string{"1' la, 5' lo", "1' One", "3' accompaniment", "1' 3' 40", " 2'\n", " mine 3 true\n"} {
 				if !strings.Contains(got, part) {
 					t.Fatalf("no %q in:\n%s", part, got)
 				}

@@ -121,8 +121,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     const to = el.parentElement!.getBoundingClientRect()
     const dx = from.x + from.width / 2 - (to.x + to.width / 2)
     const dy = from.y + from.height / 2 - (to.y + to.height / 2)
-    const s = from.height / H
-    const flight = animate(el, { x: [dx, 0], y: [dy, 0], scale: [s, 1] }, fly)
+    // a case lying flat in a pile turns upright on its way out
+    const flat = from.width > from.height
+    const s = (flat ? from.width : from.height) / H
+    const flight = animate(el, { x: [dx, 0], y: [dy, 0], scale: [s, 1], ...(flat ? { rotate: [-90, 0] } : {}) }, fly)
     timers.current.push(
       window.setTimeout(() => setView('closed'), 230),
       window.setTimeout(() => setView((v) => (v === 'closed' ? 'open' : v)), 1180),
@@ -174,7 +176,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         {
           x: slot.x + slot.width / 2 - (to.x + to.width / 2),
           y: slot.y + slot.height / 2 - (to.y + to.height / 2),
-          scale: slot.height / height,
+          scale: Math.max(slot.width, slot.height) / height,
+          ...(slot.width > slot.height ? { rotate: -90 } : {}),
         },
         { type: 'spring', stiffness: 220, damping: 29 },
       )

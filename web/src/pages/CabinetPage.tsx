@@ -1,42 +1,60 @@
-import { arrayMove } from '@dnd-kit/sortable'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeftRight, Archive, Check, Search } from 'lucide-react'
+import { ArrowLeftRight, Archive, Check, Search, SeparatorVertical } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, type Album } from '../api/client'
+import { api, type Album, type ShelfDivider } from '../api/client'
+import { DividerEditor } from '../components/DividerEditor'
+import { albumEntry, dividerEntry, mergeLayout, moveEntry, sortAlbums, toItems, type ShelfEntry } from '../lib/shelf'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
 import { Select } from '../components/Select'
 
-/** The whole library, kept across navigations so returning is instant. */
-const memo: { albums: Album[] | null } = { albums: null }
+/** The whole cabinet, kept across navigations so returning is instant. */
+const memo: { entries: ShelfEntry[] | null } = { entries: null }
 
-async function loadAll(): Promise<Album[]> {
+async function loadAll(): Promise<ShelfEntry[]> {
+  const shelf = api.shelf().then(
+    (r) => r.dividers ?? [],
+    (): ShelfDivider[] => [],
+  )
   const all: Album[] = []
   for (let offset = 0; ; offset += 500) {
     const r = await api.albums('alphabeticalByName', 500, offset)
     all.push(...r.albums)
     if (!r.hasMore) break
   }
-  // arranged albums first, in their order; the rest by name (as listed)
-  return all
-    .map((a, i) => ({ a, k: a.shelfOrder ?? Number.MAX_SAFE_INTEGER, i }))
-    .sort((x, y) => x.k - y.k || x.i - y.i)
-    .map((x) => x.a)
+  return mergeLayout(sortAlbums(all), await shelf)
+}
+
+/** First spine or divider showing below the page header: where a new divider goes. */
+function firstInView(entries: ShelfEntry[]): number {
+  const els = document.querySelectorAll<HTMLElement>('.shelf [data-spine], .shelf [data-divider]')
+  for (const el of els) {
+    const r = el.getBoundingClientRect()
+    if (r.bottom > 80 && r.top < window.innerHeight) {
+      const id = el.dataset.spine ?? el.dataset.divider
+      const i = entries.findIndex((e) => e.id === id)
+      if (i >= 0) return i
+    }
+  }
+  return 0
 }
 
 export default function CabinetPage() {
   const t = useT()
   const canEdit = useUI((s) => !!s.me?.canEdit)
-  const [albums, setAlbums] = useState<Album[]>(() => memo.albums ?? [])
-  const [loading, setLoading] = useState(!memo.albums)
+  const [entries, setEntries] = useState<ShelfEntry[]>(() => memo.entries ?? [])
+  const [loading, setLoading] = useState(!memo.entries)
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState('')
   const [arranging, setArranging] = useState(false)
   const [open, setOpen] = useState<{ album: Album; from: DOMRect } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; from: DOMRect } | null>(null)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
+  const saveTimer = useRef(0)
+  const albums = useMemo(() => entries.flatMap((e) => (e.kind === 'album' ? [e.album] : [])), [entries])
   const [params, setParams] = useSearchParams()
   const openId = params.get('open')
 
@@ -44,8 +62,8 @@ export default function CabinetPage() {
     let alive = true
     loadAll()
       .then((list) => {
-        memo.albums = list
-        if (alive) setAlbums(list)
+        memo.entries = list
+        if (alive) setEntries(list)
       })
       .catch((e) => toast((e as Error).message, 'error'))
       .finally(() => alive && setLoading(false))
@@ -72,25 +90,69 @@ export default function CabinetPage() {
     return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)
   }, [albums])
 
+  // filtering shows the matching albums without the dividers
   const shown = useMemo(() => {
-    if (arranging) return albums
     const q = query.trim().toLowerCase()
-    return albums.filter((a) => (!genre || a.genre === genre) && (!q || `${a.name} ${a.artist}`.toLowerCase().includes(q)))
-  }, [albums, query, genre, arranging])
+    if (arranging || (!q && !genre)) return entries
+    return albums
+      .filter((a) => (!genre || a.genre === genre) && (!q || `${a.name} ${a.artist}`.toLowerCase().includes(q)))
+      .map(albumEntry)
+  }, [entries, albums, query, genre, arranging])
 
-  const move = (id: string, overId: string) => {
-    const from = albums.findIndex((a) => a.id === id)
-    const to = albums.findIndex((a) => a.id === overId)
-    if (from < 0 || to < 0) return
-    const next = arrayMove(albums, from, to)
-    setAlbums(next)
-    memo.albums = next
-    const ids = next.map((a) => a.id)
+  const save = (next: ShelfEntry[]) => {
+    window.clearTimeout(saveTimer.current)
+    const items = toItems(next)
     // saves run in order; only the last one matters
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
-      .then(() => api.saveShelfOrder(ids))
+      .then(() => api.saveShelf(items))
       .catch((e) => toast(t('library.cabinet.saveOrderError', { error: (e as Error).message }), 'error'))
+  }
+  /** Shows the new layout and saves it: at once, or after typing pauses. */
+  const commit = (next: ShelfEntry[], later = false) => {
+    setEntries(next)
+    memo.entries = next
+    window.clearTimeout(saveTimer.current)
+    if (later) saveTimer.current = window.setTimeout(() => save(next), 500)
+    else save(next)
+  }
+  // a label still being typed is saved on leaving
+  const pending = useRef<() => void>(undefined)
+  pending.current = () => {
+    if (saveTimer.current && memo.entries) save(memo.entries)
+  }
+  useEffect(() => () => pending.current?.(), [])
+
+  const move = (id: string, overId: string) => {
+    const next = moveEntry(entries, id, overId)
+    if (next !== entries) commit(next)
+  }
+  const toggleFlat = (id: string) =>
+    commit(entries.map((e) => (e.kind === 'album' && e.id === id ? albumEntry({ ...e.album, shelfFlat: !e.album.shelfFlat }) : e)))
+  const addDivider = () => {
+    const at = firstInView(entries)
+    const d = dividerEntry()
+    commit([...entries.slice(0, at), d, ...entries.slice(at)])
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-divider="${CSS.escape(d.id)}"]`)
+      if (!el) return
+      el.focus({ preventScroll: true })
+      setEditing({ id: d.id, from: el.getBoundingClientRect() })
+    })
+  }
+  const editingDivider = entries.find((e) => e.id === editing?.id && e.kind === 'divider') as
+    | Extract<ShelfEntry, { kind: 'divider' }>
+    | undefined
+  const changeDivider = (patch: { label?: string; newShelf?: boolean }) =>
+    editing &&
+    commit(
+      entries.map((e) => (e.kind === 'divider' && e.id === editing.id ? { ...e, ...patch } : e)),
+      patch.label !== undefined,
+    )
+  const removeDivider = () => {
+    if (!editing) return
+    commit(entries.filter((e) => e.id !== editing.id))
+    setEditing(null)
   }
 
   const slotRect = (id: string) =>
@@ -123,8 +185,21 @@ export default function CabinetPage() {
             )}
           </>
         )}
+        {canEdit && arranging && (
+          <button className="btn" onClick={addDivider}>
+            <SeparatorVertical size={15} />
+            {t('library.cabinet.addDivider')}
+          </button>
+        )}
         {canEdit && (
-          <button className={'btn' + (arranging ? ' primary' : '')} onClick={() => setArranging(!arranging)} disabled={loading}>
+          <button
+            className={'btn' + (arranging ? ' primary' : '')}
+            onClick={() => {
+              setArranging(!arranging)
+              setEditing(null)
+            }}
+            disabled={loading}
+          >
             {arranging ? <Check size={15} /> : <ArrowLeftRight size={15} />}
             {arranging ? t('library.cabinet.doneArranging') : t('library.cabinet.arrange')}
           </button>
@@ -150,14 +225,26 @@ export default function CabinetPage() {
         </div>
       ) : (
         <Shelf
-          albums={shown}
+          entries={shown}
           arranging={arranging}
           pulledId={open?.album.id}
           onOpen={(album, el) => setOpen({ album, from: el.getBoundingClientRect() })}
           onMove={move}
+          onToggleFlat={toggleFlat}
+          onEditDivider={(id, el) => setEditing({ id, from: el.getBoundingClientRect() })}
         />
       )}
-      {!loading && !shown.length && (
+      {arranging && editing && editingDivider && (
+        <DividerEditor
+          key={editing.id}
+          divider={editingDivider}
+          from={editing.from}
+          onChange={changeDivider}
+          onRemove={removeDivider}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {!loading && !shown.some((e) => e.kind === 'album') && (
         <div className="empty">{albums.length ? t('library.cabinet.emptyFiltered') : t('library.empty')}</div>
       )}
 

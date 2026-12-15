@@ -122,37 +122,95 @@ func normalizePackaging(raw json.RawMessage) (string, error) {
 	return string(b), nil
 }
 
-// putShelfOrder arranges the cabinet: ids in order get positions 0..n-1;
-// albums not listed keep their position.
+// shelfItem is one place in the cabinet: an album (standing or lying flat)
+// or a divider.
+type shelfItem struct {
+	Album   string `json:"album,omitempty"`
+	Flat    bool   `json:"flat,omitempty"`
+	Divider *struct {
+		Label    string `json:"label"`
+		NewShelf bool   `json:"newShelf"`
+	} `json:"divider,omitempty"`
+}
+
+const maxShelfItems = 100000
+
+// getShelf returns the cabinet's dividers; album positions come with the albums.
+func (s *Server) getShelf(c *gin.Context) {
+	dividers := []store.ShelfDivider{}
+	if err := s.db.Order("pos, id").Find(&dividers).Error; err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"dividers": dividers})
+}
+
+// putShelfOrder arranges the cabinet: items in order get positions 0..n-1;
+// albums not listed keep their position. With items, the dividers are
+// replaced by the ones listed; the older {ids} form leaves them alone and
+// stands every listed album up.
 func (s *Server) putShelfOrder(c *gin.Context) {
 	var body struct {
-		IDs []string `json:"ids"`
+		IDs   []string    `json:"ids"`
+		Items []shelfItem `json:"items"`
 	}
-	if err := c.ShouldBindJSON(&body); err != nil || len(body.IDs) == 0 || len(body.IDs) > 100000 {
-		bad(c, "ids must be a non-empty list")
+	if err := c.ShouldBindJSON(&body); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	withDividers := body.Items != nil
+	if !withDividers {
+		for _, id := range body.IDs {
+			body.Items = append(body.Items, shelfItem{Album: id})
+		}
+	}
+	if len(body.Items) == 0 || len(body.Items) > maxShelfItems {
+		bad(c, "items must be a non-empty list")
 		return
 	}
 	seen := map[string]bool{}
-	for _, id := range body.IDs {
-		if id == "" || len(id) > 64 || seen[id] {
+	var dividers []store.ShelfDivider
+	for i, it := range body.Items {
+		if it.Divider != nil {
+			label := strings.TrimSpace(it.Divider.Label)
+			if it.Album != "" || len([]rune(label)) > 40 {
+				bad(c, "a divider has no album and a label of at most 40 characters")
+				return
+			}
+			dividers = append(dividers, store.ShelfDivider{Pos: i, Label: label, NewShelf: it.Divider.NewShelf})
+			continue
+		}
+		if it.Album == "" || len(it.Album) > 64 || seen[it.Album] {
 			bad(c, "ids must be unique album ids")
 			return
 		}
-		seen[id] = true
+		seen[it.Album] = true
 	}
 	user := session(c).Username
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		for i, id := range body.IDs {
+		for i, it := range body.Items {
+			if it.Album == "" {
+				continue
+			}
 			pos := i
-			row := store.AlbumMeta{AlbumID: id, ShelfOrder: &pos, UpdatedBy: user, UpdatedAt: time.Now()}
+			row := store.AlbumMeta{AlbumID: it.Album, ShelfOrder: &pos, ShelfFlat: it.Flat, UpdatedBy: user, UpdatedAt: time.Now()}
 			if err := tx.Clauses(clause.OnConflict{
 				Columns:   []clause.Column{{Name: "album_id"}},
-				DoUpdates: clause.AssignmentColumns([]string{"shelf_order"}),
+				DoUpdates: clause.AssignmentColumns([]string{"shelf_order", "shelf_flat"}),
 			}).Create(&row).Error; err != nil {
 				return err
 			}
 		}
-		return nil
+		if !withDividers {
+			return nil
+		}
+		if err := tx.Where("1 = 1").Delete(&store.ShelfDivider{}).Error; err != nil {
+			return err
+		}
+		if len(dividers) == 0 {
+			return nil
+		}
+		return tx.CreateInBatches(dividers, 200).Error
 	})
 	if err != nil {
 		fail(c, err)
