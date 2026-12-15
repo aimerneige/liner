@@ -59,13 +59,21 @@ export function gridSize(width: number, height: number, dpr: number, scale: numb
   return { pitch, cols: Math.floor(width / pitch), rows: Math.floor(height / pitch) }
 }
 
+// A pitch of 2 leaves a one-pixel emitter in three pixels of gutter: lit
+// areas turn to a mottled checker instead of solid dots. Pitch 3 is the
+// finest grid that still reads as dots, so take it whenever the glass holds
+// at least `share` of the layout there.
+function minimumPitch(width: number, height: number, minCols: number, minRows: number, share = 1) {
+  return width / 3 >= minCols * share && height / 3 >= minRows * share ? 3 : 2
+}
+
 // Smaller panels pick the coarsest whole-pixel pitch that still holds the
 // minimum layout, and never fall below a 2 px emitter with its gutter.
 export function fitGrid(view: HTMLElement, el: HTMLCanvasElement, minCols: number, minRows: number) {
   const dpr = window.devicePixelRatio
   const width = view.clientWidth * dpr
   const height = view.clientHeight * dpr
-  const pitch = Math.max(2, Math.floor(Math.min(width / minCols, height / minRows)))
+  const pitch = Math.max(minimumPitch(width, height, minCols, minRows), Math.floor(Math.min(width / minCols, height / minRows)))
   return applyGrid(el, dpr, pitch, Math.floor(width / pitch), Math.floor(height / pitch))
 }
 
@@ -78,8 +86,10 @@ export function fitBands(el: HTMLCanvasElement, available: { width: number; heig
   const dpr = window.devicePixelRatio
   const width = Math.floor(available.width * dpr)
   const height = Math.floor(available.height * dpr)
-  const coarsest = Math.max(2, Math.floor(Math.min(width / (2 * bands - 1), height / minRows)))
-  const finest = Math.max(2, Math.ceil(coarsest * 0.6))
+  // Fewer rows, each a real dot, beat more rows of one-pixel specks.
+  const floor = minimumPitch(width, height, 2 * bands - 1, minRows, 0.6)
+  const coarsest = Math.max(floor, Math.floor(Math.min(width / (2 * bands - 1), height / minRows)))
+  const finest = Math.max(floor, Math.ceil(coarsest * 0.6))
   let best = { pitch: coarsest, cols: 2 * bands - 1, waste: Infinity }
   for (let pitch = coarsest; pitch >= finest; pitch--) {
     const band = Math.floor((Math.floor(width / pitch) + 1) / bands) - 1
@@ -168,7 +178,7 @@ export function typeset(font: Font, text: string, limit: number, words?: Word[],
 
 // Every visible element, down to the transport icon and dividers, addresses
 // the same fixed matrix. The gutter is part of a cell, never a CSS overlay.
-const levels = ['#081e1b', '#387468', '#59b3a0', '#79e3cb', '#89ffe0', '#e0fff8']
+const levels = ['#061714', '#387468', '#59b3a0', '#79e3cb', '#89ffe0', '#e0fff8']
 // At pitch 2 and 3 a black gutter would consume 75% and 56% of the cell.
 // Use one fixed lower drive level for the gutter of each square emitter.
 const edge2 = ['#02100e', '#234c43', '#387c6d', '#509e8c', '#60c5a9', '#97ebda']

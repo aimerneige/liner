@@ -184,8 +184,14 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
     }
     const layout = () => {
       const dpr = window.devicePixelRatio
-      const room = (n: number) => Math.floor((n * dpr) / 2)
-      tier = tiers.find((t) => t.width + 4 <= room(box.clientWidth) && t.height + 2 <= room(box.clientHeight)) ?? tiers.at(-1)!
+      const room = (n: number, pitch: number) => Math.floor((n * dpr) / pitch)
+      const fits = (t: (typeof tiers)[number], pitch: number, pad: number) =>
+        t.width + pad <= room(box.clientWidth, pitch) && t.height + 2 <= room(box.clientHeight, pitch)
+      // At each glyph size, solid 3 px dots before 2 px specks; the legend
+      // goes before either.
+      const zooms = [2, 1].map((zoom) => tiers.filter((t) => t.zoom === zoom))
+      tier =
+        zooms.flatMap((group) => [...group.filter((t) => fits(t, 3, 8)), ...group.filter((t) => fits(t, 2, 4))])[0] ?? tiers.at(-1)!
       el.dataset.zoom = String(tier.zoom * (tier.legend ? 1 : -1))
       const next = fitGrid(box, el, tier.width + 8, tier.height + 2)
       if (next.key !== grid?.key) {
@@ -226,34 +232,36 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
       const key = [clock, done, playing, open, number, blink, time > 0].join('/')
       if (!force && key === shown) return
       shown = key
-      const s = segments(ctx, width, height)
+      const s = segments(ctx, width, height, dpr)
       const minutes = clock.length - 2
-      const shape = (dh: number) => {
-        const dw = dh * 0.54
-        const gap = dw * 0.32
-        const icon = dw * 0.7
-        const colon = dw * 0.55
+      // Whole device pixels throughout, so every digit is the same picture.
+      const shape = (size: number) => {
+        const dh = Math.round(size)
+        const dw = Math.round(dh * 0.54)
+        const gap = Math.round(dw * 0.32)
+        const icon = Math.round(dw * 0.7)
+        const colon = Math.round(dw * 0.55)
         const group = (n: number) => n * dw + (n - 1) * gap
         return { dh, dw, gap, icon, colon, group, total: group(number.length) + 2.4 * gap + icon + 2.4 * gap + group(clock.length) + colon }
       }
       let g = shape(height * 0.58)
       g = shape(g.dh * Math.min(1, (width * 0.9) / g.total))
       const { dh, dw, gap, icon, group } = g
-      const top = height * 0.22
+      const top = Math.round(height * 0.22)
       const legend = height * 0.11
       const legendSize = Math.min(height * 0.13, dw * 0.62)
-      let x = (width - g.total) / 2
+      let x = Math.round((width - g.total) / 2)
       s.label('TRACK', x + group(number.length) / 2, legend, legendSize)
       for (const c of number) {
         s.digit(c, x, top, dw, dh)
         x += dw + gap
       }
-      x += 1.4 * gap
+      x += Math.round(1.4 * gap)
       s.poly(playing && !open ? 1 : 0, [x, top + dh * 0.04, x + icon, top + dh * 0.23, x, top + dh * 0.42])
       const paused = !playing && time > 0 && !open ? 1 : 0
       s.rect(paused, x, top + dh * 0.58, icon * 0.36, dh * 0.38)
       s.rect(paused, x + icon * 0.64, top + dh * 0.58, icon * 0.36, dh * 0.38)
-      x += icon + 2.4 * gap
+      x += icon + Math.round(2.4 * gap)
       s.label('MIN', x + group(minutes) / 2, legend, legendSize)
       s.label('SEC', x + group(minutes) + g.colon + gap + group(2) / 2, legend, legendSize)
       const text = open ? 'OPEn'.padStart(clock.length, ' ') : clock
@@ -265,11 +273,14 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
         s.digit(c, x, top, dw, dh)
         x += dw + gap
       })
-      const span = width * 0.86
-      const start = (width - span) / 2
-      const y = height * 0.87
-      const h = height * 0.05
-      for (let i = 0; i < steps; i++) s.rect(i < done ? 1 : 0, start + (i * span) / steps, y, (span / steps) * 0.78, h)
+      // Thirty equal whole-pixel cells, each with the same dark gap.
+      const cell = Math.floor((width * 0.86) / steps)
+      const lit = Math.max(1, Math.round(cell * 0.78))
+      const span = cell * steps - (cell - lit)
+      const start = Math.round((width - span) / 2)
+      const y = Math.round(height * 0.87)
+      const h = Math.max(2, Math.round(height * 0.05))
+      for (let i = 0; i < steps; i++) s.rect(i < done ? 1 : 0, start + i * cell, y, lit, h)
       s.flush()
       bar.style.left = start / dpr + 'px'
       bar.style.width = span / dpr + 'px'

@@ -3,11 +3,11 @@
 // phosphor and drive levels as the LD-80 matrix, drawn as vector segments.
 
 export const tube = {
-  ghost: '#0b2622',
+  ghost: '#08201c',
   legend: '#59b3a0',
   lit: '#89ffe0',
   hot: '#e0fff8',
-  glow: '#3cf6d0aa',
+  glow: '#3cf6d060',
 }
 
 export type Drive = 0 | 1 | 2 // ghost, lit, hot
@@ -39,8 +39,13 @@ interface Label {
   align: CanvasTextAlign
 }
 
-/** Collects one picture of the tube, then paints ghosts, lit and hot phosphor in three fills. */
-export function segments(ctx: CanvasRenderingContext2D, width: number, height: number) {
+/**
+ * Collects one picture of the tube, then paints ghosts, lit and hot phosphor in
+ * three fills. Coordinates are device pixels. Every horizontal edge and every
+ * upright rectangle lands on a whole pixel, as the LD-80 matrix does, so only
+ * the leaning flanks of a digit are ever antialiased.
+ */
+export function segments(ctx: CanvasRenderingContext2D, width: number, height: number, dpr = 1) {
   const paths: Path2D[] = [new Path2D(), new Path2D(), new Path2D()]
   const labels: Label[] = []
   let lean = 0
@@ -56,11 +61,16 @@ export function segments(ctx: CanvasRenderingContext2D, width: number, height: n
     }
     path.closePath()
   }
-  const rect = (drive: Drive, x: number, y: number, w: number, h: number) => poly(drive, [x, y, x + w, y, x + w, y + h, x, y + h])
+  // Upright, whole-pixel rectangles: annunciators, colon dots, progress cells.
+  const rect = (drive: Drive, x: number, y: number, w: number, h: number) => {
+    const left = Math.round(x)
+    const top = Math.round(y)
+    paths[drive].rect(left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top))
+  }
 
   // A horizontal or vertical bar with pointed ends, shortened by a hair gap.
   const bar = (drive: Drive, x0: number, y0: number, x1: number, y1: number, t: number) => {
-    const g = t * 0.14
+    const g = Math.max(1, Math.round(t * 0.14))
     const h = t / 2
     if (y0 === y1) {
       const a = x0 + g
@@ -76,11 +86,17 @@ export function segments(ctx: CanvasRenderingContext2D, width: number, height: n
   /** a seven-segment character in the box x, y, w, h */
   const digit = (c: string, x: number, y: number, w: number, h: number, drive: Drive = 1) => {
     const on = masks[c] ?? ''
-    const t = w * 0.19
+    // Whole-pixel box and stroke: the top, middle and bottom bars then have
+    // their long edges on pixel rows.
+    x = Math.round(x)
+    y = Math.round(y)
+    w = Math.round(w)
+    h = Math.round(h)
+    const t = Math.max(2, Math.round(w * 0.19))
     const l = x + t / 2
     const r = x + w - t / 2
     const top = y + t / 2
-    const mid = y + h / 2
+    const mid = y + Math.round((h - t) / 2) + t / 2
     const bottom = y + h - t / 2
     lean = 0.09
     base = y + h
@@ -96,30 +112,61 @@ export function segments(ctx: CanvasRenderingContext2D, width: number, height: n
     lean = 0
   }
 
+  // The dots follow the lean of the digits by a whole-pixel shift, not a shear.
   const colon = (x: number, y: number, h: number, drive: Drive) => {
-    const s = h * 0.11
-    lean = 0.09
-    base = y + h
-    rect(drive, x - s / 2, y + h * 0.3 - s / 2, s, s)
-    rect(drive, x - s / 2, y + h * 0.7 - s / 2, s, s)
-    lean = 0
+    const s = Math.max(2, Math.round(h * 0.11))
+    for (const at of [0.3, 0.7]) {
+      const cy = Math.round(y + h * at - s / 2)
+      rect(drive, Math.round(x - s / 2 + (y + h - cy - s / 2) * 0.09), cy, s, s)
+    }
   }
 
   const label = (text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'center') =>
-    labels.push({ text, x, y, size, align })
+    labels.push({ text, x: Math.round(x), y: Math.round(y), size: Math.max(6, Math.round(size)), align })
+
+  // The control grid in front of the phosphor: one-pixel diagonals on exact
+  // pixels, over the segments only. Below 2x it could only be a blur, so the
+  // glass shows the bare phosphor there.
+  const mesh = () => {
+    if (dpr < 2) return
+    const period = Math.round(4 * dpr)
+    const tile = new ImageData(period, period)
+    for (let y = 0; y < period; y++) {
+      for (let x = 0; x < period; x++) {
+        if ((x + y) % period && (x - y + period) % period) continue
+        const i = (y * period + x) * 4
+        tile.data.set([1, 10, 9, 48], i)
+      }
+    }
+    const canvas = new OffscreenCanvas(period, period)
+    canvas.getContext('2d')!.putImageData(tile, 0, 0)
+    ctx.save()
+    ctx.globalCompositeOperation = 'source-atop'
+    ctx.fillStyle = ctx.createPattern(canvas, 'repeat')!
+    ctx.fillRect(0, 0, width, height)
+    ctx.restore()
+  }
 
   const flush = () => {
     ctx.clearRect(0, 0, width, height)
+    ctx.imageSmoothingEnabled = false
     ctx.fillStyle = tube.ghost
     ctx.fill(paths[0])
+    // The halo is a separate, fainter pass: the lit cores are filled on top
+    // at full drive, so their edges stay as sharp as the ghosts'.
     ctx.save()
     ctx.shadowColor = tube.glow
-    ctx.shadowBlur = Math.max(2, height * 0.035)
+    ctx.shadowBlur = Math.max(2, Math.round(height * 0.03))
     ctx.fillStyle = tube.lit
     ctx.fill(paths[1])
     ctx.fillStyle = tube.hot
     ctx.fill(paths[2])
     ctx.restore()
+    ctx.fillStyle = tube.lit
+    ctx.fill(paths[1])
+    ctx.fillStyle = tube.hot
+    ctx.fill(paths[2])
+    mesh()
     ctx.fillStyle = tube.legend
     ctx.textBaseline = 'middle'
     for (const { text, x, y, size, align } of labels) {

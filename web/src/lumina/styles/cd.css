@@ -280,6 +280,12 @@
   background: #010a09;
   box-shadow: 0 -0.2cqw #050504, 0 0.2cqw #fff3, inset 0 0 0.3cqw #b0ffe133, inset 0 0.8cqw 1cqw #000;
 }
+/* The window over a tube is clear, dark glass: a faint sheen along the top,
+   never a haze across the phosphor. */
+.hf-screen::after,
+.hf-display::after {
+  background: linear-gradient(175deg, #ffffff0d, #ffffff03 38%, transparent 40%);
+}
 .hf-dots {
   position: relative;
   flex: 1;
@@ -898,16 +904,4 @@
 @media (orientation: portrait) and (max-height: 680px) {
   .hf-scene { width: min(94vw, 50vh); height: calc(100% - 84px); margin-bottom: 43px; gap: 2.2vh; }
   .hf-top { height: 10vh; }
-}
-
-/* Segment tubes: the control-grid mesh in front of the phosphor. */
-.hf-dots:has(canvas[data-tube])::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(60deg, #010a09aa 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(-60deg, #010a09aa 0 1px, transparent 1px 4px);
-  opacity: 0.3;
 }
