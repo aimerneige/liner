@@ -38,7 +38,10 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
     let strength = intensity.current
     const draw = () => {
       strength = intensity.current
-      scene.draw(engine.mediaTime * strength, engine.beat * strength, engine.bass * strength)
+      scene.draw(engine.mediaTime * strength, engine.beat * strength, engine.bass * strength, {
+        phase: engine.groove.phase,
+        lock: Math.min(1, engine.groove.lock * strength),
+      })
     }
     const resize = new ResizeObserver(() => {
       scene.resize()

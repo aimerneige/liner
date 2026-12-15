@@ -6,6 +6,7 @@
  */
 
 import { fallbackSource, forgetFallback, playableSource } from '../../audio/source'
+import { Groove } from './groove'
 
 export interface FrameInfo {
   /** lyric-time in seconds (media time + offsets) */
@@ -39,6 +40,8 @@ class Engine {
   beat = 0
   beatCount = 0
   bpm = 0
+  /** beat-locked phase clock, for motion that keeps the song's tempo */
+  readonly groove = new Groove()
 
   /** total offset (s) added to media time: user offset + file offset */
   offset = 0
@@ -72,6 +75,12 @@ class Engine {
       this.anchorPerf = performance.now()
       this.lastRaw = this.audio.currentTime
     }
+    // A new song brings its own tempo.
+    this.audio.addEventListener('loadstart', () => {
+      this.bpm = 0
+      this.beatIntervals = []
+      this.groove.reset()
+    })
     this.audio.addEventListener('seeked', () => {
       reanchor()
       if (this.wantTrackAccompaniment()) this.syncAccompaniment(true)
@@ -336,9 +345,11 @@ class Engine {
         this.bpm = Math.round(60000 / med)
       }
       this.lastBeatAt = now
+      this.groove.onset()
     } else {
       this.beat *= Math.exp(-dt * 7)
     }
+    this.groove.advance(dt, this.bpm, playing)
   }
 
   volume = 1

@@ -26,7 +26,16 @@ import {
 } from './club'
 
 export type Venue = 'live' | 'livehouse'
-type Motion = (time: number, beat: number, bass: number) => void
+/** Beat-locked clock: `phase` in beats (whole numbers on the beat), `lock` 0..1 how sure. */
+export interface Rhythm {
+  phase: number
+  lock: number
+}
+type Motion = (time: number, beat: number, bass: number, rhythm: Rhythm) => void
+
+// Kept to a whole number of two-beat cycles so wrapping is seamless and the
+// shaders stay precise through long songs.
+const GROOVE_WRAP = 8
 
 interface PenlightSeed {
   x: number
@@ -392,11 +401,15 @@ export function createConcert(canvas: HTMLCanvasElement, venue: Venue, perf: Set
     )
     room.add(crowdMesh)
     room.add(penlightMesh)
-    motions.push((t, beat) => {
-      crowdMesh.material.uniforms.time.value = t
-      crowdMesh.material.uniforms.beat.value = beat
-      penlightMesh.material.uniforms.time.value = t
-      penlightMesh.material.uniforms.beat.value = beat
+    motions.push((t, beat, bass, rhythm) => {
+      const groove = rhythm.phase % GROOVE_WRAP
+      for (const u of [crowdMesh.material.uniforms, penlightMesh.material.uniforms]) {
+        u.time.value = t
+        u.beat.value = beat
+        u.bass.value = bass
+        u.groove.value = groove
+        u.lock.value = rhythm.lock
+      }
       penlightMesh.material.uniforms.height.value = canvas.height
     })
   }
@@ -542,14 +555,25 @@ export function createConcert(canvas: HTMLCanvasElement, venue: Venue, perf: Set
           map: { value: map },
           time: { value: 0 },
           beat: { value: 0 },
+          bass: { value: 0 },
+          groove: { value: 0 },
+          lock: { value: 0 },
           rowSeed: { value: i * 1.73 },
         },
         transparent: true,
         depthWrite: true,
         alphaTest: 0.35,
         vertexShader: `
-          uniform float time, beat, rowSeed;
+          uniform float time, beat, bass, groove, lock, rowSeed;
           varying vec2 vUv;
+          float hash(float n) { return fract(sin(n * 12.9898 + rowSeed) * 43758.5453); }
+          // On the beat: feet land on it (the cusp), bodies peak between beats.
+          // Each fan is a little early or late, and a few bounce half-time.
+          float groovePhase(float fan) {
+            float h = hash(fan + 7.13);
+            float g = groove + (h - 0.5) * 0.14;
+            return h > 0.8 ? g * 0.5 : g;
+          }
           void main() {
             vUv = uv;
             vec3 p = position;
@@ -569,8 +593,16 @@ export function createConcert(canvas: HTMLCanvasElement, venue: Venue, perf: Set
             float swayA = 0.0022 * sin(time * 1.85 + phaseA);
             float swayB = 0.0022 * sin(time * 1.85 + phaseB);
 
-            p.y += mix(bobA + jumpA, bobB + jumpB, f) * liftMask;
-            p.x += mix(swayA, swayB, f) * liftMask;
+            float drive = clamp(0.45 + bass * 1.1, 0.45, 1.25);
+            float gA = groovePhase(fanA);
+            float gB = groovePhase(fanB);
+            float hopA = (0.017 + 0.014 * hash(fanA + 3.1)) * abs(sin(3.14159265 * gA)) * drive + jumpA * 0.3;
+            float hopB = (0.017 + 0.014 * hash(fanB + 3.1)) * abs(sin(3.14159265 * gB)) * drive + jumpB * 0.3;
+            float rockA = 0.0028 * sin(3.14159265 * gA);
+            float rockB = 0.0028 * sin(3.14159265 * gB);
+
+            p.y += mix(mix(bobA + jumpA, bobB + jumpB, f), mix(hopA, hopB, f), lock) * liftMask;
+            p.x += mix(mix(swayA, swayB, f), mix(rockA, rockB, f), lock) * liftMask;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -588,9 +620,12 @@ export function createConcert(canvas: HTMLCanvasElement, venue: Venue, perf: Set
       people.position.set(0, row.y, row.z)
       people.scale.set(w, row.h, 1)
       room.add(people)
-      motions.push((t, beat) => {
+      motions.push((t, beat, bass, rhythm) => {
         mat.uniforms.time.value = t
         mat.uniforms.beat.value = beat
+        mat.uniforms.bass.value = bass
+        mat.uniforms.groove.value = rhythm.phase % GROOVE_WRAP
+        mat.uniforms.lock.value = rhythm.lock
       })
     })
   }
@@ -651,14 +686,14 @@ export function createConcert(canvas: HTMLCanvasElement, venue: Venue, perf: Set
       for (const layout of layouts) layout(aspect)
       camera.updateProjectionMatrix()
     },
-    draw(t: number, beat: number, bass: number) {
+    draw(t: number, beat: number, bass: number, rhythm: Rhythm = { phase: 0, lock: 0 }) {
       camera.position.set(
         Math.sin(t * 0.19) * swaySpan,
         camBaseY + 0.26 * Math.sin(t * 0.29),
         camBaseZ + 0.72 * Math.sin(t * 0.22),
       )
       camera.lookAt(0, lookY, 0)
-      for (const motion of motions) motion(t, beat, bass)
+      for (const motion of motions) motion(t, beat, bass, rhythm)
       renderer.render(scene, camera)
     },
     dispose() {
@@ -828,13 +863,16 @@ export function buildDomeAudience(
       map: { value: atlas },
       time: { value: 0 },
       beat: { value: 0 },
+      bass: { value: 0 },
+      groove: { value: 0 },
+      lock: { value: 0 },
     },
     transparent: true,
     depthWrite: true,
     alphaTest: 0.42,
     vertexShader: `
       attribute vec2 aMeta;
-      uniform float time, beat;
+      uniform float time, beat, bass, groove, lock;
       varying vec2 vUv;
       void main() {
         vUv = uv;
@@ -842,8 +880,14 @@ export function buildDomeAudience(
         float phase = aMeta.x;
         float amp = aMeta.y;
         if (amp > 0.0) {
-          p.y += amp * (0.65 * sin(time * 3.2 - phase) + 1.35 * beat);
-          p.x += amp * 0.35 * sin(time * 1.6 - phase);
+          // Locked: hop on the beat, the far stands a touch behind (sound takes
+          // time to cross the bowl), each fan slightly early or late.
+          float g = groove - phase * 0.012 + (fract(phase * 3.71) - 0.5) * 0.12;
+          float drive = clamp(0.45 + bass * 1.1, 0.45, 1.25);
+          float hop = 1.55 * abs(sin(3.14159265 * g)) * drive + 0.45 * beat;
+          float free = 0.65 * sin(time * 3.2 - phase) + 1.35 * beat;
+          p.y += amp * mix(free, hop, lock);
+          p.x += amp * mix(0.35 * sin(time * 1.6 - phase), 0.28 * sin(3.14159265 * g), lock);
         }
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
@@ -892,14 +936,21 @@ export function buildDomeAudience(
   penGeo.setAttribute('aPen', new THREE.BufferAttribute(pAttr, 3))
 
   const penMat = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, beat: { value: 0 }, height: { value: 900 } },
+    uniforms: {
+      time: { value: 0 },
+      beat: { value: 0 },
+      bass: { value: 0 },
+      groove: { value: 0 },
+      lock: { value: 0 },
+      height: { value: 900 },
+    },
     vertexColors: true,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexShader: `
       attribute vec3 aPen;
-      uniform float time, beat, height;
+      uniform float time, beat, bass, groove, lock, height;
       varying vec3 vTint;
       varying float vSwing;
       void main() {
@@ -907,8 +958,13 @@ export function buildDomeAudience(
         float sizeScale = aPen.y;
         float restTilt = aPen.z;
         vec3 p = position;
-        float wave = sin(time * 3.2 - phase);
-        vSwing = restTilt + 0.46 * wave * step(0.001, time + beat) + 0.16 * sin(time * 4.8 + phase * 1.7);
+        // Locked: one swing per beat, resting at each side on the beat and
+        // snapping across between, the far stands a touch behind.
+        float g = groove - phase * 0.012;
+        float c = cos(3.14159265 * g);
+        float swing = sign(c) * pow(abs(c), 0.55);
+        float wave = mix(sin(time * 3.2 - phase), swing, lock);
+        vSwing = restTilt + 0.46 * wave * step(0.001, time + beat) + 0.16 * (1.0 - 0.7 * lock) * sin(time * 4.8 + phase * 1.7);
         p.y += 0.08 * wave * step(0.001, time + beat) + 0.16 * beat;
         p.x += vSwing * 0.09;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
