@@ -1,8 +1,8 @@
 // The lyrics font list: built-in fonts, the server's font folder and fonts
 // kept in this browser.
-import { useEffect, useRef } from 'react'
-import { Plus, X } from 'lucide-react'
-import { FONTS, ensureFont, fontLabel } from '../core/fonts'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Plus, X } from 'lucide-react'
+import { FONTS, ensureFont, fontLabel, isBuiltinFont } from '../core/fonts'
 import {
   FONT_FILE_ACCEPT,
   addLocalFonts,
@@ -31,6 +31,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
   const { server, local, cached, status } = useCustomFonts()
   const toast = useStore((s) => s.toast)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     void refreshServerFonts()
@@ -41,9 +42,10 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
   // Preview a server font only once it is in this browser: opening the list
   // should not download every font in the folder.
   useEffect(() => {
+    if (!open) return
     for (const f of server ?? []) if (kept(f)) void ensureCustomFont(f.key).catch(() => {})
     for (const f of local ?? []) void ensureCustomFont(f.key).catch(() => {})
-  }, [server, local, cached])
+  }, [open, server, local, cached])
 
   const add = async (files: File[]) => {
     if (!files.length) return
@@ -107,8 +109,38 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
     )
   }
 
+  const all = [...(server ?? []), ...(local ?? [])]
+  const chosen = all.find((f) => f.key === value)
+  const current =
+    value === 'auto'
+      ? { sample: t('lyrics.lumina.settings.fontAutoSample'), name: t('lyrics.lumina.settings.fontAutoName'), family: undefined }
+      : isBuiltinFont(value)
+        ? (ensureFont(value), { sample: SAMPLE, name: fontLabel(value, t), family: FONTS[value].stack })
+        : {
+            sample: SAMPLE,
+            name: chosen ? customLabel(chosen) : value.slice(value.indexOf(':') + 1),
+            family: status[value] === 'ready' ? `"${cssFamily(value)}", var(--ui-font)` : undefined,
+          }
+
+  const summary = (
+    <button
+      className={'font-item font-current' + (open ? ' open' : '')}
+      aria-expanded={open}
+      aria-label={t(open ? 'lyrics.lumina.settings.fontCollapse' : 'lyrics.lumina.settings.fontExpand')}
+      onClick={() => setOpen((o) => !o)}
+    >
+      <span className="font-current-text" style={{ fontFamily: current.family }}>
+        <span className="fi-sample">{current.sample}</span>
+        <span className="fi-name">{current.name}</span>
+      </span>
+      <ChevronDown size={16} className="font-chevron" />
+    </button>
+  )
+  if (!open) return <div className="font-picker">{summary}</div>
+
   return (
     <div className="font-picker">
+      {summary}
       <div className="font-list">
         <button className={'font-item' + (value === 'auto' ? ' on' : '')} onClick={() => onChange('auto')}>
           <span className="fi-sample">{t('lyrics.lumina.settings.fontAutoSample')}</span>

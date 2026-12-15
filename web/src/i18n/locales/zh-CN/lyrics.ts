@@ -93,6 +93,8 @@ export const lyrics = {
       fontAutoName: 'Auto · 每种风格自带字体',
       fontSize: '字号',
       fontWeight: '字重',
+      fontExpand: '展开字体列表',
+      fontCollapse: '收起字体列表',
       fontBuiltin: '内置字体',
       fontServer: '服务器字体',
       fontServerHint: '管理员放在服务器字体文件夹里的字体，只提供给 Liner 的用户。第一次用到时下载，之后保存在这个浏览器里。',

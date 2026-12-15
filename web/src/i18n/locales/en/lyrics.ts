@@ -95,6 +95,8 @@ export const lyrics = {
       fontAutoName: 'Auto · Style default font',
       fontSize: 'Font Size',
       fontWeight: 'Font Weight',
+      fontExpand: 'Show fonts',
+      fontCollapse: 'Hide fonts',
       fontBuiltin: 'Built-in Fonts',
       fontServer: 'Server Fonts',
       fontServerHint: 'Fonts the administrator put in the server’s font folder, for Liner’s users only. Downloaded the first time they are used, then kept in this browser.',

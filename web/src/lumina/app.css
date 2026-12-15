@@ -588,6 +588,35 @@ input[type='range']::-moz-range-thumb {
   margin-left: 0.5em;
   opacity: 0.8;
 }
+.font-item.font-current {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.font-item.font-current.open {
+  margin-bottom: 10px;
+}
+.font-current-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.font-current-text .fi-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.font-chevron {
+  flex: none;
+  opacity: 0.6;
+  transition: transform 0.2s;
+}
+.font-current.open .font-chevron {
+  transform: rotate(180deg);
+}
 .font-group {
   font-family: var(--ui-font);
   font-size: 0.72rem;

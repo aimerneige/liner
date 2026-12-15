@@ -29,7 +29,12 @@ async function openDrawer() {
   await page.evaluate(() => window.__engine.audio.pause())
   await page.locator('.dock [title="设置 (S)"]').first().evaluate((el) => el.click())
   await page.waitForSelector('.drawer .font-picker')
+  // folded: only the chosen font shows
+  assert.equal(await page.locator('.drawer .font-list').count(), 0)
+  await page.click('.drawer .font-current')
+  await page.waitForSelector('.drawer .font-list')
 }
+const current = () => page.locator('.drawer .font-current').textContent()
 const lyricFont = () => page.evaluate(() => getComputedStyle(document.querySelector('.app')).getPropertyValue('--font').trim())
 const loadedFaces = (family) =>
   page.evaluate((f) => [...document.fonts].filter((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded').length, family)
@@ -55,14 +60,15 @@ await step('list', async () => {
 const SRV = cssFamily('srv:Loma')
 await step('server font', async () => {
   await openDrawer()
-  const item = page.locator('.drawer .font-item:has-text("Loma")')
+  const item = page.locator('.drawer .font-list .font-item:has-text("Loma")')
   await item.waitFor()
   assert.match(await item.textContent(), /4 个字重.*使用时下载/)
   assert.equal(await item.evaluate((el) => el.style.fontFamily), '', 'previewed before it was downloaded')
   await item.click()
   assert.ok((await lyricFont()).startsWith(`"${SRV}"`), await lyricFont())
+  assert.match(await current(), /Loma/)
   await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), SRV)
-  await page.waitForFunction(() => document.querySelector('.drawer .font-item.on')?.textContent.includes('已保存在本浏览器'))
+  await page.waitForFunction(() => document.querySelector('.drawer .font-list .font-item.on')?.textContent.includes('已保存在本浏览器'))
   await page.waitForTimeout(1500) // every face the lyrics used is kept
   assert.ok((await kept()) >= 1)
   assert.equal(await kept(), await loadedFaces(SRV))
@@ -80,7 +86,7 @@ await step('kept after reload', async () => {
   assert.ok((await loadedFaces(SRV)) >= used)
   assert.equal(fontRequests.length - before, 0, 'downloaded again')
   // a kept font is previewed in the list
-  assert.match(await page.locator('.drawer .font-item:has-text("Loma")').evaluate((el) => el.style.fontFamily), new RegExp(SRV))
+  assert.match(await page.locator('.drawer .font-list .font-item:has-text("Loma")').evaluate((el) => el.style.fontFamily), new RegExp(SRV))
 })
 
 await step('browser font', async () => {
@@ -99,9 +105,14 @@ await step('browser font', async () => {
 
   await openDrawer() // still there after a reload
   assert.ok((await lyricFont()).startsWith(`"${LOCAL}"`))
+  assert.match(await current(), /IPAゴシック/)
+  await page.click('.drawer .font-current')
+  await page.waitForTimeout(400)
+  await shot('folded')
+  await page.click('.drawer .font-current')
   await page.click('.drawer .font-row .font-remove')
   await page.waitForFunction(() => !document.querySelector('.drawer .font-row'))
-  assert.ok(await page.locator('.drawer .font-item.on').first().evaluate((el) => el.textContent.includes('跟随风格')))
+  assert.ok(await page.locator('.drawer .font-list .font-item.on').first().evaluate((el) => el.textContent.includes('跟随风格')))
   assert.ok(!(await lyricFont()).includes('liner-font-'))
 })
 
@@ -109,7 +120,7 @@ await step('cleared cache', async () => {
   await page.click('.drawer .font-link:has-text("清除保存的服务器字体")')
   await page.waitForTimeout(300)
   assert.equal(await kept(), 0)
-  assert.match(await page.locator('.drawer .font-item:has-text("Loma")').textContent(), /使用时下载/)
+  assert.match(await page.locator('.drawer .font-list .font-item:has-text("Loma")').textContent(), /使用时下载/)
 })
 
 await finish()

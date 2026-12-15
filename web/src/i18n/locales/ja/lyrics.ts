@@ -95,6 +95,8 @@ export const lyrics = {
       fontAutoName: 'Auto · スタイルごとの推奨フォント',
       fontSize: '文字サイズ',
       fontWeight: '文字の太さ',
+      fontExpand: 'フォント一覧を開く',
+      fontCollapse: 'フォント一覧を閉じる',
       fontBuiltin: '内蔵フォント',
       fontServer: 'サーバーのフォント',
       fontServerHint: '管理者がサーバーのフォントフォルダーに置いたフォントで、Liner のユーザーだけが使えます。初めて使うときにダウンロードし、このブラウザーに保存します。',
