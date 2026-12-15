@@ -5,9 +5,10 @@ import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FONTS, ensureFont, fontLabel } from '../core/fonts'
-import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type FontId, type Settings } from '../core/store'
+import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type FontId, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
+import { STYLE_OPTIONS } from '../styles/options'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { IClose } from './Icons'
@@ -75,17 +76,7 @@ function Slider({
   )
 }
 
-function Toggle({
-  label,
-  value,
-  onChange,
-  hint,
-}: {
-  label: string
-  value: boolean
-  onChange: (v: boolean) => void
-  hint?: string
-}) {
+function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
   return (
     <button className={'toggle' + (value ? ' on' : '')} onClick={() => onChange(!value)}>
       <span className="tg-l">
@@ -118,6 +109,17 @@ export function SettingsPanel() {
   const set = useStore((st) => st.setSetting)
   const reset = useStore((st) => st.set)
   const pal = usePlayer((st) => st.palette) ?? DEFAULT_PALETTE
+  const opt = STYLE_OPTIONS[s.style]
+  const bgLabel = (m: BgMode) =>
+    t(
+      m === 'auto'
+        ? 'lyrics.lumina.settings.bgAuto'
+        : m === 'cover'
+          ? 'lyrics.lumina.settings.bgCover'
+          : m === 'palette'
+            ? 'lyrics.lumina.settings.bgPalette'
+            : 'lyrics.lumina.settings.bgSolid',
+    )
   const up =
     <K extends keyof Settings>(k: K) =>
     (v: Settings[K]) =>
@@ -145,7 +147,7 @@ export function SettingsPanel() {
         title={t('lyrics.lumina.settings.fontSection')}
         hint={s.style === 'cd' ? t('lyrics.lumina.cd.bitmapHint') : t('lyrics.lumina.settings.fontHint')}
       >
-        {s.style !== 'cd' && (
+        {opt.font && (
           <div className="font-list">
             {(['auto', ...Object.keys(FONTS)] as FontId[]).map((f) => {
               if (f !== 'auto') ensureFont(f)
@@ -154,7 +156,9 @@ export function SettingsPanel() {
                   key={f}
                   className={'font-item' + (s.font === f ? ' on' : '')}
                   onClick={() => set('font', f)}
-                  style={{ fontFamily: f === 'auto' ? undefined : FONTS[f].stack }}
+                  style={{
+                    fontFamily: f === 'auto' ? undefined : FONTS[f].stack,
+                  }}
                 >
                   <span className="fi-sample">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoSample') : '光の歌 Lumina'}</span>
                   <span className="fi-name">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoName') : fontLabel(f, t)}</span>
@@ -172,7 +176,7 @@ export function SettingsPanel() {
           onChange={up('fontScale')}
           fmt={(v) => `${Math.round(v * 100)}%`}
         />
-        {s.style !== 'cd' && (
+        {opt.weight && (
           <Slider
             label={t('lyrics.lumina.settings.fontWeight')}
             value={s.weight}
@@ -183,46 +187,58 @@ export function SettingsPanel() {
             fmt={(v) => (v > 0 ? `+${v * 100}` : `${v * 100}`)}
           />
         )}
-        <Toggle
-          label={t('lyrics.lumina.settings.pangu')}
-          hint={t('lyrics.lumina.settings.panguHint')}
-          value={s.pangu}
-          onChange={up('pangu')}
-        />
+        {opt.pangu && (
+          <Toggle
+            label={t('lyrics.lumina.settings.pangu')}
+            hint={t('lyrics.lumina.settings.panguHint')}
+            value={s.pangu}
+            onChange={up('pangu')}
+          />
+        )}
       </Section>
 
-      <Section title={t('lyrics.lumina.settings.colorSection')}>
-        <div className="colors">
-          <button
-            className={'cdot auto' + (s.accent === null ? ' on' : '')}
-            onClick={() => set('accent', null)}
-            title={t('lyrics.lumina.settings.followCover')}
-          >
-            <span style={{ background: `conic-gradient(${pal.colors.concat(pal.colors[0]).join(',')})` }} />
-          </button>
-          {[...new Set([pal.vibrant, ...pal.colors.slice(0, 3), ...PRESET_COLORS])].map((c) => (
-            <button key={c} className={'cdot' + (s.accent === c ? ' on' : '')} onClick={() => set('accent', c)}>
-              <span style={{ background: c }} />
+      {opt.accent && (
+        <Section title={t('lyrics.lumina.settings.colorSection')}>
+          <div className="colors">
+            <button
+              className={'cdot auto' + (s.accent === null ? ' on' : '')}
+              onClick={() => set('accent', null)}
+              title={t('lyrics.lumina.settings.followCover')}
+            >
+              <span
+                style={{
+                  background: `conic-gradient(${pal.colors.concat(pal.colors[0]).join(',')})`,
+                }}
+              />
             </button>
-          ))}
-          <label className="cdot custom" title={t('lyrics.lumina.settings.customColor')}>
-            <input type="color" value={s.accent ?? pal.vibrant} onChange={(e) => set('accent', e.target.value)} />
-            <span>+</span>
-          </label>
-        </div>
-      </Section>
+            {[...new Set([pal.vibrant, ...pal.colors.slice(0, 3), ...PRESET_COLORS])].map((c) => (
+              <button key={c} className={'cdot' + (s.accent === c ? ' on' : '')} onClick={() => set('accent', c)}>
+                <span style={{ background: c }} />
+              </button>
+            ))}
+            <label className="cdot custom" title={t('lyrics.lumina.settings.customColor')}>
+              <input type="color" value={s.accent ?? pal.vibrant} onChange={(e) => set('accent', e.target.value)} />
+              <span>+</span>
+            </label>
+          </div>
+        </Section>
+      )}
 
-      <Section title={t('lyrics.lumina.settings.animSection')}>
-        <Slider
-          label={t('lyrics.lumina.settings.intensity')}
-          value={s.intensity}
-          min={0}
-          max={2}
-          step={0.05}
-          onChange={up('intensity')}
-          fmt={(v) => `${Math.round(v * 100)}%`}
-        />
-        {(s.style === 'live' || s.style === 'livehouse') && (
+      <Section title={t(opt.bg.length || opt.bgDim ? 'lyrics.lumina.settings.animSection' : 'lyrics.lumina.settings.motionSection')}>
+        {opt.motion === 'scale' ? (
+          <Slider
+            label={t('lyrics.lumina.settings.intensity')}
+            value={s.intensity}
+            min={0}
+            max={2}
+            step={0.05}
+            onChange={up('intensity')}
+            fmt={(v) => `${Math.round(v * 100)}%`}
+          />
+        ) : (
+          <Toggle label={t('lyrics.lumina.settings.motion')} value={s.intensity > 0} onChange={(on) => set('intensity', on ? 1 : 0)} />
+        )}
+        {opt.beatSync && (
           <Toggle
             label={t('lyrics.lumina.settings.beatSync')}
             hint={t('lyrics.lumina.settings.beatSyncHint')}
@@ -230,31 +246,30 @@ export function SettingsPanel() {
             onChange={up('beatSync')}
           />
         )}
-        <Seg
-          value={s.bgMode}
-          options={[
-            ['auto', t('lyrics.lumina.settings.bgAuto')],
-            ['cover', t('lyrics.lumina.settings.bgCover')],
-            ['palette', t('lyrics.lumina.settings.bgPalette')],
-            ['solid', t('lyrics.lumina.settings.bgSolid')],
-          ]}
-          onChange={up('bgMode')}
-        />
-        <Slider
-          label={t('lyrics.lumina.settings.bgDim')}
-          value={s.bgDim}
-          min={0}
-          max={0.9}
-          step={0.05}
-          onChange={up('bgDim')}
-          fmt={(v) => `${Math.round(v * 100)}%`}
-        />
-        <Toggle label={t('lyrics.lumina.settings.spectrum')} value={s.showSpectrum} onChange={up('showSpectrum')} />
+        {opt.bg.length > 0 && (
+          <Seg
+            value={(opt.bg.find((g) => g.includes(s.bgMode)) ?? opt.bg[0])[0]}
+            options={opt.bg.map((g) => [g[0], bgLabel(g[0])] as [BgMode, string])}
+            onChange={up('bgMode')}
+          />
+        )}
+        {opt.bgDim && (
+          <Slider
+            label={t('lyrics.lumina.settings.bgDim')}
+            value={s.bgDim}
+            min={0}
+            max={0.9}
+            step={0.05}
+            onChange={up('bgDim')}
+            fmt={(v) => `${Math.round(v * 100)}%`}
+          />
+        )}
+        {opt.spectrum && <Toggle label={t('lyrics.lumina.settings.spectrum')} value={s.showSpectrum} onChange={up('showSpectrum')} />}
       </Section>
 
       <Section title={t('lyrics.lumina.settings.lyricsDisplay')}>
         <Toggle label={t('lyrics.lumina.settings.showTranslation')} hint="T" value={s.showTranslation} onChange={up('showTranslation')} />
-        <Toggle label={t('lyrics.lumina.settings.showRoman')} value={s.showRoman} onChange={up('showRoman')} />
+        {opt.roman && <Toggle label={t('lyrics.lumina.settings.showRoman')} value={s.showRoman} onChange={up('showRoman')} />}
       </Section>
 
       <button
@@ -295,7 +310,10 @@ function StyleLink() {
   return (
     <button className="style-link" onClick={() => useStore.getState().set({ panel: 'styles' })}>
       <span className="style-swatch" style={{ background: current.swatch }} />
-      <span>{styleText(current.id, t).name}<small>{t('lyrics.lumina.controls.styleTitle')}</small></span>
+      <span>
+        {styleText(current.id, t).name}
+        <small>{t('lyrics.lumina.controls.styleTitle')}</small>
+      </span>
       <ChevronRight size={16} />
     </button>
   )
@@ -315,14 +333,13 @@ export function StylePanel() {
           const label = t('lyrics.lumina.settings.styleKey', { name })
           return (
             <div className={'style-row' + (style === id ? ' on' : '')} key={id}>
-              <button
-                className="sp-chip"
-                data-style={id}
-                aria-pressed={style === id}
-                onClick={() => useStore.getState().selectStyle(id)}
-              >
+              <button className="sp-chip" data-style={id} aria-pressed={style === id} onClick={() => useStore.getState().selectStyle(id)}>
                 <span className="style-swatch" style={{ background: swatch }} />
-                <span>{name}{style === id && <Check size={15} />}<small>{desc}</small></span>
+                <span>
+                  {name}
+                  {style === id && <Check size={15} />}
+                  <small>{desc}</small>
+                </span>
               </button>
               <Select
                 className="style-key"
@@ -342,7 +359,12 @@ export function StylePanel() {
                   ...STYLE_KEYS.map((key) => {
                     const owner = owners.get(key)
                     const taken = !!owner && owner !== id
-                    return { value: key, text: key, disabled: taken, label: taken ? key + ' · ' + styleText(owner, t).name : key }
+                    return {
+                      value: key,
+                      text: key,
+                      disabled: taken,
+                      label: taken ? key + ' · ' + styleText(owner, t).name : key,
+                    }
                   }),
                 ]}
               />

@@ -101,6 +101,8 @@ export const lyrics = {
       followCover: 'Match Cover',
       customColor: 'Custom color',
       animSection: 'Motion & Background',
+      motionSection: 'Motion',
+      motion: 'Animation',
       intensity: 'Motion Intensity',
       beatSync: 'Crowd Follows the Beat',
       beatSyncHint: 'Crowd and penlights move on the detected beat',

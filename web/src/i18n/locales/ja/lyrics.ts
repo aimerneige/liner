@@ -101,6 +101,8 @@ export const lyrics = {
       followCover: 'ジャケット連動',
       customColor: 'カスタムカラー',
       animSection: 'アニメーションと背景',
+      motionSection: 'アニメーション',
+      motion: 'アニメーション効果',
       intensity: 'エフェクト強度',
       beatSync: '観客をビートに同期',
       beatSyncHint: '観客とペンライトを検出したビートに合わせて動かす',

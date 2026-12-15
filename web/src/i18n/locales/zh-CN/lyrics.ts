@@ -99,6 +99,8 @@ export const lyrics = {
       followCover: '跟随封面',
       customColor: '自定义颜色',
       animSection: '动画与背景',
+      motionSection: '动画',
+      motion: '动画效果',
       intensity: '动画强度',
       beatSync: '观众跟随节拍',
       beatSyncHint: '观众与应援棒踩着检测到的节拍动作',
