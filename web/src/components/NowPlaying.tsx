@@ -96,6 +96,13 @@ export function NowPlaying() {
     return album.booklet.findIndex((p) => p.songId && p.songId === song.id)
   }, [album, song])
   const bookletStart = boundIdx >= 0 ? boundIdx + 1 : hasBooklet ? 1 : 0
+  // Only an uploaded booklet earns an entry point: an album with just its
+  // cover has nothing worth opening from the lyrics view.
+  const hasBookletRef = useRef(false)
+  hasBookletRef.current = hasBooklet
+  useEffect(() => {
+    if (album && !hasBooklet) setBookletOpen(false)
+  }, [album, hasBooklet])
 
   const accent = settings.accent ?? palette.vibrant
   const font = resolveFont(settings.font, settings.style)
@@ -173,7 +180,7 @@ export function NowPlaying() {
       } else if (k === '[' || k === '{') st.setOffset(currentOffsetMs() - (e.shiftKey ? 10 : 100))
       else if (k === ']' || k === '}') st.setOffset(currentOffsetMs() + (e.shiftKey ? 10 : 100))
       else if (k === 't' || k === 'T') st.setSetting('showTranslation', !st.settings.showTranslation)
-      else if (k === 'b' || k === 'B') setBookletOpen((o) => !o)
+      else if ((k === 'b' || k === 'B') && (hasBookletRef.current || bookletOpenRef.current)) setBookletOpen((o) => !o)
       else if (k === 'f' || k === 'F') toggleFullscreen()
       else if (k === 's' || k === 'S') st.set({ panel: st.panel === 'settings' ? null : 'settings' })
       else if ((k === 'l' || k === 'L') && useUI.getState().me?.canEdit && !P.current()?.kind && !P.lyricsPayload?.kind && !P.lyricsPayload?.borrowedFrom)
@@ -319,7 +326,7 @@ export function NowPlaying() {
             canEdit={lyricsEditable}
             onCollapse={() => usePlayer.getState().setNowPlaying(false)}
             bookletOpen={bookletOpen}
-            onToggleBooklet={() => setBookletOpen((o) => !o)}
+            onToggleBooklet={hasBooklet ? () => setBookletOpen((o) => !o) : undefined}
             hasBooklet={hasBooklet}
             hasBoundPage={boundIdx >= 0}
           />
