@@ -119,6 +119,8 @@ await step('amplifier', async () => {
   assert.ok(Math.abs((await volume()) - 0.5) < 0.02)
   await press('波形显示')
   await page.waitForSelector('.hf-modes button:first-child[aria-pressed=true]')
+  await page.waitForTimeout(300)
+  await shot('wave')
   await press('峰值保持')
   await page.waitForSelector('.hf-modes button:last-child[aria-pressed=true]')
 })

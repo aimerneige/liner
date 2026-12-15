@@ -46,7 +46,24 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
       const height = floor - 1
       const m = glass
       m.frame(() => {
-        // Every legend needs a dark dot either side, else only every other one.
+        if (enabled && wave) {
+          // An oscilloscope trace runs in time, not frequency: no Hz legend,
+          // and the trace has the whole glass.
+          const mid = Math.floor(rows / 2)
+          const amplitude = (rows - 3) / 2
+          let prev = mid
+          for (let x = left; x < left + span; x++) {
+            const sample = engine.wave[Math.floor(((x - left) * engine.wave.length) / span)] ?? 128
+            const y = playing ? Math.round(mid - ((sample - 128) / 128) * amplitude * 1.4) : mid
+            const to = Math.max(1, Math.min(rows - 2, y))
+            for (let k = Math.min(prev, to); k <= Math.max(prev, to); k++) m.dot(x, k, 4)
+            m.dot(x, to, 5)
+            prev = to
+          }
+          return
+        }
+        // Hz under every fourth band. Each legend needs a dark dot either
+        // side, else only every other one is printed.
         const every = Math.max(...frequencies.map(smallWidth)) + 2 > 4 * (band + 1) ? 2 : 1
         frequencies.forEach((f, i) => {
           if (i % every) return
@@ -54,19 +71,6 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
           m.small(f, Math.round(center - smallWidth(f) / 2), legend, 3)
         })
         if (!enabled) return
-        if (wave) {
-          const mid = 1 + Math.floor(height / 2)
-          let prev = mid
-          for (let x = left; x < left + span; x++) {
-            const sample = engine.wave[Math.floor(((x - left) * engine.wave.length) / span)] ?? 128
-            const y = playing ? Math.round(mid - ((sample - 128) / 128) * height * 0.7) : mid
-            const to = Math.max(1, Math.min(floor, y))
-            for (let k = Math.min(prev, to); k <= Math.max(prev, to); k++) m.dot(x, k, 4)
-            m.dot(x, to, 5)
-            prev = to
-          }
-          return
-        }
         if (playing) bandsLog(values, engine.freq)
         else values.fill(0)
         for (let i = 0; i < columns; i++) {
