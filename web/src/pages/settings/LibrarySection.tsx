@@ -6,6 +6,7 @@ import { useI18n, useT } from '../../i18n'
 import { fmtTime } from '../../lib/format'
 import { toast } from '../../store/ui'
 import { Group, Row } from './parts'
+import { confirmDialog } from '../../components/ConfirmDialog'
 
 /** Lost data a target is being chosen for. */
 interface Source {
@@ -53,8 +54,8 @@ export function LibrarySection() {
     await run(api.checkLibrary)
     setChecking(false)
   }
-  const choose: Choose = (from, to) => {
-    if (to.occupied && !confirm(t('settings.library.replaceConfirm', { name: to.name }))) return
+  const choose: Choose = async (from, to) => {
+    if (to.occupied && !(await confirmDialog(t('settings.library.replaceConfirm', { name: to.name })))) return
     void run(() => api.link({ kind: from.kind, from: from.id, to: to.id, replace: to.occupied }), t('settings.library.linked'))
   }
 

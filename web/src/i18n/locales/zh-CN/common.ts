@@ -30,6 +30,7 @@ export const common = {
     playAll: '播放全部',
     save: '保存',
     cancel: '取消',
+    confirm: '确定',
     close: '关闭',
     delete: '删除',
     clear: '清除',

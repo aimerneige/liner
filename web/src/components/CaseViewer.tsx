@@ -199,7 +199,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       if (booklet !== null || inspector || closing || e.defaultPrevented) return
       if (e.key === 'Escape') return void close()
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || opening.current || flight) return
-      if ((e.target as Element).closest('input, select, textarea, [contenteditable]')) return
+      if ((e.target as Element).closest('input, select, textarea, .ui-select, [contenteditable]')) return
       const key = e.key.toLowerCase()
       if (view === 'free' && (key === 'q' || key === 'e')) {
         e.preventDefault()

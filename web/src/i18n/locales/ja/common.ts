@@ -32,6 +32,7 @@ export const common = {
     playAll: 'すべて再生',
     save: '保存',
     cancel: 'キャンセル',
+    confirm: 'OK',
     close: '閉じる',
     delete: '削除',
     clear: 'クリア',

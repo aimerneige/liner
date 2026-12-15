@@ -5,6 +5,8 @@ import { Avatar } from '../../components/Avatar'
 import { useI18n, useT } from '../../i18n'
 import { toast, useUI } from '../../store/ui'
 import { Group, Row } from './parts'
+import { Select } from '../../components/Select'
+import { confirmDialog } from '../../components/ConfirmDialog'
 
 export function UsersSection() {
   const t = useT()
@@ -49,10 +51,17 @@ export function UsersSection() {
 function RoleSelect({ value, label, disabled, title, onChange }: { value: Role; label: string; disabled?: boolean; title?: string; onChange: (r: Role) => void }) {
   const t = useT()
   return (
-    <select className="select" aria-label={label} title={title} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as Role)}>
-      <option value="readonly">{t('settings.roles.readonly')}</option>
-      <option value="admin">{t('settings.roles.admin')}</option>
-    </select>
+    <Select
+      aria-label={label}
+      title={title}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      options={[
+        { value: 'readonly', label: t('settings.roles.readonly') },
+        { value: 'admin', label: t('settings.roles.admin') },
+      ]}
+    />
   )
 }
 
@@ -79,8 +88,8 @@ function UserRow({ user: u, self, onChanged }: { user: User; self: boolean; onCh
     if (password!.length < 8) return toast(t('common.login.passwordRule'), 'error')
     void run(() => api.updateUser(u.username, { password: password! }), t('settings.users.passwordReset'))
   }
-  const remove = () => {
-    if (!confirm(t('settings.users.removeConfirm', { name: u.username }))) return
+  const remove = async () => {
+    if (!(await confirmDialog(t('settings.users.removeConfirm', { name: u.username }), { danger: true }))) return
     void run(() => api.deleteUser(u.username).then(() => null), t('common.actions.deleted'))
   }
   const passwordLabel = t('settings.users.newPasswordFor', { name: u.username })

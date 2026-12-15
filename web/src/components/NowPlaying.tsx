@@ -27,6 +27,7 @@ import { QueuePanel } from './QueuePanel'
 import '../lumina/index.css'
 import '../lumina/app.css'
 import '../lumina/liner.css'
+import { confirmDialog } from './ConfirmDialog'
 
 export function NowPlaying() {
   const t = useT()
@@ -146,7 +147,7 @@ export function NowPlaying() {
       const t = e.target as HTMLElement
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       if (t.closest('input, textarea, [contenteditable], dialog[open]')) return
-      if (t.closest('select') && e.key !== 'Escape') return
+      if (t.closest('select, .ui-select') && e.key !== 'Escape') return
       const st = useStore.getState()
       const P = usePlayer.getState()
       const lines = P.lyrics?.lines ?? []
@@ -297,8 +298,8 @@ export function NowPlaying() {
                 className={'np-badge' + (canEdit ? ' action' : '')}
                 disabled={!canEdit}
                 title={canEdit ? t('player.songKind.unmarkTitle') : undefined}
-                onClick={() => {
-                  if (confirm(t('player.songKind.unmarkConfirm', { kind: songKindLabel(kind) }))) void markSongKind(song, '')
+                onClick={async () => {
+                  if (await confirmDialog(t('player.songKind.unmarkConfirm', { kind: songKindLabel(kind) }))) void markSongKind(song, '')
                 }}
               >
                 {kind === 'accompaniment' ? t('player.songKind.npAccompaniment') : t('player.songKind.npInstrumental')}

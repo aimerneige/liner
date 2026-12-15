@@ -32,6 +32,7 @@ export const common = {
     playAll: 'Play All',
     save: 'Save',
     cancel: 'Cancel',
+    confirm: 'Confirm',
     close: 'Close',
     delete: 'Delete',
     clear: 'Clear',

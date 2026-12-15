@@ -11,6 +11,7 @@ import { STYLES, styleById, styleText } from '../styles/registry'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { IClose } from './Icons'
+import { Select } from '../../components/Select'
 
 export function Drawer({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   const t = useT()
@@ -335,32 +336,28 @@ export function StylePanel() {
                 <span className="style-swatch" style={{ background: swatch }} />
                 <span>{name}{style === id && <Check size={15} />}<small>{desc}</small></span>
               </button>
-              <label className="style-key" title={label}>
-                {styleKeys[id] ? <kbd>{styleKeys[id]}</kbd> : <Keyboard size={18} />}
-                <select
-                  aria-label={label}
-                  value={styleKeys[id] ?? ''}
-                  onChange={(event) => {
-                    const keys = { ...styleKeys }
-                    const key = event.target.value
-                    if (key) keys[id] = key
-                    else delete keys[id]
-                    setSetting('styleKeys', keys)
-                    event.target.blur()
-                  }}
-                >
-                  <option value="">{t('lyrics.lumina.settings.unbound')}</option>
-                  {STYLE_KEYS.map((key) => {
+              <Select
+                className="style-key"
+                bare
+                title={label}
+                aria-label={label}
+                value={styleKeys[id] ?? ''}
+                display={styleKeys[id] ? <kbd>{styleKeys[id]}</kbd> : <Keyboard size={18} />}
+                onChange={(key) => {
+                  const keys = { ...styleKeys }
+                  if (key) keys[id] = key
+                  else delete keys[id]
+                  setSetting('styleKeys', keys)
+                }}
+                options={[
+                  { value: '', label: t('lyrics.lumina.settings.unbound') },
+                  ...STYLE_KEYS.map((key) => {
                     const owner = owners.get(key)
-                    const taken = owner && owner !== id
-                    return (
-                      <option key={key} value={key} disabled={taken}>
-                        {taken ? key + ' · ' + styleText(owner, t).name : key}
-                      </option>
-                    )
-                  })}
-                </select>
-              </label>
+                    const taken = !!owner && owner !== id
+                    return { value: key, text: key, disabled: taken, label: taken ? key + ' · ' + styleText(owner, t).name : key }
+                  }),
+                ]}
+              />
             </div>
           )
         })}

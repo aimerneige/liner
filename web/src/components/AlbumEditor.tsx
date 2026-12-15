@@ -53,8 +53,10 @@ import {
 import type { CaseType } from '../packaging/types'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
+import { confirmDialog } from './ConfirmDialog'
 import { CoverFinder } from './CoverFinder'
 import './editor.css'
+import { Select } from './Select'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
 
 export interface EditorSection {
@@ -835,18 +837,12 @@ function ExtraDiscs({
       {extras.map((x) => (
         <div key={x.no} className="ed-extra-row">
           <span className="disc-badge">DISC {x.no}</span>
-          <select
-            className="select"
+          <Select
             value={x.format}
-            onChange={(e) => patch(x.no, { format: e.target.value as ExtraDisc['format'] })}
+            onChange={(v) => patch(x.no, { format: v as ExtraDisc['format'] })}
             aria-label={t('packaging.editor.pack.discFormatNo', { no: x.no })}
-          >
-            {DISC_FORMATS.map((f) => (
-              <option key={f} value={f}>
-                {getDiscFormatLabel(f, t)}
-              </option>
-            ))}
-          </select>
+            options={DISC_FORMATS.map((f) => ({ value: f, label: getDiscFormatLabel(f, t) }))}
+          />
           <input
             className="input"
             value={x.title ?? ''}
@@ -1043,38 +1039,31 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
         </div>
       </div>
 
-      <label className="field">
+      <div className="field">
         {t('packaging.editor.pack.artworkTheme')}
-        <select className="select" value={p.artworkTheme ?? ''} onChange={(e) => set({ artworkTheme: e.target.value || undefined })}>
-          <option value="">{t('packaging.editor.pack.autoMatch')}</option>
-          {artworkThemes.map((th) => (
-            <option key={th} value={th}>
-              {getThemeLabel(th, t)}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select
+          aria-label={t('packaging.editor.pack.artworkTheme')}
+          value={p.artworkTheme ?? ''}
+          onChange={(v) => set({ artworkTheme: v || undefined })}
+          options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkThemes.map((th) => ({ value: th, label: getThemeLabel(th, t) }))]}
+        />
+      </div>
 
       {album.discs.filter((d) => !d.extra).map((d) => (
-        <label className="field" key={d.no}>
+        <div className="field" key={d.no}>
           {album.discs.length > 1 ? t('packaging.editor.pack.discFormatNo', { no: d.no }) : t('packaging.editor.pack.discFormat')}
-          <select
-            className="select"
+          <Select
+            aria-label={album.discs.length > 1 ? t('packaging.editor.pack.discFormatNo', { no: d.no }) : t('packaging.editor.pack.discFormat')}
             value={p.discFormats?.[d.no] ?? 'cd'}
-            onChange={(e) => {
+            onChange={(v) => {
               const f = { ...p.discFormats }
-              if (e.target.value === 'cd') delete f[d.no]
-              else f[d.no] = e.target.value
+              if (v === 'cd') delete f[d.no]
+              else f[d.no] = v
               set({ discFormats: Object.keys(f).length ? f : undefined })
             }}
-          >
-            {DISC_FORMATS.map((f) => (
-              <option key={f} value={f}>
-                {getDiscFormatLabel(f, t)}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={DISC_FORMATS.map((f) => ({ value: f, label: getDiscFormatLabel(f, t) }))}
+          />
+        </div>
       ))}
 
       <ExtraDiscs album={album} set={set} onChanged={onChanged} />
@@ -1198,9 +1187,9 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
   }
 
   /** asks first: an uploaded scan is gone for good once deleted */
-  const remove = (p: BookletPage) => {
+  const remove = async (p: BookletPage) => {
     const no = pages.findIndex((x) => x.id === p.id) + 1
-    if (!confirm(t('packaging.editor.booklet.deleteConfirm', { no }))) return false
+    if (!(await confirmDialog(t('packaging.editor.booklet.deleteConfirm', { no }), { danger: true }))) return false
     if (editing === p.id) setEditing(null)
     void run(() => api.deleteBookletPage(p.id))
     return true
@@ -1292,28 +1281,22 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
               </div>
             )}
             {tracks.length > 0 && editing !== p.id && (
-              <select
-                className="select ed-page-song"
-                aria-label={t('packaging.editor.booklet.bindSong')}
-                title={t('packaging.editor.booklet.bindSongTitle')}
-                value={p.songId ?? ''}
-                disabled={busy}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => void run(() => api.updateBookletPage(p.id, { songId: e.target.value }))}
-              >
-                <option value="">{t('packaging.editor.booklet.unbound')}</option>
-                {tracks.map((tr) => (
-                  <option key={tr.id} value={tr.id}>
-                    {tr.label}
-                  </option>
-                ))}
-              </select>
+              <span style={{ display: 'contents' }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+                <Select
+                  className="select ed-page-song"
+                  aria-label={t('packaging.editor.booklet.bindSong')}
+                  title={t('packaging.editor.booklet.bindSongTitle')}
+                  value={p.songId ?? ''}
+                  disabled={busy}
+                  onChange={(v) => void run(() => api.updateBookletPage(p.id, { songId: v }))}
+                  options={[{ value: '', label: t('packaging.editor.booklet.unbound') }, ...tracks.map((tr) => ({ value: tr.id, label: tr.label }))]}
+                />
+              </span>
             )}
             <button
               className="icon-btn sm ed-page-del"
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => remove(p)}
+              onClick={() => void remove(p)}
               disabled={busy}
               aria-label={t('common.actions.delete')}
               title={t('common.actions.delete')}
@@ -1329,12 +1312,12 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
         busy={busy}
         onPick={setViewing}
         onClose={() => setViewing(null)}
-        onDelete={(p) => {
+        onDelete={async (p) => {
           // stay in the viewer on the neighbouring scan
           const images = pages.filter((x) => x.imageUrl)
           const at = images.findIndex((x) => x.id === p.id)
           const near = images[at + 1] ?? images[at - 1]
-          if (remove(p)) setViewing(near?.id ?? null)
+          if (await remove(p)) setViewing(near?.id ?? null)
         }}
       />
     </div>
@@ -1493,7 +1476,7 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
         </button>
         <button
           className="btn sm ghost"
-          onClick={() => confirm(t('packaging.editor.lyrics.rematchConfirm')) && void run(true)}
+          onClick={async () => (await confirmDialog(t('packaging.editor.lyrics.rematchConfirm'))) && void run(true)}
           disabled={busy}
         >
           <Plus size={14} /> {t('packaging.editor.lyrics.rematchAll')}
@@ -1716,22 +1699,22 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
             return (
               <div key={tr.id} className="ed-acc-row">
                 {head}
-                <select
-                  className="input ed-acc-select"
+                <Select
+                  className="select ed-acc-select"
                   value={tr.vocalSongId ?? ''}
                   disabled={busyId !== null}
-                  onChange={(e) => void updateVocal(tr.id, e.target.value)}
+                  onChange={(v) => void updateVocal(tr.id, v)}
                   aria-label={t('packaging.editor.acc.vocalSelectAriaLabel', { title: tr.title })}
-                >
-                  <option value="">{t('packaging.editor.acc.vocalUnspecified')}</option>
-                  {externalVocal && <option value={tr.vocalSongId}>{t('packaging.editor.acc.externalVocal')}</option>}
-                  {sortVocalCandidates(tracks, tr).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {t('packaging.editor.acc.vocalLabel')} · {discLabel(c)}
-                      {c.title} ({fmtTime(c.duration)})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: t('packaging.editor.acc.vocalUnspecified') },
+                    ...(externalVocal ? [{ value: tr.vocalSongId!, label: t('packaging.editor.acc.externalVocal') }] : []),
+                    ...sortVocalCandidates(tracks, tr).map((c) => ({
+                      value: c.id,
+                      text: c.title,
+                      label: `${t('packaging.editor.acc.vocalLabel')} · ${discLabel(c)}${c.title} (${fmtTime(c.duration)})`,
+                    })),
+                  ]}
+                />
                 {tr.vocalSongId && lyricsSwitch(tr.vocalSongId, tr.id, !!tr.vocalShowLyrics)}
               </div>
             )
@@ -1746,22 +1729,18 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
                   {tr.title}
                 </span>
               </div>
-              <select
-                className="input ed-acc-select"
+              <Select
+                className="select ed-acc-select"
                 value={tr.accompanimentSongId ?? ''}
                 disabled={busyId !== null}
-                onChange={(e) => void updateLink(tr.id, e.target.value)}
+                onChange={(v) => void updateLink(tr.id, v)}
                 aria-label={t('packaging.editor.acc.selectAriaLabel', { title: tr.title })}
-              >
-                <option value="">{t('packaging.editor.acc.unspecified')}</option>
-                {externalLinked && <option value={tr.accompanimentSongId}>{t('packaging.editor.acc.externalLinked')}</option>}
-                {options.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {discLabel(c)}
-                    {c.title} ({fmtTime(c.duration)})
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: t('packaging.editor.acc.unspecified') },
+                  ...(externalLinked ? [{ value: tr.accompanimentSongId!, label: t('packaging.editor.acc.externalLinked') }] : []),
+                  ...options.map((c) => ({ value: c.id, text: c.title, label: `${discLabel(c)}${c.title} (${fmtTime(c.duration)})` })),
+                ]}
+              />
               {/* a linked accompaniment in this album has the switch on its own row */}
               {tr.accompanimentSongId && externalLinked && lyricsSwitch(tr.id, tr.accompanimentSongId, !!tr.accompanimentShowLyrics)}
             </div>

@@ -34,7 +34,8 @@
 :root,
 .np,
 .bk,
-.ed-lightbox {
+.ed-lightbox,
+.ui-dark {
   color-scheme: dark;
   --fg: 255 255 255;
   --shadow: 0 0 0;
@@ -92,7 +93,8 @@
 }
 .np,
 .bk,
-.ed-lightbox {
+.ed-lightbox,
+.ui-dark {
   color: var(--text);
 }
 * {

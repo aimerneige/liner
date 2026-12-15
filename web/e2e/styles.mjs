@@ -2,7 +2,7 @@
 // style picker. Fails on page errors.
 //   LINER_PASS=... node e2e/styles.mjs out/   (see lib.mjs)
 import assert from 'node:assert/strict'
-import { login, mockLyrics, start } from './lib.mjs'
+import { choose, login, mockLyrics, start } from './lib.mjs'
 
 const { page, shot, finish } = await start()
 await mockLyrics(page)
@@ -24,10 +24,11 @@ await page.keyboard.press('c')
 await page.click('.style-btn')
 assert.equal(await page.locator('.sp-chip[aria-pressed=true]').getAttribute('data-style'), 'apple')
 assert.deepEqual(await page.locator('.style-key kbd').allTextContents(), ['1', '2', '3'])
-const keyFor = (id) => page.locator(`.style-row:has([data-style="${id}"]) select`)
-await keyFor('live').selectOption('6')
-assert.equal(await keyFor('livehouse').locator('option[value="6"]').evaluate(o => o.disabled), true)
-await keyFor('livehouse').selectOption('C')
+const keyFor = (id) => page.locator(`.style-row:has([data-style="${id}"]) .style-key`)
+await choose(keyFor('live'), '6')
+await keyFor('livehouse').click()
+assert.equal(await page.locator('.ui-select-pop [data-value="6"]').getAttribute('aria-disabled'), 'true')
+await page.locator('.ui-select-pop [data-value="C"]').click()
 await page.keyboard.press('Escape')
 for (const [i, name] of names.entries()) {
   if (i < 3) await page.keyboard.press(String(i + 1))
@@ -51,8 +52,8 @@ await shot('style-settings')
 await page.keyboard.press('Escape')
 await page.click('.style-btn')
 await page.waitForTimeout(500)
-await keyFor('livehouse').selectOption('')
-await keyFor('live').selectOption('')
+await choose(keyFor('livehouse'), '')
+await choose(keyFor('live'), '')
 await shot('style-picker')
 
 await finish()

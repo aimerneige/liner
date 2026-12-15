@@ -139,7 +139,7 @@ export function BookletReader({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (t?.closest('input, textarea, select, [contenteditable]')) return
+      if (t?.closest('input, textarea, select, .ui-select, [contenteditable]')) return
       if (e.key === 'Escape' && !embedded) onClose()
       else if (e.key === 'ArrowRight' && !e.shiftKey) void flip('next')
       else if (e.key === 'ArrowLeft' && !e.shiftKey) void flip('prev')

@@ -6,6 +6,7 @@ import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
+import { Select } from '../components/Select'
 
 const SORTS: { value: AlbumListType; labelKey: `library.sort.${AlbumListType}` }[] = [
   { value: 'newest', labelKey: 'library.sort.newest' },
@@ -120,13 +121,12 @@ export default function LibraryPage() {
         </div>
         <span className="spacer" />
         {canEdit && <FetchCoversButton onFetched={coverFetched} />}
-        <select className="select" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value as AlbumListType)}>
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {t(s.labelKey)}
-            </option>
-          ))}
-        </select>
+        <Select
+          style={{ width: 150 }}
+          value={type}
+          onChange={setType}
+          options={SORTS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
+        />
       </div>
 
       <div className="agrid">

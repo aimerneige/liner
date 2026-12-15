@@ -11,6 +11,7 @@ import { markSongKind } from '../lib/songKind'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './lyricspanel.css'
+import { confirmDialog } from './ConfirmDialog'
 
 type Tab = 'search' | 'edit' | 'offset'
 
@@ -398,7 +399,7 @@ function EditTab({
   }
 
   const remove = async () => {
-    if (!confirm(t('lyrics.panel.deleteConfirm'))) return
+    if (!(await confirmDialog(t('lyrics.panel.deleteConfirm'), { danger: true }))) return
     try {
       await api.deleteLyrics(song.id)
       usePlayer.getState().patchSong(song.id, { hasLyrics: false })

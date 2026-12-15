@@ -97,3 +97,16 @@ export async function mockLyrics(page) {
   )
   await page.route('**/api/lyrics/search?*', (route) => route.fulfill({ json: { candidates: [] } }))
 }
+
+/** picks an option of Liner's dropdown (components/Select.tsx) by its value */
+export async function choose(trigger, value) {
+  await trigger.click()
+  await trigger.page().locator(`.ui-select-pop [role=option][data-value="${value}"]`).click()
+  await trigger.page().locator('.ui-select-pop').waitFor({ state: 'detached' })
+}
+
+/** answers Liner's confirm dialog (components/ConfirmDialog.tsx) with its confirm button */
+export async function confirmYes(page) {
+  await page.locator('.confirm-modal .confirm-actions .btn').last().click()
+  await page.locator('.confirm-modal').waitFor({ state: 'detached' })
+}

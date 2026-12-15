@@ -3,7 +3,7 @@
 //   ND2_URL, ND_USER, ND_PASS  a second Navidrome with the test library, but
 //                              「范特西」 is called "Fantasy" and fripSide is missing
 import assert from 'node:assert/strict'
-import { base, login, start } from './lib.mjs'
+import { base, confirmYes, login, start } from './lib.mjs'
 
 const env = process.env
 const { page, open, shot, step, finish } = await start()
@@ -85,8 +85,8 @@ await step('replace-and-undo', async () => {
   const target = page.locator('.set-found .set-target', { hasText: 'STRAY SHEEP' })
   await target.locator('text=已有数据').waitFor()
   await shot('search')
-  page.once('dialog', (d) => d.accept())
   await target.locator('button').click()
+  await confirmYes(page)
   await page.waitForSelector('.pick-modal', { state: 'detached' })
   assert.equal((await call('GET', `/albums/${now['STRAY SHEEP']}`)).notes, 'about only my railgun')
   await shot('history')

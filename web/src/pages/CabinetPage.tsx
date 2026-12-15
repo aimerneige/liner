@@ -8,6 +8,7 @@ import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
+import { Select } from '../components/Select'
 
 /** The whole library, kept across navigations so returning is instant. */
 const memo: { albums: Album[] | null } = { albums: null }
@@ -112,14 +113,13 @@ export default function CabinetPage() {
               <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('library.cabinet.searchPlaceholder')} />
             </label>
             {genres.length > 1 && (
-              <select className="select" style={{ width: 130 }} value={genre} onChange={(e) => setGenre(e.target.value)}>
-                <option value="">{t('library.cabinet.allGenres')}</option>
-                {genres.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
+              <Select
+                style={{ width: 150 }}
+                aria-label={t('library.cabinet.allGenres')}
+                value={genre}
+                onChange={setGenre}
+                options={[{ value: '', label: t('library.cabinet.allGenres') }, ...genres.map((g) => ({ value: g, label: g }))]}
+              />
             )}
           </>
         )}

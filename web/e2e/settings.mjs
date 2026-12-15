@@ -6,7 +6,7 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { LOCALE, THEME, base, out } from './lib.mjs'
+import { LOCALE, THEME, base, choose, confirmYes, out } from './lib.mjs'
 
 const env = process.env
 mkdirSync(out, { recursive: true })
@@ -89,7 +89,7 @@ await admin.getByLabel('密码', { exact: true }).fill(READER)
 await admin.click('button:has-text("添加用户")')
 const row = admin.locator('.set-user', { hasText: 'Mika' })
 await row.waitFor()
-assert.ok(await admin.locator('.set-user', { hasText: 'Admin' }).locator('select').isDisabled())
+assert.ok(await admin.locator('.set-user', { hasText: 'Admin' }).locator('.ui-select').isDisabled())
 const reader = await open('mika', READER)
 await reader.waitForSelector('.acard')
 
@@ -158,12 +158,12 @@ assert.equal(await status(reader, 'GET', '/settings'), 403)
 
 // --- roles ---
 await admin.goto(`${base}/settings/users`)
-await row.locator('select').selectOption('admin')
+await choose(row.locator('.ui-select'), 'admin')
 await toastText(admin, '已保存')
 await reader.goto(`${base}/album/${album}`)
 await reader.waitForSelector('.track')
 assert.equal(await editLinks(reader), 2)
-await row.locator('select').selectOption('readonly')
+await choose(row.locator('.ui-select'), 'readonly')
 await admin.waitForTimeout(300)
 assert.equal(await status(reader, 'GET', '/settings'), 403)
 
@@ -202,9 +202,9 @@ assert.equal(await theme(), 'light')
 await shot(admin, 'interface-light')
 await admin.click('.seg button:has-text("跟随系统")')
 assert.equal(await theme(), THEME)
-await admin.selectOption('.settings-body .lang-switch-select', 'en')
+await choose(admin.locator('.settings-body .lang-switch-select'), 'en')
 await admin.waitForSelector('h1:has-text("Settings")')
-await admin.selectOption('.settings-body .lang-switch-select', 'zh-CN')
+await choose(admin.locator('.settings-body .lang-switch-select'), 'zh-CN')
 
 // --- phone ---
 const phone = await open('admin', ADMIN, { width: 390, height: 844 })
@@ -219,8 +219,8 @@ for (const s of ['account', 'server', 'users']) {
 
 // --- delete ---
 await admin.goto(`${base}/settings/users`)
-admin.once('dialog', (d) => d.accept())
 await row.locator('[aria-label="删除用户"]').click()
+await confirmYes(admin)
 await row.waitFor({ state: 'detached' })
 
 assert.deepEqual(errors, [])

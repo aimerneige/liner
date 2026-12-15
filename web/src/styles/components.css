@@ -661,3 +661,152 @@
 .pick-item b {
   font-size: 13.5px;
 }
+
+/* ---------- dropdown (components/Select.tsx) ---------- */
+.ui-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-select:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ui-select.select {
+  background-image: none;
+  padding-right: 10px;
+}
+.ui-select.select.open {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: var(--well-focus);
+}
+.ui-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-chev {
+  flex: none;
+  opacity: 0.6;
+  transition: transform 0.2s var(--spring);
+}
+.ui-select.open .ui-select-chev {
+  transform: rotate(180deg);
+}
+.ui-select-pop {
+  position: fixed;
+  z-index: 300;
+  max-width: min(440px, calc(100vw - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgb(var(--surface) / 0.96);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 50px -16px rgb(var(--shadow) / 0.75);
+  color: var(--text);
+  font-size: 13.5px;
+}
+.ui-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.ui-option.active {
+  background: rgb(var(--fg) / 0.08);
+}
+.ui-option.chosen {
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.ui-option.disabled {
+  cursor: default;
+  color: var(--text-3);
+}
+.ui-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-option-check {
+  flex: none;
+}
+
+/* ---------- confirm dialog (components/ConfirmDialog.tsx) ---------- */
+.confirm-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: grid;
+  place-items: center;
+}
+.confirm-modal {
+  position: relative;
+  z-index: 101;
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border-radius: 20px;
+  background: rgb(var(--surface) / 0.97);
+  border: 1px solid var(--line);
+  box-shadow: 0 40px 100px -30px rgb(var(--shadow) / 0.9);
+}
+.confirm-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.confirm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--accent-fg);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.confirm-modal.danger .confirm-icon {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.confirm-body h2 {
+  margin: 2px 0 6px;
+  font-size: 16px;
+}
+.confirm-body p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+.confirm-body h2 + p {
+  margin-top: 0;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 8px 24px -10px var(--danger);
+}
+.btn.danger-solid:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 85%, white);
+}

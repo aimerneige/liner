@@ -7,6 +7,7 @@ import { Avatar } from './components/Avatar'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
+import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
 import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
@@ -57,6 +58,7 @@ export default function App() {
         )}
       </AnimatePresence>
       <Toasts />
+      <ConfirmHost />
     </MotionConfig>
   )
 }
@@ -88,7 +90,7 @@ function Shell() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable], dialog[open]')) return
+      if (t.closest('input, textarea, select, .ui-select, [contenteditable], dialog[open]')) return
       const P = usePlayer.getState()
       if (e.code === 'Space') {
         e.preventDefault()
