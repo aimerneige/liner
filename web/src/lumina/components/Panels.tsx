@@ -142,6 +142,18 @@ export function SettingsPanel() {
             />
           </div>
         )}
+        {s.style === 'cd' && (
+          <div className="cd-display-mode" style={{ marginTop: 12 }}>
+            <Seg
+              value={s.cdDisplay === 'segment' ? 'segment' : 'matrix'}
+              options={[
+                ['matrix', t('lyrics.lumina.cd.displayMatrix')],
+                ['segment', t('lyrics.lumina.cd.displaySegment')],
+              ]}
+              onChange={up('cdDisplay')}
+            />
+          </div>
+        )}
       </Section>
 
       <Section

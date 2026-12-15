@@ -12,7 +12,9 @@ import { clamp01, useFrame } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import type { StyleProps } from './common'
 import { SpectrumUnit, StereoMeters } from './CDMeters'
+import { fitCanvas, segments } from './segment'
 import { fitGrid, icons, loadFont, matrix, type Font } from './vfd'
+import { useStore } from '../core/store'
 import './cd.css'
 
 function Amplifier({ still }: { still: boolean }) {
@@ -101,6 +103,7 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
   const [font, setFont] = useState<Font>()
   const [failed, setFailed] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const tubes = useStore((s) => s.settings.cdDisplay === 'segment')
 
   useEffect(() => {
     let mounted = true
@@ -117,6 +120,7 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
     const box = view.current!
     const el = canvas.current!
     const bar = slider.current!
+    if (tubes) return
     const ctx = el.getContext('2d')
     if (!ctx) setFailed(true)
     if (!ctx || !font) return
@@ -195,7 +199,92 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
       paint.current = undefined
       observer.disconnect()
     }
-  }, [font, number, playing, open, duration])
+  }, [font, number, playing, open, duration, tubes])
+
+  // Segment tube: TRACK, MIN and SEC legends over fixed seven-segment digits,
+  // ▶ and ❚❚ annunciators, and a 30-segment progress bar.
+  useLayoutEffect(() => {
+    if (!tubes) return
+    const box = view.current!
+    const el = canvas.current!
+    const bar = slider.current!
+    const ctx = el.getContext('2d')
+    if (!ctx) return
+    let size: ReturnType<typeof fitCanvas> | undefined
+    let shown = ''
+    const steps = 30
+    const draw = (time: number, force = false) => {
+      if (!size) return
+      const { width, height, dpr } = size
+      const clock = fmtTime(time).padStart(5, '0').replace(':', '')
+      const done = duration && !open ? Math.round(steps * clamp01(time / duration)) : 0
+      // While paused mid-track the colon blinks, as on the hardware.
+      const blink = !playing && time > 0 && !open && Math.floor(performance.now() / 500) % 2 === 1
+      const key = [clock, done, playing, open, number, blink, time > 0].join('/')
+      if (!force && key === shown) return
+      shown = key
+      const s = segments(ctx, width, height)
+      const minutes = clock.length - 2
+      const shape = (dh: number) => {
+        const dw = dh * 0.54
+        const gap = dw * 0.32
+        const icon = dw * 0.7
+        const colon = dw * 0.55
+        const group = (n: number) => n * dw + (n - 1) * gap
+        return { dh, dw, gap, icon, colon, group, total: group(number.length) + 2.4 * gap + icon + 2.4 * gap + group(clock.length) + colon }
+      }
+      let g = shape(height * 0.58)
+      g = shape(g.dh * Math.min(1, (width * 0.9) / g.total))
+      const { dh, dw, gap, icon, group } = g
+      const top = height * 0.22
+      const legend = height * 0.11
+      const legendSize = Math.min(height * 0.13, dw * 0.62)
+      let x = (width - g.total) / 2
+      s.label('TRACK', x + group(number.length) / 2, legend, legendSize)
+      for (const c of number) {
+        s.digit(c, x, top, dw, dh)
+        x += dw + gap
+      }
+      x += 1.4 * gap
+      s.poly(playing && !open ? 1 : 0, [x, top + dh * 0.04, x + icon, top + dh * 0.23, x, top + dh * 0.42])
+      const paused = !playing && time > 0 && !open ? 1 : 0
+      s.rect(paused, x, top + dh * 0.58, icon * 0.36, dh * 0.38)
+      s.rect(paused, x + icon * 0.64, top + dh * 0.58, icon * 0.36, dh * 0.38)
+      x += icon + 2.4 * gap
+      s.label('MIN', x + group(minutes) / 2, legend, legendSize)
+      s.label('SEC', x + group(minutes) + g.colon + gap + group(2) / 2, legend, legendSize)
+      const text = open ? 'OPEn'.padStart(clock.length, ' ') : clock
+      Array.from(text).forEach((c, i) => {
+        if (i === minutes) {
+          s.colon(x - gap / 2 + g.colon / 2, top, dh, open || blink ? 0 : 1)
+          x += g.colon
+        }
+        s.digit(c, x, top, dw, dh)
+        x += dw + gap
+      })
+      const span = width * 0.86
+      const start = (width - span) / 2
+      const y = height * 0.87
+      const h = height * 0.05
+      for (let i = 0; i < steps; i++) s.rect(i < done ? 1 : 0, start + (i * span) / steps, y, (span / steps) * 0.78, h)
+      s.flush()
+      bar.style.left = start / dpr + 'px'
+      bar.style.width = span / dpr + 'px'
+      bar.style.top = (y + h / 2) / dpr + 'px'
+    }
+    const layout = () => {
+      size = fitCanvas(box, el)
+      draw(engine.mediaTime, true)
+    }
+    paint.current = draw
+    layout()
+    const observer = new ResizeObserver(layout)
+    observer.observe(box)
+    return () => {
+      paint.current = undefined
+      observer.disconnect()
+    }
+  }, [tubes, number, playing, open, duration])
 
   useFrame(() => {
     const time = engine.mediaTime
@@ -206,9 +295,9 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
   })
 
   return (
-    <div className="hf-display hf-glass" data-failed={failed}>
+    <div className="hf-display hf-glass" data-failed={failed && !tubes}>
       <div className="hf-dots" ref={view}>
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={canvas} key={tubes ? 'segment' : 'matrix'} data-tube={tubes || undefined} aria-hidden="true" />
         <span className="hf-readout">
           TRACK {number} · {open ? 'OPEN' : fmtTime(elapsed).padStart(5, '0')}
         </span>

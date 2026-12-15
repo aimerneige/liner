@@ -871,3 +871,15 @@
   .hf-scene { width: min(94vw, 50vh); height: calc(100% - 84px); margin-bottom: 43px; gap: 2.2vh; }
   .hf-top { height: 10vh; }
 }
+
+/* Segment tubes: the control-grid mesh in front of the phosphor. */
+.hf-dots:has(canvas[data-tube])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(60deg, #010a09aa 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-60deg, #010a09aa 0 1px, transparent 1px 4px);
+  opacity: 0.3;
+}

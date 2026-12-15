@@ -153,6 +153,8 @@ export const lyrics = {
       cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・単色ドットマトリクス VFD' },
     },
     cd: {
+      displayMatrix: 'ドットマトリクス',
+      displaySegment: 'セグメント管',
       bitmapHint: 'CD モードは固定のドットフォントです。文字サイズは画素単位で段階的に変わります。',
       stop: '停止して曲の先頭に戻る',
       open: 'トレイを開く',

@@ -162,6 +162,38 @@ await step('booklet', async () => {
   await page.waitForSelector('.hf-vfd [aria-current=true] .hf-translation')
 })
 
+// Settings switch the rack between the dot matrix and segment tubes; the
+// LD-80 lyric monitor stays a matrix either way.
+const setDisplay = async (index) => {
+  await page.keyboard.press('s')
+  await page.locator('.cd-display-mode button').nth(index).click()
+  await page.keyboard.press('s')
+  await page.waitForSelector('.drawer', { state: 'detached' })
+}
+const lit = (selector) =>
+  page.locator(selector).evaluate((el) => {
+    const data = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
+    let n = 0
+    for (let i = 0; i < data.length; i += 4) if (data[i + 1] > 200 && data[i + 3] > 200) n++
+    return n
+  })
+await step('segments', async () => {
+  await setDisplay(1)
+  await page.waitForSelector('.hf-analyzer canvas[data-tube]')
+  await page.waitForSelector('.hf-display canvas[data-tube]')
+  await page.waitForTimeout(400)
+  assert.ok((await lit('.hf-display canvas')) > 200)
+  assert.ok((await lit('.hf-analyzer canvas')) > 50)
+  await checkMatrix()
+  const range = await page.locator('.hf-display input').boundingBox()
+  const display = await page.locator('.hf-display').boundingBox()
+  assert.ok(range.y > display.y + display.height * 0.6 && range.y + range.height < display.y + display.height + 4)
+  await shot('segments')
+  await setDisplay(0)
+  await page.waitForSelector('.hf-display canvas[data-pitch]')
+  await checkRack()
+})
+
 await step('mobile', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -188,5 +220,9 @@ await step('mobile', async () => {
   await page.locator('.sp-chip').filter({ hasText: 'CD 机' }).click()
   await page.waitForSelector('.hf-transport')
   assert.equal(await page.locator('.style-picker').count(), 0)
+  await setDisplay(1)
+  await page.waitForSelector('.hf-display canvas[data-tube]')
+  assert.ok((await lit('.hf-display canvas')) > 50)
+  await shot('mobile-segments')
 })
 await finish()

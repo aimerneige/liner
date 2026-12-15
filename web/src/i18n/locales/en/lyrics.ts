@@ -153,6 +153,8 @@ export const lyrics = {
       cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Monochrome dot-matrix VFD' },
     },
     cd: {
+      displayMatrix: 'Dot matrix',
+      displaySegment: 'Segment VFD',
       bitmapHint: 'CD mode uses fixed bitmap glyphs. Size changes in whole pixels, so nearby settings may look identical.',
       stop: 'Stop and rewind',
       open: 'Open CD tray',

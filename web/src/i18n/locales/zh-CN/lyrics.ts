@@ -151,6 +151,8 @@ export const lyrics = {
       cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏' },
     },
     cd: {
+      displayMatrix: '点阵屏',
+      displaySegment: '数码管',
       bitmapHint: 'CD 机固定使用点阵字库。字号按整格调整，部分相邻档位显示相同。',
       stop: '停止并回到开头',
       open: '打开碟仓',

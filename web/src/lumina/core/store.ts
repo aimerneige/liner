@@ -24,6 +24,9 @@ export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 
 
 export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
 
+/** how the CD rack's analyzer and deck counter are lit: LD-80 dot matrix or segment VFD */
+export type CDDisplayMode = 'matrix' | 'segment'
+
 /** what plays in place of lyrics when a song has none */
 export type IdleVisual = 'spectrogram' | 'radial' | 'bars' | 'wave' | 'off'
 export const IDLE_VISUALS: IdleVisual[] = ['spectrogram', 'radial', 'bars', 'wave', 'off']
@@ -63,6 +66,7 @@ export interface Settings {
   /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
   ktvMode: KaraokeMode
   idleVisual: IdleVisual
+  cdDisplay: CDDisplayMode
   /** unused in Liner (the player owns volume); kept so lumina code type-checks */
   volume: number
 }
@@ -86,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   perf: 'high',
   ktvMode: 'track',
   idleVisual: 'spectrogram',
+  cdDisplay: 'matrix',
   volume: 0.9,
 }
 
