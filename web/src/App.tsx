@@ -1,6 +1,7 @@
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
 import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { onUnauthorized, setOnForbidden } from './api/client'
 import { Avatar } from './components/Avatar'
@@ -168,7 +169,10 @@ function Shell() {
         </main>
         <PlayerBar />
       </LayoutGroup>
-      <AnimatePresence>{npOpen && <NowPlaying key="np" />}</AnimatePresence>
+      {/* .shell is position: fixed, so it is its own stacking context: rendered
+          inside it, Now Playing would sit under body-portaled overlays such as
+          the 360° inspector whatever its z-index. */}
+      {createPortal(<AnimatePresence>{npOpen && <NowPlaying key="np" />}</AnimatePresence>, document.body)}
     </motion.div>
   )
 }

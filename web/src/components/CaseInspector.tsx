@@ -100,7 +100,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (booklet !== null) return
+      // Now Playing (lyrics) can be pulled up over the inspector: its keys win
+      if (booklet !== null || usePlayer.getState().nowPlayingOpen) return
       if (e.key === 'Escape') {
         e.preventDefault()
         onClose()
