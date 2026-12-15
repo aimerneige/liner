@@ -3,7 +3,7 @@ import { engine } from '../core/engine'
 import { lineProgress, useLyricState } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import { seekToLine, type StyleProps } from './common'
-import { gridSize, loadFont, matrix, typeset, type Font } from './vfd'
+import { gridSize, icons, loadFont, matrix, typeset, type Font } from './vfd'
 
 interface DisplayProps extends Pick<StyleProps, 'lyrics' | 'track' | 'settings'> {
   number: string
@@ -18,8 +18,7 @@ interface Target {
   height: number
 }
 
-const pause = ['110011', '110011', '110011', '110011', '110011', '110011', '110011']
-const play = ['10000', '11100', '11110', '11111', '11110', '11100', '10000']
+const { pause, play } = icons
 
 export function CDDisplay({ lyrics, track, settings, number, playing, duration, message }: DisplayProps) {
   const screen = useRef<HTMLDivElement>(null)

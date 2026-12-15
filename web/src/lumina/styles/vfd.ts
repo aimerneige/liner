@@ -59,6 +59,33 @@ export function gridSize(width: number, height: number, dpr: number, scale: numb
   return { pitch, cols: Math.floor(width / pitch), rows: Math.floor(height / pitch) }
 }
 
+// Smaller panels pick the coarsest whole-pixel pitch that still holds the
+// minimum layout, and never fall below a 2 px emitter with its gutter.
+export function fitGrid(view: HTMLElement, el: HTMLCanvasElement, minCols: number, minRows: number) {
+  const dpr = window.devicePixelRatio
+  const width = view.clientWidth * dpr
+  const height = view.clientHeight * dpr
+  const pitch = Math.max(2, Math.floor(Math.min(width / minCols, height / minRows)))
+  const cols = Math.floor(width / pitch)
+  const rows = Math.floor(height / pitch)
+  const key = [dpr, pitch, cols, rows].join('/')
+  if (cols > 0 && rows > 0 && el.dataset.grid !== key) {
+    el.dataset.grid = key
+    el.dataset.pitch = String(pitch)
+    el.width = cols * pitch
+    el.height = rows * pitch
+    el.style.width = el.width / dpr + 'px'
+    el.style.height = el.height / dpr + 'px'
+  }
+  return { key, pitch, cols, rows, scale: pitch / dpr }
+}
+
+export const icons = {
+  play: ['10000', '11100', '11110', '11111', '11110', '11100', '10000'],
+  pause: ['110011', '110011', '110011', '110011', '110011', '110011', '110011'],
+  stop: ['111111', '111111', '111111', '111111', '111111', '111111'],
+}
+
 export interface Cell {
   glyph: Glyph
   x: number
@@ -121,20 +148,38 @@ const levels = ['#081e1b', '#387468', '#59b3a0', '#79e3cb', '#89ffe0', '#e0fff8'
 // Use one fixed lower drive level for the gutter of each square emitter.
 const edge2 = ['#02100e', '#234c43', '#387c6d', '#509e8c', '#60c5a9', '#97ebda']
 const edge3 = ['#010a09', '#102822', '#194035', '#215247', '#296a59', '#4a8c7b']
-export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: number, rows: number, font: Font) {
+export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: number, rows: number, font?: Font) {
   ctx.imageSmoothingEnabled = false
   const edge = pitch === 2 ? edge2 : pitch === 3 ? edge3 : null
   const size = Math.max(1, pitch - Math.max(1, Math.round(pitch * 0.19)))
   const state = new Uint8Array(cols * rows)
-  const dot = (x: number, y: number, level: number) => {
-    if (x < 0 || x >= cols || y < 0 || y >= rows || state[y * cols + x] === level) return
-    state[y * cols + x] = level
+  let next: Uint8Array | null = null
+  const paint = (i: number, level: number) => {
+    state[i] = level
+    const x = i % cols
+    const y = (i - x) / cols
     if (edge) {
       ctx.fillStyle = edge[level]
       ctx.fillRect(x * pitch, y * pitch, pitch, pitch)
     }
     ctx.fillStyle = levels[level]
     ctx.fillRect(x * pitch, y * pitch, size, size)
+  }
+  const dot = (x: number, y: number, level: number) => {
+    if (x < 0 || x >= cols || y < 0 || y >= rows) return
+    if (next) next[y * cols + x] = level
+    else if (state[y * cols + x] !== level) paint(y * cols + x, level)
+  }
+  // Compose a whole picture off-glass, then drive only the dots that changed.
+  const frame = (draw: () => void) => {
+    next = new Uint8Array(cols * rows)
+    try {
+      draw()
+    } finally {
+      const target = next
+      next = null
+      for (let i = 0; i < target.length; i++) if (target[i] !== state[i]) paint(i, target[i])
+    }
   }
   const tile = document.createElement('canvas')
   tile.width = tile.height = pitch
@@ -146,9 +191,9 @@ export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: numbe
   ctx.fillStyle = ctx.createPattern(tile, 'repeat')!
   ctx.fillRect(0, 0, cols * pitch, rows * pitch)
 
-  const icon = (pattern: string[], x: number, y: number) => {
+  const icon = (pattern: string[], x: number, y: number, level = 5) => {
     pattern.forEach((row, dy) => {
-      for (let dx = 0; dx < row.length; dx++) if (row[dx] === '1') dot(x + dx, y + dy, 5)
+      for (let dx = 0; dx < row.length; dx++) if (row[dx] === '1') dot(x + dx, y + dy, level)
     })
   }
   const ink = (row: Row, x: number, y: number, level: number, zoom = 1, time?: number) => {
@@ -166,6 +211,7 @@ export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: numbe
     }
   }
   const label = (text: string, x: number, y: number, width: number, level: number, zoom = 1) => {
+    if (!font) return
     const limit = Math.floor(width / zoom)
     const [row, more] = typeset(font, text, limit)
     if (!row) return
@@ -181,5 +227,32 @@ export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: numbe
     for (let x = 4; x < cols - 4; x += 2) dot(x, y, 1)
   }
 
-  return { dot, ink, icon, label, rule }
+  // 3×5 legend face for scale markings too narrow for the LD-80 font.
+  const small = (text: string, x: number, y: number, level: number) => {
+    for (const c of text) {
+      const pattern = legend[c]
+      if (pattern) icon(pattern, x, y, level)
+      x += (pattern?.[0].length ?? 2) + 1
+    }
+  }
+
+  return { dot, frame, ink, icon, label, rule, small }
 }
+
+const legend: Record<string, string[]> = {
+  '0': ['111', '101', '101', '101', '111'],
+  '1': ['01', '11', '01', '01', '01'],
+  '2': ['111', '001', '111', '100', '111'],
+  '3': ['111', '001', '111', '001', '111'],
+  '4': ['101', '101', '111', '001', '001'],
+  '5': ['111', '100', '111', '001', '111'],
+  '6': ['111', '100', '111', '101', '111'],
+  '7': ['111', '001', '001', '001', '001'],
+  '8': ['111', '101', '111', '101', '111'],
+  '9': ['111', '101', '111', '001', '111'],
+  k: ['100', '101', '110', '110', '101'],
+  '.': ['0', '0', '0', '0', '1'],
+  '-': ['000', '000', '111', '000', '000'],
+}
+export const smallWidth = (text: string) =>
+  Array.from(text).reduce((w, c) => w + (legend[c]?.[0].length ?? 2) + 1, -1)

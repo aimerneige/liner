@@ -1,5 +1,5 @@
 import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { sized } from '../../api/client'
 import { Cover } from '../../components/Cover'
@@ -12,6 +12,7 @@ import { clamp01, useFrame } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import type { StyleProps } from './common'
 import { SpectrumUnit, StereoMeters } from './CDMeters'
+import { fitGrid, icons, loadFont, matrix, type Font } from './vfd'
 import './cd.css'
 
 function Amplifier({ still }: { still: boolean }) {
@@ -88,69 +89,142 @@ function Amplifier({ still }: { still: boolean }) {
   )
 }
 
-const segments = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg']
-function Digits({ value }: { value: string }) {
-  return (
-    <span className="hf-digits" aria-label={value}>
-      {Array.from(value, (c, i) =>
-        c === ':' ? (
-          <i className="hf-colon" key={i} />
-        ) : (
-          <span key={i}>
-            {Array.from('abcdefg', (seg) => (
-              <i key={seg} className={segments[+c]?.includes(seg) ? 'lit' : ''} />
-            ))}
-          </span>
-        ),
-      )}
-    </span>
-  )
-}
-
+// The deck's own VFD: TRACK, the counter and the progress row share one
+// fixed dot grid with the LD-80 monitor, its glyphs and its drive levels.
 function Display({ number, playing, open }: { number: string; playing: boolean; open: boolean }) {
   const t = useT()
   const duration = usePlayer((s) => s.duration)
-  const [elapsed, setElapsed] = useState(0)
+  const view = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const slider = useRef<HTMLInputElement>(null)
-  const previous = useRef(-1)
+  const paint = useRef<(time: number) => void>(undefined)
+  const [font, setFont] = useState<Font>()
+  const [failed, setFailed] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    let mounted = true
+    loadFont().then(
+      (loaded) => mounted && setFont(() => loaded),
+      () => mounted && setFailed(true),
+    )
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const box = view.current!
+    const el = canvas.current!
+    const bar = slider.current!
+    const ctx = el.getContext('2d')
+    if (!ctx) setFailed(true)
+    if (!ctx || !font) return
+    const counter = (time: number) => fmtTime(time).padStart(5, '0')
+    // TRACK 01 ▶ 00:00 in double-size glyphs above the progress row. A narrow
+    // deck drops the legend, then halves the glyphs, rather than cropping.
+    const tiers = [
+      { zoom: 2, legend: true },
+      { zoom: 2, legend: false },
+      { zoom: 1, legend: true },
+      { zoom: 1, legend: false },
+    ].map(({ zoom, legend }) => {
+      const cell = 6 * zoom
+      const gap = 2 * zoom
+      const lead = legend ? 30 + 2 * zoom : 0
+      return { zoom, legend, lead, gap, width: lead + number.length * cell + 2 * gap + 7 + 2 * gap + 5 * cell, height: 10 * zoom + 2 }
+    })
+    let tier = tiers[0]
+    let grid: ReturnType<typeof fitGrid> | undefined
+    let glass: ReturnType<typeof matrix> | undefined
+    let shown = ''
+    const draw = (time: number, force = false) => {
+      if (!grid || !glass) return
+      const { cols, rows } = grid
+      const { zoom, legend, lead, gap, width, height } = tier
+      const cell = 6 * zoom
+      const clock = counter(time)
+      const span = Math.min(cols - 4, Math.max(width, Math.round(cols * 0.87)))
+      const start = Math.floor((cols - span) / 2)
+      const done = duration && !open ? Math.round(span * clamp01(time / duration)) : 0
+      const key = [clock, done, playing, open, number].join('/')
+      if (!force && key === shown) return
+      shown = key
+      const m = glass
+      // Ascii ink occupies glyph rows 2 to 9, so centre that band, not the cell.
+      const top = Math.floor((rows - height) / 2) - 2 * zoom
+      const middle = top + 6 * zoom
+      const y = top + 12 * zoom + 1
+      const left = Math.floor((cols - width) / 2)
+      m.frame(() => {
+        if (legend) m.label('TRACK', left, middle - 6, 30, 3)
+        m.label(number, left + lead, top, number.length * cell, 5, zoom)
+        const x = left + lead + number.length * cell + 2 * gap
+        if (open) m.label('OPEN', x, top, 4 * cell + 7 + 2 * gap, 5, zoom)
+        else {
+          m.icon(playing ? icons.play : time ? icons.pause : icons.stop, x, middle - 3)
+          m.label(clock, x + 7 + 2 * gap, top, 5 * cell, 5, zoom)
+        }
+        for (let dx = 0; dx < span; dx++) m.dot(start + dx, y, dx < done ? 4 : 1)
+        if (done) m.dot(start + done - 1, y, 5)
+      })
+      // Lay the transparent range input over exactly the dotted progress row.
+      const offset = (box.clientWidth - el.clientWidth) / 2
+      const above = (box.clientHeight - el.clientHeight) / 2
+      bar.style.left = offset + start * grid.scale + 'px'
+      bar.style.width = span * grid.scale + 'px'
+      bar.style.top = above + (y + 0.5) * grid.scale + 'px'
+    }
+    const layout = () => {
+      const dpr = window.devicePixelRatio
+      const room = (n: number) => Math.floor((n * dpr) / 2)
+      tier = tiers.find((t) => t.width + 4 <= room(box.clientWidth) && t.height + 2 <= room(box.clientHeight)) ?? tiers.at(-1)!
+      el.dataset.zoom = String(tier.zoom * (tier.legend ? 1 : -1))
+      const next = fitGrid(box, el, tier.width + 8, tier.height + 2)
+      if (next.key !== grid?.key) {
+        grid = next
+        glass = matrix(ctx, next.pitch, next.cols, next.rows, font)
+      }
+      draw(engine.mediaTime, true)
+    }
+    paint.current = draw
+    layout()
+    const observer = new ResizeObserver(layout)
+    observer.observe(box)
+    return () => {
+      paint.current = undefined
+      observer.disconnect()
+    }
+  }, [font, number, playing, open, duration])
+
   useFrame(() => {
     const time = engine.mediaTime
     if (Math.floor(time) !== elapsed) setElapsed(Math.floor(time))
+    paint.current?.(time)
     const bar = slider.current
-    if (!bar || !duration) return
-    const position = Math.round(1000 * clamp01(time / duration))
-    if (position === previous.current && Math.abs(bar.valueAsNumber - time) < 0.1) return
-    previous.current = position
-    bar.valueAsNumber = time
-    bar.style.setProperty('--position', `${position / 10}%`)
+    if (bar && duration && Math.abs(bar.valueAsNumber - time) >= 0.1) bar.valueAsNumber = time
   })
 
   return (
-    <div className="hf-display hf-glass">
-      <div>
-        <small>TRACK</small>
-        <Digits value={number} />
+    <div className="hf-display hf-glass" data-failed={failed}>
+      <div className="hf-dots" ref={view}>
+        <canvas ref={canvas} aria-hidden="true" />
+        <span className="hf-readout">
+          TRACK {number} · {open ? 'OPEN' : fmtTime(elapsed).padStart(5, '0')}
+        </span>
+        <input
+          ref={slider}
+          aria-label={t('player.bar.progress')}
+          type="range"
+          min={0}
+          step={0.01}
+          max={duration || 1}
+          defaultValue={0}
+          disabled={!duration || open}
+          onPointerUp={(e) => e.currentTarget.blur()}
+          onChange={(e) => engine.seek(e.currentTarget.valueAsNumber)}
+        />
       </div>
-      {open ? (
-        <b>OPEN</b>
-      ) : (
-        <>
-          {playing ? <Play /> : elapsed ? <Pause /> : <Square />}
-          <Digits value={fmtTime(elapsed).padStart(5, '0')} />
-        </>
-      )}
-      <input
-        ref={slider}
-        aria-label={t('player.bar.progress')}
-        type="range"
-        min={0}
-        step={0.01}
-        max={duration || 1}
-        defaultValue={0}
-        disabled={!duration || open}
-        onPointerUp={(e) => e.currentTarget.blur()}
-        onChange={(e) => engine.seek(e.currentTarget.valueAsNumber)}
-      />
     </div>
   )
 }

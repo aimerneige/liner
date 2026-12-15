@@ -5,13 +5,14 @@ import { engine } from '../core/engine'
 import { clamp01, useFrame } from '../core/hooks'
 import { useStore, type Settings } from '../core/store'
 import { bandsLog } from '../visual/Spectrum'
+import { fitGrid, matrix, smallWidth } from './vfd'
 
 const frequencies = ['43', '80', '150', '285', '540', '1k', '1.9k', '3.6k', '6.8k', '13k']
 const columns = 40
-const rows = 16
 
 export function SpectrumUnit({ settings }: { settings: Settings }) {
   const t = useT()
+  const view = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLCanvasElement>(null)
   const [wave, setWave] = useState(false)
   const [peak, setPeak] = useState(true)
@@ -20,45 +21,84 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
   const rate = settings.perf === 'eco' ? 15 : 30
 
   useEffect(() => {
+    const box = view.current!
     const canvas = screen.current!
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const values = new Float32Array(columns)
     const peaks = new Float32Array(columns)
+    let grid: ReturnType<typeof fitGrid> | undefined
+    let glass: ReturnType<typeof matrix> | undefined
     let last = 0
-    const draw = (now: number) => {
-      const dt = (now - last) / 1000
-      if (dt < 1 / rate && last) return
+    const draw = (now: number, force = false) => {
+      const dt = Math.min(0.25, (now - last) / 1000)
+      if (!force && dt < 1 / rate && last) return
       last = now
-      const { width, height } = canvas
-      ctx.clearRect(0, 0, width, height)
-      if (!enabled) return
-      if (wave) {
-        ctx.beginPath()
-        for (let x = 0; x < width; x++) {
-          const sample = engine.wave[Math.floor((x * engine.wave.length) / width)]
-          ctx.lineTo(x, height / 2 + (playing ? ((sample - 128) / 128) * height * 0.7 : 0))
+      if (!grid || !glass) return
+      const { cols, rows } = grid
+      // 40 bands of equal dot width, one dark column between them; the scale
+      // legend sits under every fourth band, on the same matrix.
+      const band = Math.max(1, Math.floor((cols + 1) / columns) - 1)
+      const span = columns * (band + 1) - 1
+      const left = Math.floor((cols - span) / 2)
+      const legend = rows - 6
+      const floor = legend - 2
+      const height = floor - 1
+      const m = glass
+      m.frame(() => {
+        // Every legend needs a dark dot either side, else only every other one.
+        const every = Math.max(...frequencies.map(smallWidth)) + 2 > 4 * (band + 1) ? 2 : 1
+        frequencies.forEach((f, i) => {
+          if (i % every) return
+          const center = left + (i * 4 + 2) * (band + 1) - 1
+          m.small(f, Math.round(center - smallWidth(f) / 2), legend, 3)
+        })
+        if (!enabled) return
+        if (wave) {
+          const mid = 1 + Math.floor(height / 2)
+          let prev = mid
+          for (let x = left; x < left + span; x++) {
+            const sample = engine.wave[Math.floor(((x - left) * engine.wave.length) / span)] ?? 128
+            const y = playing ? Math.round(mid - ((sample - 128) / 128) * height * 0.7) : mid
+            const to = Math.max(1, Math.min(floor, y))
+            for (let k = Math.min(prev, to); k <= Math.max(prev, to); k++) m.dot(x, k, 4)
+            m.dot(x, to, 5)
+            prev = to
+          }
+          return
         }
-        ctx.strokeStyle = '#7cffe3'
-        ctx.lineWidth = 3
-        ctx.stroke()
-        return
-      }
-      if (playing) bandsLog(values, engine.freq)
-      const w = width / columns
-      const h = height / rows
-      for (let i = 0; i < columns; i++) {
-        const lit = Math.round(values[i] * rows)
-        peaks[i] = Math.max(lit, peaks[i] - dt * 8)
-        for (let j = 0; j < rows; j++) {
-          const cap = peak && j === Math.round(peaks[i]) - 1
-          ctx.fillStyle = j === 0 || j < lit || cap ? (j >= 14 ? '#ff6447' : j >= 11 || cap ? '#ffcd6c' : '#65fadd') : '#192926'
-          ctx.fillRect(i * w + 2, height - (j + 1) * h, w - 4, h - 2)
+        if (playing) bandsLog(values, engine.freq)
+        else values.fill(0)
+        for (let i = 0; i < columns; i++) {
+          const lit = Math.round(values[i] * height)
+          peaks[i] = Math.max(values[i], peaks[i] - dt * 0.5)
+          const cap = Math.round(peaks[i] * height)
+          const x = left + i * (band + 1)
+          for (let dx = 0; dx < band; dx++) {
+            m.dot(x + dx, floor, 2)
+            for (let j = 1; j <= lit; j++) m.dot(x + dx, floor - j, 4)
+            if (peak && cap > lit) m.dot(x + dx, floor - cap, 5)
+            else if (lit) m.dot(x + dx, floor - lit, 5)
+          }
         }
-      }
+      })
     }
-    draw(performance.now())
-    if (enabled && playing && settings.intensity > 0) return engine.subscribe(({ now }) => draw(now))
+    const layout = () => {
+      const next = fitGrid(box, canvas, 2 * columns + 6, 34)
+      if (next.key !== grid?.key) {
+        grid = next
+        glass = matrix(ctx, next.pitch, next.cols, next.rows)
+      }
+      draw(performance.now(), true)
+    }
+    layout()
+    const observer = new ResizeObserver(layout)
+    observer.observe(box)
+    const stop = enabled && playing && settings.intensity > 0 ? engine.subscribe(({ now }) => draw(now)) : undefined
+    return () => {
+      observer.disconnect()
+      stop?.()
+    }
   }, [enabled, playing, wave, peak, rate, settings.intensity])
 
   return (
@@ -70,11 +110,8 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
         ANALYZER
       </div>
       <div className="hf-screen hf-glass" aria-hidden="true">
-        <canvas width={960} height={144} ref={screen} />
-        <div>
-          {frequencies.map((f) => (
-            <span key={f}>{f}</span>
-          ))}
+        <div className="hf-dots" ref={view}>
+          <canvas ref={screen} />
         </div>
       </div>
       <div className="hf-modes">

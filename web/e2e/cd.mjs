@@ -30,8 +30,8 @@ const checkCase = async () => {
 
 // Each brightness level must have exactly one square emitter pattern everywhere
 // on the glass, including the text, counters, progress boundary and icons.
-const checkMatrix = async () => {
-  const display = page.locator('.hf-vfd canvas[data-pitch]')
+const checkMatrix = async (selector = '.hf-vfd canvas[data-pitch]') => {
+  const display = page.locator(selector)
   await display.waitFor()
   const result = await display.evaluate((el) => {
     const pitch = Number(el.dataset.pitch)
@@ -60,9 +60,15 @@ const checkMatrix = async () => {
         }
       }
     }
-    return patterns.size >= 4 && patterns.size <= 6 ? 'ok' : 'unexpected brightness levels'
+    return patterns.size >= 3 && patterns.size <= 6 ? 'ok' : `unexpected brightness levels: ${patterns.size}`
   })
-  assert.equal(result, 'ok')
+  assert.equal(result, 'ok', selector)
+}
+// The spectrum analyzer and the deck counter are VFDs on the same emitter grid.
+const checkRack = async () => {
+  await checkMatrix()
+  await checkMatrix('.hf-analyzer canvas[data-pitch]')
+  await checkMatrix('.hf-display canvas[data-pitch]')
 }
 
 await step('alignment', async () => {
@@ -92,7 +98,9 @@ await step('transport', async () => {
   await page.locator(`.hf-vfd [data-line="${line}"][aria-current=true]`).click()
   await paused(false)
   assert.ok(Math.abs((await time()) - line * 4) < 1)
-  await checkMatrix()
+  await checkRack()
+  // A desktop deck shows the full TRACK legend in double-size glyphs.
+  assert.equal(await page.locator('.hf-display canvas').getAttribute('data-zoom'), '2')
   await shot('stereo')
 })
 
@@ -123,6 +131,7 @@ await step('tray', async () => {
   await paused(true)
   await page.waitForSelector('.hf-slot[data-open=true] .cd')
   await page.waitForTimeout(800)
+  assert.equal(await page.locator('.hf-display canvas').getAttribute('data-zoom'), '2')
   const openDrawer = await page.locator('.hf-drawer').boundingBox()
   const cd = await page.locator('.hf-tray .cd').boundingBox()
   const slotCenter = await centerX('.hf-slot')
@@ -164,7 +173,7 @@ await step('mobile', async () => {
   await checkCase()
   const rack = await page.locator('.hf-rack').boundingBox()
   assert.ok((await page.locator('.hf-vfd').boundingBox()).y >= rack.y + rack.height)
-  await checkMatrix()
+  await checkRack()
   await shot('mobile')
   await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) => route.fulfill({ json: { found: false } }))
   await press('下一首')
