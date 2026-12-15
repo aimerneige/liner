@@ -53,6 +53,8 @@ export interface Settings {
   weight: number
   accent: string | null
   intensity: number
+  /** concert crowds and penlights move on the detected beat */
+  beatSync: boolean
   bgMode: BgMode
   bgDim: number
   showTranslation: boolean
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weight: 0,
   accent: null,
   intensity: 1,
+  beatSync: true,
   bgMode: 'auto',
   bgDim: 0.35,
   showTranslation: true,

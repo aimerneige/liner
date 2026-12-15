@@ -102,6 +102,8 @@ export const lyrics = {
       customColor: 'Custom color',
       animSection: 'Motion & Background',
       intensity: 'Motion Intensity',
+      beatSync: 'Crowd Follows the Beat',
+      beatSyncHint: 'Crowd and penlights move on the detected beat',
       bgAuto: 'Auto',
       bgCover: 'Cover',
       bgPalette: 'Fluid Palette',

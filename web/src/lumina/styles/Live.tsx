@@ -28,6 +28,8 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
   const { perf } = settings
   const intensity = useRef(settings.intensity)
   intensity.current = settings.intensity
+  const beatSync = useRef(settings.beatSync)
+  beatSync.current = settings.beatSync
   useLayoutEffect(() => {
     const el = canvas.current!
     const scene = createConcert(el, venue, perf)
@@ -40,7 +42,7 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
       strength = intensity.current
       scene.draw(engine.mediaTime * strength, engine.beat * strength, engine.bass * strength, {
         phase: engine.groove.phase,
-        lock: Math.min(1, engine.groove.lock * strength),
+        lock: beatSync.current ? Math.min(1, engine.groove.lock * strength) : 0,
       })
     }
     const resize = new ResizeObserver(() => {

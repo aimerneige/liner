@@ -100,6 +100,8 @@ export const lyrics = {
       customColor: '自定义颜色',
       animSection: '动画与背景',
       intensity: '动画强度',
+      beatSync: '观众跟随节拍',
+      beatSyncHint: '观众与应援棒踩着检测到的节拍动作',
       bgAuto: '自动',
       bgCover: '封面',
       bgPalette: '色板流体',

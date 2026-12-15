@@ -237,6 +237,14 @@ export function SettingsPanel() {
           onChange={up('intensity')}
           fmt={(v) => `${Math.round(v * 100)}%`}
         />
+        {(s.style === 'live' || s.style === 'livehouse') && (
+          <Toggle
+            label={t('lyrics.lumina.settings.beatSync')}
+            hint={t('lyrics.lumina.settings.beatSyncHint')}
+            value={s.beatSync}
+            onChange={up('beatSync')}
+          />
+        )}
         <Seg
           value={s.bgMode}
           options={[
