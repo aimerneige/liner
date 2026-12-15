@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { engine } from '../core/engine'
 import { hexToRgb } from '../core/color'
 import type { Palette } from '../core/types'
+import { coverTexture } from './coverTexture'
 
 interface Props {
   cover?: string
@@ -27,7 +28,8 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uTex; uniform float uT, uBass, uEnergy, uAspect, uMesh, uHasTex;
 uniform vec3 uC0, uC1, uC2, uC3;
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
-vec3 sampleCover(vec2 q){ return texture(uTex, fract(q)).rgb; }
+// mirrored wrap (set on the texture): copies meet without seams
+vec3 sampleCover(vec2 q){ return texture(uTex, q).rgb; }
 float blob(vec2 uv, vec2 c, float r){ return smoothstep(r, 0., length(uv-c)); }
 void main(){
   vec2 uv = vUv; vec2 p = (uv-0.5); p.x *= uAspect;
@@ -36,7 +38,8 @@ void main(){
   // cover layers: rotated, scaled & domain-warped copies (Apple-like)
   for (int i=0;i<4;i++){
     float fi = float(i);
-    vec2 q = p * (0.9 + fi*0.35 - uBass*0.15);
+    // large scales only: a few broad colour fields, not a crowd of small ones
+    vec2 q = p * (0.55 + fi*0.2 - uBass*0.1);
     q = rot(t*(0.07+fi*0.035)*(mod(fi,2.)>0.5?-1.:1.) + fi*1.7) * q;
     q += 0.12*vec2(sin(t*0.31+fi*2.1+q.y*3.), cos(t*0.27+fi*1.3+q.x*3.));
     vec3 c = sampleCover(q + 0.5 + vec2(fi*0.21, fi*0.37));
@@ -110,9 +113,11 @@ export function AmbientBg({
     const tex = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 30, 80, 255]))
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
+    gl.generateMipmap(gl.TEXTURE_2D)
     texRef.current = { gl, tex, has: false }
     const U = (n: string) => gl.getUniformLocation(prog, n)
     const u = {
@@ -128,13 +133,15 @@ export function AmbientBg({
     let bass = 0
     let lastDraw = 0
     const unsub = engine.subscribe((f) => {
-      // render at ~30fps — the CSS blur hides it, and it halves GPU cost
+      // ~30fps is plenty for a field that drifts this slowly
       if (f.now - lastDraw < 32) return
       const dt = (f.now - lastDraw) / 1000
       lastDraw = f.now
       const P = props.current
       const r = cv.getBoundingClientRect()
-      const W = 96
+      // A fifth of the CSS width: the output is smooth, so the browser's
+      // upscale stays soft. Far fewer pixels and the upscale shows steps.
+      const W = Math.max(96, Math.min(384, Math.round(r.width / 5)))
       const H = Math.max(16, Math.round((W * r.height) / Math.max(1, r.width)))
       if (cv.width !== W || cv.height !== H) {
         cv.width = W
@@ -179,16 +186,18 @@ export function AmbientBg({
     img.onload = () => {
       const t = texRef.current
       if (!t) return
-      // downscale to small power-of-two for repeat wrapping
-      const c = document.createElement('canvas')
-      c.width = c.height = 128
-      const g = c.getContext('2d')!
       // pre-blur once on the CPU: the shader output is then inherently soft,
       // so no expensive full-screen CSS blur is required.
-      g.filter = 'blur(5px) saturate(1.3)'
-      g.drawImage(img, -12, -12, 152, 152)
-      t.gl.bindTexture(t.gl.TEXTURE_2D, t.tex)
-      t.gl.texImage2D(t.gl.TEXTURE_2D, 0, t.gl.RGBA, t.gl.RGBA, t.gl.UNSIGNED_BYTE, c)
+      let c: HTMLCanvasElement
+      try {
+        c = coverTexture(img)
+      } catch {
+        return // tainted (cross-origin) cover: keep the palette mesh
+      }
+      const gl = t.gl
+      gl.bindTexture(gl.TEXTURE_2D, t.tex)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c)
+      gl.generateMipmap(gl.TEXTURE_2D)
       t.has = true
     }
     img.src = cover
