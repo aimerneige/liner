@@ -1,9 +1,12 @@
 import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { sized } from '../../api/client'
+import { printedCover, sized, type AlbumDetail } from '../../api/client'
 import { Cover } from '../../components/Cover'
 import { Disc } from '../../components/Disc'
+import { JewelCase } from '../../components/JewelCase'
+import { caseArt } from '../../packaging/caseArt'
+import { packAlbum } from '../../packaging/liner'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { CDDisplay } from './CDDisplay'
@@ -425,6 +428,54 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
   )
 }
 
+// The album's own case, closed, as the cabinet shows it: its real format,
+// printed cover, spine, OBI and slipcase. Until the album has loaded, a plain
+// cover stands in.
+function DeckCase({ album, cover, title, discIndex }: { album?: AlbumDetail; cover?: string; title: string; discIndex: number }) {
+  const t = useT()
+  const songAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
+  const top = useRef<HTMLAnchorElement>(null)
+  const [height, setHeight] = useState(0)
+  const art = useMemo(() => {
+    if (!album) return undefined
+    const art = caseArt(packAlbum(album), discIndex)
+    return { ...art, frontCover: sized(printedCover(album), 600) ?? art.frontCover }
+  }, [album, discIndex])
+
+  useLayoutEffect(() => {
+    const box = top.current?.parentElement
+    if (!box) return
+    const measure = () => {
+      const style = getComputedStyle(box)
+      setHeight(Math.floor(box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [])
+
+  // The case's height includes the room the closed pose needs to turn in.
+  const H = Math.round(height / 1.14)
+  const real = art && H > 0
+  return (
+    <Link
+      ref={top}
+      className={'hf-case' + (real ? ' hf-case-real' : '')}
+      title={t('library.album.albumPage')}
+      to={`/album/${album?.id ?? songAlbum}`}
+      onClick={() => usePlayer.getState().setNowPlaying(false)}
+      style={real ? { width: (H * art.widthMm) / art.heightMm } : undefined}
+    >
+      {real ? (
+        <JewelCase height={H} view="closed" art={art} title={album!.name} discIndex={discIndex} playing={false} hiddenDisc={discIndex} />
+      ) : (
+        <Cover src={cover} alt={title} fallback={title} />
+      )}
+    </Link>
+  )
+}
+
 function LyricMonitor({ track, lyrics, settings, number }: StyleProps & { number: string }) {
   const t = useT()
   const duration = usePlayer((s) => s.duration)
@@ -460,7 +511,6 @@ function LyricMonitor({ track, lyrics, settings, number }: StyleProps & { number
 
 export default function CDStyle(props: StyleProps) {
   const { track, settings, album } = props
-  const t = useT()
   const song = usePlayer((s) => s.queue[s.index])
   const index = usePlayer((s) => s.index)
   const number = String(song?.track || index + 1).padStart(2, '0')
@@ -471,14 +521,12 @@ export default function CDStyle(props: StyleProps) {
       <div className="hf-scene">
         <div className="hf-rack">
           <div className="hf-top">
-            <Link
-              className="hf-case"
-              title={t('library.album.albumPage')}
-              to={`/album/${song?.albumId}`}
-              onClick={() => usePlayer.getState().setNowPlaying(false)}
-            >
-              <Cover src={track.cover} alt={track.album} fallback={track.album || track.title} />
-            </Link>
+            <DeckCase
+              album={album?.id === song?.albumId ? album : undefined}
+              cover={track.cover}
+              title={track.album || track.title}
+              discIndex={Math.max(0, album?.discs.findIndex((disc) => disc.no === (song?.discNumber || 1)) ?? 0)}
+            />
           </div>
           <SpectrumUnit settings={settings} />
           <Amplifier still={!settings.intensity} />

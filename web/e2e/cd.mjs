@@ -21,9 +21,13 @@ const centerX = async (selector) => {
   const { x, width } = await page.locator(selector).boundingBox()
   return x + width / 2
 }
+// The album's own closed case stands on the deck, not a drawn stand-in.
 const checkCase = async () => {
-  const cover = await page.locator('.hf-case .cover').boundingBox()
-  assert.ok(Math.abs(cover.width - cover.height) < 1)
+  await page.locator('.hf-case [data-mesh="jewelCase"]').waitFor()
+  assert.equal(await page.locator('.hf-case > .cover').count(), 0)
+  const top = await page.locator('.hf-top').boundingBox()
+  const box = await page.locator('.hf-case .jc-stage').boundingBox()
+  assert.ok(box.height <= top.height + 1, `case ${box.height} taller than the shelf ${top.height}`)
   assert.ok(Math.abs((await centerX('.hf-case')) - (await centerX('.hf-rack'))) < 1)
   assert.equal(await page.locator('.hf-case').evaluate((el) => getComputedStyle(el).transform), 'none')
 }
