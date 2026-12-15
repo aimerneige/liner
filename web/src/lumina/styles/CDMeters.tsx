@@ -5,7 +5,6 @@ import { engine } from '../core/engine'
 import { clamp01, useFrame } from '../core/hooks'
 import { useStore, type Settings } from '../core/store'
 import { bandsLog } from '../visual/Spectrum'
-import { fitCanvas, segments } from './segment'
 import { fitGrid, matrix, smallWidth } from './vfd'
 
 const frequencies = ['43', '80', '150', '285', '540', '1k', '1.9k', '3.6k', '6.8k', '13k']
@@ -20,7 +19,6 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
   const playing = usePlayer((s) => s.playing)
   const enabled = settings.showSpectrum
   const rate = settings.perf === 'eco' ? 15 : 30
-  const tubes = settings.cdDisplay === 'segment'
 
   useEffect(() => {
     const box = view.current!
@@ -31,57 +29,11 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
     const peaks = new Float32Array(columns)
     let grid: ReturnType<typeof fitGrid> | undefined
     let glass: ReturnType<typeof matrix> | undefined
-    let size: ReturnType<typeof fitCanvas> | undefined
     let last = 0
-    const scope = enabled && wave
-    // Segment tube: 40 columns of 16 fixed segments, the Hz legend printed below.
-    const tube = () => {
-      const { width, height } = size!
-      const s = segments(ctx, width, height)
-      const levels = 16
-      const pad = width * 0.012
-      const bandWidth = (width - 2 * pad) / columns
-      const segWidth = bandWidth * 0.72
-      const top = height * 0.05
-      const bottom = scope ? height * 0.95 : height * 0.74
-      const step = (bottom - top) / levels
-      const cell = (i: number, j: number, drive: 0 | 1 | 2) =>
-        s.rect(drive, pad + i * bandWidth + (bandWidth - segWidth) / 2, bottom - (j + 1) * step + step * 0.18, segWidth, step * 0.64)
-      if (scope) {
-        // The trace lights one segment per column, joined to its neighbour.
-        let prev = -1
-        for (let i = 0; i < columns; i++) {
-          const sample = engine.wave[Math.floor(((i + 0.5) * engine.wave.length) / columns)] ?? 128
-          const v = playing ? (sample - 128) / 128 : 0
-          const at = Math.max(0, Math.min(levels - 1, Math.round(((v * 1.4 + 1) / 2) * (levels - 1))))
-          const low = prev < 0 ? at : Math.min(prev, at)
-          const high = prev < 0 ? at : Math.max(prev, at)
-          for (let j = 0; j < levels; j++) cell(i, j, j === at ? 2 : j >= low && j <= high ? 1 : 0)
-          prev = at
-        }
-      } else {
-        for (let i = 0; i < columns; i++) {
-          const lit = enabled ? Math.round(values[i] * levels) : 0
-          const cap = Math.round(peaks[i] * levels)
-          for (let j = 0; j < levels; j++) cell(i, j, j < lit ? 1 : peak && enabled && j === cap - 1 ? 2 : 0)
-        }
-        frequencies.forEach((f, i) => s.label(f, pad + (i * 4 + 2) * bandWidth, height * 0.88, height * 0.15))
-      }
-      s.flush()
-    }
     const draw = (now: number, force = false) => {
       const dt = Math.min(0.25, (now - last) / 1000)
       if (!force && dt < 1 / rate && last) return
       last = now
-      if (enabled && !wave) {
-        if (playing) bandsLog(values, engine.freq)
-        else values.fill(0)
-        for (let i = 0; i < columns; i++) peaks[i] = Math.max(values[i], peaks[i] - dt * 0.5)
-      }
-      if (tubes) {
-        if (size) tube()
-        return
-      }
       if (!grid || !glass) return
       const { cols, rows } = grid
       // 40 bands of equal dot width, one dark column between them; the scale
@@ -119,8 +71,11 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
           m.small(f, Math.round(center - smallWidth(f) / 2), legend, 3)
         })
         if (!enabled) return
+        if (playing) bandsLog(values, engine.freq)
+        else values.fill(0)
         for (let i = 0; i < columns; i++) {
           const lit = Math.round(values[i] * height)
+          peaks[i] = Math.max(values[i], peaks[i] - dt * 0.5)
           const cap = Math.round(peaks[i] * height)
           const x = left + i * (band + 1)
           for (let dx = 0; dx < band; dx++) {
@@ -133,10 +88,6 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
       })
     }
     const layout = () => {
-      if (tubes) {
-        size = fitCanvas(box, canvas)
-        return draw(performance.now(), true)
-      }
       const next = fitGrid(box, canvas, 2 * columns + 6, 34)
       if (next.key !== grid?.key) {
         grid = next
@@ -152,7 +103,7 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
       observer.disconnect()
       stop?.()
     }
-  }, [enabled, playing, wave, peak, rate, settings.intensity, tubes])
+  }, [enabled, playing, wave, peak, rate, settings.intensity])
 
   return (
     <div className="hf-unit hf-analyzer">
@@ -164,7 +115,7 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
       </div>
       <div className="hf-screen hf-glass" aria-hidden="true">
         <div className="hf-dots" ref={view}>
-          <canvas ref={screen} key={tubes ? 'segment' : 'matrix'} data-tube={tubes || undefined} />
+          <canvas ref={screen} />
         </div>
       </div>
       <div className="hf-modes">

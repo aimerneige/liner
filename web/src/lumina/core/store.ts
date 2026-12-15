@@ -24,7 +24,7 @@ export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 
 
 export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
 
-/** how the CD rack's analyzer and deck counter are lit: LD-80 dot matrix or segment VFD */
+/** how the CD deck's counter is lit: LD-80 dot matrix or seven-segment VFD */
 export type CDDisplayMode = 'matrix' | 'segment'
 
 /** what plays in place of lyrics when a song has none */

@@ -162,8 +162,8 @@ await step('booklet', async () => {
   await page.waitForSelector('.hf-vfd [aria-current=true] .hf-translation')
 })
 
-// Settings switch the rack between the dot matrix and segment tubes; the
-// LD-80 lyric monitor stays a matrix either way.
+// Settings switch the CD deck's counter between the dot matrix and segment
+// tubes; the analyzer and the LD-80 lyric monitor stay matrices either way.
 const setDisplay = async (index) => {
   await page.keyboard.press('s')
   await page.locator('.cd-display-mode button').nth(index).click()
@@ -179,12 +179,11 @@ const lit = (selector) =>
   })
 await step('segments', async () => {
   await setDisplay(1)
-  await page.waitForSelector('.hf-analyzer canvas[data-tube]')
   await page.waitForSelector('.hf-display canvas[data-tube]')
   await page.waitForTimeout(400)
   assert.ok((await lit('.hf-display canvas')) > 200)
-  assert.ok((await lit('.hf-analyzer canvas')) > 50)
   await checkMatrix()
+  await checkMatrix('.hf-analyzer canvas[data-pitch]')
   const range = await page.locator('.hf-display input').boundingBox()
   const display = await page.locator('.hf-display').boundingBox()
   assert.ok(range.y > display.y + display.height * 0.6 && range.y + range.height < display.y + display.height + 4)
