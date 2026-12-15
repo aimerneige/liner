@@ -66,8 +66,33 @@ export function fitGrid(view: HTMLElement, el: HTMLCanvasElement, minCols: numbe
   const width = view.clientWidth * dpr
   const height = view.clientHeight * dpr
   const pitch = Math.max(2, Math.floor(Math.min(width / minCols, height / minRows)))
-  const cols = Math.floor(width / pitch)
-  const rows = Math.floor(height / pitch)
+  return applyGrid(el, dpr, pitch, Math.floor(width / pitch), Math.floor(height / pitch))
+}
+
+// A row of equal bands, one dark column between them, has to fill the glass
+// edge to edge: a column left over at either side would never light. Take the
+// coarsest pitch whose bands span the width within a few percent, but never
+// shrink the emitters much past what the height allows, and crop the glass to
+// exactly the bands. Width and height are the CSS pixels available.
+export function fitBands(el: HTMLCanvasElement, available: { width: number; height: number }, bands: number, minRows: number) {
+  const dpr = window.devicePixelRatio
+  const width = Math.floor(available.width * dpr)
+  const height = Math.floor(available.height * dpr)
+  const coarsest = Math.max(2, Math.floor(Math.min(width / (2 * bands - 1), height / minRows)))
+  const finest = Math.max(2, Math.ceil(coarsest * 0.6))
+  let best = { pitch: coarsest, cols: 2 * bands - 1, waste: Infinity }
+  for (let pitch = coarsest; pitch >= finest; pitch--) {
+    const band = Math.floor((Math.floor(width / pitch) + 1) / bands) - 1
+    if (band < 1) continue
+    const cols = bands * (band + 1) - 1
+    const waste = width - cols * pitch
+    if (waste < best.waste) best = { pitch, cols, waste }
+    if (waste <= width * 0.04) break
+  }
+  return applyGrid(el, dpr, best.pitch, best.cols, Math.floor(height / best.pitch))
+}
+
+function applyGrid(el: HTMLCanvasElement, dpr: number, pitch: number, cols: number, rows: number) {
   const key = [dpr, pitch, cols, rows].join('/')
   if (cols > 0 && rows > 0 && el.dataset.grid !== key) {
     el.dataset.grid = key

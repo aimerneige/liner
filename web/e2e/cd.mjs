@@ -68,6 +68,13 @@ const checkMatrix = async (selector = '.hf-vfd canvas[data-pitch]') => {
 const checkRack = async () => {
   await checkMatrix()
   await checkMatrix('.hf-analyzer canvas[data-pitch]')
+  // The 40 bands span the whole glass: no columns at the sides that never light.
+  const fill = await page.locator('.hf-analyzer canvas[data-pitch]').evaluate((el) => {
+    const cols = el.width / Number(el.dataset.pitch)
+    return { bands: (cols + 1) % 40, fill: el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width }
+  })
+  assert.equal(fill.bands, 0, 'analyzer columns are not whole bands')
+  assert.ok(fill.fill > 0.99, `analyzer fills ${fill.fill} of its glass`)
   await checkMatrix('.hf-display canvas[data-pitch]')
 }
 

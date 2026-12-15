@@ -5,7 +5,7 @@ import { engine } from '../core/engine'
 import { clamp01, useFrame } from '../core/hooks'
 import { useStore, type Settings } from '../core/store'
 import { bandsLog } from '../visual/Spectrum'
-import { fitGrid, matrix, smallWidth } from './vfd'
+import { fitBands, matrix, smallWidth } from './vfd'
 
 const frequencies = ['43', '80', '150', '285', '540', '1k', '1.9k', '3.6k', '6.8k', '13k']
 const columns = 40
@@ -27,7 +27,7 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
     if (!ctx) return
     const values = new Float32Array(columns)
     const peaks = new Float32Array(columns)
-    let grid: ReturnType<typeof fitGrid> | undefined
+    let grid: ReturnType<typeof fitBands> | undefined
     let glass: ReturnType<typeof matrix> | undefined
     let last = 0
     const draw = (now: number, force = false) => {
@@ -87,8 +87,14 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
         }
       })
     }
+    // The glass shrinks to the bands, centred in its slot, when they cannot
+    // span the slot: so the slot, not the glass, sets the room there is.
+    const slot = box.parentElement!.parentElement!
     const layout = () => {
-      const next = fitGrid(box, canvas, 2 * columns + 6, 34)
+      const glassChrome = box.parentElement!.getBoundingClientRect().width - box.getBoundingClientRect().width
+      const width = slot.getBoundingClientRect().width - glassChrome
+      const next = fitBands(canvas, { width, height: box.clientHeight }, columns, 34)
+      box.style.width = canvas.style.width
       if (next.key !== grid?.key) {
         grid = next
         glass = matrix(ctx, next.pitch, next.cols, next.rows)
@@ -97,7 +103,7 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
     }
     layout()
     const observer = new ResizeObserver(layout)
-    observer.observe(box)
+    observer.observe(slot)
     const stop = enabled && playing && settings.intensity > 0 ? engine.subscribe(({ now }) => draw(now)) : undefined
     return () => {
       observer.disconnect()
@@ -113,9 +119,11 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
         <br />
         ANALYZER
       </div>
-      <div className="hf-screen hf-glass" aria-hidden="true">
-        <div className="hf-dots" ref={view}>
-          <canvas ref={screen} />
+      <div className="hf-screen-slot">
+        <div className="hf-screen hf-glass" aria-hidden="true">
+          <div className="hf-dots" ref={view}>
+            <canvas ref={screen} />
+          </div>
         </div>
       </div>
       <div className="hf-modes">
