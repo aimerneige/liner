@@ -13,6 +13,24 @@ export interface Me {
 
 export type Role = 'admin' | 'readonly'
 
+/** a file in the server's font folder */
+export interface ServerFontFace {
+  id: string
+  file: string
+  family: string
+  /** Chinese, Japanese or Korean name, when the file has one besides the English */
+  localFamily?: string
+  weight: number
+  /** set for a variable font: weight..weightMax */
+  weightMax?: number
+  italic: boolean
+  format: string
+  size: number
+}
+
+/** a server font file; the id changes with the file, so it may be cached for good */
+export const fontUrl = (id: string) => `/api/fonts/${encodeURIComponent(id)}`
+
 export interface User {
   username: string
   role: Role
@@ -499,6 +517,8 @@ export const api = {
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),
 
+  /** the fonts in the server's font folder */
+  fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),
   settings: () => request<ServerSettings>('GET', '/settings'),
   /** null returns to the environment's value */
   saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers', value: boolean | null) =>

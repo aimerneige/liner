@@ -20,7 +20,31 @@ import { useUI } from '../../store/ui'
 
 export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'livehouse' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd'
 
-export type FontId = 'auto' | 'sans' | 'serif' | 'wenkai' | 'maru' | 'mincho' | 'display' | 'mono'
+export type BuiltinFontId =
+  | 'sans'
+  | 'serif'
+  | 'wenkai'
+  | 'maru'
+  | 'mincho'
+  | 'display'
+  | 'mono'
+  | 'tc'
+  | 'kaku'
+  | 'grotesk'
+  | 'playfair'
+  | 'kaisei'
+  | 'xiaowei'
+  | 'klee'
+  | 'hand'
+  | 'brush'
+  | 'xingshu'
+  | 'kuaile'
+  | 'rocknroll'
+  | 'dela'
+  | 'qingke'
+  | 'pixel'
+/** a built-in font, one in the server's font folder (srv:family) or one stored in this browser (local:family) */
+export type FontId = 'auto' | BuiltinFontId | `srv:${string}` | `local:${string}`
 
 export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
 

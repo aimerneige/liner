@@ -583,6 +583,65 @@ input[type='range']::-moz-range-thumb {
   font-size: 0.72rem;
   opacity: 0.55;
 }
+.fi-name em {
+  font-style: normal;
+  margin-left: 0.5em;
+  opacity: 0.8;
+}
+.font-group {
+  font-family: var(--ui-font);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  margin: 14px 2px 6px;
+}
+.font-group span {
+  display: block;
+  font-weight: 400;
+  letter-spacing: 0;
+  opacity: 0.75;
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.font-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.font-row .font-item {
+  flex: 1;
+  min-width: 0;
+}
+.font-row .font-remove {
+  align-self: center;
+  flex: none;
+}
+.font-item.font-add {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ui-font);
+  font-size: 0.8rem;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: transparent;
+  opacity: 0.8;
+}
+.font-item.font-add:hover {
+  opacity: 1;
+}
+.font-link {
+  margin-top: 8px;
+  font-family: var(--ui-font);
+  font-size: 0.72rem;
+  opacity: 0.6;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
 .slider {
   display: grid;
   grid-template-columns: 72px 1fr 58px;

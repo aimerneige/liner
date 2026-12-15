@@ -1,0 +1,115 @@
+// Lyric fonts beyond the built-in ones: a family from the server's font
+// folder (e2e.sh puts Loma's four faces there), kept in IndexedDB after its
+// first use, and a font file added in the browser only.
+//   LINER_PASS=... node e2e/fonts.mjs out/   (see lib.mjs; the folder needs Loma*.otf)
+import assert from 'node:assert/strict'
+import { base, login, mockLyrics, start } from './lib.mjs'
+
+const { page, shot, step, finish } = await start()
+await mockLyrics(page)
+await login(page)
+
+// same as customFonts.ts
+const cssFamily = (key) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193)
+  return 'liner-font-' + (h >>> 0).toString(36)
+}
+const fontRequests = []
+page.on('response', (r) => /\/api\/fonts\/[0-9a-f]+$/.test(r.url()) && fontRequests.push([r.status(), r.headers()['content-type']]))
+
+async function openDrawer() {
+  await page.goto(base + '/')
+  await page.click('.acard-art >> nth=0')
+  await page.waitForSelector('.album-sleeve')
+  await page.click('.album-actions .btn.primary')
+  await page.waitForTimeout(1200)
+  await page.click('.pb-art')
+  await page.waitForSelector('.lumina .stage:has-text("夜の街")')
+  await page.evaluate(() => window.__engine.audio.pause())
+  await page.locator('.dock [title="设置 (S)"]').first().evaluate((el) => el.click())
+  await page.waitForSelector('.drawer .font-picker')
+}
+const lyricFont = () => page.evaluate(() => getComputedStyle(document.querySelector('.app')).getPropertyValue('--font').trim())
+const loadedFaces = (family) =>
+  page.evaluate((f) => [...document.fonts].filter((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded').length, family)
+const kept = () =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const req = indexedDB.open('liner-fonts')
+        req.onsuccess = () => {
+          const k = req.result.transaction('server').objectStore('server').getAllKeys()
+          k.onsuccess = () => resolve(k.result.length)
+        }
+      }),
+  )
+
+await step('list', async () => {
+  const fonts = await page.evaluate(async () => (await (await fetch('/api/fonts')).json()).fonts)
+  const loma = fonts.filter((f) => f.family === 'Loma')
+  assert.equal(loma.length, 4, JSON.stringify(fonts))
+  assert.deepEqual(loma.map((f) => [f.weight, f.italic]).sort(), [[400, false], [400, true], [700, false], [700, true]])
+})
+
+const SRV = cssFamily('srv:Loma')
+await step('server font', async () => {
+  await openDrawer()
+  const item = page.locator('.drawer .font-item:has-text("Loma")')
+  await item.waitFor()
+  assert.match(await item.textContent(), /4 个字重.*使用时下载/)
+  assert.equal(await item.evaluate((el) => el.style.fontFamily), '', 'previewed before it was downloaded')
+  await item.click()
+  assert.ok((await lyricFont()).startsWith(`"${SRV}"`), await lyricFont())
+  await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), SRV)
+  await page.waitForFunction(() => document.querySelector('.drawer .font-item.on')?.textContent.includes('已保存在本浏览器'))
+  await page.waitForTimeout(1500) // every face the lyrics used is kept
+  assert.ok((await kept()) >= 1)
+  assert.equal(await kept(), await loadedFaces(SRV))
+  assert.ok(fontRequests.length >= 1 && fontRequests.every(([s, t]) => (s === 200 || s === 304) && t === 'font/otf'), JSON.stringify(fontRequests))
+  await shot('server-font')
+})
+
+await step('kept after reload', async () => {
+  const before = fontRequests.length
+  await openDrawer()
+  assert.ok((await lyricFont()).startsWith(`"${SRV}"`))
+  await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), SRV)
+  // the kept face comes from IndexedDB, not the server
+  const used = await kept()
+  assert.ok((await loadedFaces(SRV)) >= used)
+  assert.equal(fontRequests.length - before, 0, 'downloaded again')
+  // a kept font is previewed in the list
+  assert.match(await page.locator('.drawer .font-item:has-text("Loma")').evaluate((el) => el.style.fontFamily), new RegExp(SRV))
+})
+
+await step('browser font', async () => {
+  await page.setInputFiles('.font-picker input[type=file]', ['/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf', 'e2e/fonts.mjs'])
+  await page.waitForSelector('.toast:has-text("已添加字体")')
+  await page.waitForSelector('.toast:has-text("fonts.mjs")')
+  const item = page.locator('.drawer .font-row .font-item:has-text("IPAGothic")')
+  await item.waitFor()
+  assert.match(await item.textContent(), /IPAゴシック · IPAGothic/)
+  assert.ok(await item.evaluate((el) => el.classList.contains('on')))
+  const LOCAL = cssFamily('local:IPAGothic')
+  assert.ok((await lyricFont()).startsWith(`"${LOCAL}"`), await lyricFont())
+  await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), LOCAL)
+  await page.locator('.drawer-body').evaluate((el) => el.scrollTo(0, el.querySelector('.font-row').offsetTop - 200))
+  await shot('browser-font')
+
+  await openDrawer() // still there after a reload
+  assert.ok((await lyricFont()).startsWith(`"${LOCAL}"`))
+  await page.click('.drawer .font-row .font-remove')
+  await page.waitForFunction(() => !document.querySelector('.drawer .font-row'))
+  assert.ok(await page.locator('.drawer .font-item.on').first().evaluate((el) => el.textContent.includes('跟随风格')))
+  assert.ok(!(await lyricFont()).includes('liner-font-'))
+})
+
+await step('cleared cache', async () => {
+  await page.click('.drawer .font-link:has-text("清除保存的服务器字体")')
+  await page.waitForTimeout(300)
+  assert.equal(await kept(), 0)
+  assert.match(await page.locator('.drawer .font-item:has-text("Loma")').textContent(), /使用时下载/)
+})
+
+await finish()

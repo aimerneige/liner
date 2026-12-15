@@ -17,6 +17,7 @@ import (
 	"liner/internal/artistimg"
 	"liner/internal/config"
 	"liner/internal/coverart"
+	"liner/internal/fonts"
 	"liner/internal/lyrics"
 	"liner/internal/store"
 	"liner/internal/subsonic"
@@ -30,6 +31,7 @@ type Server struct {
 	lyrics    *lyrics.Service
 	artistImg *artistimg.Deezer
 	covers    *coverart.Finder
+	fonts     *fonts.Dir
 	sessions  *sessionCache
 	users     *userCache
 	limiter   *failLimiter
@@ -62,6 +64,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		lyrics:    lyrics.NewService(cfg.EnableNetEase),
 		artistImg: artistimg.NewDeezer(),
 		covers:    coverart.New(),
+		fonts:     fonts.NewDir(cfg.FontDir),
 		sessions:  newSessionCache(),
 		users:     newUserCache(),
 		limiter:   newFailLimiter(10),
@@ -109,6 +112,8 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/cover/:id", s.coverArt)
 	a.GET("/stream/:id", s.stream)
 	a.GET("/assets/:id", s.serveAsset)
+	a.GET("/fonts", s.listFonts)
+	a.GET("/fonts/:id", s.serveFont)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)
@@ -201,7 +206,7 @@ func requestLogger() gin.HandlerFunc {
 		Skip: func(c *gin.Context) bool {
 			// Media requests are numerous; only log failures.
 			p := c.Request.URL.Path
-			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/")) && c.Writer.Status() < 400
+			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/")) && c.Writer.Status() < 400
 		},
 	})
 }

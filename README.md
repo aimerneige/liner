@@ -60,6 +60,16 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
 
+### 字体
+
+「正在播放 → 设置 → 字体」中除了「跟随风格」，还有三类字体：
+
+- **内置字体**：22 款免费开源字体（思源黑体（简 / 繁）、思源宋体、霞鹜文楷、站酷系列、马善政、志莽行书、Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL），从 Google Fonts 和 jsDelivr 加载，按需只下载用到的字。
+- **服务器字体**：管理员把字体文件（TTF / OTF / WOFF / WOFF2，可放子文件夹）放进服务器的字体文件夹，适合只能在内部使用、不能公开分发的商业字体。Docker 中是 `/fonts`，即 compose 里的 `./fonts`；不用 Docker 时默认是数据目录下的 `fonts/`，可用 `LINER_FONT_DIR` 指定。字体文件只提供给已登录的 Liner 用户。字体名、字重和斜体从文件中读取（WOFF2 按文件名判断），同一家族的多个文件合为一项。放入或删除文件后，重新打开设置即可看到，无需重启。每个字重在第一次用到时才下载，之后保存在浏览器里（IndexedDB），刷新或重开都不再下载；文件更换后自动重新下载。
+- **本机字体**：用户在「添加字体文件…」中选择自己电脑上的字体文件，只保存在当前浏览器，不会上传到服务器，换浏览器或设备需重新添加。
+
+字体选择也只保存在当前浏览器。所选字体缺少的字形（例如西文字体中的汉字）由当前风格的推荐字体补上。
+
 ## 用户与设置
 
 ### 用户
@@ -183,6 +193,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
 | `LINER_DATA_DIR` | SQLite 文件所在目录，否则 `data` | 图片和图片缓存的目录（Docker 镜像中为 `/data`） |
+| `LINER_FONT_DIR` | 数据目录下的 `fonts` | 服务器字体文件夹（Docker 镜像中为 `/fonts`），见「字体」 |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
 | `LINER_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true`，cookie 只经 HTTPS 发送 |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP |
@@ -227,6 +238,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
 | GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据） |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
+| GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?size=&rotate=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 一档，更大则为原图；`rotate` 为顺时针 90 / 180 / 270） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |

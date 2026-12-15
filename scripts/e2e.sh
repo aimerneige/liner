@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots cabinet packaging styles cd offset alac artist-refresh song-titles artist-split library-links controls drawer lyric-seek)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots cabinet packaging styles cd offset alac artist-refresh song-titles artist-split library-links controls drawer lyric-seek fonts)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
@@ -83,6 +83,12 @@ if [[ " ${TESTS[*]} " == *" library-links "* ]]; then
   start_navidrome nd2 "$ND2_PORT" "$WORK/music2"
 fi
 
+if [[ " ${TESTS[*]} " == *" fonts "* ]]; then
+  # a family with four faces for the server's font folder, from the Playwright image
+  mkdir -p "$WORK/fonts"
+  docker run --rm "${USER_ARG[@]}" -v "$WORK/fonts:/f:z" "$IMAGE" sh -c 'cp /usr/share/fonts/opentype/tlwg/Loma*.otf /f/'
+fi
+
 FAILED=()
 for t in "${TESTS[@]}"; do
   log "$t"
@@ -94,7 +100,7 @@ for t in "${TESTS[@]}"; do
     *-fixture) ;; # brings its own server
     *)
       (cd "$WORK" && exec env "${PRESET[@]}" LINER_ADDR="127.0.0.1:$LINER_PORT" LINER_NAVIDROME_URL="$ND" \
-        LINER_DB_DRIVER=sqlite LINER_DB_DSN="$WORK/$t.db" LINER_WEB_DIR="$ROOT/web/dist" ./liner) >"$OUT/$t/liner.log" 2>&1 &
+        LINER_DB_DRIVER=sqlite LINER_DB_DSN="$WORK/$t.db" LINER_FONT_DIR="$WORK/fonts" LINER_WEB_DIR="$ROOT/web/dist" ./liner) >"$OUT/$t/liner.log" 2>&1 &
       LINER_PID=$!
       wait_http "http://127.0.0.1:$LINER_PORT/api/health"
       kill -0 "$LINER_PID" 2>/dev/null || { echo "liner did not start:"; tail "$OUT/$t/liner.log"; exit 1; }

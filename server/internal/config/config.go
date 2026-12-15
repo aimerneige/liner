@@ -20,6 +20,8 @@ type Config struct {
 
 	// DataDir holds uploaded pictures and the picture cache.
 	DataDir string
+	// FontDir holds fonts served to signed-in users (default <DataDir>/fonts).
+	FontDir string
 
 	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533, and the
 	// account Liner uses there. Defaults for the connection on the settings page.
@@ -49,11 +51,13 @@ type Config struct {
 func Load() Config {
 	loadDotEnv(".env")
 	driver, dsn := strings.ToLower(env("LINER_DB_DRIVER", "sqlite")), env("LINER_DB_DSN", "data/liner.db")
+	dataDir := env("LINER_DATA_DIR", defaultDataDir(driver, dsn))
 	return Config{
 		Addr:                 env("LINER_ADDR", ":8080"),
 		DBDriver:             driver,
 		DBDSN:                dsn,
-		DataDir:              env("LINER_DATA_DIR", defaultDataDir(driver, dsn)),
+		DataDir:              dataDir,
+		FontDir:              env("LINER_FONT_DIR", filepath.Join(dataDir, "fonts")),
 		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
 		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),
 		NavidromeUser:        env("LINER_NAVIDROME_USER", ""),

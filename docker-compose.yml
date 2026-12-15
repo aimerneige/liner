@@ -36,6 +36,8 @@ services:
       # LINER_DB_DSN: liner:liner@tcp(mysql:3306)/liner
     volumes:
       - ./liner-data:/data
+      # Fonts for Liner's users only (e.g. commercial ones): TTF / OTF / WOFF / WOFF2
+      - ./fonts:/fonts:ro
     depends_on:
       - navidrome
     restart: unless-stopped

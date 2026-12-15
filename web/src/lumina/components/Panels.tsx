@@ -4,8 +4,8 @@
 import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { FONTS, ensureFont, fontLabel } from '../core/fonts'
-import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type FontId, type Settings } from '../core/store'
+import { FontPicker } from './FontPicker'
+import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
 import { STYLE_OPTIONS } from '../styles/options'
@@ -147,26 +147,7 @@ export function SettingsPanel() {
         title={t('lyrics.lumina.settings.fontSection')}
         hint={s.style === 'cd' ? t('lyrics.lumina.cd.bitmapHint') : t('lyrics.lumina.settings.fontHint')}
       >
-        {opt.font && (
-          <div className="font-list">
-            {(['auto', ...Object.keys(FONTS)] as FontId[]).map((f) => {
-              if (f !== 'auto') ensureFont(f)
-              return (
-                <button
-                  key={f}
-                  className={'font-item' + (s.font === f ? ' on' : '')}
-                  onClick={() => set('font', f)}
-                  style={{
-                    fontFamily: f === 'auto' ? undefined : FONTS[f].stack,
-                  }}
-                >
-                  <span className="fi-sample">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoSample') : '光の歌 Lumina'}</span>
-                  <span className="fi-name">{f === 'auto' ? t('lyrics.lumina.settings.fontAutoName') : fontLabel(f, t)}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+        {opt.font && <FontPicker value={s.font} onChange={(f) => set('font', f)} />}
         <Slider
           label={t('lyrics.lumina.settings.fontSize')}
           value={s.fontScale}
