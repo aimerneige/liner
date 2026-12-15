@@ -41,7 +41,6 @@ export function PreviewTable({ preview }: { preview: LinkPreview | string }) {
           ))}
         </tbody>
       </table>
-      <small>{t('settings.library.preview.note')}</small>
     </div>
   )
 }

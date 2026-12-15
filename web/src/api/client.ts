@@ -542,6 +542,8 @@ export const api = {
   /** what connecting there would mean for Liner's data; changes nothing */
   previewNavidrome: (c: { url: string; username: string; password: string }) =>
     request<LinkPreview>('POST', '/settings/navidrome/preview', c),
+  /** the same for going back to the compose file / environment's connection */
+  previewDefaultNavidrome: () => request<LinkPreview>('POST', '/settings/navidrome/default/preview'),
   libraryLinks: () => request<LibraryLinks>('GET', '/settings/library'),
   checkLibrary: () => request<LibraryLinks>('POST', '/settings/library/check'),
   linkTargets: (kind: LinkKind, text: string, signal?: AbortSignal) =>

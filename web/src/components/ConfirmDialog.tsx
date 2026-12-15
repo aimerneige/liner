@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { AlertTriangle, HelpCircle } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { useT } from '../i18n'
@@ -11,6 +11,8 @@ export interface ConfirmOptions {
   confirmLabel?: string
   /** a destructive action: red button and a warning icon */
   danger?: boolean
+  /** shown under the message, e.g. a table of what the action affects */
+  detail?: ReactNode
 }
 
 interface Ask extends ConfirmOptions {
@@ -84,7 +86,7 @@ function Dialog({ ask }: { ask: Ask }) {
       <div className="scrim" onClick={() => answer(false)} />
       <motion.div
         ref={box}
-        className={'confirm-modal' + (ask.danger ? ' danger' : '')}
+        className={'confirm-modal' + (ask.danger ? ' danger' : '') + (ask.detail ? ' wide' : '')}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={ask.title ? 'confirm-title' : 'confirm-msg'}
@@ -101,6 +103,7 @@ function Dialog({ ask }: { ask: Ask }) {
           <div>
             {ask.title && <h2 id="confirm-title">{ask.title}</h2>}
             <p id="confirm-msg">{ask.message}</p>
+            {ask.detail && <div className="confirm-detail">{ask.detail}</div>}
           </div>
         </div>
         <div className="confirm-actions">

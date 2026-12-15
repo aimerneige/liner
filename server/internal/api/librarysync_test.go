@@ -128,6 +128,14 @@ func TestLibrarySync(t *testing.T) {
 		t.Fatalf("%v", r)
 	}
 	scan.Scanning = false
+	// and for going back to the environment's connection
+	admin.want(400, "POST", "/api/settings/navidrome/default/preview", nil)
+	s.cfg.NavidromeURL, s.envCreds = nd.URL, subsonic.NewCreds("env", "pw")
+	if r := admin.want(200, "POST", "/api/settings/navidrome/default/preview", nil); r["albums"].(map[string]any)["missing"] != 1.0 {
+		t.Fatalf("%v", r)
+	}
+	s.cfg.NavidromeURL, s.envCreds = "", subsonic.Creds{}
+	on("newer")
 
 	// links by hand
 	r := admin.want(200, "POST", "/api/settings/library/check", nil)

@@ -42,16 +42,23 @@ await step('preview', async () => {
   await page.getByLabel('地址', { exact: true }).fill(env.ND2_URL)
   await page.getByLabel('Navidrome 密码').fill(env.ND_PASS)
   await page.click('button:has-text("验证并保存")')
-  await page.waitForSelector('.set-preview table')
-  const row = async (name) => (await page.locator('.set-preview tbody tr', { hasText: name }).locator('td').allTextContents()).map(Number)
+  // a warning before another library takes over, with what becomes of the data
+  const dialog = page.locator('.confirm-modal')
+  await dialog.locator('.set-preview table').waitFor()
+  assert.match(await dialog.locator('h2').textContent(), new RegExp(`切换到 ${env.ND2_URL}`))
+  assert.match(await dialog.textContent(), /收藏和播放统计/)
+  const row = async (name) => (await dialog.locator('.set-preview tbody tr', { hasText: name }).locator('td').allTextContents()).map(Number)
   assert.deepEqual(await row('专辑'), [1, 0, 1, 1])
   assert.deepEqual(await row('歌曲'), [0, 1, 1, 1])
   await shot('preview')
   assert.equal((await call('GET', '/settings')).navidrome.url, env.ND_URL, 'only a preview')
-  await page.click('button:has-text("取消")')
-  await page.waitForSelector('.set-preview', { state: 'detached' })
+  await dialog.locator('button:has-text("取消")').click()
+  await dialog.waitFor({ state: 'detached' })
+  assert.equal((await call('GET', '/settings')).navidrome.url, env.ND_URL, 'cancelled')
   await page.click('button:has-text("验证并保存")')
-  await Promise.all([page.waitForEvent('load'), page.click('button:has-text("确认切换")')])
+  await dialog.locator('.set-preview table').waitFor()
+  await Promise.all([page.waitForEvent('load'), dialog.locator('button:has-text("确认切换")').click()])
+  assert.equal((await call('GET', '/settings')).navidrome.url, env.ND2_URL)
 })
 
 await step('links', async () => {
@@ -104,6 +111,18 @@ await step('phone', async () => {
   const over = await phone.evaluate(() => document.querySelector('#main-scroll').scrollWidth - document.querySelector('#main-scroll').clientWidth)
   assert.equal(over, 0, 'scrolls sideways')
   await shot('phone', phone)
+})
+
+await step('back-to-default', async () => {
+  await page.goto(`${base}/settings/server`)
+  await page.click('button:has-text("恢复默认")')
+  const dialog = page.locator('.confirm-modal')
+  await dialog.locator('.set-preview table').waitFor()
+  assert.match(await dialog.locator('h2').textContent(), /恢复默认连接/)
+  await page.waitForTimeout(400) // the dialog's fade-in
+  await shot('back-to-default')
+  await Promise.all([page.waitForEvent('load'), dialog.locator('button:has-text("确认切换")').click()])
+  assert.equal((await call('GET', '/settings')).navidrome.url, env.ND_URL)
 })
 
 await finish()

@@ -157,6 +157,7 @@ func (s *Server) Router() *gin.Engine {
 	adm.PUT("/settings/navidrome", s.putNavidrome)
 	adm.DELETE("/settings/navidrome", s.resetNavidrome)
 	adm.POST("/settings/navidrome/preview", s.previewNavidrome)
+	adm.POST("/settings/navidrome/default/preview", s.previewDefaultNavidrome)
 	adm.GET("/settings/library", s.getLibraryLinks)
 	adm.POST("/settings/library/check", s.checkLibrary)
 	adm.GET("/settings/library/targets", s.linkTargets)

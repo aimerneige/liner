@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/store"
+	"liner/internal/subsonic"
 )
 
 // The settings page's view of data whose Navidrome ids changed, see
@@ -146,9 +147,19 @@ func failLink(c *gin.Context, err error) {
 // data Liner has. Nothing changes but the refs of the current server.
 func (s *Server) previewNavidrome(c *gin.Context) {
 	cr, _, ok := newConnection(c)
-	if !ok {
-		return
+	if ok {
+		s.previewLibrary(c, cr)
 	}
+}
+
+// previewDefaultNavidrome tells the same for going back to the environment's connection.
+func (s *Server) previewDefaultNavidrome(c *gin.Context) {
+	if cr, ok := s.defaultConnection(c); ok {
+		s.previewLibrary(c, cr)
+	}
+}
+
+func (s *Server) previewLibrary(c *gin.Context, cr subsonic.Creds) {
 	s.rememberLibrary(c)
 	ctx, cancel := context.WithTimeout(c, 2*time.Minute)
 	defer cancel()

@@ -232,17 +232,38 @@ func newConnection(c *gin.Context) (cr subsonic.Creds, password string, ok bool)
 	}
 	cr = subsonic.NewCreds(strings.TrimSpace(body.Username), body.Password)
 	cr.Base = base
+	if !pingConnection(c, cr) {
+		return
+	}
+	return cr, body.Password, true
+}
+
+// pingConnection logs in to the server cr points at, answering the request
+// with why that failed when it does.
+func pingConnection(c *gin.Context, cr subsonic.Creds) bool {
 	ctx, cancel := context.WithTimeout(c, 10*time.Second)
 	defer cancel()
-	if err := subsonic.New(base, 1).Ping(ctx, cr); err != nil {
+	if err := subsonic.New(cr.Base, 1).Ping(ctx, cr); err != nil {
 		code := "unreachable"
 		if subsonic.IsCode(err, subsonic.ErrCodeWrongCreds) {
 			code = "wrongCredentials"
 		}
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": code})
+		return false
+	}
+	return true
+}
+
+// defaultConnection is the environment's connection, the one resetNavidrome
+// returns to, once it is known to work.
+func (s *Server) defaultConnection(c *gin.Context) (cr subsonic.Creds, ok bool) {
+	cr = s.envCreds
+	cr.Base = s.cfg.NavidromeURL
+	if cr.User == "" || cr.Base == "" {
+		bad(c, "no connection in the compose file / environment")
 		return
 	}
-	return cr, body.Password, true
+	return cr, pingConnection(c, cr)
 }
 
 // putNavidrome connects Liner to a Navidrome server with one account there.
