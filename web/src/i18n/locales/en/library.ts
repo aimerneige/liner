@@ -103,4 +103,18 @@ export const library = {
     inspectFullscreen: '360° Fullscreen',
     albumPage: 'Album Page',
   },
+  photos: {
+    artistTitle: 'Backdrop photos',
+    albumHint: 'While this album plays, its photos take turns behind the lyrics (Apple Music, Karaoke and Cinema styles, background set to Photos). Without album photos, those of the artist are used.',
+    artistHint: 'While this artist plays, these photos take turns behind the lyrics (Apple Music, Karaoke and Cinema styles, background set to Photos). Photos of the album itself come first.',
+    add: 'Add photos',
+    empty: 'No photos yet. Pick several at once, or drop pictures here.',
+    count: '{count} photos',
+    remove: 'Delete photo',
+    removeConfirm: 'Delete this photo?',
+    uploaded: 'Added {count} photos',
+    someFailed: '{count} could not be uploaded: {error}',
+    full: 'The photo limit is reached',
+    drop: 'Drop to upload',
+  },
 } satisfies TranslationSchema['library']

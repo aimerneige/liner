@@ -46,7 +46,7 @@ export type BuiltinFontId =
 /** a built-in font, one in the server's font folder (srv:family) or one stored in this browser (local:family) */
 export type FontId = 'auto' | BuiltinFontId | `srv:${string}` | `local:${string}`
 
-export type BgMode = 'auto' | 'cover' | 'palette' | 'solid'
+export type BgMode = 'auto' | 'photo' | 'cover' | 'palette' | 'solid'
 
 /** how the CD deck's counter is lit: LD-80 dot matrix or seven-segment VFD */
 export type CDDisplayMode = 'matrix' | 'segment'

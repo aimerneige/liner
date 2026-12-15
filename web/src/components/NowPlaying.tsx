@@ -18,6 +18,7 @@ import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { tapSync } from '../lyrics/load'
 import { usePlayer } from '../store/player'
+import { ownersKey, usePhotos } from '../store/photos'
 import { toast, useUI } from '../store/ui'
 import { markSongKind, songKindLabel } from '../lib/songKind'
 import { t as translate, useT } from '../i18n'
@@ -90,6 +91,32 @@ export function NowPlaying() {
     return () => ctrl.abort()
   }, [song?.albumId])
 
+  // backdrop photos: the album's, else its artists'; asked once the album's
+  // artists are known, so a song does not load them twice
+  const albumReady = !song?.albumId || album?.id === song.albumId
+  const owners = useMemo(
+    () =>
+      song && albumReady
+        ? {
+            albumId: song.albumId || undefined,
+            artistIds: [
+              ...new Set([song.artistId, ...(album?.artists ?? []).map((a) => a.id)].filter((x): x is string => !!x)),
+            ],
+          }
+        : undefined,
+    [song, albumReady, album],
+  )
+  const photoKey = owners ? ownersKey(owners) : ''
+  useEffect(() => {
+    if (owners) usePhotos.getState().load(owners)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoKey])
+  const loadedPhotos = usePhotos((s) => (s.key === photoKey && photoKey ? s.photos : undefined))
+  const photos = useMemo(
+    () => loadedPhotos?.map((p) => ({ url: p.url, width: p.width, height: p.height })),
+    [loadedPhotos],
+  )
+
   const hasBooklet = (album?.booklet.length ?? 0) > 0
   const boundIdx = useMemo(() => {
     if (!album || !song) return -1
@@ -120,8 +147,9 @@ export function NowPlaying() {
         cover,
         palette,
         lyrics,
+        photos,
       },
-    [song, cover, palette, lyrics],
+    [song, cover, palette, lyrics, photos],
   )
 
   // warm up every style chunk in the background so switching is instant

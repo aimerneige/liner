@@ -27,6 +27,7 @@ const detailAlbum: AlbumDetail = {
   ],
   assets: [],
   booklet: [],
+  photos: [],
   canEdit: true,
 }
 

@@ -103,4 +103,18 @@ export const library = {
     inspectFullscreen: '360° フルスクリーン',
     albumPage: 'アルバムページ',
   },
+  photos: {
+    artistTitle: '背景写真',
+    albumHint: 'このアルバムの再生中、写真が歌詞の後ろで切り替わります（Apple Music・カラオケ・シネマ風で背景を「写真」に）。アルバムに写真がなければアーティストの写真を使います。',
+    artistHint: 'このアーティストの再生中、写真が歌詞の後ろで切り替わります（Apple Music・カラオケ・シネマ風で背景を「写真」に）。アルバム自身の写真が優先されます。',
+    add: '写真を追加',
+    empty: '写真はまだありません。複数まとめて選ぶか、ここに画像をドロップしてください。',
+    count: '{count} 枚',
+    remove: '写真を削除',
+    removeConfirm: 'この写真を削除しますか？',
+    uploaded: '{count} 枚の写真を追加しました',
+    someFailed: '{count} 枚をアップロードできませんでした：{error}',
+    full: '写真の上限に達しました',
+    drop: 'ドロップしてアップロード',
+  },
 } satisfies TranslationSchema['library']

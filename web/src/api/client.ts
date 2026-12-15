@@ -350,7 +350,19 @@ export interface AlbumDetail extends Album {
   discs: Disc[]
   assets: Asset[]
   booklet: BookletPage[]
+  /** shown behind the lyrics while the album plays */
+  photos: Photo[]
   canEdit: boolean
+}
+
+/** A picture of an album or an artist, shown behind the lyrics. */
+export interface Photo {
+  id: number
+  url: string
+  width: number
+  height: number
+  albumId?: string
+  artistId?: string
 }
 
 export interface Artist {
@@ -564,7 +576,19 @@ export const api = {
   saveSongTitles: (id: string, titles: Record<string, string>) =>
     request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { titles }).then(withExtraDiscs),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
-  artist: (id: string) => request<{ artist: Artist; albums: Album[] }>('GET', `/artists/${encodeURIComponent(id)}`),
+  artist: (id: string) => request<{ artist: Artist; albums: Album[]; photos: Photo[] }>('GET', `/artists/${encodeURIComponent(id)}`),
+  /** the album's photos first, then each artist's in the order given */
+  photos: (albumIds: string[], artistIds: string[], signal?: AbortSignal) => {
+    const u = new URLSearchParams()
+    for (const id of albumIds) if (id) u.append('album', id)
+    for (const id of artistIds) if (id) u.append('artist', id)
+    return request<{ photos: Photo[] }>('GET', '/photos?' + u.toString(), undefined, signal).then((r) => r.photos)
+  },
+  uploadPhoto: (owner: 'albums' | 'artists', id: string, file: Blob) => {
+    const f = new FormData()
+    f.set('file', file)
+    return request<Photo>('POST', `/${owner}/${encodeURIComponent(id)}/photos`, f)
+  },
   search: (query: string, signal?: AbortSignal) =>
     request<{ artists: Artist[]; albums: Album[]; songs: Song[] }>('GET', '/search' + q({ q: query }), undefined, signal),
   star: (id: string, on: boolean) => request<void>('POST', '/star', { id, on }),

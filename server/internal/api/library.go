@@ -127,6 +127,7 @@ type AlbumDetail struct {
 	Discs         []DiscView        `json:"discs"`
 	Assets        []AssetView       `json:"assets"`
 	Booklet       []BookletPageView `json:"booklet"`
+	Photos        []PhotoView       `json:"photos"`
 	CanEdit       bool              `json:"canEdit"`
 }
 
@@ -305,7 +306,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	}
 
 	var assets []store.Asset
-	s.db.Where("album_id = ? AND kind <> ?", id, store.KindBooklet).Order("kind, disc_no").Find(&assets)
+	s.db.Where("album_id = ? AND kind NOT IN ?", id, []string{store.KindBooklet, store.KindPhoto}).Order("kind, disc_no").Find(&assets)
 	discArt := map[int]string{}
 	d.Assets = make([]AssetView, 0, len(assets))
 	for _, as := range assets {
@@ -321,6 +322,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 		}
 	}
 	d.Booklet = s.bookletViews(id)
+	d.Photos = s.ownerPhotos("album_id", id)
 
 	// Lyrics availability for every song in one query.
 	songIDs := make([]string, len(a.Song))
@@ -464,7 +466,7 @@ func (s *Server) getArtist(c *gin.Context) {
 	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
 	av := []ArtistView{artistView(a.Artist)}
 	s.withArtistImages(av)
-	c.JSON(200, gin.H{"artist": av[0], "albums": albums})
+	c.JSON(200, gin.H{"artist": av[0], "albums": albums, "photos": s.ownerPhotos("artist_id", av[0].ID)})
 }
 
 func (s *Server) search(c *gin.Context) {

@@ -131,6 +131,8 @@ export const lyrics = {
       bgCover: 'ジャケット',
       bgPalette: 'カラー流体',
       bgSolid: '単色',
+      bgPhoto: '写真',
+      bgPhotoNone: 'この曲のアルバムとアーティストにはまだ写真がないため、ジャケットを表示しています。アルバム編集ページかアーティストページでアップロードできます。',
       bgDim: '背景の暗さ',
       spectrum: 'オーディオスペクトラム',
       lyricsDisplay: '歌詞表示',

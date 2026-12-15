@@ -129,6 +129,8 @@ export const lyrics = {
       bgCover: '封面',
       bgPalette: '色板流体',
       bgSolid: '纯色',
+      bgPhoto: '照片',
+      bgPhotoNone: '这首歌的专辑和歌手还没有照片，正在显示封面。可在专辑编辑页或歌手页上传。',
       bgDim: '背景压暗',
       spectrum: '音频频谱',
       lyricsDisplay: '歌词显示',

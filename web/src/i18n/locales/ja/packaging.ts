@@ -130,6 +130,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      photos: '背景写真',
       titles: '曲名',
       meta: '基本情報',
       art: 'アートワーク',

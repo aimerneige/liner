@@ -2,10 +2,11 @@ import { motion } from 'motion/react'
 import { Play, Shuffle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, sized, type Album, type Artist } from '../api/client'
+import { api, sized, type Album, type Artist, type Photo } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
+import { PhotoManager } from '../components/PhotoManager'
 import { useT } from '../i18n'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
@@ -15,7 +16,7 @@ export default function ArtistPage() {
   const t = useT()
   const { id = '' } = useParams()
   const canEdit = useUI((s) => !!s.me?.canEdit)
-  const [data, setData] = useState<{ artist: Artist; albums: Album[] }>()
+  const [data, setData] = useState<{ artist: Artist; albums: Album[]; photos: Photo[] }>()
   useEffect(() => {
     setData(undefined)
     api
@@ -72,6 +73,18 @@ export default function ArtistPage() {
           <AlbumCard key={al.id} album={al} index={i} />
         ))}
       </div>
+      {canEdit && a && data && (
+        <section className="artist-photos">
+          <h2>{t('library.photos.artistTitle')}</h2>
+          <PhotoManager
+            owner="artists"
+            id={a.id}
+            photos={data.photos ?? []}
+            hint={t('library.photos.artistHint')}
+            onChanged={(photos) => setData((d) => d && { ...d, photos })}
+          />
+        </section>
+      )}
     </motion.div>
   )
 }

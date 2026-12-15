@@ -101,4 +101,18 @@ export const library = {
     inspectFullscreen: '360° 全屏检视',
     albumPage: '专辑页',
   },
+  photos: {
+    artistTitle: '背景照片',
+    albumHint: '播放这张专辑时，照片会在歌词后面轮播（流光、经典 KTV、影院风格，背景选「照片」）。专辑没有照片时，用歌手的照片。',
+    artistHint: '播放这位歌手的歌时，照片会在歌词后面轮播（流光、经典 KTV、影院风格，背景选「照片」）。专辑有自己的照片时优先用专辑的。',
+    add: '添加照片',
+    empty: '还没有照片，可以一次选择多张，或把图片拖到这里。',
+    count: '{count} 张',
+    remove: '删除照片',
+    removeConfirm: '删除这张照片？',
+    uploaded: '已添加 {count} 张照片',
+    someFailed: '{count} 张没能上传：{error}',
+    full: '照片已达上限',
+    drop: '松开即可上传',
+  },
 } as const

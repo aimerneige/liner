@@ -170,3 +170,77 @@ button.chip {
 .no-lyric-seek .pr-mount.hover-card:not(.dragging) canvas {
   cursor: inherit;
 }
+
+/* ---------- uploaded photos behind the lyrics (PhotoBackdrop) ---------- */
+.photo-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+.pb-layer {
+  position: absolute;
+  inset: 0;
+  will-change: opacity, transform;
+}
+.pb-layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+.pb-fill {
+  object-fit: cover;
+}
+.pb-blur {
+  object-fit: cover;
+  filter: blur(36px) brightness(0.6) saturate(1.2);
+  transform: scale(1.15);
+}
+.pb-whole {
+  object-fit: contain;
+  filter: drop-shadow(0 20px 60px rgba(0, 0, 0, 0.5));
+}
+.pb-drift-a {
+  animation: pb-drift-a var(--pb-life, 18s) ease-out both;
+}
+.pb-drift-b {
+  animation: pb-drift-b var(--pb-life, 18s) ease-out both;
+}
+.pb-drift-c {
+  animation: pb-drift-c var(--pb-life, 18s) ease-out both;
+}
+.pb-drift-d {
+  animation: pb-drift-d var(--pb-life, 18s) ease-out both;
+}
+@keyframes pb-drift-a {
+  from { transform: scale(1.12) translate(-1.5%, -1%); }
+  to { transform: scale(1.02) translate(0, 0); }
+}
+@keyframes pb-drift-b {
+  from { transform: scale(1.02) translate(1%, 0); }
+  to { transform: scale(1.12) translate(-1%, -1.5%); }
+}
+@keyframes pb-drift-c {
+  from { transform: scale(1.1) translate(1.5%, 1%); }
+  to { transform: scale(1.03) translate(-0.5%, 0); }
+}
+@keyframes pb-drift-d {
+  from { transform: scale(1.03) translate(0, 1%); }
+  to { transform: scale(1.13) translate(1.5%, -0.5%); }
+}
+/* the lyric styles' own darkening sits on top; take a little more off busy photos */
+.st-apple .photo-bg .pb-layer {
+  filter: brightness(0.72) saturate(1.05);
+}
+.st-ktv .photo-bg .pb-layer {
+  filter: brightness(0.8);
+}
+.st-cinema .photo-bg .pb-layer {
+  filter: saturate(0.8) contrast(1.08) brightness(0.62);
+}
+.bg-photo-hint {
+  margin: -4px 0 2px;
+}

@@ -55,6 +55,7 @@ import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { CoverFinder } from './CoverFinder'
+import { PhotoManager } from './PhotoManager'
 import './editor.css'
 import { Select } from './Select'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
@@ -67,6 +68,7 @@ export interface EditorSection {
     | 'packaging.editor.sections.art'
     | 'packaging.editor.sections.pack'
     | 'packaging.editor.sections.booklet'
+    | 'packaging.editor.sections.photos'
     | 'packaging.editor.sections.lyrics'
     | 'packaging.editor.sections.acc'
     | 'packaging.editor.sections.kinds'
@@ -78,6 +80,7 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
   { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
   { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
+  { id: 'ed-photos', titleKey: 'packaging.editor.sections.photos' },
   { id: 'ed-lyrics', titleKey: 'packaging.editor.sections.lyrics' },
   { id: 'ed-kinds', titleKey: 'packaging.editor.sections.kinds' },
   { id: 'ed-acc', titleKey: 'packaging.editor.sections.acc' },
@@ -102,6 +105,15 @@ export function AlbumEditor({ album, onChanged }: Props) {
     'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
+    'ed-photos': (
+      <PhotoManager
+        owner="albums"
+        id={album.id}
+        photos={album.photos}
+        hint={t('library.photos.albumHint')}
+        onChanged={(photos) => onChanged({ ...album, photos })}
+      />
+    ),
     'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
     'ed-kinds': <KindTools album={album} onChanged={refresh} />,
     'ed-acc': <AccompanimentTools album={album} onChanged={refresh} />,

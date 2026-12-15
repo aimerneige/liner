@@ -45,16 +45,16 @@ const base: StyleOptions = {
 }
 
 export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
-  apple: { ...base, accent: false, bg: [['cover', 'auto'], ['palette'], ['solid']], spectrum: true },
-  ktv: { ...base, bg: [['cover', 'auto'], ['palette'], ['solid']], roman: false },
+  apple: { ...base, accent: false, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], spectrum: true },
+  ktv: { ...base, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], roman: false },
   spotify: { ...base, motion: 'toggle', bgDim: false, spectrum: true, roman: false },
   space: { ...base, pangu: false, bgDim: false, roman: false },
-  cinema: { ...base, accent: false, bg: [['cover', 'auto', 'solid'], ['palette']], roman: false },
+  cinema: { ...base, accent: false, bg: [['photo', 'auto'], ['cover', 'solid'], ['palette']], roman: false },
   live: { ...base, beatSync: true },
   livehouse: { ...base, beatSync: true },
   tide: { ...base },
   vinyl: { ...base, accent: false, motion: 'toggle', bgDim: false, roman: false },
   bloom: { ...base },
-  prism: { ...base, bg: [['auto', 'palette'], ['cover'], ['solid']], spectrum: true },
+  prism: { ...base, bg: [['auto', 'palette', 'photo'], ['cover'], ['solid']], spectrum: true },
   cd: { ...base, font: false, weight: false, accent: false, motion: 'toggle', bgDim: false, spectrum: true },
 }

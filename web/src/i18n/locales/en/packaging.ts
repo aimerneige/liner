@@ -130,6 +130,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      photos: 'Backdrop photos',
       titles: 'Song titles',
       meta: 'Details',
       art: 'Artwork',

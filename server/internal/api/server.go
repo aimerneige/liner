@@ -113,6 +113,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/cover/:id", s.coverArt)
 	a.GET("/stream/:id", s.stream)
 	a.GET("/assets/:id", s.serveAsset)
+	a.GET("/photos", s.listPhotos)
 	a.GET("/fonts", s.listFonts)
 	a.GET("/fonts/:id", s.serveFont)
 
@@ -136,6 +137,8 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/albums/:id/booklet/order", s.reorderBooklet)
 	e.PUT("/shelf/order", s.putShelfOrder)
 	e.PUT("/albums/:id/packaging", s.putPackaging)
+	e.POST("/albums/:id/photos", s.uploadAlbumPhoto)
+	e.POST("/artists/:id/photos", s.uploadArtistPhoto)
 	e.POST("/artists/:id/image", s.uploadArtistImage)
 	e.DELETE("/artists/:id/image", s.deleteArtistImage)
 	e.GET("/artists/:id/image/candidates", s.artistImageCandidates)

@@ -61,6 +61,7 @@ const (
 	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
 	KindArtist      = "artist"       // artist picture; uses ArtistID, not AlbumID
 	KindAvatar      = "avatar"       // a user's picture, referenced by User
+	KindPhoto       = "photo"        // shown behind the lyrics; AlbumID or ArtistID, many each
 )
 
 var AlbumAssetKinds = map[string]bool{

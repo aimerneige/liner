@@ -4,6 +4,7 @@ import { useFrame, useLyricState } from '../core/hooks'
 import { engine } from '../core/engine'
 import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
+import { backdropPhotos, PhotoBackdrop } from '../visual/PhotoBackdrop'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import './cinema.css'
 
@@ -18,6 +19,7 @@ function timecode(t: number) {
 
 export default function CinemaStyle({ track, lyrics, palette, settings }: StyleProps) {
   const st = useLyricState(lyrics)
+  const photos = backdropPhotos(track, settings.bgMode)
   const lines = lyrics?.lines ?? []
   const tcRef = useRef<HTMLSpanElement>(null)
   const [opening, setOpening] = useState(() => engine.time < (lines[0]?.start ?? 8) - 0.8)
@@ -38,7 +40,9 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
   return (
     <div className="st-cinema" style={{ '--int': settings.intensity } as CSSProperties}>
       <div className="cn-weave">
-        {track.cover && settings.bgMode !== 'palette' ? (
+        {photos ? (
+          <PhotoBackdrop photos={photos === 'wait' ? [] : photos} still={settings.intensity === 0} />
+        ) : track.cover && settings.bgMode !== 'palette' ? (
           <div className="cn-bg" style={{ backgroundImage: `url(${track.cover})` }} />
         ) : (
           <AmbientBg palette={palette} meshMix={1} brightness={0.5} saturate={0.8} intensity={0.5} speed={0.4} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AmbientBg } from '../visual/AmbientBg'
+import { backdropPhotos, PhotoBackdrop } from '../visual/PhotoBackdrop'
 import { Spectrum } from '../visual/Spectrum'
 import { LineText } from '../components/LineText'
 import { useLyricScroll, useLyricState } from '../core/hooks'
@@ -24,10 +25,13 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
 
   const y = manual ?? scroll
   const blurOn = settings.perf !== 'eco' && settings.intensity > 0
+  const photos = backdropPhotos(track, settings.bgMode)
 
   return (
     <div className="st-apple" style={{ '--int': settings.intensity } as CSSProperties}>
-      {settings.bgMode === 'solid' ? (
+      {photos ? (
+        <PhotoBackdrop photos={photos === 'wait' ? [] : photos} still={settings.intensity === 0} />
+      ) : settings.bgMode === 'solid' ? (
         <div
           className="ap-solid"
           style={{ background: `radial-gradient(120% 100% at 30% 30%, ${palette.dominant}, ${palette.dark})` }}

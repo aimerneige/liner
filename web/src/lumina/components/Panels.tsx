@@ -5,6 +5,7 @@ import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FontPicker } from './FontPicker'
+import { usePhotos } from '../../store/photos'
 import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
@@ -110,11 +111,16 @@ export function SettingsPanel() {
   const reset = useStore((st) => st.set)
   const pal = usePlayer((st) => st.palette) ?? DEFAULT_PALETTE
   const opt = STYLE_OPTIONS[s.style]
+  // a style that shows photos, set to them, for a song that has none
+  const photoMode = opt.bg[0]?.includes('photo') && (s.bgMode === 'photo' || s.bgMode === 'auto')
+  const noPhotos = usePhotos((st) => st.photos?.length === 0 && st.key !== '')
   const bgLabel = (m: BgMode) =>
     t(
       m === 'auto'
         ? 'lyrics.lumina.settings.bgAuto'
-        : m === 'cover'
+        : m === 'photo'
+          ? 'lyrics.lumina.settings.bgPhoto'
+          : m === 'cover'
           ? 'lyrics.lumina.settings.bgCover'
           : m === 'palette'
             ? 'lyrics.lumina.settings.bgPalette'
@@ -234,6 +240,7 @@ export function SettingsPanel() {
             onChange={up('bgMode')}
           />
         )}
+        {photoMode && noPhotos && <p className="style-hint bg-photo-hint">{t('lyrics.lumina.settings.bgPhotoNone')}</p>}
         {opt.bgDim && (
           <Slider
             label={t('lyrics.lumina.settings.bgDim')}

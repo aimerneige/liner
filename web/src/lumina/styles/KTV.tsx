@@ -5,6 +5,7 @@ import { engine, type KaraokeMode } from '../core/engine'
 import type { LyricLine } from '../core/types'
 import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
+import { backdropPhotos, PhotoBackdrop } from '../visual/PhotoBackdrop'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useStore } from '../core/store'
 import { useT } from '../../i18n'
@@ -475,6 +476,7 @@ function KtvAccompanimentPopover({
 
 export default function KTVStyle({ track, lyrics, palette, settings }: StyleProps) {
   const t = useT()
+  const photos = backdropPhotos(track, settings.bgMode)
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const song = usePlayer((s) => s.queue[s.index])
@@ -538,7 +540,9 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
 
   return (
     <div className="st-ktv">
-      {settings.bgMode === 'solid' ? (
+      {photos ? (
+        <PhotoBackdrop photos={photos === 'wait' ? [] : photos} still={settings.intensity === 0} />
+      ) : settings.bgMode === 'solid' ? (
         <div className="ktv-solid" />
       ) : track.cover && settings.bgMode !== 'palette' ? (
         <div className="ktv-bg" style={{ backgroundImage: `url(${track.cover})` }} />

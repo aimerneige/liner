@@ -16,11 +16,11 @@ await page.waitForSelector('.lumina .stage:has-text("夜の街")')
 
 // style: [colour, motion slider, background choices, dimming, spectrum, romanization, pangu, beat sync]
 const want = {
-  apple: [false, true, 3, true, true, true, true, false],
-  ktv: [true, true, 3, true, false, false, true, false],
+  apple: [false, true, 4, true, true, true, true, false],
+  ktv: [true, true, 4, true, false, false, true, false],
   spotify: [true, false, 0, false, true, false, true, false],
   space: [true, true, 0, false, false, false, false, false],
-  cinema: [false, true, 2, true, false, false, true, false],
+  cinema: [false, true, 3, true, false, false, true, false],
   live: [true, true, 0, true, false, true, true, true],
   livehouse: [true, true, 0, true, false, true, true, true],
   tide: [true, true, 0, true, false, true, true, false],

@@ -89,7 +89,7 @@ func (s *Server) removeUnusedPicture(sum string) {
 
 // assetSizes are the sizes copies are made in; a request gets the next larger
 // one, so few copies of a picture exist.
-var assetSizes = []int{128, 256, 512, 1024}
+var assetSizes = []int{128, 256, 512, 1024, 2048}
 
 // querySize is the copy to serve for ?size=, 0 for the original size.
 func querySize(c *gin.Context, width, height int) int {

@@ -59,6 +59,17 @@ export interface Track {
   lyrics?: Lyrics
   embeddedLyricsText?: string
   generated?: boolean
+  /**
+   * Photos of the album or its artists to show behind the lyrics (Liner).
+   * undefined while they load, empty when there are none.
+   */
+  photos?: BackdropPhoto[]
+}
+
+export interface BackdropPhoto {
+  url: string
+  width: number
+  height: number
 }
 
 export interface Palette {

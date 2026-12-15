@@ -131,6 +131,8 @@ export const lyrics = {
       bgCover: 'Cover',
       bgPalette: 'Fluid Palette',
       bgSolid: 'Solid',
+      bgPhoto: 'Photos',
+      bgPhotoNone: 'The album and artists of this song have no photos yet, so the cover is shown. Upload some on the album edit page or the artist page.',
       bgDim: 'Background Dim',
       spectrum: 'Audio Spectrum',
       lyricsDisplay: 'Lyrics Display',

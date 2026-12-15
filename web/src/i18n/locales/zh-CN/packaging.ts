@@ -128,6 +128,7 @@ export const packaging = {
   },
   editor: {
     sections: {
+      photos: '背景照片',
       titles: '歌曲名',
       meta: '基本信息',
       art: '封面与包装',
