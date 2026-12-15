@@ -81,7 +81,9 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
   const current = usePlayer((s) => s.queue[s.index])
   const isPlaying = usePlayer((s) => s.playing)
-  const playingHere = current?.albumId === album.id
+  // a disc put back from the CD deck lies in its case, though the song is loaded
+  const ejected = usePlayer((s) => s.ejected)
+  const playingHere = current?.albumId === album.id && !ejected
   const P = usePlayer.getState()
 
   useEffect(() => {

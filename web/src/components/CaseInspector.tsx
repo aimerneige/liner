@@ -155,12 +155,14 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
 
   const current = usePlayer((s) => s.queue[s.index])
   const isPlaying = usePlayer((s) => s.playing)
+  // put back from the CD deck: still loaded, but its disc lies in the case
+  const ejected = usePlayer((s) => s.ejected)
   const playingHere = current?.albumId === base.id
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
   const P = usePlayer.getState()
 
   const loadedDiscIndex =
-    playingHere && current
+    playingHere && current && !ejected
       ? detail
         ? detail.discs.findIndex((d) => d.no === current.discNumber)
         : current.discNumber === 1
@@ -194,7 +196,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
       return
     }
     if (!songs.length) return
-    if (playingHere && current?.discNumber === no) {
+    if (playingHere && !ejected && current?.discNumber === no) {
       P.toggle()
       return
     }
@@ -234,7 +236,10 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
     if (flight) return
     const fromRect = findPlayerDiscRect()
     const toRect = trayEl.getBoundingClientRect()
-    P.clear()
+    // Over Now Playing the song stays loaded, stopped, so the deck behind
+    // keeps its place; elsewhere the player is emptied.
+    if (overNowPlaying) P.eject()
+    else P.clear()
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       !fromRect.width ||
@@ -258,7 +263,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
   }
 
   const handlePlayAction = () => {
-    if (playingHere && current?.discNumber === discNo) return P.toggle()
+    if (playingHere && !ejected && current?.discNumber === discNo) return P.toggle()
     if (lidOpen && !hiddenDiscs.includes(discIndex)) {
       const discEl = stageRef.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${discIndex}"]`)
       if (discEl) {

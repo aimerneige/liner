@@ -326,6 +326,8 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
   const playing = usePlayer((s) => s.playing)
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
+  // the disc was put back in its case: the tray is empty until play
+  const ejected = usePlayer((s) => s.ejected)
   const player = usePlayer.getState()
   const [open, setOpen] = useState(false)
   const eject = open ? t('lyrics.lumina.cd.close') : t('lyrics.lumina.cd.open')
@@ -357,7 +359,7 @@ function CDUnit({ number, art }: { number: string; art?: string }) {
         <div className="hf-tray-cam">
           <div className="hf-tray-carriage">
             <div className="hf-tray">
-              <Disc size="88%" art={art} />
+              {!ejected && <Disc size="88%" art={art} />}
             </div>
             <div className="hf-tray-side" aria-hidden="true" />
             <div className="hf-drawer-top" aria-hidden="true" />
