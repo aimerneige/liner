@@ -85,10 +85,11 @@ const (
 	PlaySourceSearch    = "search"
 	PlaySourceQueue     = "queue" // added with "play next" or "add to queue"
 	PlaySourceRestored  = "restored"
+	PlaySourceStats     = "stats" // the statistics page
 )
 
 var PlaySources = []string{PlaySourceLibrary, PlaySourceAlbum, PlaySourceCabinet, PlaySourceInspector,
-	PlaySourceArtist, PlaySourceSearch, PlaySourceQueue, PlaySourceRestored}
+	PlaySourceArtist, PlaySourceSearch, PlaySourceQueue, PlaySourceRestored, PlaySourceStats}
 
 // A song counts as played once heard for 30 seconds, or half of it when it is
 // shorter than a minute; it is completed at 90%.
