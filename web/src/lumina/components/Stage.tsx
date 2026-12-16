@@ -36,6 +36,7 @@ class StyleBoundary extends Component<{ children: ReactNode; name: string }, { e
 export function Stage(props: Omit<StyleProps, 'settings'>) {
   const t = useT()
   const settings = useStore((s) => s.settings)
+  const songLang = useStore((s) => s.songLang?.lang)
   const reduced = usePrefersReducedMotion()
   const still = reduced || settings.intensity === 0
   const [shown, setShown] = useState<StyleId>(settings.style)
@@ -113,7 +114,7 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
   const defTxt = styleText(def.id, t)
   const Comp = def.comp
   return (
-    <div className="stage" data-still={still} data-perf={settings.perf}>
+    <div className="stage" data-still={still} data-perf={settings.perf} lang={songLang ?? undefined}>
       <StyleBoundary key={shown} name={defTxt.name}>
         <Suspense
           fallback={

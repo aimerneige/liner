@@ -174,6 +174,12 @@ export interface Song {
   vocalShowLyrics?: boolean
   /** hand-set mark; a marked song shows no lyrics */
   kind?: SongKind
+  genre?: string
+  /** recording codes; the first two letters name the country */
+  isrc?: string[]
+  /** hand-set language (zh-Hans, zh-Hant, ja, ko, en): the song's own or its album's */
+  language?: string
+  languageSource?: 'song' | 'album'
 }
 
 export type SongKind = 'accompaniment' | 'instrumental'
@@ -217,6 +223,8 @@ export interface Album {
   shelfOrder?: number
   /** lies on its side in the cabinet; flat neighbours form a pile */
   shelfFlat?: boolean
+  /** hand-set language of the album's songs */
+  language?: string
 }
 
 /** A partition in the cabinet; pos shares the albums' shelfOrder positions. */
@@ -613,6 +621,8 @@ export const api = {
   deleteVocal: (accSongId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(accSongId)}/vocal`),
   setSongKind: (songId: string, kind: SongKind | '') =>
     request<{ songId: string; kind: SongKind | '' }>('PUT', `/songs/${encodeURIComponent(songId)}/kind`, { kind }),
+  setSongLanguage: (songId: string, language: string) =>
+    request<{ songId: string; language: string }>('PUT', `/songs/${encodeURIComponent(songId)}/language`, { language }),
   deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
   searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
     request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(

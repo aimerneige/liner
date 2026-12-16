@@ -13,7 +13,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Lyrics } from './types'
-import { STYLE_FONT } from './fonts'
+import { STYLE_FONT, type TranslationFont } from './fonts'
+import type { SongLangInfo, SongLang } from './songLang'
 import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
@@ -85,6 +86,8 @@ export interface Settings {
   style: StyleId
   styleKeys: StyleKeys
   font: FontId
+  /** the translations' font; 'same' follows the lyrics */
+  translationFont: TranslationFont
   fontScale: number
   weight: number
   accent: string | null
@@ -117,6 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   style: 'apple',
   styleKeys: { apple: '1', ktv: '2', spotify: '3' },
   font: 'auto',
+  translationFont: 'same',
   fontScale: 1,
   weight: 0,
   accent: null,
@@ -162,7 +166,10 @@ interface State {
   /** song the offsets apply to, and its shared (server + tag) offset in seconds */
   currentKey: string | null
   baseOffset: number
-  set: (p: Partial<Pick<State, 'panel' | 'settings'>>) => void
+  /** the playing song's language and its translation's, which pick their fonts */
+  songLang: SongLangInfo | null
+  translationLang: SongLang | null
+  set: (p: Partial<Pick<State, 'panel' | 'settings' | 'songLang' | 'translationLang'>>) => void
   selectStyle: (style: StyleId) => void
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => void
   toast: (text: string) => void
@@ -179,6 +186,8 @@ export const useStore = create<State>()(
       settings: DEFAULT_SETTINGS,
       currentKey: null,
       baseOffset: 0,
+      songLang: null,
+      translationLang: null,
       set: (p) => set(p),
       selectStyle: (style) => set((s) => ({ settings: { ...s.settings, style }, panel: null })),
       setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),

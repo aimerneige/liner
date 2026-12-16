@@ -5,6 +5,7 @@ import { LineText } from '../components/LineText'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useT } from '../../i18n'
 import './vinyl.css'
+import { Tr } from '../components/Tr'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
@@ -121,7 +122,7 @@ export default function VinylStyle({ track, lyrics, palette, settings }: StylePr
                     <span className="vn-no">{ROMAN[i % 12]}</span>
                     <div>
                       <LineText sync={i === idx} className="vn-main" words={l.words} text={l.text} pangu={settings.pangu} />
-                      {settings.showTranslation && l.translation && <div className="vn-tr">{l.translation}</div>}
+                      {settings.showTranslation && l.translation && <Tr className="vn-tr">{l.translation}</Tr>}
                     </div>
                   </div>
                 ))}

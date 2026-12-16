@@ -4,6 +4,7 @@ import { useCue, useFitPhrase } from './cue'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { createTide } from './tideRenderer'
 import './tide.css'
+import { Tr } from '../components/Tr'
 
 function Lighthouse() {
   return (
@@ -99,7 +100,7 @@ export default function Tide({ settings, lyrics, track, accent }: StyleProps) {
               <LineText className="td-backing" words={line.background.words} pangu={settings.pangu} />
             )}
             {settings.showRoman && line.romanization && <div className="td-roman">{line.romanization}</div>}
-            {settings.showTranslation && line.translation && <div>{line.translation}</div>}
+            {settings.showTranslation && line.translation && <Tr>{line.translation}</Tr>}
           </div>
         </div>
       ) : (

@@ -14,6 +14,9 @@ import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { IClose } from './Icons'
 import { Select } from '../../components/Select'
+import { useUI } from '../../store/ui'
+import { markSongLanguage } from '../../lib/songLanguage'
+import { SONG_LANGS, type SongLang } from '../core/songLang'
 
 export function Drawer({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   const t = useT()
@@ -103,6 +106,41 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
 
 const PRESET_COLORS = ['#ff4f9a', '#2aa7ff', '#35e08b', '#ffcc00', '#ff6a3d', '#b26bff', '#00f0ff', '#ffffff']
 
+/** The playing song's language, which picks its fonts; editors can set it. */
+function SongLangRow() {
+  const t = useT()
+  const info = useStore((st) => st.songLang)
+  const song = usePlayer((st) => st.queue[st.index])
+  const canEdit = useUI((st) => st.me?.canEdit ?? false)
+  if (!song) return null
+  const name = (l: SongLang) => t(`lyrics.lumina.settings.songLangName.${l}`)
+  const detected = info ? `${name(info.lang)} · ${t(`lyrics.lumina.settings.songLangFrom.${info.source}`)}` : t('lyrics.lumina.settings.songLangNone')
+  const own = song.languageSource === 'song' && song.language ? (song.language as SongLang) : ''
+  return (
+    <div className="song-lang">
+      <div className="song-lang-label">
+        {t('lyrics.lumina.settings.songLang')}
+        <span>{t('lyrics.lumina.settings.songLangHint')}</span>
+      </div>
+      {canEdit ? (
+        <Select<SongLang | ''>
+          className="song-lang-select"
+          aria-label={t('lyrics.lumina.settings.songLang')}
+          value={own}
+          display={detected}
+          options={[
+            { value: '', label: t('lyrics.lumina.settings.songLangAuto') },
+            ...SONG_LANGS.map((l) => ({ value: l, label: name(l) })),
+          ]}
+          onChange={(l) => void markSongLanguage(song, l)}
+        />
+      ) : (
+        <span className="song-lang-value">{detected}</span>
+      )}
+    </div>
+  )
+}
+
 export function SettingsPanel() {
   const t = useT()
   const navigate = useNavigate()
@@ -111,6 +149,8 @@ export function SettingsPanel() {
   const reset = useStore((st) => st.set)
   const pal = usePlayer((st) => st.palette) ?? DEFAULT_PALETTE
   const opt = STYLE_OPTIONS[s.style]
+  const songLang = useStore((st) => st.songLang)
+  const translationLang = useStore((st) => st.translationLang)
   // a style that shows photos, set to them, for a song that has none
   const photoMode = opt.bg[0]?.includes('photo') && (s.bgMode === 'photo' || s.bgMode === 'auto')
   const noPhotos = usePhotos((st) => st.photos?.length === 0 && st.key !== '')
@@ -153,7 +193,18 @@ export function SettingsPanel() {
         title={t('lyrics.lumina.settings.fontSection')}
         hint={s.style === 'cd' ? t('lyrics.lumina.cd.bitmapHint') : t('lyrics.lumina.settings.fontHint')}
       >
-        {opt.font && <FontPicker value={s.font} onChange={(f) => set('font', f)} />}
+        {opt.font && (
+          <>
+            <SongLangRow />
+            <div className="font-role">{t('lyrics.lumina.settings.lyricFont')}</div>
+            <FontPicker value={s.font} lang={songLang?.lang} onChange={(f) => f !== 'same' && set('font', f)} />
+            <div className="font-role">
+              {t('lyrics.lumina.settings.translationFont')}
+              <span>{t('lyrics.lumina.settings.translationFontHint')}</span>
+            </div>
+            <FontPicker value={s.translationFont} lang={translationLang ?? songLang?.lang} forTranslation onChange={(f) => set('translationFont', f)} />
+          </>
+        )}
         <Slider
           label={t('lyrics.lumina.settings.fontSize')}
           value={s.fontScale}

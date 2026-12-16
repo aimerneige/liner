@@ -6,6 +6,7 @@ import { LineText } from '../components/LineText'
 import { useLyricScroll, useLyricState } from '../core/hooks'
 import { InterludeDots, NoLyrics, seekToLine, type StyleProps } from './common'
 import './apple.css'
+import { Tr } from '../components/Tr'
 
 export default function AppleStyle({ track, lyrics, palette, settings }: StyleProps) {
   const st = useLyricState(lyrics)
@@ -102,7 +103,7 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
                       </div>
                     )}
                     {settings.showRoman && l.romanization && <div className="ap-roman">{l.romanization}</div>}
-                    {settings.showTranslation && l.translation && <div className="ap-tr">{l.translation}</div>}
+                    {settings.showTranslation && l.translation && <Tr className="ap-tr">{l.translation}</Tr>}
                   </div>
                   {i === idx && st.interlude && lines[i + 1] && (
                     <InterludeDots

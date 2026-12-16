@@ -59,6 +59,7 @@ import { PhotoManager } from './PhotoManager'
 import './editor.css'
 import { Select } from './Select'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
+import { SONG_LANGS, isSongLang, type SongLang } from '../lumina/core/songLang'
 
 export interface EditorSection {
   id: string
@@ -142,6 +143,7 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
     ink: album.ink ?? '',
     notes: album.notes,
     obiText: album.obiText,
+    language: album.language ?? '',
   })
   // the artists the credit names, one per line; undefined until edited
   const [names, setNames] = useState<string>()
@@ -193,6 +195,19 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
       <label className="field">
         {t('packaging.editor.meta.genre')}
         <input className="input" value={f.genre} onChange={set('genre')} placeholder={o.genre} />
+      </label>
+      <label className="field">
+        {t('packaging.editor.meta.language')}
+        <Select<SongLang | ''>
+          aria-label={t('packaging.editor.meta.language')}
+          value={isSongLang(f.language) ? f.language : ''}
+          options={[
+            { value: '', label: t('packaging.editor.meta.languageAuto') },
+            ...SONG_LANGS.map((l) => ({ value: l, label: t(`lyrics.lumina.settings.songLangName.${l}`) })),
+          ]}
+          onChange={(v) => setF({ ...f, language: v })}
+        />
+        <small className="faint">{t('packaging.editor.meta.languageHint')}</small>
       </label>
       <label className="field">
         {t('packaging.editor.meta.caseColor')}

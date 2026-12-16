@@ -5,6 +5,7 @@ import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useCue, useFitPhrase } from './cue'
 import { createConcert, type Venue } from './concert/scene'
 import './live.css'
+import { Tr } from '../components/Tr'
 
 export function Concert({ venue, settings, lyrics, track, accent }: StyleProps & { venue: Venue }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -78,7 +79,7 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
             <LineText className="concert-main" words={line.words} text={line.text} pangu={settings.pangu} />
             {line.background && <LineText className="concert-echo" words={line.background.words} pangu={settings.pangu} />}
             {settings.showRoman && line.romanization && <span className="concert-roman">{line.romanization}</span>}
-            {settings.showTranslation && line.translation && <span>{line.translation}</span>}
+            {settings.showTranslation && line.translation && <Tr as="span">{line.translation}</Tr>}
             {waiting && <span className="concert-cue" aria-hidden>•••</span>}
           </button>
         </div>

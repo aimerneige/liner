@@ -7,6 +7,7 @@ import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { Spectrum } from '../visual/Spectrum'
 import { panguSpace } from '../core/text'
 import './spotify.css'
+import { Tr } from '../components/Tr'
 
 export default function SpotifyStyle({ track, lyrics, palette, settings, accent }: StyleProps) {
   const t = useT()
@@ -56,7 +57,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
                   >
                     {i === idx && <span className="sp-meter" aria-hidden><span ref={meter} /></span>}
                     <span className="sp-text">{settings.pangu ? panguSpace(l.text) : l.text}</span>
-                    {settings.showTranslation && l.translation && <span className="sp-tr">{l.translation}</span>}
+                    {settings.showTranslation && l.translation && <Tr as="span" className="sp-tr">{l.translation}</Tr>}
                   </div>
                 ))}
                 <div style={{ height: '50vh' }} />

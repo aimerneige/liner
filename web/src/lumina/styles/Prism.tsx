@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as THREE from 'three'
 import { useT } from '../../i18n'
 import { engine } from '../core/engine'
-import { resolveFont } from '../core/fonts'
 import { clamp01, computeState, useLyricState, wordProgress } from '../core/hooks'
 import type { LyricLine } from '../core/types'
 import { agentLabel, NoLyrics, seekToLine, type StyleProps } from './common'
@@ -20,6 +19,7 @@ import {
   type WordBox,
 } from './prismMath'
 import './prism.css'
+import { Tr, useLyricFonts, withLang } from '../components/Tr'
 
 const CARD_H = 2.15
 const BEAM_SEGS = 22
@@ -72,9 +72,9 @@ const ENV_GLSL = /* glsl */ `
 export default function PrismStyle({ track, lyrics, palette, accent, settings }: StyleProps) {
   const t = useT()
   const mount = useRef<HTMLDivElement>(null)
-  const font = resolveFont(settings.font, settings.style)
-  const live = useRef({ track, lyrics, palette, accent, settings, font })
-  live.current = { track, lyrics, palette, accent, settings, font }
+  const { font, trFont, trLang } = useLyricFonts(settings)
+  const live = useRef({ track, lyrics, palette, accent, settings, font, trFont, trLang })
+  live.current = { track, lyrics, palette, accent, settings, font, trFont, trLang }
 
   const [webglFailed, setWebglFailed] = useState(false)
   const [orbited, setOrbited] = useState(false)
@@ -1171,10 +1171,10 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         const anchorY = bgBoxes.length
           ? bgBoxes[bgBoxes.length - 1].y + fontPx * 0.52
           : (boxes.length ? boxes[boxes.length - 1].y : texH * 0.52) + fontPx * 0.62
-        ctx.font = `600 ${Math.max(15, fontPx * 0.43)}px ${fontStack}`
+        ctx.font = `600 ${Math.max(15, fontPx * 0.43)}px ${live.current.trFont}`
         ctx.fillStyle = 'rgba(235, 244, 255, 0.9)'
         ctx.textAlign = 'center'
-        ctx.fillText(line.translation, texW / 2, anchorY, texW * 0.88)
+        withLang(ctx, live.current.trLang, () => ctx.fillText(line.translation!, texW / 2, anchorY, texW * 0.88))
         ctx.textAlign = 'left'
       }
 
@@ -1451,7 +1451,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       const animT = I > 0 ? simClock : 0
 
       // Sync typography & color changes immediately
-      const sigNow = `${curFont}|${st.showTranslation}|${st.showRoman}|${st.pangu}|${st.weight}|${st.fontScale}|${acc}`
+      const sigNow = `${curFont}|${live.current.trFont}|${st.showTranslation}|${st.showRoman}|${st.pangu}|${st.weight}|${st.fontScale}|${acc}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
         fontStack = curFont
@@ -1926,7 +1926,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
               <button className="pr-fb-line" onClick={() => seekToLine(fbLine)}>
                 {fbLine.text}
               </button>
-              {settings.showTranslation && fbLine.translation && <div className="pr-fb-sub">{fbLine.translation}</div>}
+              {settings.showTranslation && fbLine.translation && <Tr className="pr-fb-sub">{fbLine.translation}</Tr>}
             </>
           )}
         </div>

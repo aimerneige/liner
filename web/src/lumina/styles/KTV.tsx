@@ -16,6 +16,7 @@ import { albumCache } from '../../lib/cache'
 import { fmtTime } from '../../lib/format'
 import { isLikelyAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
 import './ktv.css'
+import { Tr } from '../components/Tr'
 
 const AGENT_COLORS = { v1: '#2aa7ff', v2: '#ff4f9a', both: '#35e08b' }
 
@@ -134,7 +135,7 @@ function KtvRow({
           {line.wordTimed && <span className="ktv-comet" aria-hidden />}
         </div>
       </div>
-      {showTr && line.translation && <div className="ktv-tr">{line.translation}</div>}
+      {showTr && line.translation && <Tr className="ktv-tr">{line.translation}</Tr>}
     </div>
   )
 }

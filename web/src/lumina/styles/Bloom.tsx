@@ -7,6 +7,7 @@ import { useCue, useFitPhrase } from './cue'
 import { Botanicals } from './Botanicals'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import './bloom.css'
+import { Tr } from '../components/Tr'
 
 function Butterfly({ line, intensity }: { line: LyricLine; intensity: number }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -87,7 +88,7 @@ export default function Bloom({ track, settings, lyrics, accent }: StyleProps) {
               <LineText className="bl-backing" words={line.background.words} pangu={settings.pangu} />
             )}
             {settings.showRoman && line.romanization && <span className="bl-roman">{line.romanization}</span>}
-            {settings.showTranslation && line.translation && <span className="bl-tr">{line.translation}</span>}
+            {settings.showTranslation && line.translation && <Tr as="span" className="bl-tr">{line.translation}</Tr>}
           </button>
           {next && (
             <button className="bl-neighbor after" key={'n' + next.id} onClick={() => seekToLine(next)}>

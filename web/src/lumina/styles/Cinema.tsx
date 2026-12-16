@@ -7,6 +7,7 @@ import { AmbientBg } from '../visual/AmbientBg'
 import { backdropPhotos, PhotoBackdrop } from '../visual/PhotoBackdrop'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import './cinema.css'
+import { Tr } from '../components/Tr'
 
 function timecode(t: number) {
   t = Math.max(0, t)
@@ -99,7 +100,7 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
               <div className="cn-cur">
                 <LineText className="cn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
                 {cur.background && <div className="cn-bgv">({cur.background.text})</div>}
-                {settings.showTranslation && cur.translation && <div className="cn-tr">{cur.translation}</div>}
+                {settings.showTranslation && cur.translation && <Tr className="cn-tr">{cur.translation}</Tr>}
               </div>
             </motion.div>
           )}

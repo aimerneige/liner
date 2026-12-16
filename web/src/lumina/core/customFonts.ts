@@ -463,6 +463,12 @@ export async function clearServerFontCache() {
   useCustomFonts.setState({ cached: {} })
 }
 
+/** the language a custom family is made for, once the lists are in */
+export function customFontLang(key: CustomFontId): FontLang | undefined {
+  const s = useCustomFonts.getState()
+  return (key.startsWith('local:') ? s.local : s.server)?.find((f) => f.key === key)?.lang
+}
+
 /** a label for a custom family: the local name first when it has one */
 export function customLabel(f: Pick<CustomFamily, 'family' | 'localFamily'>) {
   return f.localFamily ? `${f.localFamily} · ${f.family}` : f.family

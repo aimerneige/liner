@@ -1,7 +1,8 @@
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { BuiltinFontId, FontId, StyleId } from './store'
-import { customStack, isCustomFont } from './customFonts'
+import { customFontLang, customStack, isCustomFont } from './customFonts'
 import type { FontLang } from './fontLang'
+import type { SongLang } from './songLang'
 
 interface FontDef {
   label: string
@@ -198,8 +199,8 @@ export const STYLE_FONT: Record<StyleId, BuiltinFontId> = {
 }
 
 const loaded = new Set<string>()
-export function ensureFont(id: BuiltinFontId) {
-  for (const href of FONTS[id].css ?? []) {
+function loadCss(hrefs: string[]) {
+  for (const href of hrefs) {
     if (loaded.has(href)) continue
     loaded.add(href)
     const l = document.createElement('link')
@@ -208,6 +209,126 @@ export function ensureFont(id: BuiltinFontId) {
     l.crossOrigin = 'anonymous'
     document.head.appendChild(l)
   }
+}
+export function ensureFont(id: BuiltinFontId) {
+  loadCss(FONTS[id].css ?? [])
+}
+
+/* ---------------- each style's fonts, by the song's language ---------------- */
+
+type FontClass = 'sans' | 'serif' | 'mincho'
+type Cjk = Exclude<SongLang, 'en'>
+
+interface Face {
+  family: string
+  /** Google Fonts family=… query */
+  query: string
+}
+
+const CJK_FACES: Record<FontClass, Record<Cjk, Face>> = {
+  sans: {
+    'zh-Hans': { family: 'Noto Sans SC', query: 'Noto+Sans+SC:wght@400;500;700;900' },
+    'zh-Hant': { family: 'Noto Sans TC', query: 'Noto+Sans+TC:wght@400;500;700;900' },
+    ja: { family: 'Noto Sans JP', query: 'Noto+Sans+JP:wght@400;500;700;900' },
+    ko: { family: 'Noto Sans KR', query: 'Noto+Sans+KR:wght@400;500;700;900' },
+  },
+  serif: {
+    'zh-Hans': { family: 'Noto Serif SC', query: 'Noto+Serif+SC:wght@400;600;900' },
+    'zh-Hant': { family: 'Noto Serif TC', query: 'Noto+Serif+TC:wght@400;600;900' },
+    ja: { family: 'Noto Serif JP', query: 'Noto+Serif+JP:wght@400;600;900' },
+    ko: { family: 'Noto Serif KR', query: 'Noto+Serif+KR:wght@400;600;900' },
+  },
+  mincho: {
+    'zh-Hans': { family: 'Noto Serif SC', query: 'Noto+Serif+SC:wght@400;600;900' },
+    'zh-Hant': { family: 'Noto Serif TC', query: 'Noto+Serif+TC:wght@400;600;900' },
+    ja: { family: 'Shippori Mincho', query: 'Shippori+Mincho:wght@400;600;800' },
+    ko: { family: 'Noto Serif KR', query: 'Noto+Serif+KR:wght@400;600;900' },
+  },
+}
+
+/** the system fonts of each language, for when the web fonts cannot load */
+const SYSTEM: Record<FontClass, Record<Cjk, string[]>> = {
+  sans: {
+    'zh-Hans': ['PingFang SC', 'Microsoft YaHei'],
+    'zh-Hant': ['PingFang TC', 'Microsoft JhengHei'],
+    ja: ['Hiragino Sans', 'Yu Gothic', 'Meiryo'],
+    ko: ['Apple SD Gothic Neo', 'Malgun Gothic'],
+  },
+  serif: {
+    'zh-Hans': ['Songti SC', 'SimSun'],
+    'zh-Hant': ['Songti TC', 'PMingLiU'],
+    ja: ['Hiragino Mincho ProN', 'Yu Mincho'],
+    ko: ['AppleMyungjo', 'Batang'],
+  },
+  mincho: {
+    'zh-Hans': ['Songti SC', 'SimSun'],
+    'zh-Hant': ['Songti TC', 'PMingLiU'],
+    ja: ['Hiragino Mincho ProN', 'Yu Mincho'],
+    ko: ['AppleMyungjo', 'Batang'],
+  },
+}
+
+const INTER: Face = { family: 'Inter', query: 'Inter:wght@400..900' }
+const CORMORANT: Face = { family: 'Cormorant Garamond', query: 'Cormorant+Garamond:ital,wght@0,400..700;1,400..700' }
+const PLAYFAIR: Face = { family: 'Playfair Display', query: 'Playfair+Display:ital,wght@0,400..900;1,400..900' }
+
+/** Latin letters among CJK lyrics: the style's usual face */
+const CLASS_LATIN: Record<FontClass, Face | null> = { sans: INTER, serif: CORMORANT, mincho: null }
+
+/** English songs: a Latin-only face that suits the style */
+const STYLE_EN: Record<StyleId, Face> = {
+  ktv: INTER,
+  apple: INTER,
+  spotify: { family: 'Figtree', query: 'Figtree:wght@400..900' },
+  space: { family: 'Space Grotesk', query: 'Space+Grotesk:wght@400..700' },
+  live: { family: 'Unbounded', query: 'Unbounded:wght@400..900' },
+  prism: { family: 'Outfit', query: 'Outfit:wght@400..900' },
+  cinema: CORMORANT,
+  livehouse: PLAYFAIR,
+  tide: CORMORANT,
+  vinyl: PLAYFAIR,
+  bloom: CORMORANT,
+  cd: INTER,
+}
+
+const CJK_ORDER: Cjk[] = ['zh-Hans', 'zh-Hant', 'ja', 'ko']
+
+function styleClass(style: StyleId): FontClass {
+  const own = STYLE_FONT[style]
+  return own === 'mincho' ? 'mincho' : own === 'serif' ? 'serif' : 'sans'
+}
+
+const quote = (f: string) => `"${f}"`
+
+/**
+ * The style's own font for a language: its CJK face first, so shared
+ * characters take that language's forms, then the others for whatever else
+ * the lyrics hold. An unknown language keeps the style's font as it was.
+ */
+export function styleStack(style: StyleId, lang: SongLang | null | undefined): string {
+  if (!lang) {
+    ensureFont(STYLE_FONT[style])
+    return FONTS[STYLE_FONT[style]].stack
+  }
+  const cls = styleClass(style)
+  const latin = lang === 'en' ? STYLE_EN[style] : CLASS_LATIN[cls]
+  const first: Cjk = lang === 'en' ? 'zh-Hans' : lang
+  const cjk = [first, ...CJK_ORDER.filter((l) => l !== first)].map((l) => CJK_FACES[cls][l])
+  const faces = [...(latin ? [latin] : []), ...cjk]
+  // load the Latin face and the language's own; Google serves CJK in slices, so
+  // only the characters in use download
+  loadCss([`https://fonts.googleapis.com/css2?family=${[latin, cjk[0]].filter((f): f is Face => !!f).map((f) => f.query).join('&family=')}&display=swap`])
+  const generic = cls === 'sans' ? 'sans-serif' : 'serif'
+  return [...new Set(faces.map((f) => f.family))].map(quote).concat(SYSTEM[cls][first].map(quote), [generic]).join(', ')
+}
+
+/** the font families styleStack puts first for a language, for labels */
+export function styleFaceNames(style: StyleId, lang: SongLang | null | undefined): string[] {
+  if (!lang) return []
+  const cls = styleClass(style)
+  if (lang === 'en') return [STYLE_EN[style].family]
+  const latin = CLASS_LATIN[cls]
+  return [CJK_FACES[cls][lang].family, ...(latin ? [latin.family] : [])]
 }
 
 export function fontLabel(id: BuiltinFontId, translate: TranslateFn = defaultT): string {
@@ -225,13 +346,43 @@ export function builtinStack(id: BuiltinFontId, fallback: string) {
   return FONTS[id].group === 'hoyo' ? `${FONTS[id].stack}, ${fallback}` : FONTS[id].stack
 }
 
-/** CSS font-family for the lyrics; a server or browser font falls back to the style's own. */
-export function resolveFont(font: FontId, style: StyleId) {
+/**
+ * CSS font-family for lyrics in a language: the style's own font for it, or
+ * the chosen one in front of that.
+ */
+export function resolveFont(font: FontId, style: StyleId, lang?: SongLang | null) {
   if (style === 'cd') return 'monospace' // LD-80 loads its own bitmap data.
-  const own = STYLE_FONT[style]
-  ensureFont(own)
-  if (isCustomFont(font)) return customStack(font, FONTS[own].stack)
-  if (font === 'auto' || !isBuiltinFont(font)) return FONTS[own].stack
+  const own = styleStack(style, lang)
+  if (isCustomFont(font)) return customStack(font, own)
+  if (font === 'auto' || !isBuiltinFont(font)) return own
   ensureFont(font)
-  return builtinStack(font, FONTS[own].stack)
+  return builtinStack(font, own)
+}
+
+/** the translation font: 'same' follows the lyrics */
+export type TranslationFont = FontId | 'same'
+
+const fontLangOf = (l: SongLang): FontLang => (l === 'en' ? 'latin' : l)
+
+/** whether a font is made for a language; unknown when it cannot say */
+export function fontFits(font: FontId, lang: SongLang): boolean | undefined {
+  if (font === 'auto') return true
+  if (isBuiltinFont(font)) return FONTS[font].langs.includes(fontLangOf(lang))
+  if (isCustomFont(font)) {
+    const l = customFontLang(font)
+    return l === undefined ? undefined : l === fontLangOf(lang)
+  }
+  return undefined
+}
+
+/**
+ * CSS font-family for translations in their own language. Following the
+ * lyrics, a font made for another language gives way to the style's font
+ * for the translation's: a Japanese lyric font would draw a Chinese
+ * translation with Japanese forms, or lack its characters.
+ */
+export function resolveTranslationFont(trFont: TranslationFont, lyricFont: FontId, style: StyleId, lang: SongLang | null | undefined) {
+  if (trFont !== 'same') return resolveFont(trFont, style, lang)
+  if (lang && fontFits(lyricFont, lang) === false) return resolveFont('auto', style, lang)
+  return resolveFont(lyricFont, style, lang)
 }

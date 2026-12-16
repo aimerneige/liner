@@ -2,7 +2,18 @@
 // kept in this browser.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Plus, X } from 'lucide-react'
-import { FONTS, HOYO_GLYPHS_URL, builtinStack, ensureFont, fontLabel, isBuiltinFont } from '../core/fonts'
+import {
+  FONTS,
+  HOYO_GLYPHS_URL,
+  builtinStack,
+  ensureFont,
+  fontLabel,
+  isBuiltinFont,
+  resolveTranslationFont,
+  styleFaceNames,
+  styleStack,
+  type TranslationFont,
+} from '../core/fonts'
 import {
   FONT_FILE_ACCEPT,
   addLocalFonts,
@@ -19,10 +30,19 @@ import {
   type Download,
 } from '../core/customFonts'
 import { FONT_LANGS, type FontLang } from '../core/fontLang'
-import { useStore, type BuiltinFontId, type FontId } from '../core/store'
+import { useStore, type BuiltinFontId } from '../core/store'
+import type { SongLang } from '../core/songLang'
 import { useT } from '../../i18n'
 
 const SAMPLE = '光の歌 Lumina'
+/** the sample in the language the font is picked for */
+const SAMPLES: Record<SongLang, string> = {
+  'zh-Hans': '光落在夜晚的街道',
+  'zh-Hant': '光落在夜晚的街道上',
+  ja: '光の歌 Lumina',
+  ko: '빛의 노래 Lumina',
+  en: 'Lumina Lyrics',
+}
 const HOYO_SAMPLE = 'Lumina Lyrics'
 
 function fmtSize(bytes: number) {
@@ -42,8 +62,29 @@ function ProgressBar({ d }: { d: Download }) {
 
 type LangTab = 'all' | FontLang | 'hoyo'
 
-export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: FontId) => void }) {
+/**
+ * The font list. For translations it also offers following the lyrics' font;
+ * lang is the language of what it is picked for, which the samples are in.
+ */
+export function FontPicker({
+  value,
+  onChange,
+  lang,
+  forTranslation,
+}: {
+  value: TranslationFont
+  onChange: (f: TranslationFont) => void
+  lang?: SongLang | null
+  forTranslation?: boolean
+}) {
   const t = useT()
+  const style = useStore((s) => s.settings.style)
+  const lyricFont = useStore((s) => s.settings.font)
+  const sample = lang ? SAMPLES[lang] : SAMPLE
+  const sampleLang = lang ?? undefined
+  const autoName = lang
+    ? `${t('lyrics.lumina.settings.fontAutoSample')} · ${t('lyrics.lumina.settings.fontAutoFaces', { faces: styleFaceNames(style, lang).join(' + ') })}`
+    : t('lyrics.lumina.settings.fontAutoName')
   const { server, local, cached, status, downloads } = useCustomFonts()
   const toast = useStore((s) => s.toast)
   const showHoyo = useStore((s) => s.settings.hoyoFonts)
@@ -110,7 +151,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         }}
         style={{ fontFamily: preview && st === 'ready' ? `"${cssFamily(f.key)}", var(--ui-font)` : undefined }}
       >
-        <span className="fi-sample">{SAMPLE}</span>
+        <span className="fi-sample" lang={sampleLang}>{sample}</span>
         <span className="fi-name">
           {customLabel(f)}
           <em>{detail}</em>
@@ -139,19 +180,21 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
 
   const all = [...(server ?? []), ...(local ?? [])]
   const chosen = all.find((f) => f.key === value)
-  const chosenDownload = isBuiltinFont(value) || value === 'auto' ? undefined : downloads[value]
+  const chosenDownload = isBuiltinFont(value) || value === 'auto' || value === 'same' ? undefined : downloads[value]
   const current =
     value === 'auto'
-      ? { sample: t('lyrics.lumina.settings.fontAutoSample'), name: t('lyrics.lumina.settings.fontAutoName'), family: undefined }
+      ? { sample, name: autoName, family: styleStack(style, lang) }
+      : value === 'same'
+        ? { sample, name: t('lyrics.lumina.settings.fontSame'), family: resolveTranslationFont('same', lyricFont, style, lang) }
       : isBuiltinFont(value)
         ? (ensureFont(value),
           {
-            sample: FONTS[value].group === 'hoyo' ? HOYO_SAMPLE : SAMPLE,
+            sample: FONTS[value].group === 'hoyo' ? HOYO_SAMPLE : sample,
             name: fontLabel(value, t),
             family: builtinStack(value, 'var(--ui-font)'),
           })
         : {
-            sample: SAMPLE,
+            sample,
             name: chosen ? customLabel(chosen) : value.slice(value.indexOf(':') + 1),
             family: status[value] === 'ready' ? `"${cssFamily(value)}", var(--ui-font)` : undefined,
           }
@@ -164,7 +207,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
       onClick={() => setOpen((o) => !o)}
     >
       <span className="font-current-text" style={{ fontFamily: current.family }}>
-        <span className="fi-sample">{current.sample}</span>
+        <span className="fi-sample" lang={sampleLang}>{current.sample}</span>
         <span className="fi-name">
           {current.name}
           {chosenDownload && <em>{downloadText(chosenDownload)}</em>}
@@ -174,7 +217,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
       <ChevronDown size={16} className="font-chevron" />
     </button>
   )
-  if (!open) return <div className="font-picker">{summary}</div>
+  if (!open) return <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>{summary}</div>
 
   // Language tabs: only those with a font, and the one picked even when it empties.
   const allBuiltins = Object.keys(FONTS) as BuiltinFontId[]
@@ -192,12 +235,29 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
   const shownLocal = (local ?? []).filter((f) => inTab([f.lang]))
 
   return (
-    <div className="font-picker">
+    <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>
       {summary}
       <div className="font-list">
-        <button className={'font-item' + (value === 'auto' ? ' on' : '')} onClick={() => onChange('auto')}>
-          <span className="fi-sample">{t('lyrics.lumina.settings.fontAutoSample')}</span>
-          <span className="fi-name">{t('lyrics.lumina.settings.fontAutoName')}</span>
+        {forTranslation && (
+          <button
+            className={'font-item' + (value === 'same' ? ' on' : '')}
+            onClick={() => onChange('same')}
+            style={{ fontFamily: resolveTranslationFont('same', lyricFont, style, lang) }}
+          >
+            <span className="fi-sample" lang={sampleLang}>
+              {sample}
+            </span>
+            <span className="fi-name">
+              {t('lyrics.lumina.settings.fontSame')}
+              <em>{t('lyrics.lumina.settings.fontSameHint')}</em>
+            </span>
+          </button>
+        )}
+        <button className={'font-item' + (value === 'auto' ? ' on' : '')} onClick={() => onChange('auto')} style={{ fontFamily: styleStack(style, lang) }}>
+          <span className="fi-sample" lang={sampleLang}>
+            {sample}
+          </span>
+          <span className="fi-name">{autoName}</span>
         </button>
       </div>
 
@@ -215,7 +275,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
           ensureFont(f)
           return (
             <button key={f} className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: FONTS[f].stack }}>
-              <span className="fi-sample">{SAMPLE}</span>
+              <span className="fi-sample" lang={sampleLang}>{sample}</span>
               <span className="fi-name">{fontLabel(f, t)}</span>
             </button>
           )

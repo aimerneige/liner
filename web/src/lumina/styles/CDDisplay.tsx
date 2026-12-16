@@ -4,6 +4,7 @@ import { lineProgress, useLyricState } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import { seekToLine, type StyleProps } from './common'
 import { gridSize, icons, loadFont, matrix, typeset, type Font } from './vfd'
+import { Tr } from '../components/Tr'
 
 interface DisplayProps extends Pick<StyleProps, 'lyrics' | 'track' | 'settings'> {
   number: string
@@ -204,7 +205,7 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
                 >
                   {line.text}
                   {showRoman && line.romanization && <small>{line.romanization}</small>}
-                  {showTranslation && line.translation && <span className="hf-translation">{line.translation}</span>}
+                  {showTranslation && line.translation && <Tr as="span" className="hf-translation">{line.translation}</Tr>}
                 </button>
               )
             })}

@@ -6,7 +6,9 @@ import { Music2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { api, sized, streamUrl, type AlbumDetail } from '../api/client'
 import { engine } from '../lumina/core/engine'
-import { resolveFont } from '../lumina/core/fonts'
+import { resolveFont, resolveTranslationFont } from '../lumina/core/fonts'
+import { useCustomFonts } from '../lumina/core/customFonts'
+import { songLanguage, textLanguage } from '../lumina/core/songLang'
 import { DEFAULT_PALETTE } from '../lumina/core/color'
 import { findLineIndex } from '../lumina/core/hooks'
 import { currentOffsetMs, useStore } from '../lumina/core/store'
@@ -131,8 +133,34 @@ export function NowPlaying() {
     if (album && !hasBooklet) setBookletOpen(false)
   }, [album, hasBooklet])
 
+  // The song's language picks the lyric fonts: the album's hand-set one is
+  // read fresh from the album, the song's own comes with the song.
+  const songLang = useMemo(() => {
+    if (!song) return null
+    const own = song.languageSource === 'song' ? song.language : undefined
+    const albumLang = album?.id === song.albumId ? album.language : song.languageSource === 'album' ? song.language : undefined
+    return songLanguage({
+      language: own ?? albumLang,
+      languageSource: own ? 'song' : 'album',
+      lyrics: status === 'ready' ? lyrics?.lines.map((l) => l.text) : undefined,
+      title: song.title,
+      album: song.album,
+      artist: song.artist,
+      albumTitles: album?.id === song.albumId ? album.discs.flatMap((d) => d.tracks.map((tr) => tr.title)) : undefined,
+      genre: song.genre ?? (album?.id === song.albumId ? album.genre : undefined),
+      isrc: song.isrc,
+    })
+  }, [song, album, lyrics, status])
+  const translationLang = useMemo(
+    () => (status === 'ready' && lyrics?.hasTranslation ? textLanguage(lyrics.lines.map((l) => l.translation ?? '').join('\n')) : null),
+    [lyrics, status],
+  )
+  useEffect(() => useStore.getState().set({ songLang, translationLang }), [songLang, translationLang])
+  useCustomFonts((s) => s.server && s.local) // re-render once custom fonts' languages are known
+
   const accent = settings.accent ?? palette.vibrant
-  const font = resolveFont(settings.font, settings.style)
+  const font = resolveFont(settings.font, settings.style, songLang?.lang)
+  const translationFont = resolveTranslationFont(settings.translationFont, settings.font, settings.style, translationLang ?? songLang?.lang)
   const cover = sized(song?.coverUrl, 800)
 
   const track: Track | undefined = useMemo(
@@ -265,6 +293,7 @@ export function NowPlaying() {
         style={
           {
             '--font': font,
+            '--font-tr': translationFont,
             '--scale': settings.fontScale,
             '--wadj': settings.weight * 100,
             '--accent': accent,

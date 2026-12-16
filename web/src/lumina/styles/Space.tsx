@@ -5,8 +5,8 @@ import { computeState, wordProgress } from '../core/hooks'
 import type { LyricLine } from '../core/types'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useT } from '../../i18n'
-import { resolveFont } from '../core/fonts'
 import './space.css'
+import { useLyricFonts, withLang } from '../components/Tr'
 
 const TEX_W = 1600
 const TEX_H = 440
@@ -38,9 +38,9 @@ function linePos(i: number) {
 export default function SpaceStyle({ track, lyrics, palette, accent, settings }: StyleProps) {
   const t = useT()
   const mount = useRef<HTMLDivElement>(null)
-  const font = resolveFont(settings.font, settings.style)
-  const P = useRef({ lyrics, palette, accent, settings, font })
-  P.current = { lyrics, palette, accent, settings, font }
+  const { font, trFont, trLang } = useLyricFonts(settings)
+  const P = useRef({ lyrics, palette, accent, settings, font, trFont, trLang })
+  P.current = { lyrics, palette, accent, settings, font, trFont, trLang }
 
   useEffect(() => {
     const el = mount.current!
@@ -268,11 +268,11 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         ctx.restore()
       }
       if (line.translation && P.current.settings.showTranslation) {
-        ctx.font = `600 ${fontPx * 0.48}px ${fontStack}`
+        ctx.font = `600 ${fontPx * 0.48}px ${P.current.trFont}`
         ctx.fillStyle = 'rgba(255,255,255,0.7)'
         ctx.textAlign = 'center'
         const lastY = boxes.length ? boxes[boxes.length - 1].y : TEX_H / 2
-        ctx.fillText(line.translation, TEX_W / 2, lastY + fontPx * 0.76, TEX_W * 0.9)
+        withLang(ctx, P.current.trLang, () => ctx.fillText(line.translation!, TEX_W / 2, lastY + fontPx * 0.76, TEX_W * 0.9))
         ctx.textAlign = 'left'
       }
       card.tex.needsUpdate = true
@@ -363,7 +363,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const { lyrics, settings } = P.current
       const lines = lyrics?.lines ?? []
       const st = computeState(lyrics, f.t)
-      const sigNow = `${P.current.font}|${settings.showTranslation}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
+      const sigNow = `${P.current.font}|${P.current.trFont}|${settings.showTranslation}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
         fontStack = P.current.font
