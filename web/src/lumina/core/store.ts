@@ -65,12 +65,14 @@ export type BgMode = 'auto' | 'photo' | 'cover' | 'palette' | 'solid'
 export type CDDisplayMode = 'matrix' | 'segment'
 
 /** what plays in place of lyrics when a song has none */
-export const IDLE_VISUALS = ['auto', 'silk', 'orbit', 'flower', 'sea', 'off'] as const
+export const SPECTRUM_MODES = ['bars', 'mirror', 'radial', 'ridges', 'spectrogram'] as const
+export type SpectrumMode = typeof SPECTRUM_MODES[number]
+export const IDLE_VISUALS = ['auto', 'sea', ...SPECTRUM_MODES, 'off'] as const
 export type IdleVisual = typeof IDLE_VISUALS[number]
 
 function restoreVisual(mode: unknown): IdleVisual {
-  if (mode === 'radial') return 'orbit'
-  if (mode === 'wave' || mode === 'bars') return 'sea'
+  // Silk, orrery and flower now belong to the theme, so they fall back to auto.
+  if (mode === 'wave') return 'sea'
   return IDLE_VISUALS.find((v) => v === mode) ?? 'auto'
 }
 

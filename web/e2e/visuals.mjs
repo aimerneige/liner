@@ -29,9 +29,21 @@ const select = async name => {
 const visual = page.locator('.idle-visual')
 assert.equal(await page.locator('.nl-hint').innerText(), '纯音乐')
 await shot('silk')
-for (const [name, shape] of [['星仪', 'orbit'], ['花序', 'flower'], ['光海', 'sea']]) {
+assert.deepEqual(await page.locator('.nl-visuals label').allTextContents(),
+  ['随主题', '光海', '分段柱', '镜像', '环形', '叠峰', '声谱图', '关闭'])
+for (const [name, shape] of [
+  ['光海', 'sea'], ['分段柱', 'bars'], ['镜像', 'mirror'], ['环形', 'radial'],
+  ['叠峰', 'ridges'], ['声谱图', 'spectrogram'],
+]) {
   await select(name)
   await page.waitForSelector('.iv-' + shape + ' canvas:first-child')
+  if (shape !== 'sea') {
+    const hasSignal = await visual.locator('canvas').evaluate(el => {
+      const pixels = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
+      return pixels.some((alpha, i) => i % 4 === 3 && alpha > 200)
+    })
+    assert.ok(hasSignal, shape + ' should retain the last audio frame after pausing')
+  }
   await shot(shape)
 }
 await select('关闭')

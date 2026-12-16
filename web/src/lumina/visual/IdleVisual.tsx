@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../core/hooks'
 import { engine } from '../core/engine'
 import { useStore } from '../core/store'
 import { createSculpture, type Sound } from './sculpture'
 import { bandsLog } from './Spectrum'
-import type { visualTheme } from './visualTheme'
+import { SpectrumHistory } from './spectrumHistory'
+import { SpectrumVisual } from './SpectrumVisual'
+import type { Sculpture, visualTheme } from './visualTheme'
 
 type Theme = ReturnType<typeof visualTheme>
 
@@ -51,6 +53,18 @@ function contours(canvas: HTMLCanvasElement, { shape, base, edge }: Theme) {
 }
 
 export function IdleVisual({ theme }: { theme: Theme }) {
+  // Keep the same audio history across the 3D and 2D views, including on pause.
+  const [history] = useState(() => new SpectrumHistory())
+  const { shape, base, edge, paper } = theme
+  if (!shape) return null
+  if (shape === 'silk' || shape === 'orbit' || shape === 'flower' || shape === 'sea') {
+    return <SculptureVisual theme={theme} shape={shape} history={history} />
+  }
+  return <SpectrumVisual mode={shape} base={base} edge={edge} paper={paper} history={history} />
+}
+
+function SculptureVisual({ theme, shape, history }: { theme: Theme; shape: Sculpture; history: SpectrumHistory }) {
+  const { base, edge, paper } = theme
   const canvas = useRef<HTMLCanvasElement>(null)
   const fallback = useRef<HTMLCanvasElement>(null)
   const perf = useStore(s => s.settings.perf)
@@ -58,10 +72,8 @@ export function IdleVisual({ theme }: { theme: Theme }) {
   const reduced = usePrefersReducedMotion()
   const strength = useRef(0)
   strength.current = reduced ? 0 : intensity
-  const { shape, base, edge, paper } = theme
 
   useLayoutEffect(() => {
-    if (!shape) return
     const el = canvas.current!, alt = fallback.current!
     const colors = { shape, base, edge, paper }
     const eco = perf === 'eco'
@@ -111,6 +123,9 @@ export function IdleVisual({ theme }: { theme: Theme }) {
       const dt = Math.min(.1, (now - last) / 1000)
       last = now
       sound.time = engine.mediaTime * amount
+      if (amount && !engine.audio.paused) {
+        history.sample(engine.freq, engine.ctx?.sampleRate ?? 44100, engine.mediaTime, dt)
+      }
       bandsLog(levels, engine.freq)
       const gain = Math.min(1.25, amount)
       for (let i = 0; i < levels.length; i++) {
@@ -135,7 +150,7 @@ export function IdleVisual({ theme }: { theme: Theme }) {
       el.removeEventListener('webglcontextrestored', restore)
       scene?.dispose()
     }
-  }, [shape, base, edge, paper, perf])
+  }, [shape, base, edge, paper, perf, history])
 
   return (
     <div className={'idle-visual iv-' + shape} aria-hidden="true">

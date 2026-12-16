@@ -2,7 +2,7 @@ import { useRef, type CSSProperties } from 'react'
 import type { AlbumDetail } from '../../api/client'
 import { useT } from '../../i18n'
 import { IDLE_VISUALS, useStore, type Settings } from '../core/store'
-import { Flower2, Infinity, Orbit, Power, Sparkles, Waves } from 'lucide-react'
+import { AudioLines, ChartColumn, CircleDashed, Layers, Power, ScanLine, Sparkles, Waves } from 'lucide-react'
 import { DEFAULT_PALETTE } from '../core/color'
 import { visualTheme } from '../visual/visualTheme'
 import { IdleVisual } from '../visual/IdleVisual'
@@ -65,7 +65,10 @@ export function agentLabel(a?: LyricLine['agent']) {
   return a === 'v2' ? 'B' : a === 'both' ? 'ALL' : a === 'v1' ? 'A' : ''
 }
 
-const visualIcons = { auto: Sparkles, silk: Infinity, orbit: Orbit, flower: Flower2, sea: Waves, off: Power }
+const visualIcons = {
+  auto: Sparkles, sea: Waves, bars: ChartColumn, mirror: AudioLines,
+  radial: CircleDashed, ridges: Layers, spectrogram: ScanLine, off: Power,
+}
 
 /** Shown when a song has no lyrics: title, a live audio visual and a picker for it. */
 export function NoLyrics({ track, hint }: { track: Track; hint?: string }) {

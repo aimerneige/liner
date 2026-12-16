@@ -191,9 +191,9 @@ select {
   font: 550 12px var(--ui-font);
   white-space: nowrap;
 }
-@container (max-width: 320px) {
+@container (max-width: 435px) {
   .nl-visuals .on span { display: none; }
-  .nl-visuals label, .nl-visuals label.on { width: 14cqw; max-width: 36px; height: 30px; padding: 0; }
+  .nl-visuals label, .nl-visuals label.on { width: calc((100cqw - 24px) / 8); max-width: 40px; height: 34px; padding: 0; }
 }
 :is(.ap-view,.sp-box,.vn-scroll,.st-space,.st-prism) :is(.nl-title,.nl-artist) { display: none; }
 :is(.ap-view,.sp-box):has(.no-lyrics) { mask-image: none; }
@@ -222,7 +222,7 @@ select {
 }
 :is(.st-bloom,.vn-scroll) .nl-visuals .on { background: currentColor; }
 :is(.st-bloom,.vn-scroll) .nl-visuals .on :is(svg,span) { color: #fff7e6; }
-.st-bloom .idle-visual { filter: drop-shadow(3px 8px 5px #69370636); }
+.st-bloom .iv-flower { filter: drop-shadow(3px 8px 5px #69370636); }
 .st-bloom :is(.nl-title,.nl-artist,.nl-hint), .vn-scroll .nl-hint { text-shadow: none; }
 @media (max-width: 860px) {
   .no-lyrics { --nl-dock: 158px; top: 12%; }

@@ -2,7 +2,7 @@ import { hexToRgb, hslToRgb, mix, rgbToHsl, toHex } from '../core/color'
 import type { IdleVisual, StyleId } from '../core/store'
 import type { Palette } from '../core/types'
 
-export type Sculpture = Exclude<IdleVisual, 'auto' | 'off'>
+export type Sculpture = 'silk' | 'orbit' | 'flower' | 'sea'
 
 // Leave the crystal and its holographic turntable unobstructed in Prism.
 const themes: Record<StyleId, { shape: Sculpture | null; colors?: [string, string]; paper?: boolean }> = {
