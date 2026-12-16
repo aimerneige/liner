@@ -110,3 +110,15 @@ export async function confirmYes(page) {
   await page.locator('.confirm-modal .confirm-actions .btn').last().click()
   await page.locator('.confirm-modal').waitFor({ state: 'detached' })
 }
+
+// The generated albums only have covers. Now Playing offers the booklet
+// shortcut only for albums with at least one inside page.
+export async function mockBooklet(page) {
+  await page.route(/\/api\/albums\/[^/?]+$/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const album = await response.json()
+    album.booklet = [{ id: 1, position: 1, title: album.name, text: album.artist }]
+    await route.fulfill({ response, json: album })
+  })
+}

@@ -1,9 +1,10 @@
 // Exercise the faceplate against the same audio element used by Now Playing.
 import assert from 'node:assert/strict'
-import { login, mockLyrics, start } from './lib.mjs'
+import { login, mockBooklet, mockLyrics, start } from './lib.mjs'
 
 const { page, shot, step, finish } = await start()
 await mockLyrics(page)
+await mockBooklet(page)
 await login(page)
 await page.locator('.acard').filter({ hasText: 'The Book' }).first().locator('.acard-art').click()
 await page.click('.album-actions .btn.primary')

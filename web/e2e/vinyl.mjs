@@ -1,9 +1,10 @@
 // Exercise the turntable against a real album and the same media clock as the lyrics.
 import assert from 'node:assert/strict'
-import { login, mockLyrics, start } from './lib.mjs'
+import { login, mockBooklet, mockLyrics, start } from './lib.mjs'
 
 const { page, shot, step, finish } = await start()
 await mockLyrics(page)
+await mockBooklet(page)
 await login(page)
 await page.locator('.acard').filter({ hasText: 'The Book' }).first().locator('.acard-art').click()
 await page.click('.album-actions .btn.primary')
@@ -72,6 +73,15 @@ await step('amplifier', async () => {
   assert.equal(await volume(), 0)
   await press('静音')
   assert.ok(Math.abs((await volume()) - 0.5) < 0.02)
+})
+
+await step('booklet', async () => {
+  await page.keyboard.press('b')
+  await page.waitForSelector('.bk.embedded')
+  await page.waitForSelector('.dock-center')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.bk.embedded', { state: 'detached' })
+  await page.waitForSelector('.deck-tools')
 })
 
 await step('reduced-motion', async () => {
