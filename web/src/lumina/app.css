@@ -344,14 +344,6 @@ input[type='range']::-moz-range-thumb {
   text-transform: uppercase;
   opacity: 0.85;
 }
-@media (max-height: 480px) {
-  .cu-brand {
-    flex-direction: row;
-  }
-  .cu-brand .style-logo {
-    width: 32px;
-  }
-}
 .cu-name {
   font-size: clamp(48px, 9vw, 140px);
   font-weight: 900;
@@ -363,6 +355,21 @@ input[type='range']::-moz-range-thumb {
   font-size: 1rem;
   letter-spacing: 0.2em;
   opacity: 0.85;
+}
+@media (max-height: 480px) {
+  /* Leave room for the dock while the new style loads in landscape. */
+  .curtain {
+    padding-bottom: min(34vh, 134px);
+  }
+  .cu-brand {
+    flex-direction: row;
+  }
+  .cu-brand .style-logo {
+    width: 32px;
+  }
+  .cu-name {
+    font-size: min(9vw, 15vh);
+  }
 }
 .stage-loading {
   position: absolute;
