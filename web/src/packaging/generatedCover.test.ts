@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { artworkPalettes, artworkThemes, generateCover, getBackCoverArtwork, getCoverPalettes, getDiscArtwork, getGeneratedCoverStyle, getInnerArtwork, getObiArtwork, getSpineArtwork, randomCoverStyle } from './generatedCover'
+import { artworkPalettes, artworkThemes, generateCover, getBackCoverArtwork, getCoverPalettes, getDiscArtwork, getGeneratedCoverStyle, getInnerArtwork, getObiArtwork, getSpineArtwork, joinMeta, randomCoverStyle } from './generatedCover'
 import { getSpineDepth } from './album'
 import { getObiLayout } from './obi'
 
@@ -254,5 +254,35 @@ describe('disc formats and cover palettes', () => {
     // 三个色调太接近时改用黑或白，保证文字可读。
     expect(getCoverPalettes(['#777777', '#7a7a7a', '#747474'])[0].ink).toBe('#000000')
     expect(getCoverPalettes(undefined)).toEqual([])
+  })
+})
+
+describe('metadata separators', () => {
+  it('drops empty fields before joining with a middle dot', () => {
+    expect(joinMeta(2022, '')).toBe('2022')
+    expect(joinMeta(2022, '1 CD', '  ')).toBe('2022 · 1 CD')
+    expect(joinMeta(0, 'Pop', undefined, null)).toBe('Pop')
+    expect(joinMeta('', 0)).toBe('')
+  })
+
+  it('never prints a dangling separator on generated packaging', () => {
+    const album = { title: 'T', artist: 'A', year: 2022, genre: '', color: '#336699', ink: '#ffffff', coverUrl: '', discs: [{ no: 1, tracks: [] }], tracks: [] }
+    const urls = [
+      generateCover(album, randomCoverStyle()),
+      getDiscArtwork(album, album.discs[0]),
+      getBackCoverArtwork(album),
+      getObiArtwork(album),
+      getInnerArtwork(album, 'booklet'),
+      getInnerArtwork(album, 'back'),
+      getInnerArtwork({ ...album, year: 0, artist: '' }, 'back'),
+      getSpineArtwork({ ...album, artist: '' }, 'left'),
+    ]
+    for (const url of urls) {
+      const svg = decodeURIComponent(url)
+      expect(svg).not.toMatch(/· *</)
+      expect(svg).not.toMatch(/> *·/)
+      expect(svg).not.toMatch(/· +·/)
+    }
+    expect(decodeURIComponent(getBackCoverArtwork(album))).toContain('>2022 · 1 CD<')
   })
 })

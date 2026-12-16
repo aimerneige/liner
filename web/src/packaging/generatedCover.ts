@@ -105,6 +105,11 @@ function centeredText(value: string, y: number, size: number, maxWidth: number, 
   return `<text x="0" y="${y}" font-family="${font}" font-size="${size}"${fit}>${escapeXml(value)}</text>`
 }
 
+/** 过滤空值（空串、纯空白、缺失年份 0）后用间隔号拼接，避免出现孤立的 " · "。 */
+export function joinMeta(...parts: (string | number | null | undefined)[]): string {
+  return parts.map((part) => (typeof part === 'number' ? (part ? String(part) : '') : (part ?? '').trim())).filter(Boolean).join(' · ')
+}
+
 function svgUrl(svg: string): string {
   // 图片也用于 CSS url()，额外转义括号等字符，避免专辑信息破坏背景图片地址。
   return prefix + encodeURIComponent(svg).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
@@ -225,7 +230,7 @@ export function generateCover(
     <g fill="${ink}">
       ${text(details.artist, 65, 18)}
       ${text(details.title, 523, 40, 'serif')}
-      ${text(`${details.year} · ${details.genre} · STEREO`, 560, 11)}
+      ${text(joinMeta(details.year, details.genre, 'STEREO'), 560, 11)}
     </g>
   </svg>`
   return svgUrl(svg)
@@ -262,7 +267,7 @@ export function getDiscArtwork(
         ${centeredText(album.artist, 150, 17, 330)}
         ${centeredText(album.title, 195, 32, 360, 'serif')}
         ${centeredText(disc.title ?? DISC_FORMAT_MARK[getDiscFormat(disc)], 432, 13, 340)}
-        ${centeredText(`${album.year} · ${album.genre}`, 470, 12, 250)}
+        ${centeredText(joinMeta(album.year, album.genre), 470, 12, 250)}
       </g>
     </g>
   </svg>`)
@@ -287,7 +292,7 @@ export function getBackCoverArtwork(album: ArtworkDetails & Pick<Album, 'backCov
         ${text(`${String(index + 1).padStart(2, '0')}  ${track.title}`, 190 + index * 28, 14, 'sans-serif', 40, 450)}
         <g text-anchor="end">${text(track.duration ?? '', 190 + index * 28, 12, 'sans-serif', 650, 55)}</g>
       `).join('')}
-      ${text(`${album.year} · ${getDiscCountLabel(album.discs ?? [])} · ${album.genre}`, 555, 11)}
+      ${text(joinMeta(album.year, getDiscCountLabel(album.discs ?? []), album.genre), 555, 11)}
     </g>
   </svg>`)
 }
@@ -300,7 +305,7 @@ export function getObiArtwork(album: ArtworkDetails & Pick<Album, 'obiUrl'>): st
   const layout = getObiLayout(album)
   const depth = layout.depth
   const width = layout.width
-  const discLabel = `${album.year} · ${getDiscCountLabel(album.discs ?? [])}`
+  const discLabel = joinMeta(album.year, getDiscCountLabel(album.discs ?? []))
   const sashBanner = album.obiText?.trim() || 'STEREO'
   const panel = (side: 'back' | 'spine' | 'front', x: number, panelWidth: number) => {
     const spine = side === 'spine'
@@ -323,7 +328,7 @@ export function getObiArtwork(album: ArtworkDetails & Pick<Album, 'obiUrl'>): st
         <g transform="translate(${spine ? panelWidth / 2 : panelWidth * 16 / 46} 0)">
           ${centeredText(side === 'back' ? album.artist : album.title, 150, (spine ? 12 : 15) * fontScale, 188, 'serif')}
         </g>
-        ${spine ? '' : `<g transform="translate(${panelWidth * 36 / 46} 0)">${centeredText(side === 'front' ? (album.obiText?.trim() ? `${album.artist} · ${album.obiText.trim()}` : album.artist) : discLabel, 150, 7 * fontScale, 188)}</g>`}
+        ${spine ? '' : `<g transform="translate(${panelWidth * 36 / 46} 0)">${centeredText(side === 'front' ? joinMeta(album.artist, album.obiText) : discLabel, 150, 7 * fontScale, 188)}</g>`}
       </g>
       ${album.artworkTheme ? `<g transform="translate(${panelWidth / 2} 250) scale(${Math.min(Math.max(4, panelWidth - 6), 36) / 600}) translate(-300 -300)" fill="none" stroke="${style.accent}" stroke-width="8">${packagingPattern(style.id)}</g>`
         : `<circle cx="${panelWidth / 2}" cy="250" r="${Math.min(4, Math.max(1.5, panelWidth * 0.22))}" fill="${style.accent}"/>`}
@@ -360,7 +365,7 @@ export function getInnerArtwork(
       ${text('BOOKLET', 65, 14)}
       ${text(album.title, 510, 32, 'serif')}
       ${text(album.artist, 548, 16)}
-      ${text(`${album.year} · ${album.genre}`, 575, 10)}
+      ${text(joinMeta(album.year, album.genre), 575, 10)}
     </g>
   </svg>`)
 }
@@ -380,15 +385,15 @@ function insideBackArtwork(
     <g fill="none" stroke="${ink}" opacity=".25"><circle cx="${cx}" cy="${cy}" r="312"/><circle cx="${cx}" cy="${cy}" r="328" stroke-dasharray="2 6"/></g>
     <rect width="64" height="590" fill="${style.accent}"/>
     <g fill="${color}" text-anchor="middle" writing-mode="vertical-rl" transform="translate(32 0)">
-      ${centeredText(`${album.artist} · ${album.title}`, 295, 15, 500)}
+      ${centeredText(joinMeta(album.artist, album.title), 295, 15, 500)}
     </g>
     <g fill="${ink}">
       ${text('ORIGINAL RECORDINGS', 52, 11, 'sans-serif', 92, 190)}
-      ${text(`℗ & © ${album.year} ${album.artist}`, 548, 10, 'sans-serif', 92, 220)}
+      ${text(['℗ & ©', album.year || '', album.artist.trim()].filter(Boolean).join(' '), 548, 10, 'sans-serif', 92, 220)}
       ${text('ALL RIGHTS RESERVED', 566, 8, 'sans-serif', 92, 220)}
     </g>
     <g fill="${ink}" text-anchor="end">
-      ${text(`${album.year} · ${album.genre}`, 52, 11, 'sans-serif', 650, 180)}
+      ${text(joinMeta(album.year, album.genre), 52, 11, 'sans-serif', 650, 180)}
       ${text(DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})], 566, 8, 'sans-serif', 650, 180)}
     </g>
   </svg>`)
@@ -404,7 +409,7 @@ export function getSpineArtwork(
   return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" data-cd-spine="${side}" width="${width * 3}" height="1800" viewBox="0 0 ${width} 600">
     <rect width="${width}" height="600" fill="${escapeXml(album.color)}"/>
     <g fill="${escapeXml(album.ink)}" text-anchor="middle" writing-mode="vertical-rl" transform="translate(${width / 2} 0)">
-      ${centeredText(`${album.artist} · ${album.title}`, 300, 18, 520)}
+      ${centeredText(joinMeta(album.artist, album.title), 300, 18, 520)}
     </g>
   </svg>`)
 }
