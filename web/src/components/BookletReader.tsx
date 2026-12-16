@@ -1,11 +1,14 @@
-import { motion, useAnimationControls } from 'motion/react'
-import { ChevronLeft, ChevronRight, Disc3, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ChevronLeft, ChevronRight, Disc3, Grid2X2, RotateCcw, ZoomIn, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import type { LookFrom } from '../lib/history'
 import { useLastingLook } from './useCaseLooks'
+import { getCaseSpec } from '../packaging/album'
+import { foldGrid, getBookletLayout } from '../packaging/booklet'
+import { Foldout } from './Foldout'
 import './booklet.css'
 
 interface Page {
@@ -64,83 +67,80 @@ export function BookletReader({
 }) {
   const t = useT()
   const turned = useLastingLook(album, 'booklet', lookFrom)
+  const format = album.packaging?.bookletFormat
+  const folded = format === 'accordion' || format === 'sheet'
+  const reduced = useReducedMotion()
   const pages = useMemo<Page[]>(() => {
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
-    for (const b of album.booklet)
-      ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
+    for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
     if (!album.booklet.length) {
       // a generated page with liner notes / the track listing
       const lines = album.discs.flatMap((d) => d.tracks.map((t) => `${album.discs.length > 1 ? d.no + '-' : ''}${t.track}. ${t.title}`))
       ps.push({ key: 'tracks', kind: 'page', title: album.name, text: (album.notes ? album.notes + '\n\n' : '') + lines.join('\n') })
     }
-    if (album.backUrl) ps.push({ key: 'back', kind: 'back', image: album.backUrl })
+    if (folded) return ps.slice(1)
+    const back = getCaseSpec(album.packaging ?? {}).hasPlasticShell ? album.assets.find((a) => a.kind === 'booklet_back')?.url : undefined
+    if (back) ps.push({ key: 'back', kind: 'back', image: back })
     return ps
-  }, [album])
+  }, [album, folded])
 
-  const [wide, setWide] = useState(() => window.innerWidth > 900)
+  const [desktop, setDesktop] = useState(() => window.innerWidth > 900)
   useEffect(() => {
-    const on = () => setWide(window.innerWidth > 900)
+    const on = () => setDesktop(window.innerWidth > 900)
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-
-  const spreads = wide ? Math.floor(pages.length / 2) + 1 : pages.length
-  const spreadForPage = useCallback(
-    (pageIndex: number) => Math.max(0, Math.min(wide ? Math.ceil(pageIndex / 2) : pageIndex, spreads - 1)),
-    [spreads, wide],
-  )
-
-  const boundPageIndex = useMemo(() => {
-    if (!songId) return -1
-    return pages.findIndex((p) => p.songId === songId)
-  }, [pages, songId])
-  const boundSpread = boundPageIndex >= 0 ? spreadForPage(boundPageIndex) : -1
-
-  const [spread, setSpread] = useState(() => spreadForPage(boundPageIndex >= 0 ? boundPageIndex : start))
-  const [turn, setTurn] = useState<null | 'next' | 'prev'>(null)
-  const leaf = useAnimationControls()
-  const busy = useRef(false)
-
-  // Keep spread in bounds when viewport switches between wide/single or album changes.
+  const wide = desktop && !folded
+  const singleScan = folded && pages.length === 1 && !!pages[0].image
+  const grid = singleScan ? foldGrid(format, 1) : null
+  const count = grid ? grid.columns * grid.rows : pages.length
+  const layout = useMemo(() => {
+    if (!wide || pages.at(-1)?.kind !== 'back') return pages
+    return getBookletLayout(pages.length).physical.map((i): Page => (i === null ? { kind: 'blank', key: 'inside' } : pages[i]))
+  }, [pages, wide])
+  const spreads = wide ? Math.floor(layout.length / 2) + 1 : count
+  const bound = songId ? layout.findIndex((p) => p.songId === songId) : -1
+  const boundSpread = wide && bound >= 0 ? Math.ceil(bound / 2) : bound
+  const initial = Math.min(spreads - 1, wide ? Math.ceil(start / 2) : Math.max(0, start - Number(folded)))
+  const [spread, setSpread] = useState(boundSpread >= 0 ? boundSpread : initial)
+  const [target, setTarget] = useState(spread)
+  const [overview, setOverview] = useState(bound < 0 || count === 1)
+  const [replay, setReplay] = useState(0)
+  const prev = useRef({ album: album.id, wide, format, songId })
   useEffect(() => {
-    setTurn(null)
-    busy.current = false
-    setSpread((s) => Math.min(s, spreads - 1))
-  }, [spreads])
+    const old = prev.current
+    prev.current = { album: album.id, wide, format, songId }
+    if (old.album !== album.id || old.format !== format || old.wide !== wide) {
+      const next = boundSpread >= 0 ? boundSpread : initial
+      setSpread(next)
+      setTarget(next)
+      setOverview(bound < 0 || count === 1)
+    } else if (old.songId !== songId && boundSpread >= 0) {
+      setTarget(boundSpread)
+      setOverview(count === 1)
+    } else {
+      setTarget((i) => Math.min(i, spreads - 1))
+      setSpread((i) => Math.min(i, spreads - 1))
+    }
+  }, [album.id, wide, format, songId, boundSpread, initial, spreads, count, bound])
 
-  // Auto-navigate when the bound song or album changes.
-  const prevTarget = useRef({ albumId: album.id, songId })
+  const turn = reduced || spread === target ? null : target > spread ? 'next' : 'prev'
   useEffect(() => {
-    const prev = prevTarget.current
-    if (prev.albumId === album.id && prev.songId === songId) return
-    prevTarget.current = { albumId: album.id, songId }
-    setTurn(null)
-    busy.current = false
-    if (boundSpread >= 0) setSpread(boundSpread)
-    else if (prev.albumId !== album.id) setSpread(spreadForPage(start))
-  }, [album.id, songId, boundSpread, start, spreadForPage])
-
+    if (!wide || reduced) setSpread(target)
+  }, [wide, reduced, target])
   const flip = useCallback(
-    async (dir: 'next' | 'prev') => {
-      if (busy.current) return
-      if (dir === 'next' && spread >= spreads - 1) return
-      if (dir === 'prev' && spread <= 0) return
-      busy.current = true
-      turned()
-      if (!wide) {
-        setTurn(dir)
-        setSpread((s) => s + (dir === 'next' ? 1 : -1))
-        busy.current = false
-        return
+    (dir: 'next' | 'prev') => {
+      if (folded && overview && count > 1) {
+        setOverview(false)
+        setTarget(dir === 'next' ? 0 : count - 1)
+      } else {
+        const next = target + (dir === 'next' ? 1 : -1)
+        if (next < 0 || next >= spreads) return
+        setTarget(next)
       }
-      setTurn(dir)
-      leaf.set({ rotateY: dir === 'next' ? 0 : -180 })
-      await leaf.start({ rotateY: dir === 'next' ? -180 : 0 }, { type: 'spring', stiffness: 70, damping: 16, mass: 0.9 })
-      setSpread((s) => s + (dir === 'next' ? 1 : -1))
-      setTurn(null)
-      busy.current = false
+      turned()
     },
-    [leaf, spread, spreads, wide, turned],
+    [folded, overview, count, spreads, target, turned],
   )
 
   useEffect(() => {
@@ -155,7 +155,7 @@ export function BookletReader({
     return () => window.removeEventListener('keydown', onKey)
   }, [embedded, flip, onClose])
 
-  const P = (i: number) => (i >= 0 && i < pages.length ? pages[i] : undefined)
+  const P = (i: number) => (i >= 0 && i < layout.length ? layout[i] : undefined)
 
   let left: Page | undefined, right: Page | undefined, leafFront: Page | undefined, leafBack: Page | undefined
   if (wide) {
@@ -176,11 +176,21 @@ export function BookletReader({
     }
   }
 
-  const pageNo = wide ? [2 * spread - 1, 2 * spread].filter((i) => i >= 0 && i < pages.length).map((i) => i + 1).join('–') : String(spread + 1)
+  const all = folded && overview
+  const pageNo = all
+    ? count > 1
+      ? '1–' + count
+      : '1'
+    : wide
+      ? [P(2 * spread - 1), P(2 * spread)].flatMap((p) => (p && p.kind !== 'blank' ? [pages.indexOf(p) + 1] : [])).join('–')
+      : String(target + 1)
+  const closing = turn === 'prev' ? spread - 1 : turn === 'next' ? spread + 1 : spread
+  const toggleLabel = t(all ? 'packaging.editor.booklet.focus' : 'packaging.editor.booklet.overview')
+  const replayLabel = t('packaging.editor.booklet.replay')
 
   const content = (
     <motion.div
-      className={'bk' + (embedded ? ' embedded' : '')}
+      className={'bk' + (embedded ? ' embedded' : '') + (folded ? ' folded' : '')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -191,74 +201,125 @@ export function BookletReader({
           <X size={22} />
         </button>
       )}
-      <motion.div
-        className={'bk-book' + (wide ? ' wide' : '')}
-        onClick={(e) => e.stopPropagation()}
-        initial={{ scale: 0.85, y: 40, rotateX: 12 }}
-        animate={{ scale: 1, y: 0, rotateX: 0 }}
-        exit={{ scale: 0.9, y: 30, opacity: 0 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 22 }}
-      >
-        {wide ? (
-          <div className={'bk-spread' + (spread === 0 && !turn ? ' closed-left' : '') + (!right && !turn ? ' closed-right' : '')}>
-            <div className="bk-half bk-left" onClick={() => void flip('prev')}>
-              {left ? <PageFace page={left} album={album} /> : null}
+      {folded ? (
+        <Foldout
+          key={album.id}
+          format={format}
+          count={pages.length}
+          singleScan={singleScan}
+          focus={overview ? null : target}
+          replay={replay}
+          renderPage={(i) => <PageFace page={pages[i]} album={album} />}
+          select={(i) => {
+            turned()
+            setOverview(!overview && target === i)
+            setTarget(i)
+          }}
+        />
+      ) : (
+        <motion.div
+          className={'bk-book' + (wide ? ' wide' : '')}
+          onClick={(e) => e.stopPropagation()}
+          initial={reduced ? false : { scale: 0.85, y: 40, rotateX: 12 }}
+          animate={{ scale: 1, y: 0, rotateX: 0 }}
+          exit={{ scale: 0.9, y: 30, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 160, damping: 22 }}
+        >
+          {wide ? (
+            <div className={'bk-spread' + (closing === 0 ? ' closed-left' : '') + (closing * 2 === layout.length ? ' closed-right' : '')}>
+              <div className="bk-half bk-left" onClick={() => void flip('prev')}>
+                {left ? <PageFace page={left} album={album} /> : null}
+              </div>
+              <div className="bk-half bk-right" onClick={() => void flip('next')}>
+                {right ? <PageFace page={right} album={album} /> : null}
+              </div>
+              {turn && (
+                <motion.div
+                  key={spread}
+                  className="bk-leaf"
+                  initial={{ rotateY: turn === 'next' ? 0 : -180 }}
+                  animate={{ rotateY: turn === 'next' ? -180 : 0 }}
+                  transition={{ duration: Math.abs(target - spread) > 1 ? 0.18 : 0.62, ease: 'easeInOut' }}
+                  onAnimationComplete={() => setSpread(spread + (turn === 'next' ? 1 : -1))}
+                >
+                  <div className="bk-leaf-face front">
+                    <PageFace page={leafFront} album={album} />
+                    <div className="bk-leaf-shade" />
+                  </div>
+                  <div className="bk-leaf-face back">
+                    <PageFace page={leafBack} album={album} />
+                    <div className="bk-leaf-shade" />
+                  </div>
+                </motion.div>
+              )}
+              <div className="bk-gutter" />
             </div>
-            <div className="bk-half bk-right" onClick={() => void flip('next')}>
-              {right ? <PageFace page={right} album={album} /> : null}
-            </div>
-            {turn && (
-              <motion.div className="bk-leaf" animate={leaf} initial={{ rotateY: turn === 'next' ? 0 : -180 }}>
-                <div className="bk-leaf-face front">
-                  <PageFace page={leafFront} album={album} />
-                  <div className="bk-leaf-shade" />
-                </div>
-                <div className="bk-leaf-face back">
-                  <PageFace page={leafBack} album={album} />
-                  <div className="bk-leaf-shade" />
-                </div>
+          ) : (
+            <div className="bk-single">
+              <motion.div
+                key={target}
+                initial={reduced ? false : { opacity: 0, rotateY: turn === 'prev' ? -88 : 88 }}
+                animate={{ x: 0, opacity: 1, rotateY: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.4}
+                onDragEnd={(_, i) => {
+                  if (i.offset.x < -60) void flip('next')
+                  else if (i.offset.x > 60) void flip('prev')
+                }}
+                style={{ width: '100%', height: '100%', transformOrigin: 'left center' }}
+              >
+                <PageFace page={pages[target]} album={album} />
               </motion.div>
-            )}
-            <div className="bk-gutter" />
-          </div>
-        ) : (
-          <div className="bk-single">
-            <motion.div
-              key={spread}
-              initial={{ x: turn === 'prev' ? -60 : 60, opacity: 0, rotateY: turn === 'prev' ? 20 : -20 }}
-              animate={{ x: 0, opacity: 1, rotateY: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.4}
-              onDragEnd={(_, i) => {
-                if (i.offset.x < -60) void flip('next')
-                else if (i.offset.x > 60) void flip('prev')
-              }}
-              style={{ width: '100%', height: '100%' }}
-            >
-              <PageFace page={pages[spread]} album={album} />
-            </motion.div>
-          </div>
-        )}
-      </motion.div>
+            </div>
+          )}
+        </motion.div>
+      )}
       <div className="bk-nav" onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn" onClick={() => void flip('prev')} disabled={spread <= 0} aria-label={t('player.booklet.prevPage')}>
+        <button
+          className="icon-btn"
+          onClick={() => void flip('prev')}
+          disabled={count === 1 || (!all && target <= 0)}
+          aria-label={t('player.booklet.prevPage')}
+        >
           <ChevronLeft size={22} />
         </button>
         <span className="bk-count">
-          {pageNo} / {pages.length}
+          {pageNo} / {count}
         </span>
-        <button className="icon-btn" onClick={() => void flip('next')} disabled={spread >= spreads - 1} aria-label={t('player.booklet.nextPage')}>
+        <button
+          className="icon-btn"
+          onClick={() => void flip('next')}
+          disabled={count === 1 || (!all && target >= spreads - 1)}
+          aria-label={t('player.booklet.nextPage')}
+        >
           <ChevronRight size={22} />
         </button>
-        {boundSpread >= 0 && spread !== boundSpread && (
+        {folded && count > 1 && (
+          <button className="icon-btn" aria-label={toggleLabel} title={toggleLabel} onClick={() => setOverview(!overview)}>
+            {all ? <ZoomIn size={19} /> : <Grid2X2 size={19} />}
+          </button>
+        )}
+        {folded && !reduced && (
+          <button
+            className="icon-btn"
+            aria-label={replayLabel}
+            title={replayLabel}
+            onClick={() => {
+              setOverview(true)
+              setReplay(replay + 1)
+            }}
+          >
+            <RotateCcw size={18} />
+          </button>
+        )}
+        {boundSpread >= 0 && (target !== boundSpread || (all && count > 1)) && (
           <button
             className="bk-jump"
             onClick={() => {
-              setTurn(null)
-              busy.current = false
-              setSpread(boundSpread)
+              setOverview(false)
+              setTarget(boundSpread)
             }}
           >
             <Disc3 size={14} /> {t('player.booklet.jumpToCurrentSong')}

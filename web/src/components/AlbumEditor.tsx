@@ -50,7 +50,8 @@ import {
   type SheetKind,
   type SlicedPanel,
 } from '../packaging/sheets'
-import type { CaseType } from '../packaging/types'
+import { BookletReader } from './BookletReader'
+import type { BookletFormat, CaseType } from '../packaging/types'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -102,13 +103,25 @@ export function AlbumEditor({ album, onChanged }: Props) {
     onChanged(fresh)
   }
   const refresh = async () => applyAlbum(await api.album(album.id))
+  const timer = useRef(0)
+  // update the case at once, save a moment later (sliders send many changes)
+  const setPackaging = (patch: Packaging) => {
+    const next = { ...album.packaging, ...patch }
+    onChanged({ ...album, packaging: next })
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(
+      () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error')),
+      350,
+    )
+  }
+
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
     'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
-    'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
-    'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
+    'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
+    'ed-booklet': <BookletEditor album={album} set={setPackaging} onChanged={onChanged} />,
     'ed-photos': (
       <PhotoManager
         owner="albums"
@@ -883,10 +896,9 @@ function ExtraDiscs({
 }
 
 /** Case type, variable outer thickness, tray material, OBI, spine width, disc formats & generated artwork theme. */
-function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a: AlbumDetail) => void }) {
+function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packaging) => void }) {
   const t = useT()
   const p = album.packaging ?? {}
-  const timer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
   const caseType = getCaseType(pack)
   const spec = getCaseSpec(pack)
@@ -896,17 +908,6 @@ function PackagingForm({ album, onChanged }: { album: AlbumDetail; onChanged: (a
   const swatches = p.coverSwatches
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
   const dims = getObiDimensions(pack)
-
-  // update the case at once, save a moment later (sliders send many changes)
-  const set = (patch: Packaging) => {
-    const next = { ...p, ...patch }
-    onChanged({ ...album, packaging: next })
-    clearTimeout(timer.current)
-    timer.current = window.setTimeout(
-      () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error')),
-      350,
-    )
-  }
 
   const selectCaseType = (nextType: CaseType) => {
     const nextSpec = getCaseSpec({ caseType: nextType })
@@ -1136,7 +1137,11 @@ function MmRange({
   )
 }
 
-function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b: BookletPage[]) => void }) {
+function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packaging) => void }) {
+  const format = album.packaging?.bookletFormat ?? 'booklet'
+  const [preview, setPreview] = useState(false)
+  const latest = useRef(album)
+  latest.current = album
   const t = useT()
   const [pages, setPages] = useState(album.booklet)
   const [busy, setBusy] = useState(false)
@@ -1160,7 +1165,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
 
   const apply = (b: BookletPage[]) => {
     setPages(b)
-    onChanged(b)
+    onChanged({ ...latest.current, booklet: b })
   }
   const run = async (fn: () => Promise<{ booklet: BookletPage[] }>) => {
     setBusy(true)
@@ -1221,7 +1226,7 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
             album.id,
             next.map((p) => p.id),
           )
-          .then((r) => onChanged(r.booklet))
+          .then((r) => onChanged({ ...latest.current, booklet: r.booklet }))
           .catch((e) => toast((e as Error).message, 'error')),
       400,
     )
@@ -1229,6 +1234,22 @@ function BookletEditor({ album, onChanged }: { album: AlbumDetail; onChanged: (b
 
   return (
     <div>
+      <div className="ed-row" style={{ marginBottom: 12 }}>
+        <span>{t('packaging.editor.booklet.binding')}</span>
+        <Select<BookletFormat>
+          aria-label={t('packaging.editor.booklet.binding')}
+          value={format}
+          onChange={(bookletFormat) => set({ bookletFormat })}
+          options={(['booklet', 'accordion', 'sheet'] as const).map((value) => ({
+            value, label: t(`packaging.editor.booklet.${value}`),
+          }))}
+        />
+        <button className="btn sm ghost" onClick={() => setPreview(true)} disabled={busy}>
+          {t('packaging.editor.booklet.preview')}
+        </button>
+      </div>
+      {format !== 'booklet' && <p className="faint ed-hint">{t(format === 'sheet' ? 'packaging.editor.booklet.sheetHint' : 'packaging.editor.booklet.accordionHint')}</p>}
+      {preview && <BookletReader album={{ ...album, booklet: pages }} onClose={() => setPreview(false)} />}
       <div className="ed-row">
         <button className="btn sm" onClick={() => input.current?.click()} disabled={busy}>
           <ImagePlus size={14} /> {t('packaging.editor.booklet.addImages')}

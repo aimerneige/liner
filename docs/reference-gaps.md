@@ -1,6 +1,6 @@
 # 参考项目对照：待修问题与未迁移功能
 
-对照 cd-cabinet-website、get-lyrics-website、lumina-lyrics 三个参考项目后，liner 里还没处理的问题。**以下各项均未开始修改。**
+对照 cd-cabinet-website、get-lyrics-website、lumina-lyrics 三个参考项目后，liner 里还没处理的问题。以下为对照时的记录。歌词本已更新，现状见下文。
 
 - 对照日期：2026-12-14，liner `62349fe`
 - 方法：只比对代码，没有运行各项目对比效果。动手前先复现。
@@ -27,6 +27,8 @@
 | lumina-lyrics | `2ed4f50` | `lumina-lyrics` |
 
 ## 歌词本
+
+**2026-12-17 更新**　已修复背卡和封底混用、有封底时奇数页无法合册的问题。未上传封底时保留最后的内页，双页内容可保持摊开。已加入中缝订书钉、连续翻页、风琴折和折叠海报。包装字段 `sheet` 现用于折叠海报，后续如添加双面卡片请另设枚举值。下列 1～4 为原始对照记录。
 
 阅读器是 `web/src/components/BookletReader.tsx` 和 `booklet.css`，用在专辑页、唱片柜、360° 检视和正在播放（`embedded`）四处。
 

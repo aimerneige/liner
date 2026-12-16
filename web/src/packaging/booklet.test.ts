@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
+import { foldGrid, getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
 
 describe('booklet layout', () => {
   it('keeps an even page count by adding a blank inside back cover', () => {
@@ -15,5 +15,18 @@ describe('booklet layout', () => {
     expect(getSpreadPages(layout, 2)).toEqual({ left: 3, right: 4 })
     expect(getSpreadPages(layout, 3)).toEqual({ left: 5, right: undefined })
     expect([0, 1, 2, 3].map((spread) => getSpreadIndex(layout, spread))).toEqual([0, 1, 3, 4])
+  })
+})
+
+describe('folded inserts', () => {
+  it('splits a single scan into virtual panels', () => {
+    expect(foldGrid('accordion', 1)).toEqual({ columns: 3, rows: 1 })
+    expect(foldGrid('sheet', 1)).toEqual({ columns: 2, rows: 2 })
+  })
+  it('keeps a strip in one row and packs posters into rectangles', () => {
+    expect(foldGrid('accordion', 8)).toEqual({ columns: 8, rows: 1 })
+    expect(foldGrid('sheet', 8)).toEqual({ columns: 4, rows: 2 })
+    expect(foldGrid('sheet', 5)).toEqual({ columns: 3, rows: 2 })
+    expect(foldGrid('sheet', 2)).toEqual({ columns: 1, rows: 2 })
   })
 })

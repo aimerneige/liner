@@ -1,4 +1,4 @@
-import type { TrayConfig } from '../packaging/types'
+import type { BookletFormat, TrayConfig } from '../packaging/types'
 
 export interface Me {
   username: string
@@ -246,7 +246,7 @@ export interface Packaging extends Partial<TrayConfig> {
   caseThicknessMm?: number
   /** Older albums stored both the material and its colour in this field. */
   trayStyle?: 'auto' | 'clear' | 'dark' | 'white' | 'colored'
-  bookletFormat?: 'booklet' | 'sheet'
+  bookletFormat?: BookletFormat
   spineWidthMm?: number
   obiEnabled?: boolean
   obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }

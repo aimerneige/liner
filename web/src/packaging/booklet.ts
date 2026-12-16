@@ -44,3 +44,17 @@ export function getSpreadIndex(layout: BookletLayout, spread: number): number {
   }
   return 0
 }
+
+/** A single scan spans all folds. Otherwise each upload occupies one panel. */
+export function foldGrid(format: 'accordion' | 'sheet', count: number) {
+  if (format === 'accordion') return { columns: count === 1 ? 3 : count, rows: 1 }
+  if (count === 1) return { columns: 2, rows: 2 }
+  if (count === 2) return { columns: 1, rows: 2 }
+  // Prefer a complete rectangle when a moderately wider sheet fits.
+  const columns = Math.ceil(Math.sqrt(count))
+  for (let r = Math.floor(Math.sqrt(count)); r >= 2; r--) {
+    if (count / r > 2.5 * r) break
+    if (count % r === 0) return { columns: count / r, rows: r }
+  }
+  return { columns, rows: Math.ceil(count / columns) }
+}

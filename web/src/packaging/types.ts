@@ -54,7 +54,7 @@ export interface BookletPage {
   text: string
   imageUrl?: string
 }
-export type BookletFormat = 'booklet' | 'sheet'
+export type BookletFormat = 'booklet' | 'accordion' | 'sheet'
 export interface ObiDimensions {
   frontWidthMm?: number
   backWidthMm?: number
@@ -75,7 +75,7 @@ export interface Album extends Partial<TrayConfig> {
   coverUrl: string
   bookletBackUrl?: string
   bookletPages?: BookletPage[]
-  /** 'booklet' 为骑马钉小册子（默认），'sheet' 为只有正反两面的单张插页。 */
+  /** 'booklet' 为骑马钉小册子（默认），'sheet' 为折叠海报。 */
   bookletFormat?: BookletFormat
   backCoverUrl?: string
   backInsideUrl?: string
