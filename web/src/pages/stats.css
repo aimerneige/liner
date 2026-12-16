@@ -88,7 +88,7 @@
 /* ---------- stat tiles ---------- */
 .st-tiles {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: var(--st-gap);
 }
@@ -761,7 +761,8 @@ li:first-child > .st-rank-row .st-rank-no {
   .st-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .st-tile.hero {
+  .st-tile.hero,
+  .st-tile:last-child {
     grid-column: span 2;
   }
   .st-grid.two,

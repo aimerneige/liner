@@ -37,6 +37,11 @@ function dayKey(d: Date) {
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
+/** a time heard: seconds while under a minute */
+function fmtHeard(t: TranslateFn, sec: number) {
+  return sec > 0 && sec < 59.5 ? t('stats.seconds', { s: Math.round(sec) }) : fmtLong(sec)
+}
+
 let cachedStats: { range: Range; stats: Stats } | null = null
 let cachedDusty: DustyShelf | null = null
 
@@ -143,7 +148,7 @@ function StatsBody({ stats, range, t, locale }: { stats: Stats; range: Range; t:
   return (
     <>
       <div className="st-tiles">
-        <Tile icon={<Clock3 size={16} />} label={t('stats.tiles.time')} value={fmtLong(tot.seconds)} sub={t('stats.tiles.timeSub', { n: tot.activeDays })} hero />
+        <Tile icon={<Clock3 size={16} />} label={t('stats.tiles.time')} value={fmtHeard(t, tot.seconds)} sub={t('stats.tiles.timeSub', { n: tot.activeDays })} hero />
         <Tile icon={<Play size={16} />} label={t('stats.tiles.plays')} value={num.format(counted)} sub={t('stats.tiles.playsSub', { skips: num.format(tot.skips) })} />
         <Tile icon={<Trophy size={16} />} label={t('stats.tiles.whole')} value={num.format(tot.wholeAlbums)} sub={t('stats.tiles.wholeSub')} accent />
         <Tile icon={<Repeat2 size={16} />} label={t('stats.tiles.completion')} value={counted ? `${rate}%` : '—'} sub={t('stats.tiles.completionSub', { completed: num.format(tot.completed) })} meter={counted ? rate / 100 : undefined} />
@@ -168,7 +173,7 @@ function StatsBody({ stats, range, t, locale }: { stats: Stats; range: Range; t:
                   key: h.key,
                   value: h.seconds,
                   label: Number(h.key) % 6 === 0 ? h.key.padStart(2, '0') : '',
-                  tip: t('stats.activity.hourTip', { hour: h.key, plays: h.plays, time: fmtLong(h.seconds) }),
+                  tip: t('stats.activity.hourTip', { hour: h.key, plays: h.plays, time: fmtHeard(t, h.seconds) }),
                 }))}
               />
             </section>
@@ -179,8 +184,8 @@ function StatsBody({ stats, range, t, locale }: { stats: Stats; range: Range; t:
                   key: d.key,
                   label: t(`stats.weekdays.${WEEKDAYS[i]}`),
                   value: d.seconds,
-                  shown: fmtLong(d.seconds),
-                  tip: t('stats.activity.weekdayTip', { day: t(`stats.weekdays.${WEEKDAYS[i]}`), plays: d.plays, time: fmtLong(d.seconds) }),
+                  shown: fmtHeard(t, d.seconds),
+                  tip: t('stats.activity.weekdayTip', { day: t(`stats.weekdays.${WEEKDAYS[i]}`), plays: d.plays, time: fmtHeard(t, d.seconds) }),
                 }))}
               />
             </section>
@@ -208,7 +213,7 @@ function StatsBody({ stats, range, t, locale }: { stats: Stats; range: Range; t:
               bars={stats.decades.map((d) => ({
                 key: d.key,
                 value: d.plays,
-                label: `${d.key.slice(-2)}s`,
+                label: d.key,
                 tip: `${t('stats.mix.decade', { n: d.key })} · ${t('stats.top.plays', { n: d.plays })}`,
               }))}
               short
@@ -335,7 +340,7 @@ function DayColumns({ stats, t, locale }: { stats: Stats; t: TranslateFn; locale
           key: dayKey(d),
           value: b?.seconds ?? 0,
           label: few ? wd.format(d) : i % 5 === 0 || i === days.length - 1 ? fmt.format(d) : '',
-          tip: t('stats.activity.dayTip', { date: fmt.format(d), plays: b?.plays ?? 0, time: fmtLong(b?.seconds ?? 0) }),
+          tip: t('stats.activity.dayTip', { date: fmt.format(d), plays: b?.plays ?? 0, time: fmtHeard(t, b?.seconds ?? 0) }),
         }
       })}
     />
@@ -384,7 +389,7 @@ function Heatmap({ stats, t, locale }: { stats: Stats; t: TranslateFn; locale: s
                     setHover({
                       x: r.left - p.left + r.width / 2,
                       y: r.top - p.top,
-                      tip: t('stats.activity.dayTip', { date: fmt.format(d), plays: b?.plays ?? 0, time: fmtLong(b?.seconds ?? 0) }),
+                      tip: t('stats.activity.dayTip', { date: fmt.format(d), plays: b?.plays ?? 0, time: fmtHeard(t, b?.seconds ?? 0) }),
                     })
                   }}
                 />
@@ -556,8 +561,8 @@ function Looks({ stats, t, num }: { stats: Stats; t: TranslateFn; num: Intl.Numb
   const items = [
     { icon: <Hand size={18} />, label: t('stats.looks.pulls'), value: l.pulls },
     { icon: <PackageOpen size={18} />, label: t('stats.looks.opens'), value: l.opens },
-    { icon: <BookOpen size={18} />, label: t('stats.looks.booklets'), value: l.booklets, sub: t('stats.looks.bookletsSub', { n: l.pages, time: fmtLong(l.bookletSeconds) }) },
-    { icon: <Orbit size={18} />, label: t('stats.looks.inspects'), value: l.inspects, sub: t('stats.looks.inspectsSub', { time: fmtLong(l.inspectSeconds) }) },
+    { icon: <BookOpen size={18} />, label: t('stats.looks.booklets'), value: l.booklets, sub: t('stats.looks.bookletsSub', { n: l.pages, time: fmtHeard(t, l.bookletSeconds) }) },
+    { icon: <Orbit size={18} />, label: t('stats.looks.inspects'), value: l.inspects, sub: t('stats.looks.inspectsSub', { time: fmtHeard(t, l.inspectSeconds) }) },
     { icon: <Tag size={18} />, label: t('stats.looks.obis'), value: l.obis },
     { icon: <Box size={18} />, label: t('stats.looks.slipcases'), value: l.slipcases },
   ]
@@ -606,7 +611,7 @@ function Looks({ stats, t, num }: { stats: Stats; t: TranslateFn; num: Intl.Numb
 /* ---- the dusty shelf --------------------------------------------------- */
 
 function DustySection({ dusty, error, t, locale }: { dusty: DustyShelf | null; error: boolean; t: TranslateFn; locale: string }) {
-  const fmt = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+  const fmt = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'numeric', day: 'numeric' })
   const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
   const now = Date.now()
   return (
@@ -653,7 +658,7 @@ function DustySection({ dusty, error, t, locale }: { dusty: DustyShelf | null; e
                 </button>
                 <div className="st-dust-name">{d.album.name}</div>
                 <div className="st-dust-meta">
-                  {days !== undefined && days >= 1 ? t('stats.dusty.days', { n: days }) : d.lastPlayed ? '' : t('stats.dusty.fresh')}
+                  {days !== undefined && days >= 1 ? t('stats.dusty.days', { n: days }) : d.lastPlayed ? t('stats.dusty.today') : t('stats.dusty.fresh')}
                 </div>
                 <div className="st-dust-when">
                   {d.lastPlayed
@@ -697,7 +702,7 @@ function Recent({ stats, t, locale }: { stats: Stats; t: TranslateFn; locale: st
                   <SkipForward size={12} /> {t('stats.recent.skipped')}
                 </>
               ) : (
-                t('stats.recent.heard', { time: fmtLong(p.listened) })
+                t('stats.recent.heard', { time: fmtHeard(t, p.listened) })
               )}
             </span>
             <span className="st-recent-when">{fmt.format(new Date(p.startedAt))}</span>
