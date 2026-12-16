@@ -3,6 +3,7 @@ import { api, sized, streamUrl, type AccompanimentPayload, type LyricsPayload, t
 import { engine } from '../audio/engine'
 import { fallbackSource, forgetFallback, playableSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
+import { endPlay, heard, type PlaySource } from '../lib/history'
 import { shuffled } from '../lib/format'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
 import { useStore as useLumina } from '../lumina/core/store'
@@ -49,9 +50,11 @@ interface PlayerState {
   previewing: boolean
   accompaniment?: AccompanimentPayload
   accompanimentStatus: LyricsStatus
+  /** where the queue was started from, for the listening history */
+  source: PlaySource
 
   current: () => Song | undefined
-  playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean }) => void
+  playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean; source?: PlaySource }) => void
   playNext: (songs: Song[]) => void
   enqueue: (songs: Song[]) => void
   jump: (i: number) => void
@@ -98,12 +101,15 @@ let accAbort: AbortController | null = null
 let scrobbled = false
 let listened = 0
 let resumeAt = 0
+/** songs put in the queue by hand, which the history says came from the queue */
+const queued = new WeakSet<Song>()
 
 export const usePlayer = create<PlayerState>((set, get) => {
   const init = persisted()
 
   /** Load the current queue entry into the audio element. */
   const load = (autoplay: boolean) => {
+    endPlay('skipped') // if the last one was not ended otherwise
     const s = get().current()
     if (!s) {
       engine.setAccompaniment(null, 0)
@@ -214,6 +220,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     lyricsStatus: 'idle',
     previewing: false,
     accompanimentStatus: 'idle',
+    source: 'restored',
 
     current: () => get().queue[get().index],
 
@@ -228,17 +235,19 @@ export const usePlayer = create<PlayerState>((set, get) => {
         queue = [first, ...shuffled(songs.filter((s) => s !== first))]
         index = 0
       }
-      set({ queue, index, unshuffled })
+      set({ queue, index, unshuffled, source: opts?.source ?? 'queue' })
       load(true)
     },
     playNext(songs) {
       const { queue, index } = get()
       if (index < 0) return get().playList(songs)
+      songs.forEach((s) => queued.add(s))
       set({ queue: [...queue.slice(0, index + 1), ...songs, ...queue.slice(index + 1)] })
       toast(t('player.queue.playedNext', { count: songs.length }))
     },
     enqueue(songs) {
       if (get().index < 0) return get().playList(songs)
+      songs.forEach((s) => queued.add(s))
       set({ queue: [...get().queue, ...songs] })
       toast(t('player.queue.enqueued', { count: songs.length }))
     },
@@ -264,7 +273,10 @@ export const usePlayer = create<PlayerState>((set, get) => {
       load(true)
     },
     prev() {
-      if (engine.audio.currentTime > 3) return engine.seek(0)
+      if (engine.audio.currentTime > 3) {
+        endPlay('skipped') // from the start is another play
+        return engine.seek(0)
+      }
       const { index, queue } = get()
       if (!queue.length) return
       set({ index: index > 0 ? index - 1 : queue.length - 1 })
@@ -319,11 +331,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
       set({ queue: queue.filter((_, j) => j !== i), index: i < index ? index - 1 : index })
     },
     clear() {
+      endPlay('stopped')
       engine.pause()
       set({ queue: [], unshuffled: null, index: -1 })
       load(false)
     },
     eject() {
+      endPlay('stopped')
       engine.pause()
       engine.seek(0)
       set({ ejected: true })
@@ -395,7 +409,10 @@ a.addEventListener('pause', () => usePlayer.setState({ playing: false }))
 a.addEventListener('durationchange', () => {
   if (isFinite(a.duration) && a.duration > 0) usePlayer.setState({ duration: a.duration })
 })
-a.addEventListener('ended', () => usePlayer.getState().next(true))
+a.addEventListener('ended', () => {
+  endPlay('finished')
+  usePlayer.getState().next(true)
+})
 a.addEventListener('error', () => {
   const src = a.getAttribute('src')
   if (!src) return
@@ -410,17 +427,26 @@ a.addEventListener('error', () => {
     return
   }
   forgetFallback(src)
+  endPlay('error')
   const s = usePlayer.getState().current()
   toast(t('player.queue.playError', { title: s?.title ?? '' }), 'error')
   usePlayer.setState({ playing: false })
 })
+const playContext = () => {
+  const P = usePlayer.getState()
+  const s = P.current()
+  return { source: s && queued.has(s) ? ('queue' as const) : P.source, shuffle: !!P.unshuffled, repeat: P.repeat }
+}
 let lastT = 0
 a.addEventListener('timeupdate', () => {
   const t = a.currentTime
   const d = t - lastT
   lastT = t
-  if (d > 0 && d < 2) listened += d
   const s = usePlayer.getState().current()
+  if (d > 0 && d < 2) {
+    listened += d
+    if (s && !a.paused) heard(s, d, playContext, engine.karaoke)
+  }
   if (!s || scrobbled) return
   const need = Math.min(240, (s.duration || a.duration || 0) / 2)
   if (need > 0 && listened >= need) {

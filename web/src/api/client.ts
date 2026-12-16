@@ -478,6 +478,133 @@ export type AlbumListType =
   | 'starred'
   | 'byYear'
 
+/* ---- listening history ---- */
+
+export interface StatsBucket {
+  key: string
+  plays: number
+  seconds: number
+}
+
+export interface AlbumStat {
+  album: Album
+  /** Navidrome no longer has the album: it shows the names it had */
+  gone?: boolean
+  plays: number
+  seconds: number
+  whole: number
+  last?: string
+}
+
+export interface SongStat {
+  songId: string
+  title: string
+  artist: string
+  album: string
+  albumId?: string
+  coverUrl?: string
+  plays: number
+  seconds: number
+}
+
+export interface ArtistStat {
+  id?: string
+  name: string
+  imageUrl?: string
+  coverUrl?: string
+  plays: number
+  seconds: number
+}
+
+export interface RecentPlay {
+  id: string
+  startedAt: string
+  endedAt: string
+  listened: number
+  duration: number
+  counted: boolean
+  completed: boolean
+  endReason: 'finished' | 'skipped' | 'stopped' | 'closed' | 'error'
+  source: string
+  songId: string
+  albumId: string
+  title: string
+  artist: string
+  album: string
+  coverUrl?: string
+}
+
+export interface LookAlbumStat {
+  album: Album
+  gone?: boolean
+  pulls: number
+  opens: number
+  booklets: number
+  pages: number
+  inspects: number
+  seconds: number
+}
+
+export interface Stats {
+  from: string
+  to: string
+  totals: {
+    plays: number
+    skips: number
+    seconds: number
+    completed: number
+    songs: number
+    albums: number
+    artists: number
+    wholeAlbums: number
+    activeDays: number
+    streak: number
+    firstPlay: string | null
+  }
+  days: StatsBucket[]
+  hours: StatsBucket[]
+  /** 0 = Monday */
+  weekdays: StatsBucket[]
+  albums: AlbumStat[]
+  whole: AlbumStat[]
+  songs: SongStat[]
+  artists: ArtistStat[]
+  genres: StatsBucket[]
+  decades: StatsBucket[]
+  sources: StatsBucket[]
+  recent: RecentPlay[]
+  looks: {
+    pulls: number
+    opens: number
+    booklets: number
+    pages: number
+    bookletSeconds: number
+    inspects: number
+    inspectSeconds: number
+    obis: number
+    slipcases: number
+    albums: number
+  }
+  handled: LookAlbumStat[]
+}
+
+export interface DustyAlbum {
+  album: Album
+  /** the last play, or when the album came into the library */
+  since?: string
+  lastPlayed?: string
+  lastLooked?: string
+  plays: number
+}
+
+export interface DustyShelf {
+  albums: DustyAlbum[]
+  total: number
+  played: number
+  never: number
+  coverage: number
+}
+
 export class ApiError extends Error {
   status: number
   /** machine-readable reason, when the server gives one */
@@ -541,6 +668,9 @@ export const api = {
   login: (username: string, password: string) => request<Me>('POST', '/auth/login', { username, password }),
   logout: () => request<void>('POST', '/auth/logout'),
   me: () => request<Me>('GET', '/auth/me'),
+  stats: (r: { from?: string; to?: string; tz?: string }, signal?: AbortSignal) =>
+    request<Stats>('GET', '/stats' + q(r), undefined, signal),
+  dusty: (limit = 24, signal?: AbortSignal) => request<DustyShelf>('GET', '/stats/dusty' + q({ limit }), undefined, signal),
   uploadAvatar: (file: Blob) => {
     const f = new FormData()
     f.set('file', file, 'avatar')

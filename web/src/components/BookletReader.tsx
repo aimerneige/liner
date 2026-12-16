@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
+import type { LookFrom } from '../lib/history'
+import { useLastingLook } from './useCaseLooks'
 import './booklet.css'
 
 interface Page {
@@ -49,15 +51,19 @@ export function BookletReader({
   start = 0,
   songId,
   embedded = false,
+  lookFrom,
   onClose,
 }: {
   album: AlbumDetail
   start?: number
   songId?: string
   embedded?: boolean
+  /** where it was opened, for the listening history; none: not recorded */
+  lookFrom?: LookFrom
   onClose: () => void
 }) {
   const t = useT()
+  const turned = useLastingLook(album, 'booklet', lookFrom)
   const pages = useMemo<Page[]>(() => {
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
     for (const b of album.booklet)
@@ -120,6 +126,7 @@ export function BookletReader({
       if (dir === 'next' && spread >= spreads - 1) return
       if (dir === 'prev' && spread <= 0) return
       busy.current = true
+      turned()
       if (!wide) {
         setTurn(dir)
         setSpread((s) => s + (dir === 'next' ? 1 : -1))
@@ -133,7 +140,7 @@ export function BookletReader({
       setTurn(null)
       busy.current = false
     },
-    [leaf, spread, spreads, wide],
+    [leaf, spread, spreads, wide, turned],
   )
 
   useEffect(() => {

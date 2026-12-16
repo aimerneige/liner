@@ -30,7 +30,7 @@ export default function ArtistPage() {
     try {
       const details = await Promise.all(data.albums.map((a) => api.album(a.id)))
       const songs = details.flatMap((d) => d.discs.flatMap((x) => x.tracks))
-      usePlayer.getState().playList(songs, 0, { shuffle })
+      usePlayer.getState().playList(songs, 0, { shuffle, source: 'artist' })
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -70,7 +70,7 @@ export default function ArtistPage() {
       </div>
       <div className="agrid">
         {data?.albums.map((al, i) => (
-          <AlbumCard key={al.id} album={al} index={i} />
+          <AlbumCard key={al.id} album={al} index={i} source="artist" />
         ))}
       </div>
       {canEdit && a && data && (

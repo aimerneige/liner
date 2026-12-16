@@ -6,6 +6,7 @@ export const common = {
     cabinet: 'CDラック',
     artists: 'アーティスト',
     search: '検索',
+    stats: '記録',
     nowPlaying: '再生中',
     logout: 'ログアウト',
     notFound: 'ページが見つかりません',

@@ -57,7 +57,7 @@ export default function SearchPage() {
                 <div className="section-title">{t('library.search.songs')}</div>
                 <div className="song-rows">
                   {res.songs.map((s, i) => (
-                    <div key={s.id} className="song-row" onClick={() => P.playList(res.songs, i)}>
+                    <div key={s.id} className="song-row" onClick={() => P.playList(res.songs, i, { source: 'search' })}>
                       <Cover src={sized(s.coverUrl, 80)} className="song-row-cover" />
                       <div className="song-row-main">
                         <div className="song-row-title">{s.title}</div>
@@ -76,7 +76,7 @@ export default function SearchPage() {
                 <div className="section-title">{t('library.search.albums')}</div>
                 <div className="agrid">
                   {res.albums.map((a, i) => (
-                    <AlbumCard key={a.id} album={a} index={i} />
+                    <AlbumCard key={a.id} album={a} index={i} source="search" />
                   ))}
                 </div>
               </>

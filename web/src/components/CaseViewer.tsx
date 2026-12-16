@@ -25,6 +25,7 @@ import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/c
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { fmtLong } from '../lib/format'
+import { recordLook } from '../lib/history'
 import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
 import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
@@ -35,6 +36,7 @@ import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
+import { useCaseLooks } from './useCaseLooks'
 import './caseviewer.css'
 
 interface Props {
@@ -103,6 +105,12 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   useEffect(() => {
     if (playingHere && current) setDiscNo(current.discNumber)
   }, [playingHere, current])
+
+  // for the listening history: taken out, then what is done with it
+  useEffect(() => {
+    recordLook({ id: album.id, name: album.name, artist: album.artist }, 'pull', 'cabinet')
+  }, [album.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useCaseLooks(album, 'cabinet', { open: view === 'open' || (view === 'free' && freeOpen), obiOff, slipcaseOff }, true)
 
   useLayoutEffect(() => {
     const prior = document.activeElement
@@ -250,7 +258,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const playDiscNo = (no: number) => {
     if (playingHere && current?.discNumber === no) return P.toggle()
     const first = songs.findIndex((s) => s.discNumber === no)
-    if (first >= 0) P.playList(songs, first)
+    if (first >= 0) P.playList(songs, first, { source: 'cabinet' })
   }
   /**
    * Load disc i into the player: the disc lifts out of the case and flies to
@@ -266,13 +274,13 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       const state = usePlayer.getState()
       const at = flightStart.current
       flightStart.current = undefined
-      if (at !== undefined) return state.playList(songs, at)
+      if (at !== undefined) return state.playList(songs, at, { source: 'cabinet' })
       const cur = state.queue[state.index]
       if (cur?.albumId === album.id && cur.discNumber === no) {
         if (!state.playing) state.toggle()
       } else {
         const first = songs.findIndex((s) => s.discNumber === no)
-        if (first >= 0) state.playList(songs, first)
+        if (first >= 0) state.playList(songs, first, { source: 'cabinet' })
       }
     }
     if (
@@ -351,7 +359,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     }
     // the disc is already in the player: just change track
     if (i < 0 || flight || (playingHere && current?.discNumber === song.discNumber)) {
-      P.playList(songs, at)
+      P.playList(songs, at, { source: 'cabinet' })
       return
     }
     openAndPlay(i, at)
@@ -608,8 +616,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           </button>
         </div>
       </motion.aside>
-      {booklet !== null && detail && <BookletReader album={detail} start={booklet} onClose={() => setBooklet(null)} />}
-      {inspector && <CaseInspector album={detail ?? album} asPrinted initialDiscNo={discNo} onClose={() => setInspector(false)} />}
+      {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom="cabinet" onClose={() => setBooklet(null)} />}
+      {inspector && <CaseInspector album={detail ?? album} asPrinted initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </div>,
     document.body,

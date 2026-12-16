@@ -491,7 +491,7 @@ function DeckCase({ album, cover, title, discNo }: { album?: AlbumDetail; cover?
           <Cover src={cover} alt={title} fallback={title} />
         )}
       </button>
-      {inspect && album && <CaseInspector album={album} initialDiscNo={discNo} overNowPlaying onClose={() => setInspect(false)} />}
+      {inspect && album && <CaseInspector album={album} initialDiscNo={discNo} overNowPlaying lookFrom="nowplaying" onClose={() => setInspect(false)} />}
     </>
   )
 }

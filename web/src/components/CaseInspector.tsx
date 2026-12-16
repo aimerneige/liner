@@ -12,6 +12,8 @@ import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
+import { useCaseLooks, useLastingLook } from './useCaseLooks'
+import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, rollOrbit, type OrbitState } from './JewelCase'
 import './caseinspector.css'
@@ -25,6 +27,8 @@ interface Props {
   asPrinted?: boolean
   /** opened from inside Now Playing: stand above it and take its keys */
   overNowPlaying?: boolean
+  /** where it was opened, for the listening history; none: not recorded */
+  lookFrom?: LookFrom
   onClose: () => void
 }
 
@@ -48,7 +52,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * edges, scroll to zoom, open/close lid, flip multi-disc trays, remove/attach
  * the OBI sash, or turn on the showcase turntable.
  */
-export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, overNowPlaying = false, onClose }: Props) {
+export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, overNowPlaying = false, lookFrom, onClose }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
@@ -60,6 +64,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
   const [discNo, setDiscNo] = useState(initialDiscNo)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
+  useLastingLook(initial, 'inspect', lookFrom)
+  useCaseLooks(initial, lookFrom && 'inspector', { open: lidOpen, obiOff, slipcaseOff })
   const flightSeq = useRef(0)
   const stageRef = useRef<HTMLDivElement>(null)
   const [stageH, setStageH] = useState(() =>
@@ -183,7 +189,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
       return
     }
     const first = songs.findIndex((s) => s.discNumber === no)
-    if (first >= 0) P.playList(songs, first)
+    if (first >= 0) P.playList(songs, first, { source: 'inspector' })
   }
 
   const handleDiscClick = (i: number, discEl: HTMLDivElement) => {
@@ -208,7 +214,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
         if (!state.playing) state.toggle()
       } else {
         const first = songs.findIndex((s) => s.discNumber === no)
-        if (first >= 0) state.playList(songs, first)
+        if (first >= 0) state.playList(songs, first, { source: 'inspector' })
       }
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -495,7 +501,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
         </div>
       </footer>
 
-      {booklet !== null && detail && <BookletReader album={detail} start={booklet} onClose={() => setBooklet(null)} />}
+      {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom={lookFrom && 'inspector'} onClose={() => setBooklet(null)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </motion.div>,
     document.body,

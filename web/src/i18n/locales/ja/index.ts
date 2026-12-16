@@ -5,6 +5,7 @@ import { lyrics } from './lyrics'
 import { packaging } from './packaging'
 import { player } from './player'
 import { settings } from './settings'
+import { stats } from './stats'
 
 export const ja = {
   common,
@@ -13,4 +14,5 @@ export const ja = {
   packaging,
   lyrics,
   settings,
+  stats,
 } satisfies TranslationSchema

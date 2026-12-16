@@ -6,6 +6,7 @@ export const common = {
     cabinet: 'Cabinet',
     artists: 'Artists',
     search: 'Search',
+    stats: 'Listening',
     nowPlaying: 'Now Playing',
     logout: 'Sign out',
     notFound: 'Page not found',

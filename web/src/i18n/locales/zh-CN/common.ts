@@ -4,6 +4,7 @@ export const common = {
     cabinet: '唱片柜',
     artists: '艺术家',
     search: '搜索',
+    stats: '听歌档案',
     nowPlaying: '正在播放',
     logout: '退出登录',
     notFound: '页面不存在',

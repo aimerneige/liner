@@ -5,12 +5,13 @@ import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
+import type { PlaySource } from '../lib/history'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { Cover } from './Cover'
 import { Disc } from './Disc'
 
-export async function playAlbum(id: string, opts?: { shuffle?: boolean }) {
+export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource }) {
   try {
     const d = await api.album(id)
     const songs = d.discs.flatMap((x) => x.tracks)
@@ -20,7 +21,7 @@ export async function playAlbum(id: string, opts?: { shuffle?: boolean }) {
   }
 }
 
-function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
+function AlbumCardImpl({ album, index = 0, source = 'library' }: { album: Album; index?: number; source?: PlaySource }) {
   const t = useT()
   const navigate = useNavigate()
   const open = () => {
@@ -46,7 +47,7 @@ function AlbumCardImpl({ album, index = 0 }: { album: Album; index?: number }) {
           aria-label={t('library.albumCard.playAlbum', { name: album.name })}
           onClick={(e) => {
             e.stopPropagation()
-            void playAlbum(album.id)
+            void playAlbum(album.id, { source })
           }}
         >
           <Play size={20} fill="currentColor" />

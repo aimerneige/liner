@@ -69,11 +69,11 @@ export default function AlbumPage() {
   const songs = useMemo(() => album?.discs.flatMap((d) => d.tracks) ?? [], [album])
   const P = usePlayer.getState()
 
-  const playFrom = (s: Song) => P.playList(songs, Math.max(0, songs.indexOf(s)))
+  const playFrom = (s: Song) => P.playList(songs, Math.max(0, songs.indexOf(s)), { source: 'album' })
   const playDisc = () => {
     const first = songs.findIndex((s) => s.discNumber === discNo)
     if (playingAlbum) P.toggle()
-    else P.playList(songs, Math.max(0, first))
+    else P.playList(songs, Math.max(0, first), { source: 'album' })
   }
 
   const toggleStar = async () => {
@@ -176,10 +176,10 @@ export default function AlbumPage() {
                 </div>
               )}
               <div className="album-actions">
-                <button className="btn primary" onClick={() => songs.length && P.playList(songs)} disabled={!songs.length}>
+                <button className="btn primary" onClick={() => songs.length && P.playList(songs, 0, { source: 'album' })} disabled={!songs.length}>
                   <Play size={16} fill="currentColor" /> {t('common.actions.play')}
                 </button>
-                <button className="btn" onClick={() => songs.length && P.playList(songs, 0, { shuffle: true })} disabled={!songs.length}>
+                <button className="btn" onClick={() => songs.length && P.playList(songs, 0, { shuffle: true, source: 'album' })} disabled={!songs.length}>
                   <Shuffle size={16} /> {t('common.actions.shuffle')}
                 </button>
                 {album?.canEdit && (
@@ -227,8 +227,8 @@ export default function AlbumPage() {
       )}
 
       <AnimatePresence>
-        {booklet !== null && album && <BookletReader album={album} start={booklet} onClose={() => setBooklet(null)} />}
-        {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} onClose={() => setInspect(false)} />}
+        {booklet !== null && album && <BookletReader album={album} start={booklet} lookFrom="album" onClose={() => setBooklet(null)} />}
+        {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} lookFrom="album" onClose={() => setInspect(false)} />}
       </AnimatePresence>
     </motion.div>
   )

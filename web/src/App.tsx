@@ -1,5 +1,5 @@
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Archive, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
@@ -10,6 +10,7 @@ import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
+import { startHistory } from './lib/history'
 import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
 import AlbumEditPage from './pages/AlbumEditPage'
@@ -18,13 +19,14 @@ import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
 import LoginPage from './pages/LoginPage'
 import SearchPage from './pages/SearchPage'
+import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
 const NAV: readonly {
   to: string
-  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search'
+  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search' | 'common.nav.stats'
   icon: typeof Disc3
   end?: boolean
 }[] = [
@@ -32,6 +34,7 @@ const NAV: readonly {
   { to: '/cabinet', labelKey: 'common.nav.cabinet', icon: Archive },
   { to: '/artists', labelKey: 'common.nav.artists', icon: Users },
   { to: '/search', labelKey: 'common.nav.search', icon: SearchIcon },
+  { to: '/stats', labelKey: 'common.nav.stats', icon: ChartNoAxesColumn },
 ]
 
 export default function App() {
@@ -86,6 +89,9 @@ function Shell() {
   const location = useLocation()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
   const t = useT()
+
+  // the listening history is sent while logged in
+  useEffect(() => startHistory(), [])
 
   // global keyboard shortcuts (ignored while typing)
   useEffect(() => {
@@ -161,6 +167,7 @@ function Shell() {
               <Route path="/artists" element={<ArtistsPage />} />
               <Route path="/artist/:id" element={<ArtistPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/stats" element={<StatsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/:section" element={<SettingsPage />} />
               <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />

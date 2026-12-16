@@ -329,6 +329,7 @@ export function NowPlaying() {
               start={bookletStart}
               songId={song?.id}
               embedded
+              lookFrom="nowplaying"
               onClose={() => setBookletOpen(false)}
             />
           )}
