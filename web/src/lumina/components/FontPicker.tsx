@@ -13,9 +13,12 @@ import {
   refreshLocalFonts,
   refreshServerFonts,
   removeLocalFont,
+  retryCustomFont,
   useCustomFonts,
   type CustomFamily,
+  type Download,
 } from '../core/customFonts'
+import { FONT_LANGS, type FontLang } from '../core/fontLang'
 import { useStore, type BuiltinFontId, type FontId } from '../core/store'
 import { useT } from '../../i18n'
 
@@ -26,12 +29,25 @@ function fmtSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+const percent = (d: Download) => (d.total > 0 ? Math.min(100, Math.floor((d.loaded / d.total) * 100)) : 0)
+
+function ProgressBar({ d }: { d: Download }) {
+  return (
+    <span className="font-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(d)}>
+      <span style={{ width: `${percent(d)}%` }} />
+    </span>
+  )
+}
+
+type LangTab = 'all' | FontLang
+
 export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: FontId) => void }) {
   const t = useT()
-  const { server, local, cached, status } = useCustomFonts()
+  const { server, local, cached, status, downloads } = useCustomFonts()
   const toast = useStore((s) => s.toast)
   const fileInput = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<LangTab>('all')
 
   useEffect(() => {
     void refreshServerFonts()
@@ -62,13 +78,19 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
     }
   }
 
+  const downloadText = (d: Download) =>
+    t('lyrics.lumina.settings.fontDownloading', { percent: percent(d), loaded: fmtSize(d.loaded), total: fmtSize(d.total) })
+
   const custom = (f: CustomFamily, source: 'server' | 'local') => {
     const st = status[f.key]
+    const dl = downloads[f.key]
     const preview = source === 'local' || kept(f)
     const detail =
       st === 'error'
         ? t('lyrics.lumina.settings.fontLoadFailed')
-        : [
+        : dl
+          ? downloadText(dl)
+          : [
             f.faces.length > 1 ? t('lyrics.lumina.settings.fontFaces', { count: f.faces.length }) : null,
             source === 'local'
               ? fmtSize(f.size)
@@ -80,7 +102,10 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
       <button
         key={f.key}
         className={'font-item' + (value === f.key ? ' on' : '')}
-        onClick={() => onChange(f.key)}
+        onClick={() => {
+          retryCustomFont(f.key)
+          onChange(f.key)
+        }}
         style={{ fontFamily: preview && st === 'ready' ? `"${cssFamily(f.key)}", var(--ui-font)` : undefined }}
       >
         <span className="fi-sample">{SAMPLE}</span>
@@ -88,6 +113,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
           {customLabel(f)}
           <em>{detail}</em>
         </span>
+        {dl && <ProgressBar d={dl} />}
       </button>
     )
     if (source === 'server') return button
@@ -111,6 +137,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
 
   const all = [...(server ?? []), ...(local ?? [])]
   const chosen = all.find((f) => f.key === value)
+  const chosenDownload = isBuiltinFont(value) || value === 'auto' ? undefined : downloads[value]
   const current =
     value === 'auto'
       ? { sample: t('lyrics.lumina.settings.fontAutoSample'), name: t('lyrics.lumina.settings.fontAutoName'), family: undefined }
@@ -131,12 +158,27 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
     >
       <span className="font-current-text" style={{ fontFamily: current.family }}>
         <span className="fi-sample">{current.sample}</span>
-        <span className="fi-name">{current.name}</span>
+        <span className="fi-name">
+          {current.name}
+          {chosenDownload && <em>{downloadText(chosenDownload)}</em>}
+        </span>
+        {chosenDownload && <ProgressBar d={chosenDownload} />}
       </span>
       <ChevronDown size={16} className="font-chevron" />
     </button>
   )
   if (!open) return <div className="font-picker">{summary}</div>
+
+  // Language tabs: only those with a font, and the one picked even when it empties.
+  const builtins = Object.keys(FONTS) as BuiltinFontId[]
+  const inTab = (langs: FontLang[]) => tab === 'all' || langs.includes(tab)
+  const counts = new Map<FontLang, number>()
+  for (const f of builtins) for (const l of FONTS[f].langs) counts.set(l, (counts.get(l) ?? 0) + 1)
+  for (const f of all) counts.set(f.lang, (counts.get(f.lang) ?? 0) + 1)
+  const tabs: LangTab[] = ['all', ...FONT_LANGS.filter((l) => counts.has(l) || l === tab)]
+  const shownBuiltins = builtins.filter((f) => inTab(FONTS[f].langs))
+  const shownServer = (server ?? []).filter((f) => inTab([f.lang]))
+  const shownLocal = (local ?? []).filter((f) => inTab([f.lang]))
 
   return (
     <div className="font-picker">
@@ -148,9 +190,17 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         </button>
       </div>
 
-      <div className="font-group">{t('lyrics.lumina.settings.fontBuiltin')}</div>
+      <div className="font-tabs" role="tablist" aria-label={t('lyrics.lumina.settings.fontLangs')}>
+        {tabs.map((l) => (
+          <button key={l} role="tab" aria-selected={tab === l} className={'font-tab' + (tab === l ? ' on' : '')} onClick={() => setTab(l)}>
+            {t(`lyrics.lumina.settings.fontLang.${l}`)}
+          </button>
+        ))}
+      </div>
+
+      {shownBuiltins.length > 0 && <div className="font-group">{t('lyrics.lumina.settings.fontBuiltin')}</div>}
       <div className="font-list">
-        {(Object.keys(FONTS) as BuiltinFontId[]).map((f) => {
+        {shownBuiltins.map((f) => {
           ensureFont(f)
           return (
             <button key={f} className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: FONTS[f].stack }}>
@@ -161,13 +211,13 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         })}
       </div>
 
-      {!!server?.length && (
+      {shownServer.length > 0 && (
         <>
           <div className="font-group">
             {t('lyrics.lumina.settings.fontServer')}
             <span>{t('lyrics.lumina.settings.fontServerHint')}</span>
           </div>
-          <div className="font-list">{server.map((f) => custom(f, 'server'))}</div>
+          <div className="font-list">{shownServer.map((f) => custom(f, 'server'))}</div>
           {Object.keys(cached).length > 0 && (
             <button className="font-link" onClick={() => void clearServerFontCache()}>
               {t('lyrics.lumina.settings.fontClearCache')}
@@ -181,7 +231,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         <span>{t('lyrics.lumina.settings.fontLocalHint')}</span>
       </div>
       <div className="font-list">
-        {local?.map((f) => custom(f, 'local'))}
+        {shownLocal.map((f) => custom(f, 'local'))}
         <button className="font-item font-add" onClick={() => fileInput.current?.click()}>
           <Plus size={16} />
           <span>{t('lyrics.lumina.settings.fontUpload')}</span>

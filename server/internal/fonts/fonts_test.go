@@ -67,7 +67,7 @@ func fvarTable(lo, hi int) []byte {
 // sfnt builds a font file holding only the given tables.
 func sfnt(tables map[string][]byte) []byte {
 	tags := []string{}
-	for _, tag := range []string{"OS/2", "fvar", "name"} {
+	for _, tag := range []string{"OS/2", "cmap", "fvar", "name"} {
 		if _, ok := tables[tag]; ok {
 			tags = append(tags, tag)
 		}
@@ -165,13 +165,16 @@ func TestReadMeta(t *testing.T) {
 
 func TestGuessFromName(t *testing.T) {
 	for stem, want := range map[string]Meta{
-		"SourceHanSans-Bold":       {Family: "SourceHanSans", Weight: 700},
-		"Foo_SemiBoldItalic":       {Family: "Foo", Weight: 600, Italic: true},
-		"Foo-Italic":               {Family: "Foo", Weight: 400, Italic: true},
-		"My Font":                  {Family: "My Font", Weight: 400},
-		"Noto-Sans-CJK":            {Family: "Noto-Sans-CJK", Weight: 400},
-		"Inter-ExtraLight":         {Family: "Inter", Weight: 200},
-		"FZLanTingHei-B-GBK-Black": {Family: "FZLanTingHei-B-GBK", Weight: 900},
+		"SourceHanSans-Bold":       {Family: "SourceHanSans", Weight: 700, Lang: LangOther},
+		"SourceHanSansTC-Bold":     {Family: "SourceHanSansTC", Weight: 700, Lang: LangHant},
+		"Foo_SemiBoldItalic":       {Family: "Foo", Weight: 600, Italic: true, Lang: LangOther},
+		"Foo-Italic":               {Family: "Foo", Weight: 400, Italic: true, Lang: LangOther},
+		"My Font":                  {Family: "My Font", Weight: 400, Lang: LangOther},
+		"Noto-Sans-CJK":            {Family: "Noto-Sans-CJK", Weight: 400, Lang: LangOther},
+		"Inter-ExtraLight":         {Family: "Inter", Weight: 200, Lang: LangOther},
+		"FZLanTingHei-B-GBK-Black": {Family: "FZLanTingHei-B-GBK", Weight: 900, Lang: LangHans},
+		"汉仪文黑-85W":                 {Family: "汉仪文黑-85W", Weight: 400, Lang: LangHans},
+		"モトヤ-Bold":                 {Family: "モトヤ", Weight: 700, Lang: LangJa},
 	} {
 		if got := guessFromName(stem); got != want {
 			t.Errorf("%s: got %+v, want %+v", stem, got, want)

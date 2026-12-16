@@ -3,6 +3,8 @@
  * internal/fonts does for its folder. TrueType / OpenType and WOFF; WOFF2 is
  * Brotli compressed and goes by its file name.
  */
+import { cmapLookup, codePages, detectLang, windowsLang, type FontLang } from './fontLang'
+
 export interface FontMeta {
   family: string
   /** Chinese, Japanese or Korean family name, when the file has one besides the English */
@@ -11,11 +13,13 @@ export interface FontMeta {
   /** above weight for a variable font with a weight axis */
   weightMax?: number
   italic: boolean
+  /** the language the font is made for */
+  lang: FontLang
 }
 
-type Tables = Partial<Record<'name' | 'OS/2' | 'fvar', DataView>>
+type Tables = Partial<Record<'name' | 'OS/2' | 'fvar' | 'cmap', DataView>>
 
-const WANTED = new Set(['name', 'OS/2', 'fvar'])
+const WANTED = new Set(['name', 'OS/2', 'fvar', 'cmap'])
 
 const tag = (v: DataView, at: number) => String.fromCharCode(v.getUint8(at), v.getUint8(at + 1), v.getUint8(at + 2), v.getUint8(at + 3))
 
@@ -74,7 +78,8 @@ function cjkRank(lang: number) {
 function names(t: DataView) {
   const english = new Map<number, { rank: number; s: string }>()
   const local = new Map<number, { rank: number; s: string }>()
-  if (t.byteLength < 6) return { english, local }
+  const langs = new Set<FontLang>()
+  if (t.byteLength < 6) return { english, local, langs: [...langs] }
   const count = t.getUint16(2)
   const strOff = t.getUint16(4)
   const utf16 = new TextDecoder('utf-16be')
@@ -88,6 +93,8 @@ function names(t: DataView) {
     const len = t.getUint16(e + 8)
     const off = strOff + t.getUint16(e + 10)
     if (![1, 2, 16, 17].includes(id) || off + len > t.byteLength) continue
+    const wl = platform === 3 && (id === 1 || id === 16) ? windowsLang(lang) : ''
+    if (wl) langs.add(wl)
     const raw = new Uint8Array(t.buffer, t.byteOffset + off, len)
     let s: string
     if (platform === 0 || (platform === 3 && (encoding === 1 || encoding === 10))) s = utf16.decode(raw)
@@ -105,7 +112,7 @@ function names(t: DataView) {
     const cur = english.get(id)
     if (!cur || rank < cur.rank) english.set(id, { rank, s })
   }
-  return { english, local }
+  return { english, local, langs: [...langs] }
 }
 
 export async function readFontMeta(buf: ArrayBuffer): Promise<FontMeta | null> {
@@ -116,14 +123,14 @@ export async function readFontMeta(buf: ArrayBuffer): Promise<FontMeta | null> {
     return null
   }
   if (!t?.name) return null
-  const { english, local } = names(t.name)
+  const { english, local, langs } = names(t.name)
   const first = (m: Map<number, { s: string }>, ...ids: number[]) => ids.map((id) => m.get(id)?.s).find(Boolean) ?? ''
   let family = first(english, 16, 1)
   let localFamily = first(local, 16, 1)
   if (!family) [family, localFamily] = [localFamily, '']
   if (!family) return null
   const sub = first(english, 17, 2).toLowerCase()
-  const meta: FontMeta = { family, weight: 400, italic: /italic|oblique/.test(sub) }
+  const meta: FontMeta = { family, weight: 400, italic: /italic|oblique/.test(sub), lang: 'other' }
   if (localFamily && localFamily !== family) meta.localFamily = localFamily
   const os2 = t['OS/2']
   if (os2 && os2.byteLength >= 64) {
@@ -145,6 +152,12 @@ export async function readFontMeta(buf: ArrayBuffer): Promise<FontMeta | null> {
       if (lo >= 1 && hi <= 1000 && lo < hi) [meta.weight, meta.weightMax] = [lo, hi]
     }
   }
+  meta.lang = detectLang({
+    names: `${family} ${localFamily}`,
+    nameLangs: langs,
+    codePages: codePages(os2),
+    has: cmapLookup(t.cmap),
+  })
   return meta
 }
 
@@ -180,5 +193,5 @@ export function guessFontMeta(fileName: string): FontMeta {
   const hit = WEIGHTS.find(([k]) => style.includes(k))
   if (hit) [weight, known] = [hit[1], true]
   if (!known) family = stem
-  return { family: family.replace(/_/g, ' ').trim() || stem, weight, italic }
+  return { family: family.replace(/_/g, ' ').trim() || stem, weight, italic, lang: detectLang({ names: stem }) }
 }

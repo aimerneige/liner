@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { guessFontMeta, readFontMeta } from './fontMeta'
+import { cmapLookup, detectLang } from './fontLang'
 import { cssFamily, isCustomFont } from './customFonts'
 import { resolveFont } from './fonts'
 
@@ -75,6 +76,7 @@ describe('font files', () => {
       localFamily: '方正兰亭黑',
       weight: 700,
       italic: false,
+      lang: 'zh-Hans',
     })
   })
 
@@ -85,7 +87,7 @@ describe('font files', () => {
       [3, 1, 0x0409, 17, 'Light Italic'],
       [3, 1, 0x0409, 3, 'x'.repeat(400)], // ignored, but makes the table worth compressing
     ])
-    expect(await readFontMeta(await woff({ name, 'OS/2': os2(300) }))).toEqual({ family: 'Foo', weight: 300, italic: true })
+    expect(await readFontMeta(await woff({ name, 'OS/2': os2(300) }))).toEqual({ family: 'Foo', weight: 300, italic: true, lang: 'other' })
   })
 
   it('refuses what is not a font', async () => {
@@ -94,9 +96,71 @@ describe('font files', () => {
   })
 
   it('guesses from file names', () => {
-    expect(guessFontMeta('SourceHanSans-BoldItalic.woff2')).toEqual({ family: 'SourceHanSans', weight: 700, italic: true })
-    expect(guessFontMeta('My_Font.woff2')).toEqual({ family: 'My Font', weight: 400, italic: false })
-    expect(guessFontMeta('Noto-Sans-CJK.otf')).toEqual({ family: 'Noto-Sans-CJK', weight: 400, italic: false })
+    expect(guessFontMeta('SourceHanSans-BoldItalic.woff2')).toEqual({ family: 'SourceHanSans', weight: 700, italic: true, lang: 'other' })
+    expect(guessFontMeta('My_Font.woff2')).toEqual({ family: 'My Font', weight: 400, italic: false, lang: 'other' })
+    expect(guessFontMeta('Noto-Sans-CJK.otf')).toEqual({ family: 'Noto-Sans-CJK', weight: 400, italic: false, lang: 'other' })
+    expect(guessFontMeta('NotoSansTC-Bold.woff2').lang).toBe('zh-Hant')
+    expect(guessFontMeta('汉仪文黑-85W.woff2').lang).toBe('zh-Hans')
+  })
+})
+
+/** a format 12 cmap mapping each character to a glyph of its own */
+function cmap12(chars: string) {
+  const cps = [...new Set([...chars].map((c) => c.codePointAt(0)!))].sort((a, b) => a - b)
+  const sub = [...u16(12), 0, 0, ...u32(16 + cps.length * 12), ...u32(0), ...u32(cps.length)]
+  cps.forEach((cp, i) => sub.push(...u32(cp), ...u32(cp), ...u32(i + 1)))
+  return [...u16(0), ...u16(1), ...u16(3), ...u16(10), ...u32(12), ...sub]
+}
+
+/** a format 4 cmap, one segment a character */
+function cmap4(chars: string) {
+  const cps = [...new Set([...chars].map((c) => c.charCodeAt(0)))].sort((a, b) => a - b)
+  const segs = cps.length + 1
+  const ends = [...cps, 0xffff]
+  const deltas = [...cps.map((cp, i) => (i + 1 - cp) & 0xffff), 1]
+  const sub = [...u16(4), ...u16(16 + segs * 8), ...u16(0), ...u16(segs * 2), 0, 0, 0, 0, 0, 0]
+  sub.push(...ends.flatMap(u16), 0, 0, ...ends.flatMap(u16), ...deltas.flatMap(u16), ...new Array(segs * 2).fill(0))
+  return [...u16(0), ...u16(1), ...u16(3), ...u16(1), ...u32(12), ...sub]
+}
+
+const view = (b: number[]) => new DataView(Uint8Array.from(b).buffer)
+const HANS = '们这说时让么东车门间'
+const HANT = '們妳嗎啦喔'
+const KANA = 'あいうえおかきくけこアイウエオ'
+const HANGUL = '가나다라마바사아자차한글'
+const HAN = '一人大中日月水火山天'
+const LATIN = 'AEIOUaeiou'
+
+describe('font languages', () => {
+  it('reads cmap formats 4 and 12', () => {
+    for (const has of [cmapLookup(view(cmap4('Aあ们'))), cmapLookup(view(cmap12('Aあ们𠀀')))]) {
+      expect(has).toBeDefined()
+      expect([...'Aあ们'].every((c) => has!(c.codePointAt(0)!))).toBe(true)
+      expect([...'Bい們'].some((c) => has!(c.codePointAt(0)!))).toBe(false)
+    }
+    expect(cmapLookup(view([0, 0, 0, 5]))).toBeUndefined()
+  })
+
+  it('files a font by its name, names, code pages and characters', () => {
+    const cover = (s: string) => cmapLookup(view(cmap12(s)))
+    expect(detectLang({ names: 'Noto Sans CJK JP', nameLangs: ['zh-Hans'], has: cover(HANS) })).toBe('ja')
+    expect(detectLang({ names: 'SourceHanSerifKR' })).toBe('ko')
+    expect(detectLang({ names: 'SCRIPTINA JPop', has: cover(LATIN) })).toBe('latin')
+    expect(detectLang({ names: 'Hiragino', nameLangs: ['ja'], has: cover(HANS + KANA) })).toBe('ja')
+    expect(detectLang({ names: 'X', nameLangs: ['zh-Hans', 'ja'], codePages: ['zh-Hant'] })).toBe('zh-Hant')
+    expect(detectLang({ names: 'X', has: cover(HANS + KANA + LATIN) })).toBe('zh-Hans')
+    expect(detectLang({ names: 'X', has: cover(HANGUL + KANA + HAN) })).toBe('ko')
+    expect(detectLang({ names: 'X', has: cover(HANT + KANA + HAN) })).toBe('zh-Hant')
+    expect(detectLang({ names: 'X', has: cover(KANA + HAN + LATIN) })).toBe('ja')
+    expect(detectLang({ names: 'X', has: cover(LATIN) })).toBe('latin')
+    expect(detectLang({ names: 'X', has: cover('★☆') })).toBe('other')
+    expect(detectLang({ names: '方正兰亭黑' })).toBe('zh-Hans')
+    expect(detectLang({ names: 'Inter' })).toBe('other')
+  })
+
+  it('reads the language from a font file', async () => {
+    const name = nameTable([[3, 1, 0x0409, 1, 'Plain']])
+    expect((await readFontMeta(sfnt({ name, cmap: cmap4(KANA + HAN) })))?.lang).toBe('ja')
   })
 })
 

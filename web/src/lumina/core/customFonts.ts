@@ -4,7 +4,8 @@
  * - srv:<family>: files in the server's font folder (LINER_FONT_DIR), for
  *   fonts the administrator may share with Liner's users but not publish,
  *   such as commercial ones. A face is fetched the first time a lyric needs
- *   it and then kept in this browser's IndexedDB.
+ *   it, with its progress in useCustomFonts, and then kept in this browser's
+ *   IndexedDB.
  * - local:<family>: files the listener picked on this device. They never
  *   leave the browser; IndexedDB holds them.
  *
@@ -14,6 +15,7 @@
 import { create } from 'zustand'
 import { api, fontUrl, type ServerFontFace } from '../../api/client'
 import { guessFontMeta, readFontMeta, type FontMeta } from './fontMeta'
+import { isFontLang, type FontLang } from './fontLang'
 
 export type CustomFontId = `srv:${string}` | `local:${string}`
 
@@ -37,12 +39,20 @@ export interface CustomFamily {
   key: CustomFontId
   family: string
   localFamily?: string
+  /** what most of its faces are made for */
+  lang: FontLang
   faces: CustomFace[]
   /** bytes, all faces together */
   size: number
 }
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
+
+/** bytes of a family's faces on their way from the server */
+export interface Download {
+  loaded: number
+  total: number
+}
 
 interface State {
   /** null until listed; the server folder is empty or missing when [] */
@@ -51,9 +61,11 @@ interface State {
   /** server faces kept in this browser, by face id */
   cached: Record<string, true>
   status: Record<string, LoadStatus>
+  /** server families downloading now, by key */
+  downloads: Record<string, Download>
 }
 
-export const useCustomFonts = create<State>()(() => ({ server: null, local: null, cached: {}, status: {} }))
+export const useCustomFonts = create<State>()(() => ({ server: null, local: null, cached: {}, status: {}, downloads: {} }))
 
 const setStatus = (key: string, s: LoadStatus) =>
   useCustomFonts.setState((st) => (st.status[key] === s ? st : { status: { ...st.status, [key]: s } }))
@@ -110,14 +122,25 @@ function group(prefix: 'srv' | 'local', faces: CustomFace[]): CustomFamily[] {
   for (const f of faces) {
     const key = `${prefix}:${f.family}` as CustomFontId
     let fam = by.get(key)
-    if (!fam) by.set(key, (fam = { key, family: f.family, faces: [], size: 0 }))
+    if (!fam) by.set(key, (fam = { key, family: f.family, lang: f.lang, faces: [], size: 0 }))
     fam.localFamily ??= f.localFamily
     fam.faces.push(f)
     fam.size += f.size
   }
   const out = [...by.values()]
-  for (const fam of out) fam.faces.sort((a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic))
+  for (const fam of out) {
+    fam.faces.sort((a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic))
+    fam.lang = majorityLang(fam.faces)
+  }
   return out.sort((a, b) => a.family.localeCompare(b.family))
+}
+
+function majorityLang(faces: CustomFace[]): FontLang {
+  const count = new Map<FontLang, number>()
+  for (const f of faces) count.set(f.lang, (count.get(f.lang) ?? 0) + 1)
+  let best: FontLang = faces[0]?.lang ?? 'other'
+  for (const [l, n] of count) if (n > (count.get(best) ?? 0)) best = l
+  return best
 }
 
 let serverList: Promise<void> | null = null
@@ -129,13 +152,14 @@ export function refreshServerFonts(): Promise<void> {
       const faces = await api.fonts()
       const families = group(
         'srv',
-        faces.map(({ id, family, localFamily, weight, weightMax, italic, format, size }: ServerFontFace) => ({
+        faces.map(({ id, family, localFamily, weight, weightMax, italic, lang, format, size }: ServerFontFace) => ({
           id,
           family,
           localFamily,
           weight,
           weightMax,
           italic,
+          lang: isFontLang(lang) ? lang : 'other',
           format,
           size,
         })),
@@ -167,6 +191,12 @@ export async function refreshLocalFonts(): Promise<void> {
     localFaces = await idbAll<LocalFace>('local')
   } catch {
     localFaces = []
+  }
+  // faces kept before fonts were filed by language
+  for (const f of localFaces) {
+    if (isFontLang(f.lang)) continue
+    f.lang = ((await readFontMeta(await f.data.arrayBuffer()).catch(() => null)) ?? guessFontMeta(f.fileName)).lang
+    await idbPut('local', f).catch(() => {})
   }
   useCustomFonts.setState({ local: group('local', localFaces) })
 }
@@ -206,17 +236,101 @@ function descriptors(f: CustomFace): FontFaceDescriptors {
   }
 }
 
-async function keepServerFace(id: string) {
-  try {
-    // served from the HTTP cache: the browser has just loaded it
-    const res = await fetch(fontUrl(id), { credentials: 'same-origin' })
-    if (!res.ok) return
-    await idbPut('server', { id, data: await res.blob() })
-    persistStorage()
-    useCustomFonts.setState((s) => ({ cached: { ...s.cached, [id]: true } }))
-  } catch {
-    /* kept by the HTTP cache only */
+/* ---------------- server downloads ---------------- */
+
+/**
+ * Stands in for a server face that is not in this browser yet: a font with
+ * no glyphs, so text falls through to the next font of the stack. The
+ * browser loads it only when some text needs that face, and that is the cue
+ * to download the real one, which then takes its place.
+ */
+const BLANK_FONT = 'data:font/woff2;base64,d09GMgABAAAAAAEUAAoAAAAAAmwAAADMAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANAocNgE2AiQDCAsGAAQgBVoHJhvLAWAeB87pLVYRNzxqQsSVDv8i/muq++7+je20hkVQSoVBpDIoAKBYMtzBslvKNlsmw2hYpE4UGb4+eUtBdXJ84EMgEljLKOWQAs3iFlBuY1OP4NJeO/qqZ5/ZUChn4E2NxaJvAg0dV7rgSplQSlisqw5PEQANFILCABQIdTiO64MAgvBzj/30+X/b+x/8vteYAcrcoGsg9Gm9J3uAzAIAaCMSO5oS0AAAUG4FxEBAszF0qZ04cBSiOXFzeef/ogrUCmeYVH6ReJhtyQAA'
+
+/** bytes so far of each face downloading, by family */
+const inFlight = new Map<string, Map<string, Download>>()
+let progressTimer: ReturnType<typeof setTimeout> | null = null
+
+function publishDownloads() {
+  progressTimer = null
+  const downloads: Record<string, Download> = {}
+  for (const [key, faces] of inFlight) {
+    const d = { loaded: 0, total: 0 }
+    for (const f of faces.values()) {
+      d.loaded += f.loaded
+      d.total += Math.max(f.total, f.loaded)
+    }
+    downloads[key] = d
   }
+  useCustomFonts.setState({ downloads })
+}
+
+/** at most a few renders a second while bytes come in */
+function noteProgress(key: string, id: string, d: Download | null) {
+  let faces = inFlight.get(key)
+  if (d) {
+    if (!faces) inFlight.set(key, (faces = new Map()))
+    faces.set(id, d)
+  } else if (faces) {
+    faces.delete(id)
+    if (!faces.size) inFlight.delete(key)
+  }
+  if (!d || d.loaded === 0) {
+    if (progressTimer) clearTimeout(progressTimer)
+    publishDownloads()
+  } else progressTimer ??= setTimeout(publishDownloads, 150)
+}
+
+async function download(id: string, size: number, onBytes: (loaded: number, total: number) => void): Promise<Blob> {
+  const res = await fetch(fontUrl(id), { credentials: 'same-origin' })
+  if (!res.ok) throw new Error(`font download: HTTP ${res.status}`)
+  const total = Number(res.headers.get('Content-Length')) || size
+  if (!res.body) return res.blob()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let loaded = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    loaded += value.byteLength
+    onBytes(loaded, total)
+  }
+  return new Blob(chunks, { type: res.headers.get('Content-Type') ?? '' })
+}
+
+const fetching = new Map<string, Promise<void>>()
+
+/** download a server face with its progress, keep it, and put it in place of its stand-in */
+function fetchServerFace(key: CustomFontId, f: CustomFace, standIn: FontFace) {
+  if (fetching.has(f.id)) return
+  const p = (async () => {
+    noteProgress(key, f.id, { loaded: 0, total: f.size })
+    try {
+      const data = await download(f.id, f.size, (loaded, total) => noteProgress(key, f.id, { loaded, total }))
+      const face = new FontFace(cssFamily(key), await data.arrayBuffer(), descriptors(f))
+      await face.load()
+      const faces = registered.get(key)
+      const at = faces?.indexOf(standIn) ?? -1
+      if (!faces || at < 0) return // the family went away meanwhile
+      document.fonts.add(face)
+      document.fonts.delete(standIn)
+      faces[at] = face
+      announce()
+      try {
+        await idbPut('server', { id: f.id, data })
+        persistStorage()
+        useCustomFonts.setState((s) => ({ cached: { ...s.cached, [f.id]: true } }))
+      } catch {
+        /* used now, downloaded again next time */
+      }
+    } catch {
+      setStatus(key, 'error')
+    } finally {
+      noteProgress(key, f.id, null)
+      fetching.delete(f.id)
+    }
+  })()
+  fetching.set(f.id, p)
 }
 
 /** Register every face of a family. Server faces not kept yet download when a lyric first uses them. */
@@ -242,11 +356,9 @@ export function ensureCustomFont(key: CustomFontId): Promise<void> {
           face = new FontFace(name, await kept.data.arrayBuffer(), descriptors(f))
           await face.load().catch(() => {})
         } else {
-          face = new FontFace(name, `url("${fontUrl(f.id)}") format("${f.format}")`, descriptors(f))
-          face.loaded.then(() => {
-            announce()
-            void keepServerFace(f.id)
-          }, () => {})
+          const standIn = new FontFace(name, `url("${BLANK_FONT}") format("woff2")`, descriptors(f))
+          standIn.loaded.then(() => fetchServerFace(key, f, standIn), () => {})
+          face = standIn
         }
       }
       document.fonts.add(face)
@@ -272,6 +384,13 @@ function unregister(key: string) {
     const { [key]: _gone, ...status } = s.status
     return { status }
   })
+}
+
+/** try a family again after it failed to load */
+export function retryCustomFont(key: CustomFontId) {
+  if (useCustomFonts.getState().status[key] !== 'error') return
+  unregister(key)
+  void ensureCustomFont(key).catch(() => {})
 }
 
 /** CSS font-family for a custom font, falling back to the given stack while it loads or for missing glyphs */

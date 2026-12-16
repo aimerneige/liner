@@ -26,8 +26,10 @@ type Face struct {
 	Weight      int    `json:"weight"`
 	WeightMax   int    `json:"weightMax,omitempty"`
 	Italic      bool   `json:"italic"`
-	Format      string `json:"format"`
-	Size        int64  `json:"size"`
+	// Lang is what the font is made for: zh-Hans, zh-Hant, ja, ko, latin or other.
+	Lang   string `json:"lang"`
+	Format string `json:"format"`
+	Size   int64  `json:"size"`
 
 	path  string
 	stamp stamp
@@ -161,7 +163,7 @@ func (d *Dir) read(path, rel, format string, s stamp) Face {
 		stem := filepath.Base(rel)
 		m = guessFromName(strings.TrimSuffix(stem, filepath.Ext(stem)))
 	}
-	f.Family, f.LocalFamily, f.Weight, f.WeightMax, f.Italic = m.Family, m.LocalFamily, m.Weight, m.WeightMax, m.Italic
+	f.Family, f.LocalFamily, f.Weight, f.WeightMax, f.Italic, f.Lang = m.Family, m.LocalFamily, m.Weight, m.WeightMax, m.Italic, m.Lang
 	return f
 }
 

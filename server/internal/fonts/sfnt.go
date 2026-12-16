@@ -20,6 +20,8 @@ type Meta struct {
 	// WeightMax is above Weight for a variable font with a weight axis.
 	WeightMax int
 	Italic    bool
+	// Lang is the language the font is made for: see the Lang constants.
+	Lang string
 }
 
 var errFormat = errors.New("not a font this reader understands")
@@ -56,12 +58,18 @@ func readMeta(data []byte) (Meta, error) {
 	if m.Family == "" {
 		return Meta{}, errFormat
 	}
+	m.Lang = detectLang(langHints{
+		names:     m.Family + " " + m.LocalFamily,
+		nameLangs: nameLangs(name),
+		codePages: codePages(tables["OS/2"]),
+		has:       cmapLookup(tables["cmap"]),
+	})
 	return m, nil
 }
 
 // sfntTables returns the tables a parser here needs, decompressed.
 func sfntTables(data []byte) (map[string][]byte, error) {
-	want := map[string]bool{"name": true, "OS/2": true, "fvar": true}
+	want := map[string]bool{"name": true, "OS/2": true, "fvar": true, "cmap": true}
 	out := map[string][]byte{}
 	if len(data) < 12 {
 		return nil, errFormat
@@ -295,5 +303,6 @@ func guessFromName(stem string) Meta {
 		family = stem // the part after the dash was not a style
 	}
 	m.Family = strings.TrimSpace(strings.NewReplacer("_", " ").Replace(family))
+	m.Lang = detectLang(langHints{names: stem})
 	return m
 }

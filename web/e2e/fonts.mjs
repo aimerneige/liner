@@ -55,6 +55,7 @@ await step('list', async () => {
   const loma = fonts.filter((f) => f.family === 'Loma')
   assert.equal(loma.length, 4, JSON.stringify(fonts))
   assert.deepEqual(loma.map((f) => [f.weight, f.italic]).sort(), [[400, false], [400, true], [700, false], [700, true]])
+  assert.ok(loma.every((f) => f.lang === 'latin'), JSON.stringify(loma)) // Thai and Latin, no CJK
 })
 
 const SRV = cssFamily('srv:Loma')
@@ -64,7 +65,19 @@ await step('server font', async () => {
   await item.waitFor()
   assert.match(await item.textContent(), /4 个字重.*使用时下载/)
   assert.equal(await item.evaluate((el) => el.style.fontFamily), '', 'previewed before it was downloaded')
+  // slow enough to watch the progress
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: 24 * 1024, uploadThroughput: -1 })
   await item.click()
+  await page.waitForSelector('.drawer .font-list .font-item.on .font-progress')
+  assert.match(await page.locator('.drawer .font-list .font-item.on').textContent(), /下载中 \d+% · \d+ KB \/ \d+ KB/)
+  assert.match(await current(), /下载中/)
+  const pct = () => page.locator('.drawer .font-list .font-item.on .font-progress').getAttribute('aria-valuenow').then(Number)
+  const first = await pct()
+  await page.waitForFunction((p) => Number(document.querySelector('.drawer .font-item.on .font-progress')?.getAttribute('aria-valuenow') ?? 101) > p, first)
+  await shot('downloading')
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+  await page.waitForFunction(() => !document.querySelector('.drawer .font-progress'))
   assert.ok((await lyricFont()).startsWith(`"${SRV}"`), await lyricFont())
   assert.match(await current(), /Loma/)
   await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), SRV)
@@ -102,6 +115,22 @@ await step('browser font', async () => {
   await page.waitForFunction((f) => [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), LOCAL)
   await page.locator('.drawer-body').evaluate((el) => el.scrollTo(0, el.querySelector('.font-row').offsetTop - 200))
   await shot('browser-font')
+
+  // filed by language: IPAGothic under Japanese, Loma under Latin
+  const tabs = await page.locator('.drawer .font-tab').allTextContents()
+  assert.deepEqual(tabs, ['全部', '简体中文', '繁體中文', '日本語', '西文'])
+  await page.click('.drawer .font-tab:has-text("日本語")')
+  assert.equal(await page.locator('.drawer .font-row .font-item:has-text("IPAGothic")').count(), 1)
+  assert.equal(await page.locator('.drawer .font-item:has-text("Loma")').count(), 0)
+  assert.ok((await page.locator('.drawer .font-item:has-text("Shippori Mincho")').count()) === 1)
+  assert.equal(await page.locator('.drawer .font-item:has-text("Playfair")').count(), 0)
+  await page.locator('.drawer .font-tabs').scrollIntoViewIfNeeded()
+  await shot('lang-ja')
+  await page.click('.drawer .font-tab:has-text("西文")')
+  assert.equal(await page.locator('.drawer .font-item:has-text("Loma")').count(), 1)
+  assert.equal(await page.locator('.drawer .font-row .font-item').count(), 0)
+  assert.equal(await page.locator('.drawer .font-item:has-text("Playfair")').count(), 1)
+  await page.click('.drawer .font-tab:has-text("全部")')
 
   await openDrawer() // still there after a reload
   assert.ok((await lyricFont()).startsWith(`"${LOCAL}"`))

@@ -24,6 +24,8 @@ export interface ServerFontFace {
   /** set for a variable font: weight..weightMax */
   weightMax?: number
   italic: boolean
+  /** what the font is made for: zh-Hans, zh-Hant, ja, ko, latin or other */
+  lang: string
   format: string
   size: number
 }
