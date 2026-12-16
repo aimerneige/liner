@@ -197,7 +197,7 @@ export const lyrics = {
       live: { name: '巨蛋', desc: '环形看台 · 蓝紫光海 · 延伸舞台' },
       livehouse: { name: 'Livehouse', desc: '小型现场 · 琥珀灯束 · 鼓组与音箱' },
       tide: { name: '月潮', desc: '月光海面 · 波纹倒影 · 远岬灯塔' },
-      vinyl: { name: '黑胶', desc: '唱片旋转 · 唱臂 · 胶片颗粒' },
+      vinyl: { name: '黑胶', desc: '胡桃木唱机 · 拖动唱针 · 纸质歌词页' },
       bloom: { name: '花间', desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落' },
       prism: { name: '棱镜', desc: '色散晶核 · 环形声场 · 镜面全息台' },
       cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏' },
@@ -299,7 +299,8 @@ export const lyrics = {
       nextLine: '下一句',
     },
     vinyl: {
-      noLyricsHint: '此面无歌词 · Instrumental',
+      cue: '拖动唱头调整播放进度',
+      noLyricsHint: '此面无歌词',
     },
     space: {
       hint: '移动鼠标拨开星尘 · 点击歌词跳转',

@@ -199,7 +199,7 @@ export const lyrics = {
       live: { name: 'ドーム', desc: '円形スタンド · 青い光の海 · 花道' },
       livehouse: { name: 'Livehouse', desc: 'ライブハウス · 琥珀色の照明 · バンドセット' },
       tide: { name: '月の潮', desc: '月明かりの海 · 揺れる水鏡 · 灯台' },
-      vinyl: { name: 'レコード', desc: 'ターンテーブル · トーンアーム · フィルム粒子' },
+      vinyl: { name: 'レコード', desc: '木製プレーヤー · 動かせる針 · 紙の歌詞カード' },
       bloom: { name: '花の庭', desc: '紙の花 · 歌に沿う蝶 · 舞う花びら' },
       prism: { name: 'プリズム', desc: '分光クリスタル · 3D 音響リング · 鏡面ステージ' },
       cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・単色ドットマトリクス VFD' },
@@ -301,7 +301,8 @@ export const lyrics = {
       nextLine: '次の行',
     },
     vinyl: {
-      noLyricsHint: '歌詞なし · Instrumental',
+      cue: 'カートリッジをドラッグして再生位置を変更',
+      noLyricsHint: 'この面には歌詞がありません',
     },
     space: {
       hint: 'マウスで星屑をかき分け · 歌詞クリックでジャンプ',

@@ -1,139 +1,194 @@
-import { useRef, type CSSProperties } from 'react'
-import { useFrame, useLyricScroll, useLyricState } from '../core/hooks'
-import { engine } from '../core/engine'
-import { LineText } from '../components/LineText'
-import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { Pause, Play, SkipBack, SkipForward, Square, VolumeX } from 'lucide-react'
+import { useRef } from 'react'
 import { useT } from '../../i18n'
-import './vinyl.css'
+import { usePlayer } from '../../store/player'
+import { LineText } from '../components/LineText'
 import { Tr } from '../components/Tr'
+import { engine } from '../core/engine'
+import { useFrame, useLyricScroll, useLyricState } from '../core/hooks'
+import { fmtTime } from '../core/text'
+import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { StereoMeters, VolumeDial } from './HiFi'
+import { Tonearm } from './Tonearm'
+import './vinyl.css'
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
-
-export default function VinylStyle({ track, lyrics, palette, settings }: StyleProps) {
-  const t = useT()
-  const st = useLyricState(lyrics)
-  const lines = lyrics?.lines ?? []
-  const idx = st.index
-  const recRef = useRef<HTMLDivElement>(null)
-  const armRef = useRef<HTMLDivElement>(null)
-  const needleRef = useRef<HTMLDivElement>(null)
-  const { viewRef, listRef, y } = useLyricScroll(lines, idx, 0.34)
-  const phys = useRef({ angle: 0, omega: 0, arm: -14, vu: 0 })
-
-  useFrame((f) => {
-    const P = phys.current
+function Record({ cover, still }: { cover?: string; still: boolean }) {
+  const disc = useRef<HTMLDivElement>(null)
+  const motor = useRef({ angle: 0, speed: 0 })
+  useFrame(({ dt }) => {
+    const m = motor.current
     const playing = !engine.audio.paused
-    // 33⅓ rpm = 200°/s ; spin-up is quick, spin-down coasts like a real platter
-    const target = playing ? 200 : 0
-    const k = playing ? 3.2 : 1.1
-    P.omega += (target - P.omega) * Math.min(1, f.dt * k)
-    P.angle = (P.angle + P.omega * f.dt) % 360
-    if (recRef.current) recRef.current.style.transform = `rotate(${P.angle.toFixed(2)}deg)`
-    // tonearm: the rod rests vertically, then pivots across the grooves
-    const d = engine.audio.duration || 1
-    const armTarget = playing || engine.mediaTime > 0.5 ? 8 + (engine.mediaTime / d) * 21 : -14
-    P.arm += (armTarget - P.arm) * Math.min(1, f.dt * 2.2)
-    if (armRef.current) {
-      armRef.current.style.transform = `rotate(${P.arm.toFixed(2)}deg)`
-      armRef.current.classList.toggle('lifted', Math.abs(armTarget - P.arm) > 1.5)
-    }
-    // VU meter with ballistic smoothing
-    P.vu += (Math.min(1, engine.energy * 2.2) - P.vu) * Math.min(1, f.dt * 9)
-    if (needleRef.current) needleRef.current.style.transform = `rotate(${(-48 + P.vu * 96).toFixed(1)}deg)`
-  })
-
+    if (!playing && m.speed < 0.1) return
+    // At 33⅓ rpm the label travels 200°/s. Let the platter coast on pause.
+    m.speed += ((playing ? 200 : 0) - m.speed) * (1 - Math.exp(-dt * (playing ? 5 : 2.6)))
+    m.angle = (m.angle + m.speed * dt) % 360
+    if (disc.current) disc.current.style.transform = `rotate(${m.angle.toFixed(2)}deg)`
+  }, !still)
   return (
-    <div className="st-vinyl" style={{ '--label': palette.vibrant } as CSSProperties}>
-      <div className="vn-room" />
-      <div className="vn-leak" />
-      <div className="vn-dust">
-        {Array.from({ length: 24 }, (_, i) => (
-          <i
-            key={i}
-            style={
-              {
-                left: `${(i * 41) % 100}%`,
-                top: `${(i * 67) % 100}%`,
-                '--d': `${8 + (i % 7) * 2}s`,
-                '--dl': `${-i * 0.9}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
-
-      <div className="vn-layout">
-        <div className="vn-deck">
-          <div className="vn-plinth">
-            <div className="vn-platter">
-              <div className="vn-strobe" />
-              <div className="vn-record" ref={recRef}>
-                <div className="vn-grooves" />
-                <div className="vn-label">
-                  {track.cover ? <img src={track.cover} alt="" /> : <div className="vn-label-ph" />}
-                  <div className="vn-label-text">
-                    <span>{track.artist}</span>
-                    <span>33⅓ RPM · STEREO</span>
-                  </div>
-                </div>
-              </div>
-              <div className="vn-sheen" />
-              <div className="vn-spindle" />
-            </div>
-            <div className="vn-arm-base" />
-            <div className="vn-arm" ref={armRef}>
-              <div className="vn-arm-rod">
-                <div className="vn-arm-head" />
-              </div>
-              <div className="vn-arm-weight" />
-            </div>
-            <div className="vn-vu">
-              <div className="vn-vu-scale">
-                <span>-20</span>
-                <span>-7</span>
-                <span>0</span>
-                <span className="red">+3</span>
-              </div>
-              <div className="vn-vu-needle" ref={needleRef} />
-              <div className="vn-vu-label">VU</div>
-            </div>
-            <div className="vn-badge">LUMINA · HI-FI</div>
+    <div className="vn-platter" aria-hidden="true">
+      <div className="vn-record">
+        <div className="vn-grooves" />
+        <div className="vn-cut" ref={disc}>
+          <div className="vn-label">
+            {cover && <img src={cover} alt="" draggable={false} />}
+            <b>Liner</b>
+            <small>33⅓ &nbsp; STEREO</small>
           </div>
         </div>
+        <div className="vn-spindle" />
+      </div>
+    </div>
+  )
+}
 
-        <div className="vn-sheet">
-          <div className="vn-sheet-head">
-            <div className="vn-side">SIDE A · TRACK 01</div>
-            <div className="vn-title">{track.title}</div>
-            <div className="vn-artist">— {track.artist}</div>
+function Turntable({ cover, still }: { cover?: string; still: boolean }) {
+  const t = useT()
+  const playing = usePlayer((s) => s.playing)
+  const muted = usePlayer((s) => !s.volume)
+  const player = usePlayer.getState()
+  const volume = useRef(0.9)
+  const keys = [
+    [t('player.bar.prev'), SkipBack, player.prev],
+    [t('player.bar.next'), SkipForward, () => player.next()],
+    [
+      t('lyrics.lumina.cd.stop'),
+      Square,
+      () => {
+        engine.pause()
+        engine.seek(0)
+      },
+    ],
+    [playing ? t('common.actions.pause') : t('common.actions.play'), playing ? Pause : Play, player.toggle],
+  ] as const
+  return (
+    <div className="vn-deck" data-playing={playing}>
+      <div className="vn-plinth">
+        <Record cover={cover} still={still} />
+        <div className="vn-speed" aria-hidden="true"><i />33⅓ <small>RPM</small></div>
+        <Tonearm still={still} />
+      </div>
+      <div className="vn-panel">
+        <div className="vn-brand">
+          <b>Liner</b>
+          LT-33 &nbsp; DIRECT DRIVE
+        </div>
+        <div className="vn-keys">
+          {keys.map(([name, Icon, action], i) => (
+            <button key={i} type="button" title={name} aria-label={name} onClick={action}><Icon /></button>
+          ))}
+        </div>
+        <StereoMeters still={still} />
+        <button
+          className="vn-mute"
+          aria-pressed={muted}
+          aria-label={t('player.bar.mute')}
+          title={t('player.bar.mute')}
+          onClick={() => {
+            const current = usePlayer.getState().volume
+            if (current) volume.current = current
+            player.setVolume(current ? 0 : volume.current)
+          }}
+        >
+          <VolumeX />
+        </button>
+        <VolumeDial />
+      </div>
+    </div>
+  )
+}
+
+function Progress() {
+  const t = useT()
+  const duration = usePlayer((s) => s.duration)
+  const elapsed = useRef<HTMLSpanElement>(null)
+  const slider = useRef<HTMLInputElement>(null)
+  useFrame(() => {
+    const time = engine.mediaTime
+    const label = fmtTime(time)
+    if (elapsed.current && elapsed.current.textContent !== label) elapsed.current.textContent = label
+    const bar = slider.current
+    if (bar && duration && Math.abs(bar.valueAsNumber - time) >= 0.05) bar.valueAsNumber = time
+  })
+  return (
+    <div className="vn-progress">
+      <span ref={elapsed}>0:00</span>
+      <input
+        ref={slider}
+        type="range"
+        aria-label={t('player.bar.progress')}
+        min={0}
+        max={duration || 1}
+        step={0.01}
+        disabled={!duration}
+        defaultValue={0}
+        onChange={(e) => engine.seek(e.currentTarget.valueAsNumber)}
+        onPointerUp={(e) => e.currentTarget.blur()}
+      />
+      <span>{fmtTime(duration)}</span>
+    </div>
+  )
+}
+
+function Insert({ track, lyrics, settings }: StyleProps) {
+  const t = useT()
+  const number = usePlayer((s) => s.queue[s.index]?.track || s.index + 1)
+  const { index } = useLyricState(lyrics)
+  const lines = lyrics?.lines ?? []
+  const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.12 : 0.36)
+  return (
+    <section className="vn-insert" aria-label={t('lyrics.lumina.settings.lyricsDisplay')}>
+      <div className="vn-sheet">
+        <div className="vn-heading">
+          <div className="vn-info">
+            <div className="vn-catalog">
+              <b>SIDE A</b>TRACK {String(number).padStart(2, '0')}
+            </div>
+            <div className="vn-title" title={track.title}>{track.title}</div>
+            <div className="vn-artist" title={track.artist}>{track.artist}</div>
           </div>
+          {track.cover && <div className="vn-photo"><img src={track.cover} alt="" /></div>}
+        </div>
+        <div className="vn-scroll" ref={viewRef}>
           {!lines.length ? (
             <NoLyrics track={track} hint={t('lyrics.lumina.vinyl.noLyricsHint')} />
           ) : (
-            <div className="vn-scroll" ref={viewRef}>
-              <div className="vn-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>
-                {lines.map((l, i) => (
-                  <div
-                    key={l.id}
-                    data-line={i}
-                    className={'vn-line' + (i === idx ? ' on' : i < idx ? ' past' : '')}
-                    onClick={() => seekToLine(l)}
-                  >
-                    <span className="vn-no">{ROMAN[i % 12]}</span>
-                    <div>
-                      <LineText sync={i === idx} className="vn-main" words={l.words} text={l.text} pangu={settings.pangu} />
-                      {settings.showTranslation && l.translation && <Tr className="vn-tr">{l.translation}</Tr>}
-                    </div>
+            <div className="vn-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>
+              {lines.map((line, i) => (
+                <div
+                  key={line.id}
+                  data-line={i}
+                  className="vn-line"
+                  aria-current={i === index}
+                  onClick={() => seekToLine(line)}
+                >
+                  <span className="vn-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <LineText sync={i === index} className="vn-main" words={line.words} text={line.text} pangu={settings.pangu} />
+                    {settings.showRoman && line.romanization && <div className="vn-roman">{line.romanization}</div>}
+                    {settings.showTranslation && line.translation && <Tr className="vn-tr">{line.translation}</Tr>}
                   </div>
-                ))}
-                <div style={{ height: '40vh' }} />
-              </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
+        <div className="vn-colophon">
+          <span title={track.album}>{track.album}</span>
+          <b>STEREO</b>
+        </div>
+        <Progress />
       </div>
-      <div className="grain vn-grain" />
-      <div className="vn-flicker" />
+    </section>
+  )
+}
+
+export default function VinylStyle(props: StyleProps) {
+  return (
+    <div className="st-vinyl">
+      <div className="vn-layout">
+        <Turntable cover={props.track.cover} still={!props.settings.intensity} />
+        <Insert {...props} />
+      </div>
     </div>
   )
 }

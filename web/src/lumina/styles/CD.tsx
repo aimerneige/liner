@@ -1,5 +1,5 @@
 import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { printedCover, sized, type AlbumDetail } from '../../api/client'
 import { Cover } from '../../components/Cover'
 import { Disc } from '../../components/Disc'
@@ -14,7 +14,8 @@ import { engine } from '../core/engine'
 import { clamp01, useFrame } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import type { StyleProps } from './common'
-import { SpectrumUnit, StereoMeters } from './CDMeters'
+import { SpectrumUnit } from './CDMeters'
+import { StereoMeters, VolumeDial } from './HiFi'
 import { fitCanvas, segments } from './segment'
 import { fitGrid, icons, loadFont, matrix, type Font } from './vfd'
 import { useStore } from '../core/store'
@@ -25,14 +26,6 @@ function Amplifier({ still }: { still: boolean }) {
   const volume = usePlayer((s) => s.volume)
   const setVolume = usePlayer((s) => s.setVolume)
   const unmute = useRef(0.9)
-  const dial = (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - r.left - r.width / 2
-    const y = e.clientY - r.top - r.height / 2
-    if (Math.hypot(x, y) < r.width * 0.12) return
-    const angle = (Math.atan2(x, -y) * 180) / Math.PI
-    if (Math.abs(angle) <= 155) setVolume(Math.round(clamp01((angle + 135) / 270) * 100) / 100)
-  }
 
   return (
     <div className="hf-unit hf-amp">
@@ -58,38 +51,7 @@ function Amplifier({ still }: { still: boolean }) {
         </button>
       </div>
       <StereoMeters still={still} />
-      <div
-        className="hf-dial"
-        role="slider"
-        tabIndex={0}
-        aria-label={t('player.bar.volume')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(volume * 100)}
-        title={`${t('player.bar.volume')} · ${Math.round(volume * 100)}%`}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          dial(e)
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) dial(e)
-        }}
-        onWheel={(e) => setVolume(volume - Math.sign(e.deltaY) * 0.02)}
-        onKeyDown={(e) => {
-          if (e.key === 'Home') setVolume(0)
-          else if (e.key === 'End') setVolume(1)
-          else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') setVolume(volume + 0.02)
-          else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') setVolume(volume - 0.02)
-          else return
-          e.preventDefault()
-          e.stopPropagation()
-        }}
-      >
-        <div className="hf-knob">
-          <i style={{ transform: `rotate(${volume * 270 - 135}deg)` }} />
-        </div>
-        <span>VOLUME</span>
-      </div>
+      <VolumeDial />
     </div>
   )
 }

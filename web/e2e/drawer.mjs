@@ -24,7 +24,7 @@ const want = {
   live: [true, true, 0, true, false, true, true, true],
   livehouse: [true, true, 0, true, false, true, true, true],
   tide: [true, true, 0, true, false, true, true, false],
-  vinyl: [false, false, 0, false, false, false, true, false],
+  vinyl: [false, false, 0, false, false, true, true, false],
   bloom: [true, true, 0, true, false, true, true, false],
   prism: [true, true, 3, true, true, true, true, false],
   cd: [false, false, 0, false, true, true, true, false],

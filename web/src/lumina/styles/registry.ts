@@ -115,8 +115,8 @@ export const STYLES: StyleDef[] = [
     id: 'vinyl',
     name: '黑胶',
     en: 'Vinyl Retro',
-    desc: '唱片旋转 · 唱臂 · 胶片颗粒',
-    swatch: 'radial-gradient(circle,#c9a36b 18%,#111 20%,#222 60%,#5a3b22)',
+    desc: '胡桃木唱机 · 拖动唱针 · 纸质歌词页',
+    swatch: 'radial-gradient(circle at 35% 50%, #bc4926 0 12%, #171615 13% 30%, #393734 34%, #090909 39%, #ada290 40% 41%, transparent 42%), linear-gradient(105deg, #95502b, #472110 64%, #f6ebce 65%)',
     ...lazyStyle(() => import('./Vinyl')),
   },
   {

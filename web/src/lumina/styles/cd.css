@@ -226,22 +226,6 @@
 }
 .hf-unit::before { left: 0; }
 .hf-unit::after { right: 0; }
-.hf-glass {
-  position: relative;
-  isolation: isolate;
-  background: #0c100f;
-  border: 0.45cqw solid #282523;
-  border-radius: 0.55cqw;
-  box-shadow: 0 -0.22cqw 0.15cqw #000d, 0 0.27cqw 0.15cqw #fff9, inset 0 0.7cqw 1cqw #000d;
-}
-.hf-glass::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  inset: 0;
-  background: linear-gradient(118deg, #fff1, #fff0 27%, #fff1 27.4%, #fff0 48% 78%, #fff1 78.4%, transparent),
-    linear-gradient(175deg, #ffffff1c, #ffffff07 43%, transparent 44%);
-}
 .hf-analyzer {
   height: 15cqw;
   margin-bottom: 1.4cqw;
@@ -390,96 +374,6 @@
   width: 11.5cqw;
   margin-top: 3cqw;
 }
-.hf-meters {
-  display: flex;
-  gap: 0.5cqw;
-  padding: 0.9cqw;
-  width: 58%;
-  background: linear-gradient(160deg, #423e38, #171715);
-  box-shadow: inset 0 0.4cqw 0.5cqw #000, 0 -0.16cqw #4b443e, 0 0.24cqw #fff;
-  border-radius: 0.6cqw;
-}
-.hf-meter {
-  width: 50%;
-  border-radius: 0.2cqw;
-  border-color: #1f1c18;
-  background: radial-gradient(ellipse at 50% 78%, #fff3b9, #ffda84 52%, #eca648 85%);
-  box-shadow: inset 0 0.7cqw 1.55cqw #693500c7, 0 0.12cqw #fff3;
-}
-.hf-meter svg {
-  display: block;
-  width: 100%;
-  fill: #35200f;
-  font-weight: 700;
-  text-anchor: middle;
-}
-.hf-needle {
-  transform-origin: 100px 120px;
-  transform: rotate(-48deg);
-  filter: drop-shadow(2px 1px 0.7px #7d3e1177);
-}
-.hf-dial {
-  width: 18cqw;
-  aspect-ratio: 1;
-  position: relative;
-  touch-action: none;
-  cursor: grab;
-  border-radius: 50%;
-}
-.hf-dial:active { cursor: grabbing; }
-.hf-dial::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from -135deg, #2a2623 0deg 1.5deg, transparent 1.9deg 9deg);
-  mask: radial-gradient(closest-side, transparent 88%, #000 90%), conic-gradient(black 135deg, transparent 136deg 224deg, black 225deg);
-  mask-composite: intersect;
-}
-.hf-dial span {
-  position: absolute;
-  bottom: -1.1%;
-  left: 0;
-  width: 100%;
-  font-size: 1.2cqw;
-  letter-spacing: 0.12em;
-}
-.hf-knob {
-  position: absolute;
-  inset: 12%;
-  border-radius: 50%;
-  /* Cylinder barrel sits on the faceplate; viewed subtly from above-left (rack center),
-     so a bit more of the top-left knurled barrel shows while the front cap shifts slightly down-right. */
-  background:
-    repeating-conic-gradient(#fff4 0 0.5deg, #1116 1deg 1.5deg, transparent 2deg 3deg),
-    conic-gradient(from -35deg, #e8e2d7, #857e73 25%, #2b2926 50%, #524d46 70%, #cfc8bd 86%, #faf4e8 95%, #e8e2d7);
-  box-shadow: 0 0 0 0.33cqw #312e29, 0 0 0 0.48cqw #fff4, 0.55cqw 0.95cqw 1.05cqw #0008;
-}
-.hf-knob::before {
-  content: '';
-  position: absolute;
-  inset: 7.5% 4.5% 4% 7%;
-  border-radius: 50%;
-  background:
-    repeating-radial-gradient(closest-side, #fff1 0 1px, #00000009 1px 2px),
-    conic-gradient(from 26deg, #b0aca6, #fffcf1 12%, #98958d 25%, #d7d2c7 38%, #fffdf4 50%, #aca9a0 64%, #fbf8ee 77%, #b0aca6);
-  box-shadow: inset 0.2cqw 0.3cqw 0.5cqw #fff, 0 0 0 0.16cqw #5c5952, 0.25cqw 0.4cqw 0.75cqw #0005;
-}
-.hf-knob i {
-  position: absolute;
-  inset: 7.5% 4.5% 4% 7%;
-}
-.hf-knob i::before {
-  content: '';
-  position: absolute;
-  background: #211f1d;
-  top: 2%;
-  left: 47.5%;
-  width: 5%;
-  height: 21%;
-  box-shadow: 0.1cqw 0.1cqw #fffe;
-}
-
 /* CD transport and illuminated vacuum fluorescent display. */
 .hf-player {
   height: 22cqw;

@@ -53,7 +53,7 @@ export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
   live: { ...base, beatSync: true },
   livehouse: { ...base, beatSync: true },
   tide: { ...base },
-  vinyl: { ...base, accent: false, motion: 'toggle', bgDim: false, roman: false },
+  vinyl: { ...base, accent: false, motion: 'toggle', bgDim: false },
   bloom: { ...base },
   prism: { ...base, bg: [['auto', 'palette', 'photo'], ['cover'], ['solid']], spectrum: true },
   cd: { ...base, font: false, weight: false, accent: false, motion: 'toggle', bgDim: false, spectrum: true },

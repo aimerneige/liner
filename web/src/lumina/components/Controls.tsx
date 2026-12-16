@@ -120,7 +120,7 @@ export function Controls({
   const togglePanel = (p: typeof panel) => set({ panel: panel === p ? null : p })
   const cur = styleById(settings.style)
   const cover = sized(song?.coverUrl, 120)
-  const deck = cur.id === 'cd' && !!song && !bookletOpen
+  const deck = (cur.id === 'cd' || cur.id === 'vinyl') && !!song && !bookletOpen
 
   return (
     <div className={deck ? 'dock-wrap deck-tools' : 'dock-wrap'}>
@@ -166,36 +166,36 @@ export function Controls({
           </div>
         )}
         <div className="dock-right">
+          {(!deck || cur.id === 'vinyl') && (
+            <div className="offset" title={t('lyrics.lumina.controls.offsetTitle')}>
+              <button onClick={() => setOffset(offset - 100)}>−</button>
+              <span
+                onClick={() => {
+                  setOffset(0)
+                  toast(t('lyrics.lumina.controls.offsetReset'))
+                }}
+              >
+                {offset > 0 ? '+' : ''}
+                {(offset / 1000).toFixed(2)}s
+              </span>
+              <button onClick={() => setOffset(offset + 100)}>+</button>
+            </div>
+          )}
           {!deck && (
-            <>
-              <div className="offset" title={t('lyrics.lumina.controls.offsetTitle')}>
-                <button onClick={() => setOffset(offset - 100)}>−</button>
-                <span
-                  onClick={() => {
-                    setOffset(0)
-                    toast(t('lyrics.lumina.controls.offsetReset'))
-                  }}
-                >
-                  {offset > 0 ? '+' : ''}
-                  {(offset / 1000).toFixed(2)}s
-                </span>
-                <button onClick={() => setOffset(offset + 100)}>+</button>
-              </div>
-              <div className="vol">
-                <button className="ib" onClick={() => P.setVolume(volume > 0 ? 0 : 0.9)}>
-                  <IVolume muted={volume === 0} />
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={volume}
-                  onChange={(e) => P.setVolume(+e.target.value)}
-                  style={{ '--v': volume } as CSSProperties}
-                />
-              </div>
-            </>
+            <div className="vol">
+              <button className="ib" onClick={() => P.setVolume(volume > 0 ? 0 : 0.9)}>
+                <IVolume muted={volume === 0} />
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={volume}
+                onChange={(e) => P.setVolume(+e.target.value)}
+                style={{ '--v': volume } as CSSProperties}
+              />
+            </div>
           )}
           {song && onToggleBooklet && (
             <button

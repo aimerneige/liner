@@ -199,7 +199,7 @@ export const lyrics = {
       live: { name: 'Dome', desc: 'Tiered arena · Blue lights · Runway' },
       livehouse: { name: 'Livehouse', desc: 'Intimate club · Amber beams · Backline' },
       tide: { name: 'Moon Tide', desc: 'Moonlit sea · Rippled reflections · Lighthouse' },
-      vinyl: { name: 'Vinyl', desc: 'Spinning LP · Tonearm · Film grain' },
+      vinyl: { name: 'Vinyl', desc: 'Walnut turntable · Draggable stylus · Printed lyrics' },
       bloom: { name: 'In Bloom', desc: 'Paper flowers · Butterfly flight · Falling petals' },
       prism: { name: 'Prism', desc: 'Chromatic crystal · 3D sound ring · Mirror stage' },
       cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Monochrome dot-matrix VFD' },
@@ -301,7 +301,8 @@ export const lyrics = {
       nextLine: 'Up Next',
     },
     vinyl: {
-      noLyricsHint: 'No lyrics on this side · Instrumental',
+      cue: 'Drag the cartridge to seek',
+      noLyricsHint: 'No lyrics on this side',
     },
     space: {
       hint: 'Move pointer to part stardust · Click a line to seek',

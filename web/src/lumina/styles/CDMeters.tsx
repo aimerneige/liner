@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { engine } from '../core/engine'
-import { clamp01, useFrame } from '../core/hooks'
 import { useStore, type Settings } from '../core/store'
 import { bandsLog } from '../visual/Spectrum'
 import { fitBands, matrix, smallWidth } from './vfd'
@@ -153,95 +152,6 @@ export function SpectrumUnit({ settings }: { settings: Settings }) {
           PEAK
         </button>
       </div>
-    </div>
-  )
-}
-
-// The pivot lies below the glass. Both the scale and the hand turn about it.
-const scale = ['−20', '−10', '−7', '−5', '−3', '−2', '−1', '0', '+1', '+2', '+3']
-function Meter({ channel }: { channel: 'L' | 'R' }) {
-  return (
-    <div className="hf-meter hf-glass">
-      <svg viewBox="0 0 200 100" aria-hidden="true">
-        <path d="M30 56 A94 94 0 0 1 131 31" stroke="#392415" fill="none" strokeWidth="2.5" />
-        <path d="M131 31 A94 94 0 0 1 170 56" stroke="#c93b17" fill="none" strokeWidth="4" />
-        {Array.from({ length: 41 }, (_, i) => (
-          <g key={i} transform={`rotate(${i * 2.4 - 48} 100 120)`} fill={i >= 28 ? '#b52d17' : '#342114'}>
-            <rect x="99.3" y={i % 4 ? 21 : 17} width={i % 4 ? 1 : 1.8} height={i % 4 ? 5 : 9} />
-            {i % 4 === 0 && (
-              <text x="100" y="14" fontSize="10">
-                {scale[i / 4]}
-              </text>
-            )}
-          </g>
-        ))}
-        <path d="M38 65 A83 83 0 0 1 162 65" fill="none" stroke="#51361b" strokeDasharray="1 2" strokeWidth="4" />
-        <text x="100" y="64" fontSize="17" letterSpacing="2">
-          VU
-        </text>
-        <text x="100" y="78" fontSize="9">
-          {channel === 'L' ? 'LEFT' : 'RIGHT'}
-        </text>
-        <path className="hf-needle" d="M98.5 120 L99.6 8 H100.4 L101.5 120Z" />
-        <path d="M68 101 Q100 80 132 101Z" />
-      </svg>
-    </div>
-  )
-}
-
-export function StereoMeters({ still }: { still: boolean }) {
-  const pair = useRef<HTMLDivElement>(null)
-  const playing = usePlayer((s) => s.playing)
-  const channels = useRef<AnalyserNode[]>([])
-  const sample = useRef(new Float32Array(2048))
-  const angles = useRef([-48, -48])
-
-  // A temporary parallel tap leaves playback, karaoke and the main FFT intact.
-  useEffect(() => {
-    const source = engine.analyser
-    if (!source || !playing || still) return
-    const split = source.context.createChannelSplitter(2)
-    source.connect(split)
-    channels.current = [0, 1].map((i) => {
-      const tap = source.context.createAnalyser()
-      tap.fftSize = sample.current.length
-      split.connect(tap, i)
-      return tap
-    })
-    return () => {
-      source.disconnect(split)
-      split.disconnect()
-      channels.current = []
-    }
-  }, [playing, still])
-
-  useFrame(({ dt }) => {
-    for (let i = 0; i < 2; i++) {
-      const tap = channels.current[i]
-      const data = sample.current
-      let sum = 0
-      if (playing) {
-        if (tap) tap.getFloatTimeDomainData(data)
-        for (let j = 0; j < data.length; j++) {
-          const value = tap ? data[j] : (engine.wave[j] - 128) / 128
-          sum += value * value
-        }
-      }
-      const rms = Math.sqrt(sum / data.length) * engine.volume
-      const target = -48 + 96 * clamp01((20 * Math.log10(rms) + 46) / 40)
-      const prev = angles.current[i]
-      if (Math.abs(prev - target) < 0.01) continue
-      const angle = prev + (target - prev) * (1 - Math.exp(-dt * (target > prev ? 15 : 6)))
-      angles.current[i] = angle
-      const needle = pair.current?.children[i].querySelector<SVGPathElement>('.hf-needle')
-      if (needle) needle.style.transform = `rotate(${angle.toFixed(2)}deg)`
-    }
-  }, !still)
-
-  return (
-    <div className="hf-meters" ref={pair} aria-hidden="true">
-      <Meter channel="L" />
-      <Meter channel="R" />
     </div>
   )
 }
