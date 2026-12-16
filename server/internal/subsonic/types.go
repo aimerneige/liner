@@ -37,7 +37,9 @@ type Song struct {
 	} `json:"contributors,omitempty"`
 	// OpenSubsonic: the recording
 	MusicBrainzID string `json:"musicBrainzId,omitempty"`
-	ReplayGain    *struct {
+	// OpenSubsonic: recording codes, whose first two letters name the country
+	ISRC       []string `json:"isrc,omitempty"`
+	ReplayGain *struct {
 		TrackGain float64 `json:"trackGain"`
 		AlbumGain float64 `json:"albumGain"`
 	} `json:"replayGain,omitempty"`

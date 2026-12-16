@@ -39,9 +39,15 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 		Ink     string `json:"ink"`
 		Notes   string `json:"notes"`
 		ObiText string `json:"obiText"`
+		// absent keeps the album's language
+		Language *string `json:"language"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		bad(c, err.Error())
+		return
+	}
+	if body.Language != nil && *body.Language != "" && !store.SongLanguages[*body.Language] {
+		bad(c, "language must be zh-Hans, zh-Hant, ja, ko, en or empty")
 		return
 	}
 	for _, col := range []string{body.Color, body.Ink} {
@@ -58,11 +64,14 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 	}
 	// packaging (PUT /packaging) and shelf_order (PUT /shelf/order) have their
 	// own endpoints and must survive metadata edits
+	cols := []string{"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by"}
+	if body.Language != nil {
+		m.Language = *body.Language
+		cols = append(cols, "language")
+	}
 	err := s.db.Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "album_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{
-			"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by",
-		}),
+		Columns:   []clause.Column{{Name: "album_id"}},
+		DoUpdates: clause.AssignmentColumns(cols),
 	}).Create(&m).Error
 	if err != nil {
 		fail(c, err)

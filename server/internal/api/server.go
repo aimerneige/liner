@@ -152,6 +152,7 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/songs/:id/vocal", s.putVocal)
 	e.DELETE("/songs/:id/vocal", s.deleteVocal)
 	e.PUT("/songs/:id/kind", s.putSongKind)
+	e.PUT("/songs/:id/language", s.putSongLanguage)
 	e.POST("/songs/:id/lyrics/auto", s.autoLyrics)
 	e.POST("/albums/:id/lyrics/auto", s.autoAlbumLyrics)
 

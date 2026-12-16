@@ -25,6 +25,9 @@ type AlbumMeta struct {
 	Ink     string `gorm:"size:16" json:"ink"`   // spine text colour
 	Notes   string `json:"notes"`                // liner notes (markdown / plain text)
 	ObiText string `gorm:"size:512" json:"obiText"`
+	// Language is a hand-set language of the album's songs (see SongLanguages);
+	// empty = Liner works it out from the songs.
+	Language string `gorm:"size:16" json:"language"`
 	// Packaging holds the cd-cabinet packaging settings as a JSON object
 	// (booklet format, spine width, OBI, generated artwork style, disc formats).
 	Packaging string `gorm:"type:text" json:"packaging"`
@@ -162,6 +165,19 @@ const (
 	SongKindAccompaniment = "accompaniment" // off-vocal / karaoke version of a song
 	SongKindInstrumental  = "instrumental"  // pure music, never had vocals
 )
+
+// SongLanguages are the languages a song or album can be marked as. They
+// pick the lyric fonts: glyph forms differ between them.
+var SongLanguages = map[string]bool{"zh-Hans": true, "zh-Hant": true, "ja": true, "ko": true, "en": true}
+
+// SongLanguage is a hand-set language of a Navidrome song, over its album's
+// and what Liner works out.
+type SongLanguage struct {
+	SongID    string `gorm:"primaryKey;size:64"`
+	Language  string `gorm:"size:16"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}
 
 // SongMark is a hand-set kind for a Navidrome song.
 type SongMark struct {

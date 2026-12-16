@@ -84,6 +84,7 @@ func (s *Server) decorateSongs(songs []SongView) {
 			songs[i].HasLyrics = false // marked songs show no lyrics
 		}
 	}
+	s.applySongLanguages(songs, ids)
 	s.decorateAccompaniments(songs)
 	s.uprightSongCovers(songs)
 }

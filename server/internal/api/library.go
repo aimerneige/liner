@@ -44,6 +44,13 @@ type SongView struct {
 	Kind string `json:"kind,omitempty"`
 	// OriginalTitle is present only when the title is overridden in Liner.
 	OriginalTitle *string `json:"originalTitle,omitempty"`
+	// Genre and ISRC help the client tell the song's language
+	Genre string   `json:"genre,omitempty"`
+	ISRC  []string `json:"isrc,omitempty"`
+	// Language is hand-set (SongLanguages); the album's when the song has none
+	Language string `json:"language,omitempty"`
+	// LanguageSource: "song" or "album", with Language
+	LanguageSource string `json:"languageSource,omitempty"`
 }
 
 type AlbumView struct {
@@ -75,6 +82,8 @@ type AlbumView struct {
 	Packaging  json.RawMessage `json:"packaging,omitempty"`
 	ShelfOrder *int            `json:"shelfOrder,omitempty"`
 	ShelfFlat  bool            `json:"shelfFlat,omitempty"`
+	// Language is hand-set for the album's songs; empty = worked out per song
+	Language string `json:"language,omitempty"`
 }
 
 type AssetView struct {
@@ -147,6 +156,7 @@ func songView(s subsonic.Song) SongView {
 		Track: s.Track, DiscNumber: disc, Year: s.Year, Duration: s.Duration,
 		CoverURL: coverURL(s.CoverArt), Suffix: s.Suffix, BitRate: s.BitRate, SampleRate: s.SamplingRate,
 		BitDepth: s.BitDepth, ContentType: s.ContentType, Starred: s.Starred != "",
+		Genre: s.Genre, ISRC: s.ISRC,
 	}
 }
 
@@ -215,6 +225,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 			v.Genre = m.Genre
 		}
 		v.Color, v.Ink = m.Color, m.Ink
+		v.Language = m.Language
 		if m.Packaging != "" {
 			v.Packaging = json.RawMessage(m.Packaging)
 		}
