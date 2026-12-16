@@ -56,6 +56,8 @@
 }
 /* a CD slides out from behind the sleeve on hover */
 .acard-disc {
+  /* Keep the rotating wrapper’s transparent corners out of hover hit testing. */
+  border-radius: 50%;
   position: absolute;
   top: 4%;
   left: 4%;
