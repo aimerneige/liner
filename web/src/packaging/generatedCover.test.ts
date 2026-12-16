@@ -266,7 +266,7 @@ describe('metadata separators', () => {
   })
 
   it('never prints a dangling separator on generated packaging', () => {
-    const album = { title: 'T', artist: 'A', year: 2022, genre: '', color: '#336699', ink: '#ffffff', coverUrl: '', discs: [{ no: 1, tracks: [] }], tracks: [] }
+    const album = { title: 'T', artist: 'A', year: 2022, genre: '', color: '#336699', ink: '#ffffff', coverUrl: '', discs: [{ id: 'a', tracks: [] }], tracks: [] }
     const urls = [
       generateCover(album, randomCoverStyle()),
       getDiscArtwork(album, album.discs[0]),
