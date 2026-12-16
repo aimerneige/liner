@@ -1,7 +1,11 @@
-import type { SVGProps } from 'react'
+import type { CSSProperties, SVGProps } from 'react'
+import type { StyleDef } from '../styles/registry'
 
-export const StyleLogo = ({ src }: { src: string }) => (
-  <img className="style-logo" src={src} alt="" draggable={false} />
+/** A style's flat line glyph, stroked in its accent colour unless `plain` (then it takes the text colour). */
+export const StyleLogo = ({ style, plain }: { style: StyleDef; plain?: boolean }) => (
+  <span className="style-logo" data-style={style.id} style={plain ? undefined : ({ '--style-color': style.color } as CSSProperties)}>
+    <style.icon strokeWidth={1.75} aria-hidden />
+  </span>
 )
 
 const S = (p: SVGProps<SVGSVGElement>) => (

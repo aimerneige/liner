@@ -348,7 +348,7 @@ function StyleLink() {
   const current = styleById(useStore((s) => s.settings.style))
   return (
     <button className="style-link" onClick={() => useStore.getState().set({ panel: 'styles' })}>
-      <StyleLogo src={current.logo} />
+      <StyleLogo style={current} />
       <span>
         {styleText(current.id, t).name}
         <small>{t('lyrics.lumina.controls.styleTitle')}</small>
@@ -367,13 +367,14 @@ export function StylePanel() {
     <Drawer title={t('lyrics.lumina.controls.styleTitle')} wide>
       <p className="style-hint">{t('lyrics.lumina.settings.styleHint')}</p>
       <div className="style-picker">
-        {STYLES.map(({ id, logo }) => {
+        {STYLES.map((def) => {
+          const { id } = def
           const { name, desc } = styleText(id, t)
           const label = t('lyrics.lumina.settings.styleKey', { name })
           return (
             <div className={'style-row' + (style === id ? ' on' : '')} key={id}>
               <button className="sp-chip" data-style={id} aria-pressed={style === id} onClick={() => useStore.getState().selectStyle(id)}>
-                <StyleLogo src={logo} />
+                <StyleLogo style={def} />
                 <span>
                   {name}
                   {style === id && <Check size={15} />}

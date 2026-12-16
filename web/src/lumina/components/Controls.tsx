@@ -228,7 +228,7 @@ export function Controls({
             aria-label={t('lyrics.lumina.controls.styleTitle')}
             title={t('lyrics.lumina.controls.styleTitle')}
           >
-            <StyleLogo src={cur.logo} />
+            <StyleLogo style={cur} />
             <span className="lbl">{styleText(cur.id, t).name}</span>
           </button>
           {canEdit && song && (

@@ -129,7 +129,7 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
       <div className="curtain" ref={curtain} style={{ background: next.curtain }}>
         <div className="cu-txt">
           <div className="cu-brand">
-            <StyleLogo src={next.logo} />
+            <StyleLogo style={next} plain />
             <div className="cu-en">{next.en}</div>
           </div>
           <div className="cu-name">{nextText.name}</div>
