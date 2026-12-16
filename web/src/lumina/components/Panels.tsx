@@ -12,7 +12,7 @@ import { STYLES, styleById, styleText } from '../styles/registry'
 import { STYLE_OPTIONS } from '../styles/options'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
-import { IClose } from './Icons'
+import { IClose, StyleLogo } from './Icons'
 import { Select } from '../../components/Select'
 import { useUI } from '../../store/ui'
 import { markSongLanguage } from '../../lib/songLanguage'
@@ -348,7 +348,7 @@ function StyleLink() {
   const current = styleById(useStore((s) => s.settings.style))
   return (
     <button className="style-link" onClick={() => useStore.getState().set({ panel: 'styles' })}>
-      <span className="style-swatch" style={{ background: current.swatch }} />
+      <StyleLogo src={current.logo} />
       <span>
         {styleText(current.id, t).name}
         <small>{t('lyrics.lumina.controls.styleTitle')}</small>
@@ -367,13 +367,13 @@ export function StylePanel() {
     <Drawer title={t('lyrics.lumina.controls.styleTitle')} wide>
       <p className="style-hint">{t('lyrics.lumina.settings.styleHint')}</p>
       <div className="style-picker">
-        {STYLES.map(({ id, swatch }) => {
+        {STYLES.map(({ id, logo }) => {
           const { name, desc } = styleText(id, t)
           const label = t('lyrics.lumina.settings.styleKey', { name })
           return (
             <div className={'style-row' + (style === id ? ' on' : '')} key={id}>
               <button className="sp-chip" data-style={id} aria-pressed={style === id} onClick={() => useStore.getState().selectStyle(id)}>
-                <span className="style-swatch" style={{ background: swatch }} />
+                <StyleLogo src={logo} />
                 <span>
                   {name}
                   {style === id && <Check size={15} />}

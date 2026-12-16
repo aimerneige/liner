@@ -265,13 +265,20 @@
 .style-btn {
   display: flex;
   gap: 8px;
-  padding: 0 10px 0 6px;
+  padding: 0 8px 0 4px;
 }
-.style-btn .sw {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+.style-logo {
+  display: block;
+  flex: none;
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  outline: 1px solid #fff3;
+  outline-offset: -1px;
+  box-shadow: 0 2px 5px #0003;
+}
+.style-btn .style-logo {
+  width: 26px;
 }
 .style-btn .lbl {
   font-size: 0.8rem;
@@ -319,12 +326,31 @@ input[type='range']::-moz-range-thumb {
   text-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
   font-family: var(--ui-font);
 }
+.cu-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  margin-bottom: 10px;
+}
+.cu-brand .style-logo {
+  width: clamp(56px, 12vmin, 112px);
+  box-shadow: 0 8px 24px #0004;
+}
 .cu-en {
   font-size: 0.85rem;
   letter-spacing: 0.5em;
   text-transform: uppercase;
   opacity: 0.85;
-  margin-bottom: 10px;
+}
+@media (max-height: 480px) {
+  .cu-brand {
+    flex-direction: row;
+  }
+  .cu-brand .style-logo {
+    width: 32px;
+  }
 }
 .cu-name {
   font-size: clamp(48px, 9vw, 140px);
@@ -493,14 +519,17 @@ input[type='range']::-moz-range-thumb {
 .style-row {
   padding-right: 10px;
 }
-.style-link, .sp-chip {
+.sp-chip {
   flex: 1;
+}
+.style-link, .sp-chip {
   text-align: left;
   font-size: 14px;
   font-weight: 650;
-  padding: 10px;
+  padding: 7px 10px;
 }
 .style-link {
+  flex: none;
   width: 100%;
   background: #ffffff0c;
 }
@@ -524,13 +553,6 @@ input[type='range']::-moz-range-thumb {
   color: #fffb;
   font-size: 12px;
   font-weight: 400;
-}
-.style-swatch {
-  flex: none;
-  width: 48px;
-  height: 38px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px #fff2;
 }
 .style-key {
   position: relative;
@@ -1350,6 +1372,10 @@ input[type='range']::-moz-range-thumb {
   .style-btn .lbl {
     display: none;
   }
+  .style-btn {
+    padding: 0;
+    justify-content: center;
+  }
   .wl-styles {
     grid-template-columns: repeat(5, 1fr);
   }
@@ -1365,9 +1391,8 @@ input[type='range']::-moz-range-thumb {
   .sp-chip {
     padding-left: 6px;
   }
-  .sp-chip .style-swatch {
-    width: 36px;
-    height: 36px;
+  .sp-chip .style-logo {
+    width: 38px;
   }
   .sp-chip small {
     font-size: 11px;

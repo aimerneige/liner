@@ -2,13 +2,26 @@ import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { StyleId } from '../core/store'
 import type { StyleProps } from './common'
+import appleLogo from './logos/apple.svg'
+import ktvLogo from './logos/ktv.svg'
+import spotifyLogo from './logos/spotify.svg'
+import spaceLogo from './logos/space.svg'
+import cinemaLogo from './logos/cinema.svg'
+import liveLogo from './logos/live.svg'
+import livehouseLogo from './logos/livehouse.svg'
+import tideLogo from './logos/tide.svg'
+import vinylLogo from './logos/vinyl.svg'
+import bloomLogo from './logos/bloom.svg'
+import prismLogo from './logos/prism.svg'
+import cdLogo from './logos/cd.svg'
 
 export interface StyleDef {
   id: StyleId
   name: string
   en: string
   desc: string
-  swatch: string
+  logo: string
+  curtain: string
   comp: LazyExoticComponent<ComponentType<StyleProps>>
   /** start (or reuse) the chunk download; resolves when the style is ready */
   load: () => Promise<unknown>
@@ -52,7 +65,8 @@ export const STYLES: StyleDef[] = [
     name: '流光',
     en: 'Apple Music',
     desc: '大字体 · 逐字渐亮 · 流体封面氛围',
-    swatch: 'linear-gradient(135deg,#ff5e8a,#7a5cff 60%,#16c6ff)',
+    logo: appleLogo,
+    curtain: 'linear-gradient(145deg, #e14570, #8021bc 52%, #2039a3)',
     ...lazyStyle(() => import('./Apple')),
   },
   {
@@ -60,7 +74,8 @@ export const STYLES: StyleDef[] = [
     name: '经典 KTV',
     en: 'Karaoke',
     desc: '双行交替 · 逐字扫光 · 伴唱字幕',
-    swatch: 'linear-gradient(135deg,#2aa7ff,#0b1630 55%,#ff4f9a)',
+    logo: ktvLogo,
+    curtain: 'linear-gradient(135deg, #0461b4, #1c164f 52%, #bb165e)',
     ...lazyStyle(() => import('./KTV')),
   },
   {
@@ -68,7 +83,8 @@ export const STYLES: StyleDef[] = [
     name: '卡片',
     en: 'Spotify',
     desc: '极简卡片 · 醒目字体 · 整行聚焦',
-    swatch: 'linear-gradient(135deg,#1ed760,#1a1a1a 70%)',
+    logo: spotifyLogo,
+    curtain: 'radial-gradient(ellipse at top, #13895c, #083c38 60%, #061c26)',
     ...lazyStyle(() => import('./Spotify')),
   },
   {
@@ -76,7 +92,8 @@ export const STYLES: StyleDef[] = [
     name: '深空',
     en: '3D Space',
     desc: '立体悬浮 · 景深透视 · 镜头飞行',
-    swatch: 'radial-gradient(circle at 30% 30%,#6b8cff,#0a0a2a 60%,#000)',
+    logo: spaceLogo,
+    curtain: 'radial-gradient(ellipse at 25% 85%, #5149bd, #17194b 51%, #060826)',
     ...lazyStyle(() => import('./Space')),
   },
   {
@@ -84,7 +101,8 @@ export const STYLES: StyleDef[] = [
     name: '银幕',
     en: 'Cinema',
     desc: '宽银幕构图 · 淡入淡出 · 片头字幕',
-    swatch: 'linear-gradient(180deg,#000 18%,#3b4a52 50%,#000 82%)',
+    logo: cinemaLogo,
+    curtain: 'linear-gradient(#091320, #713041 43%, #a74636 60%, #0d2032 85%)',
     ...lazyStyle(() => import('./Cinema')),
   },
   {
@@ -92,7 +110,8 @@ export const STYLES: StyleDef[] = [
     name: '巨蛋',
     en: 'Dome',
     desc: '环形看台 · 蓝紫光海 · 延伸舞台',
-    swatch: 'radial-gradient(ellipse at 50% 75%, #a8f4ff, #4956e5 24%, #130d38 60%, #030717)',
+    logo: liveLogo,
+    curtain: 'radial-gradient(ellipse at 50% 85%, #2356d2, #37228d 36%, #080a30 85%)',
     ...lazyStyle(() => import('./Live')),
   },
   {
@@ -100,7 +119,8 @@ export const STYLES: StyleDef[] = [
     name: 'Livehouse',
     en: 'Livehouse',
     desc: '小型现场 · 琥珀灯束 · 鼓组与音箱',
-    swatch: 'radial-gradient(ellipse at 50% 0, #ffe1a0, #ae4320 32%, #480f19 58%, #110910)',
+    logo: livehouseLogo,
+    curtain: 'radial-gradient(ellipse at 50% 0, #ea8122, #972519 42%, #330b1c 85%)',
     ...lazyStyle(() => import('./Livehouse')),
   },
   {
@@ -108,7 +128,8 @@ export const STYLES: StyleDef[] = [
     name: '月潮',
     en: 'Moon Tide',
     desc: '月光海面 · 波纹倒影 · 远岬灯塔',
-    swatch: 'radial-gradient(circle at 50% 30%,#fffce4 9%,#5197b9 10%,#0c254c 42%,#061020 85%)',
+    logo: tideLogo,
+    curtain: 'radial-gradient(ellipse at 58% 25%, #307fae, #12416c 41%, #091731 85%)',
     ...lazyStyle(() => import('./Tide')),
   },
   {
@@ -116,7 +137,8 @@ export const STYLES: StyleDef[] = [
     name: '黑胶',
     en: 'Vinyl Retro',
     desc: '胡桃木唱机 · 拖动唱针 · 纸质歌词页',
-    swatch: 'radial-gradient(circle at 35% 50%, #bc4926 0 12%, #171615 13% 30%, #393734 34%, #090909 39%, #ada290 40% 41%, transparent 42%), linear-gradient(105deg, #95502b, #472110 64%, #f6ebce 65%)',
+    logo: vinylLogo,
+    curtain: 'linear-gradient(135deg, #ac5a32, #50241c 50%, #120f17)',
     ...lazyStyle(() => import('./Vinyl')),
   },
   {
@@ -124,7 +146,8 @@ export const STYLES: StyleDef[] = [
     name: '花间',
     en: 'In Bloom',
     desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落',
-    swatch: 'radial-gradient(circle at 22% 75%,#ffc254 7%,#ee6950 8% 22%,transparent 23%),linear-gradient(140deg,#276b61 14%,#fff2d6 16% 65%,#549d86 66%)',
+    logo: bloomLogo,
+    curtain: 'linear-gradient(145deg, #ffc794, #fff4da 46%, #add6ac)',
     ...lazyStyle(() => import('./Bloom')),
     light: true,
   },
@@ -133,8 +156,8 @@ export const STYLES: StyleDef[] = [
     name: '棱镜',
     en: 'Prism',
     desc: '色散晶核 · 环形声场 · 镜面全息台',
-    swatch:
-      'radial-gradient(circle at 50% 32%, #ffffff 4%, #5ef2ff 9%, transparent 28%), linear-gradient(128deg, #070812 22%, #23144a 44%, #ff3e8a 51%, #35e8ff 58%, #091326 76%, #04050a)',
+    logo: prismLogo,
+    curtain: 'linear-gradient(128deg, #130932, #692387 43%, #2d3086 60%, #006b8d)',
     ...lazyStyle(() => import('./Prism')),
   },
   {
@@ -142,7 +165,8 @@ export const STYLES: StyleDef[] = [
     name: 'CD 机',
     en: 'Hi-Fi Stereo',
     desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏',
-    swatch: 'linear-gradient(155deg, #473328 15%, #151917 16% 34%, #82ead7 35% 38%, #141818 39% 49%, #f2bd74 50% 73%, #8d7865 74%)',
+    logo: cdLogo,
+    curtain: 'linear-gradient(155deg, #84533c, #322a2d 45%, #10474c)',
     ...lazyStyle(() => import('./CD')),
   },
 ]

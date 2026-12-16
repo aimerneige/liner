@@ -1,5 +1,9 @@
 import type { SVGProps } from 'react'
 
+export const StyleLogo = ({ src }: { src: string }) => (
+  <img className="style-logo" src={src} alt="" draggable={false} />
+)
+
 const S = (p: SVGProps<SVGSVGElement>) => (
   <svg
     viewBox="0 0 24 24"

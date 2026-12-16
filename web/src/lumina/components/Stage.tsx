@@ -5,6 +5,7 @@ import { useStore, type StyleId } from '../core/store'
 import { styleById, styleText } from '../styles/registry'
 import type { StyleProps } from '../styles/common'
 import { t as translate, useT } from '../../i18n'
+import { StyleLogo } from './Icons'
 
 /** Catches lazy-chunk load failures (e.g. dev server stopped) instead of leaving a black screen. */
 class StyleBoundary extends Component<{ children: ReactNode; name: string }, { error: Error | null }> {
@@ -29,8 +30,8 @@ class StyleBoundary extends Component<{ children: ReactNode; name: string }, { e
 
 /**
  * Hosts the active visual style and performs a cinematic "iris" transition
- * between styles: the next style's swatch expands from the centre with its
- * name, the old scene unmounts behind it (freeing GPU resources), then the
+ * between styles: the next style's logo and name appear over a curtain,
+ * the old scene unmounts behind it (freeing GPU resources), then the
  * curtain dissolves to reveal the new scene.
  */
 export function Stage(props: Omit<StyleProps, 'settings'>) {
@@ -43,6 +44,8 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
   const curtain = useRef<HTMLDivElement>(null)
   const busy = useRef<gsap.core.Timeline | null>(null)
   const target = useRef(settings.style)
+  const next = styleById(settings.style)
+  const nextText = styleText(next.id, t)
 
   useEffect(() => {
     if (settings.style === shown && !busy.current) return
@@ -56,15 +59,9 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
       return
     }
     busy.current?.kill()
-    const def = styleById(settings.style)
-    const txt = styleText(def.id)
-    el.style.background = def.swatch
-    el.querySelector('.cu-name')!.textContent = txt.name
-    el.querySelector('.cu-en')!.textContent = def.en
-    el.querySelector('.cu-desc')!.textContent = txt.desc
     // start downloading the style chunk right away; the curtain waits for it
     let ready = false
-    const loading = def.load().then(
+    const loading = next.load().then(
       () => (ready = true),
       () => (ready = true), // error panel will be shown by StyleBoundary
     )
@@ -103,7 +100,7 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
         busy.current = null
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.style, still])
+  }, [settings.style, still, next])
 
   useEffect(() => () => {
     busy.current?.kill()
@@ -129,11 +126,14 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
           </div>
         </Suspense>
       </StyleBoundary>
-      <div className="curtain" ref={curtain}>
+      <div className="curtain" ref={curtain} style={{ background: next.curtain }}>
         <div className="cu-txt">
-          <div className="cu-en" />
-          <div className="cu-name" />
-          <div className="cu-desc" />
+          <div className="cu-brand">
+            <StyleLogo src={next.logo} />
+            <div className="cu-en">{next.en}</div>
+          </div>
+          <div className="cu-name">{nextText.name}</div>
+          <div className="cu-desc">{nextText.desc}</div>
           <div className="cu-wait">
             <i />
           </div>

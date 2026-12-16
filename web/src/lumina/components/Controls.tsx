@@ -9,7 +9,7 @@ import { styleById, styleText } from '../styles/registry'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
-import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume } from './Icons'
+import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume, StyleLogo } from './Icons'
 
 export function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen()
@@ -228,7 +228,7 @@ export function Controls({
             aria-label={t('lyrics.lumina.controls.styleTitle')}
             title={t('lyrics.lumina.controls.styleTitle')}
           >
-            <span className="sw" style={{ background: cur.swatch }} />
+            <StyleLogo src={cur.logo} />
             <span className="lbl">{styleText(cur.id, t).name}</span>
           </button>
           {canEdit && song && (

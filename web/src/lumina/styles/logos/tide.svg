@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="sky" cx=".58" cy=".51" r=".57">
+      <stop stop-color="#c3f4ff"/>
+      <stop offset=".38" stop-color="#4292ce"/>
+      <stop offset=".71" stop-color="#12416c"/>
+      <stop offset="1" stop-color="#091731"/>
+    </radialGradient>
+    <linearGradient id="sea" x2=".2" y2="1">
+      <stop stop-color="#77deff"/>
+      <stop offset=".35" stop-color="#1187bb"/>
+      <stop offset=".75" stop-color="#155594"/>
+      <stop offset="1" stop-color="#0c1f4d"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h96v60H0z"/>
+  <circle cx="56" cy="32" r="21" fill="#c7fbff" opacity=".26"/>
+  <circle cx="56" cy="32" r="18" fill="#fffbd6"/>
+  <path fill="#fff" opacity=".38" d="m96 24-36 5 36 1zm-88 21 65-4-46-1z"/>
+  <path fill="#e0faff" d="M20 9q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7m61 27q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
+  <path fill="#fff5bd" opacity=".65" d="m17 37 29-10-29 13z"/>
+  <path fill="#071933" d="m0 46 12 3 1-13 4-4 4 4 1 13 9 2 12 6H0zm96-3-14 6-7 1-12 7h33z"/>
+  <circle cx="17" cy="38" r="2.5" fill="#ffcc69"/>
+  <path fill="url(#sea)" d="M0 56h96v40H0z"/>
+  <path fill="#c1faff" d="M31 56h51l-30 4zm8 7 30-2-10 4zm4 6 34-1-23 5zm-8 7 27-1-12 5z"/>
+  <path fill="#072753" d="M0 60q22 14 43 6Q25 81 0 76zm96 2Q71 87 17 84l-17-8v20h96z"/>
+  <path fill="#62dfff" d="M0 76q32 16 68-2Q43 95 0 82zm96-8Q84 81 61 85q17-1 35-11z"/>
+  <path fill="#081931" d="M0 85q39 21 96-5v16H0z"/>
+</svg>

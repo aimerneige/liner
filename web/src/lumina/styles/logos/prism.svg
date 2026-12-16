@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="haze" cx=".5" cy=".55" r=".64">
+      <stop stop-color="#7d4bfb"/>
+      <stop offset=".54" stop-color="#25175d"/>
+      <stop offset="1" stop-color="#0b0b29"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".85" y2=".4">
+      <stop stop-color="#6e34fc"/>
+      <stop offset=".27" stop-color="#f885ff"/>
+      <stop offset=".55" stop-color="#f3ffff"/>
+      <stop offset="1" stop-color="#22d9ff"/>
+    </linearGradient>
+    <linearGradient id="spectrum" x1="0" y1=".05" x2=".16" y2=".92">
+      <stop stop-color="#f3238e"/>
+      <stop offset=".25" stop-color="#ff6343"/>
+      <stop offset=".44" stop-color="#ffde65"/>
+      <stop offset=".58" stop-color="#4cfacb"/>
+      <stop offset=".76" stop-color="#1e9aff"/>
+      <stop offset="1" stop-color="#6c36fa"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#haze)" d="M0 0h96v96H0z"/>
+  <ellipse cx="48" cy="80" rx="36" ry="7" fill="#251262" stroke="url(#glass)" stroke-width="2.5"/>
+  <ellipse cx="48" cy="80" rx="20" ry="3" fill="#9163ff"/>
+  <path fill="url(#spectrum)" d="M45 46 96 12v39z"/>
+  <path fill="#a17bff" d="M0 59 51 43v7L0 71z"/>
+  <path fill="#fff" d="M0 62 52 44v4L0 68z"/>
+  <path fill="url(#glass)" d="m48 7 27 34-27 39-27-39z"/>
+  <path fill="#4b209f" d="M21 41 48 80l-9-32z"/>
+  <path fill="#ff59dc" d="m21 41 18 7 9-41z"/>
+  <path fill="#4e4aff" d="M48 7l8 41 19-7z"/>
+  <path fill="#16e5ff" d="M48 7l27 34-16-9z"/>
+  <path fill="#39a6ff" d="M39 48h17l-8 32z"/>
+  <path fill="#6a43d7" d="m56 48-8 32 27-39z"/>
+  <path fill="#49faff" d="M56 48 48 80l16-35z"/>
+  <path fill="none" stroke="#e9ffff" stroke-width="1.6" d="m48 7 27 34-27 39-27-39zm-27 34 18 7h17l19-7"/>
+  <path fill="#fff" d="M39 28q1 16 18 19-17 1-18 17-2-16-18-17 16-2 18-19M19 11q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9"/>
+</svg>

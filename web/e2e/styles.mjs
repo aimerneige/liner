@@ -19,11 +19,22 @@ await page.evaluate(() => window.__engine.seek(32))
 await page.waitForTimeout(2500)
 
 const names = ['apple', 'ktv', 'spotify', 'space', 'cinema', 'live', 'livehouse', 'tide', 'vinyl', 'bloom', 'prism', 'cd']
+const openStyles = async () => {
+  // Keep the dock visible while Playwright waits for a stable click target.
+  await page.evaluate(() => window.__engine.pause())
+  await page.click('.style-btn')
+  await page.evaluate(() => window.__engine.play())
+}
 await page.keyboard.press('4')
 await page.keyboard.press('c')
-await page.click('.style-btn')
+await openStyles()
 assert.equal(await page.locator('.sp-chip[aria-pressed=true]').getAttribute('data-style'), 'apple')
 assert.deepEqual(await page.locator('.style-key kbd').allTextContents(), ['1', '2', '3'])
+const logos = await page.locator('.sp-chip .style-logo').evaluateAll(async (images) => {
+  await Promise.all(images.map((img) => img.decode()))
+  return Object.fromEntries(images.map((img) => [img.closest('.sp-chip').dataset.style, img.currentSrc]))
+})
+assert.equal(new Set(Object.values(logos)).size, names.length)
 const keyFor = (id) => page.locator(`.style-row:has([data-style="${id}"]) .style-key`)
 await choose(keyFor('live'), '6')
 await keyFor('livehouse').click()
@@ -35,22 +46,24 @@ for (const [i, name] of names.entries()) {
   else if (name === 'live') await page.keyboard.press('6')
   else if (name === 'livehouse') await page.keyboard.press('c')
   else {
-    await page.click('.style-btn')
+    await openStyles()
     await page.click(`[data-style="${name}"]`)
   }
   await page.waitForTimeout(3200)
   if (name.startsWith('live')) await page.waitForSelector('.st-' + name + ' .concert-main')
   await page.mouse.move(700 + i, 400)
   await page.waitForTimeout(300)
+  assert.equal(await page.locator('.style-btn .style-logo').evaluate((img) => img.currentSrc), logos[name], name)
   await shot(`style-${i + 1}-${name}`)
 }
 await page.keyboard.press('1')
 await page.waitForTimeout(3000)
 await page.keyboard.press('s')
 await page.waitForTimeout(800)
+assert.equal(await page.locator('.style-link .style-logo').evaluate((img) => img.currentSrc), logos.apple)
 await shot('style-settings')
 await page.keyboard.press('Escape')
-await page.click('.style-btn')
+await openStyles()
 await page.waitForTimeout(500)
 await choose(keyFor('livehouse'), '')
 await choose(keyFor('live'), '')

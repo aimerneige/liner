@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="paper" x2=".4" y2="1">
+      <stop stop-color="#fffcd9"/>
+      <stop offset="1" stop-color="#ffd79a"/>
+    </linearGradient>
+    <linearGradient id="petal" x1=".25" y1="0" x2=".5" y2="1">
+      <stop stop-color="#ffad75"/>
+      <stop offset=".5" stop-color="#ff6148"/>
+      <stop offset="1" stop-color="#c71d3e"/>
+    </linearGradient>
+    <g id="leaf">
+      <path fill="#116552" d="M0 0Q-20-17 0-37 20-17 0 0"/>
+      <path fill="#57a886" d="M0 0Q-20-17 0-37Z"/>
+    </g>
+    <g id="fold">
+      <path fill="#bc3031" d="M0 0C-17-18-17-35-3-34 16-35 14-11 0 0"/>
+      <path fill="url(#petal)" d="M0 0C-19-16-19-37-5-36 14-37 14-14 0 0"/>
+      <path fill="#fff2a5" opacity=".27" d="M0-7Q-14-24-8-30Z"/>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h96v96H0z"/>
+  <use xlink:href="#leaf" transform="translate(34 33) rotate(-43) scale(1.22)"/>
+  <use xlink:href="#leaf" transform="translate(34 35) rotate(12) scale(1.12)"/>
+  <use xlink:href="#leaf" transform="translate(54 65) rotate(56) scale(1.26)"/>
+  <use xlink:href="#leaf" transform="translate(53 62) rotate(110) scale(1.35)"/>
+  <use xlink:href="#leaf" transform="translate(47 67) rotate(150)"/>
+  <use xlink:href="#leaf" transform="translate(20 66) rotate(-142)"/>
+  <g transform="translate(40 54)">
+    <use xlink:href="#fold"/>
+    <use xlink:href="#fold" transform="rotate(51)"/>
+    <use xlink:href="#fold" transform="rotate(103)"/>
+    <use xlink:href="#fold" transform="rotate(154)"/>
+    <use xlink:href="#fold" transform="rotate(206)"/>
+    <use xlink:href="#fold" transform="rotate(257)"/>
+    <use xlink:href="#fold" transform="rotate(309)"/>
+    <circle r="13" fill="#ffcc47" stroke="#ffda58" stroke-width="4" stroke-dasharray="3 4"/>
+    <circle r="8" fill="#78302b"/>
+    <circle cx="-2" cy="-2" r="3" fill="#ffc454"/>
+  </g>
+  <g transform="translate(71 21) rotate(31)">
+    <path fill="#ffad19" stroke="#7b3721" stroke-width="2.5" d="M0 1C-15-18-23-8-13 1Q-9 10 0 5 9 10 13 1C23-8 15-18 0 1"/>
+    <path stroke="#602c26" stroke-width="3" stroke-linecap="round" d="M0-3V9"/>
+  </g>
+</svg>
