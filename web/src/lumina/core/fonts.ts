@@ -174,7 +174,7 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
   hoyoChasm: hoyo('Khaenriah Sun Chasm', '坎瑞亚文字 · 层岩巨渊变体'),
   hoyoSumeru: hoyo('Sumeru Scribe', '须弥文字 · 原神'),
   hoyoDeshret: hoyo('Deshret Inscription', '赤冠文字 · 原神 · 赤王'),
-  hoyoFontaine: hoyo('Font Ainee', '枫丹文字 · 原神 · Font Ainee'),
+  hoyoFontaine: hoyo('Font Ainee', '枫丹文字 · 原神'),
   hoyoStarRail: hoyo('Star Rail Neue Sans', '星穹铁道文字 · 黑体'),
   hoyoStarRailSerif: hoyo('Star Rail Neue Serif', '星穹铁道文字 · 衬线'),
   hoyoXianzhou: hoyo('Xianzhou Seal', '罗浮文字 · 星穹铁道 · 仙舟'),

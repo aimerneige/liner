@@ -229,7 +229,7 @@ export const lyrics = {
       hoyoChasm: '坎瑞亚文字 · 层岩巨渊变体',
       hoyoSumeru: '须弥文字 · 原神',
       hoyoDeshret: '赤冠文字 · 原神 · 赤王',
-      hoyoFontaine: '枫丹文字 · 原神 · Font Ainee',
+      hoyoFontaine: '枫丹文字 · 原神',
       hoyoStarRail: '星穹铁道文字 · 黑体',
       hoyoStarRailSerif: '星穹铁道文字 · 衬线',
       hoyoXianzhou: '罗浮文字 · 星穹铁道 · 仙舟',
