@@ -149,6 +149,8 @@ export function SettingsPanel() {
   const reset = useStore((st) => st.set)
   const pal = usePlayer((st) => st.palette) ?? DEFAULT_PALETTE
   const opt = STYLE_OPTIONS[s.style]
+  const hasLyrics = usePlayer((st) => !!st.lyrics?.lines.length)
+  const showMeterOption = opt.spectrum && (hasLyrics || s.style === 'cd' || s.style === 'prism')
   const songLang = useStore((st) => st.songLang)
   const translationLang = useStore((st) => st.translationLang)
   // a style that shows photos, set to them, for a song that has none
@@ -303,7 +305,7 @@ export function SettingsPanel() {
             fmt={(v) => `${Math.round(v * 100)}%`}
           />
         )}
-        {opt.spectrum && <Toggle label={t('lyrics.lumina.settings.spectrum')} value={s.showSpectrum} onChange={up('showSpectrum')} />}
+        {showMeterOption && <Toggle label={t('lyrics.lumina.settings.spectrum')} value={s.showSpectrum} onChange={up('showSpectrum')} />}
       </Section>
 
       <Section title={t('lyrics.lumina.settings.lyricsDisplay')}>

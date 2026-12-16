@@ -81,7 +81,7 @@ export const lyrics = {
       instrumental: '纯音乐',
       accompaniment: '伴奏',
       visualLabel: '可视化效果',
-      visual: { spectrogram: '频谱图', radial: '环形', bars: '频谱柱', wave: '波形', off: '关闭' },
+      visual: { auto: '随主题', silk: '绸光', orbit: '星仪', flower: '花序', sea: '光海', off: '关闭' },
     },
     settings: {
       title: '个性化设置',

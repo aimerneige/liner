@@ -83,7 +83,7 @@ export const lyrics = {
       instrumental: 'Instrumental',
       accompaniment: 'Accompaniment',
       visualLabel: 'Visualizer',
-      visual: { spectrogram: 'Spectrogram', radial: 'Ring', bars: 'Bars', wave: 'Wave', off: 'Off' },
+      visual: { auto: 'Auto', silk: 'Silk', orbit: 'Orrery', flower: 'Bloom', sea: 'Shimmer', off: 'Off' },
     },
     settings: {
       title: 'Personalize',

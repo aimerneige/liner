@@ -74,6 +74,24 @@ button.chip {
   backdrop-filter: blur(16px);
   color: rgba(255, 255, 255, 0.85);
 }
+/* Keep the song-kind action clear of compact covers and track headers. */
+.app:has(.no-lyrics) .np-badge:disabled { display: none; }
+.app:has(.np-badges .action):not(.idle) .nl-hint { opacity: 0; }
+@media (max-width: 720px) {
+  .app:has(:is(.st-apple, .st-spotify, .st-space, .st-prism, .st-ktv) .no-lyrics) .np-badges {
+    top: 87px;
+    width: max-content;
+    max-width: 90%;
+  }
+  .app:has(.st-ktv .no-lyrics) .np-badges { top: 107px; }
+  .app:has(.st-apple .no-lyrics) .ap-meta { min-width: 0; margin-right: 42px; }
+  .app:has(.no-lyrics) :is(.ap-title, .ap-artist, .sp-t, .sp-a, .sx-t, .sx-a) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 62vw;
+  }
+}
 .np-badge.warn {
   color: #ffd27a;
 }

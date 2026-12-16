@@ -54,7 +54,7 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
         <div className="ap-meta">
           <div className="ap-title">{track.title}</div>
           <div className="ap-artist">{track.artist}</div>
-          {settings.showSpectrum && <Spectrum variant="mirror" bars={40} color="rgba(255,255,255,.55)" className="ap-spec" />}
+          {!!lines.length && settings.showSpectrum && <Spectrum variant="mirror" bars={40} color="rgba(255,255,255,.55)" className="ap-spec" />}
         </div>
       </aside>
       <div className={'ap-view' + (manual !== null ? ' manual' : '')} ref={viewRef} onWheel={onWheel}>

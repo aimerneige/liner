@@ -65,8 +65,14 @@ export type BgMode = 'auto' | 'photo' | 'cover' | 'palette' | 'solid'
 export type CDDisplayMode = 'matrix' | 'segment'
 
 /** what plays in place of lyrics when a song has none */
-export type IdleVisual = 'spectrogram' | 'radial' | 'bars' | 'wave' | 'off'
-export const IDLE_VISUALS: IdleVisual[] = ['spectrogram', 'radial', 'bars', 'wave', 'off']
+export const IDLE_VISUALS = ['auto', 'silk', 'orbit', 'flower', 'sea', 'off'] as const
+export type IdleVisual = typeof IDLE_VISUALS[number]
+
+function restoreVisual(mode: unknown): IdleVisual {
+  if (mode === 'radial') return 'orbit'
+  if (mode === 'wave' || mode === 'bars') return 'sea'
+  return IDLE_VISUALS.find((v) => v === mode) ?? 'auto'
+}
 
 // The remaining letters are used by Now Playing (booklet, help, transport, etc.).
 export const STYLE_KEYS = Array.from('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter((key) => !'BFHLMPSTY'.includes(key))
@@ -137,7 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsets: {},
   perf: 'high',
   ktvMode: 'track',
-  idleVisual: 'spectrogram',
+  idleVisual: 'auto',
   cdDisplay: 'matrix',
   hoyoFonts: true,
   volume: 0.9,
@@ -153,6 +159,7 @@ function restoreSettings(saved: unknown): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...rest,
+    idleVisual: restoreVisual(rest.idleVisual),
     styleKeys: restoreStyleKeys(rest.styleKeys),
     style: selected && Object.hasOwn(STYLE_FONT, selected) ? selected : DEFAULT_SETTINGS.style,
   }

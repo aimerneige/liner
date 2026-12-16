@@ -81,32 +81,52 @@ select {
   inset: 0;
 }
 
+/* The visual takes the lyric slot. Keep room for the transport and theme headers. */
 .no-lyrics {
+  --nl-dock: 110px;
   position: absolute;
-  inset: 0;
+  inset: 8% 3% var(--nl-dock);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: clamp(4px, 1vh, 12px);
   text-align: center;
-  gap: 10px;
-  padding: 20px;
   pointer-events: none;
+  container-type: inline-size;
+}
+.nl-title, .nl-artist, .nl-hint {
+  max-width: 90%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: none;
+  line-height: 1.25;
+  text-shadow: 0 2px 14px #05041866;
 }
 .nl-title {
-  font-size: clamp(30px, 5vw, 64px);
-  font-weight: 800;
+  font-size: clamp(22px, min(6cqw, 5vh), 58px);
+  font-weight: 750;
   letter-spacing: -0.02em;
 }
 .nl-artist {
-  font-size: 1.2rem;
-  opacity: 0.7;
+  font-size: clamp(13px, 2.1vh, 22px);
+  opacity: .78;
+}
+.nl-hint {
+  font: 500 clamp(11px, 1.5vh, 15px)/1.4 var(--ui-font);
+  letter-spacing: .12em;
+  opacity: .7;
 }
 .idle-visual {
   position: relative;
-  width: min(680px, 88%);
-  height: clamp(120px, 26vh, 260px);
-  margin: 14px 0 2px;
+  width: min(100%, 118vh);
+  height: 51vh;
+  min-height: 0;
+  animation: iv-enter .65s var(--ease) backwards;
+}
+@keyframes iv-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.96); }
 }
 .idle-visual canvas {
   position: absolute;
@@ -114,58 +134,117 @@ select {
   width: 100%;
   height: 100%;
 }
-.iv-spectrogram canvas {
-  border-radius: 14px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 94%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 94%, transparent);
-}
-.iv-radial {
-  width: clamp(180px, 34vh, 320px);
-  height: clamp(180px, 34vh, 320px);
-}
-.iv-core {
-  position: absolute;
-  inset: 31%;
-  border-radius: 50%;
-  opacity: calc(0.35 + var(--bass, 0) * 0.5);
-  transform: scale(calc(0.9 + var(--beat, 0) * 0.18));
-  filter: blur(6px);
-}
 .nl-visuals {
+  flex: none;
   display: flex;
-  gap: 4px;
-  margin-top: 10px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  gap: 2px;
+  max-width: 100%;
+  margin-top: min(1vh, 10px);
+  border-radius: 99px;
+  color: #fff;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-b);
+  backdrop-filter: blur(18px) saturate(1.4);
   pointer-events: auto;
-  opacity: 0.55;
-  transition: opacity 0.3s;
+  opacity: .8;
+  transition: opacity .35s;
 }
-.nl-visuals:hover {
-  opacity: 1;
-}
+.nl-visuals:is(:hover,:focus-within) { opacity: 1; }
 .app.idle .nl-visuals {
   opacity: 0;
   pointer-events: none;
 }
-.nl-visuals button {
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  color: inherit;
-  opacity: 0.75;
+.nl-visuals label {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 34px;
+  width: 38px;
+  border-radius: 99px;
+  cursor: pointer;
+  opacity: .72;
+  transition: background .25s, opacity .25s;
 }
-.nl-visuals button.on {
-  background: rgba(255, 255, 255, 0.16);
+.nl-visuals label:hover { opacity: 1; background: #ffffff14; }
+.nl-visuals input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.nl-visuals label:has(:focus-visible) { outline: 2px solid currentColor; }
+.nl-visuals span { display: none; }
+.nl-visuals label.on {
+  width: auto;
+  padding: 0 14px;
+  gap: 7px;
   opacity: 1;
+  background: #ffffff30;
 }
-.nl-hint {
-  margin-top: 18px;
-  font-size: 0.9rem;
-  opacity: 0.5;
-  letter-spacing: 0.05em;
+.nl-visuals .on span {
+  display: block;
+  font: 550 12px var(--ui-font);
+  white-space: nowrap;
+}
+@container (max-width: 320px) {
+  .nl-visuals .on span { display: none; }
+  .nl-visuals label, .nl-visuals label.on { width: 14cqw; max-width: 36px; height: 30px; padding: 0; }
+}
+:is(.ap-view,.sp-box,.vn-scroll,.st-space,.st-prism) :is(.nl-title,.nl-artist) { display: none; }
+:is(.ap-view,.sp-box):has(.no-lyrics) { mask-image: none; }
+.ap-view .no-lyrics { right: 7%; }
+.st-space:has(.no-lyrics) .sx-hint, .st-prism:has(.no-lyrics) .pr-hint { display: none; }
+.ap-view .idle-visual { height: min(62vh, 74cqw); }
+.sp-box .no-lyrics { inset: 0 3% 3%; }
+.sp-box .idle-visual { height: 100%; }
+.st-space .idle-visual { height: 63vh; }
+.st-prism .no-lyrics { justify-content: flex-end; }
+.st-prism .idle-visual { height: 32vh; }
+.st-cinema .no-lyrics { top: var(--bar); bottom: max(var(--bar), var(--nl-dock)); }
+.st-cinema .nl-title { font-weight: 500; letter-spacing: .12em; }
+.st-tide .no-lyrics:has(.iv-sea) { top: 32%; }
+.st-tide .iv-sea { height: 35vh; }
+.concert .idle-visual { height: 38vh; }
+@media (min-height: 560px) {
+  .concert .iv-sea { margin-bottom: -5vh; }
+  .concert .nl-visuals { margin-top: 7vh; }
+  .st-livehouse .has-visual :is(.nl-title,.nl-artist) { order: -1; }
+}
+:is(.st-bloom,.vn-scroll) .nl-visuals {
+  background: #7b441014;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px #77431424;
+}
+:is(.st-bloom,.vn-scroll) .nl-visuals .on { background: currentColor; }
+:is(.st-bloom,.vn-scroll) .nl-visuals .on :is(svg,span) { color: #fff7e6; }
+.st-bloom .idle-visual { filter: drop-shadow(3px 8px 5px #69370636); }
+.st-bloom :is(.nl-title,.nl-artist,.nl-hint), .vn-scroll .nl-hint { text-shadow: none; }
+@media (max-width: 860px) {
+  .no-lyrics { --nl-dock: 158px; top: 12%; }
+  .ap-view .no-lyrics { top: max(92px, 12%); right: 3%; }
+  .ap-view .idle-visual { height: 55vh; }
+  .sp-layout:has(.no-lyrics) { padding-bottom: 158px; }
+}
+@media (max-width: 700px) {
+  .st-ktv .no-lyrics { top: 114px; }
+}
+@media (max-height: 520px) {
+  .no-lyrics { --nl-dock: 96px; top: 54px; gap: 3px; }
+  .nl-visuals { margin-top: 0; }
+  .has-visual .nl-hint, .has-visual .nl-artist { display: none; }
+  .st-tide .no-lyrics:has(.iv-sea) { top: 15%; }
+  .st-ktv .has-visual .nl-title { display: none; }
+  .st-ktv .no-lyrics { top: 68px; }
+  .ap-view .no-lyrics { top: 60px; }
+  .nl-visuals label { height: 29px; }
+}
+@media (max-height: 520px) and (max-width: 860px) {
+  .no-lyrics { --nl-dock: 146px; }
 }
 
 /* ---------- grain overlay (shared) ---------- */

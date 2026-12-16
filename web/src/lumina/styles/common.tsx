@@ -2,6 +2,9 @@ import { useRef, type CSSProperties } from 'react'
 import type { AlbumDetail } from '../../api/client'
 import { useT } from '../../i18n'
 import { IDLE_VISUALS, useStore, type Settings } from '../core/store'
+import { Flower2, Infinity, Orbit, Power, Sparkles, Waves } from 'lucide-react'
+import { DEFAULT_PALETTE } from '../core/color'
+import { visualTheme } from '../visual/visualTheme'
 import { IdleVisual } from '../visual/IdleVisual'
 import { usePlayer } from '../../store/player'
 import type { LyricLine, Lyrics, Palette, Track } from '../core/types'
@@ -62,31 +65,49 @@ export function agentLabel(a?: LyricLine['agent']) {
   return a === 'v2' ? 'B' : a === 'both' ? 'ALL' : a === 'v1' ? 'A' : ''
 }
 
+const visualIcons = { auto: Sparkles, silk: Infinity, orbit: Orbit, flower: Flower2, sea: Waves, off: Power }
+
 /** Shown when a song has no lyrics: title, a live audio visual and a picker for it. */
 export function NoLyrics({ track, hint }: { track: Track; hint?: string }) {
   const t = useT()
-  const mode = useStore((s) => s.settings.idleVisual)
+  const { idleVisual: mode, style, accent } = useStore((s) => s.settings)
   const setSetting = useStore((s) => s.setSetting)
   const kind = usePlayer((s) => s.lyricsPayload?.kind ?? s.queue[s.index]?.kind)
+  const loading = usePlayer((s) => s.lyricsStatus === 'loading')
+  const instrumental = usePlayer((s) => s.lyricsPayload?.instrumental)
+  if (loading) return null
   const shown =
-    kind === 'instrumental'
+    kind === 'instrumental' || (!kind && instrumental)
       ? t('lyrics.lumina.stage.instrumental')
       : kind === 'accompaniment'
         ? t('lyrics.lumina.stage.accompaniment')
         : (hint ?? t('lyrics.lumina.stage.noLyrics'))
-  const palette = track.palette ?? usePlayer.getState().palette
+  const theme = visualTheme(style, mode, track.palette ?? DEFAULT_PALETTE, accent)
   return (
-    <div className={'no-lyrics' + (mode !== 'off' ? ' has-visual' : '')}>
+    <div className={'no-lyrics' + (theme.shape ? ' has-visual' : '')}>
+      {theme.shape && <IdleVisual theme={theme} />}
       <div className="nl-title">{track.title}</div>
       <div className="nl-artist">{track.artist}</div>
-      {palette && <IdleVisual mode={mode} palette={palette} />}
       <div className="nl-hint">{shown}</div>
       <div className="nl-visuals" role="radiogroup" aria-label={t('lyrics.lumina.stage.visualLabel')}>
-        {IDLE_VISUALS.map((v) => (
-          <button key={v} role="radio" aria-checked={mode === v} className={mode === v ? 'on' : ''} onClick={() => setSetting('idleVisual', v)}>
-            {t(`lyrics.lumina.stage.visual.${v}`)}
-          </button>
-        ))}
+        {IDLE_VISUALS.map((v) => {
+          const Icon = visualIcons[v]
+          const label = t(`lyrics.lumina.stage.visual.${v}`)
+          return (
+            <label key={v} title={label} className={mode === v ? 'on' : ''}>
+              <input
+                type="radio"
+                name="visual"
+                aria-label={label}
+                checked={mode === v}
+                onChange={() => setSetting('idleVisual', v)}
+                onClick={e => { if (e.detail) e.currentTarget.blur() }}
+              />
+              <Icon size={16} strokeWidth={1.7} aria-hidden />
+              <span>{label}</span>
+            </label>
+          )
+        })}
       </div>
     </div>
   )

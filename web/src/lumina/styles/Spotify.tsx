@@ -41,7 +41,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
                 <div className="sp-a">{track.artist}</div>
               </div>
             </div>
-            <span className="sp-pill">Lyrics</span>
+            {!!lines.length && <span className="sp-pill">Lyrics</span>}
           </header>
           <div className="sp-box" ref={viewRef}>
             {!lines.length ? (
@@ -64,10 +64,12 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
               </div>
             )}
           </div>
-          <footer className="sp-foot">
-            {lyrics ? `Lyrics · ${formatLabel(lyrics, t)}` : t('lyrics.lumina.stage.noLyrics')}
-            {settings.showSpectrum && <Spectrum variant="mirror" bars={28} color="rgba(255,255,255,.9)" className="sp-spec" />}
-          </footer>
+          {lyrics && !!lines.length && (
+            <footer className="sp-foot">
+              Lyrics · {formatLabel(lyrics, t)}
+              {settings.showSpectrum && <Spectrum variant="mirror" bars={28} color="rgba(255,255,255,.9)" className="sp-spec" />}
+            </footer>
+          )}
         </section>
         <aside className="sp-card sp-now">
           <div className="sp-now-label">{t('lyrics.lumina.spotify.nowPlaying')}</div>
@@ -75,10 +77,12 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
           <div className="sp-now-title">{track.title}</div>
           <div className="sp-now-artist">{track.artist}</div>
           {track.album && <div className="sp-now-album">{track.album}</div>}
-          <div className="sp-now-next">
-            <div className="sp-now-label">{t('lyrics.lumina.spotify.nextLine')}</div>
-            <div className="sp-next-text" key={idx}>{lines[idx + 1]?.text ?? '—'}</div>
-          </div>
+          {!!lines.length && (
+            <div className="sp-now-next">
+              <div className="sp-now-label">{t('lyrics.lumina.spotify.nextLine')}</div>
+              <div className="sp-next-text" key={idx}>{lines[idx + 1]?.text ?? '—'}</div>
+            </div>
+          )}
         </aside>
       </div>
     </div>

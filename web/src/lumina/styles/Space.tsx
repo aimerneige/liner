@@ -44,7 +44,10 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
 
   useEffect(() => {
     const el = mount.current!
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
+    if (!context) return // Keep the instrumental contour fallback visible.
+    const renderer = new THREE.WebGLRenderer({ canvas, context })
     const dprCap = P.current.settings.perf === 'high' ? 2 : P.current.settings.perf === 'balanced' ? 1.25 : 1
     renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap))
     renderer.outputColorSpace = THREE.SRGBColorSpace

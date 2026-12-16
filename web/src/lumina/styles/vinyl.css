@@ -525,14 +525,9 @@
   border-radius: 1px;
 }
 .vn-scroll:has(.no-lyrics) { mask-image: none; }
-.vn-scroll .no-lyrics { gap: 1cqw; padding: 1cqw; }
-.vn-scroll .nl-title, .vn-scroll .nl-artist { display: none; }
-.vn-scroll .nl-hint { color: var(--red-ink); opacity: 1; margin: 1cqw 0; }
-.vn-scroll .nl-visuals { background: #5c301114; flex-wrap: wrap; justify-content: center; margin-top: 1cqw; }
-.vn-scroll .nl-visuals button { padding: 0 1.2cqw; opacity: 1; }
-.vn-scroll .nl-visuals button.on { background: var(--red-ink); color: white; }
-.vn-scroll .idle-visual { min-height: 0; margin: 0; }
-.vn-scroll .iv-radial { width: min(50cqw, 30cqh); height: min(50cqw, 30cqh); }
+.vn-scroll .no-lyrics { inset: 0 0 2cqw; gap: 1cqw; color: var(--red-ink); }
+.vn-scroll .nl-hint { opacity: 1; }
+.vn-scroll .idle-visual { height: 100%; mix-blend-mode: multiply; }
 
 @container (max-width: 530px) {
   .vn-brand { display: none; }

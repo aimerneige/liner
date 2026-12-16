@@ -83,7 +83,7 @@ export const lyrics = {
       instrumental: 'インスト',
       accompaniment: '伴奏',
       visualLabel: 'ビジュアライザー',
-      visual: { spectrogram: 'スペクトログラム', radial: 'リング', bars: 'バー', wave: '波形', off: 'オフ' },
+      visual: { auto: 'おまかせ', silk: '絹光', orbit: '天球', flower: '花', sea: '光の海', off: 'オフ' },
     },
     settings: {
       title: '表示設定',

@@ -157,9 +157,6 @@
 .td-voice.waiting {
   opacity: 0.74;
 }
-.st-tide .no-lyrics {
-  background: #0011294d;
-}
 @media (max-aspect-ratio: 1/1) {
   .td-voice {
     position: absolute;
