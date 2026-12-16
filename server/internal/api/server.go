@@ -52,6 +52,8 @@ type Server struct {
 	resizing chan struct{}
 
 	library librarySync
+	// albumShelf: the library's albums for the statistics page
+	albumShelf albumShelf
 }
 
 func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
@@ -116,6 +118,11 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/photos", s.listPhotos)
 	a.GET("/fonts", s.listFonts)
 	a.GET("/fonts/:id", s.serveFont)
+
+	// listening history: each person's own
+	a.POST("/stats/events", s.postStatsEvents)
+	a.GET("/stats", s.getStats)
+	a.GET("/stats/dusty", s.getDusty)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)
