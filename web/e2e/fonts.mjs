@@ -118,7 +118,7 @@ await step('browser font', async () => {
 
   // filed by language: IPAGothic under Japanese, Loma under Latin
   const tabs = await page.locator('.drawer .font-tab').allTextContents()
-  assert.deepEqual(tabs, ['全部', '简体中文', '繁體中文', '日本語', '西文'])
+  assert.deepEqual(tabs, ['全部', '简体中文', '繁體中文', '日本語', '西文', '米哈游'])
   await page.click('.drawer .font-tab:has-text("日本語")')
   assert.equal(await page.locator('.drawer .font-row .font-item:has-text("IPAGothic")').count(), 1)
   assert.equal(await page.locator('.drawer .font-item:has-text("Loma")').count(), 0)
@@ -143,6 +143,39 @@ await step('browser font', async () => {
   await page.waitForFunction(() => !document.querySelector('.drawer .font-row'))
   assert.ok(await page.locator('.drawer .font-list .font-item.on').first().evaluate((el) => el.textContent.includes('跟随风格')))
   assert.ok(!(await lyricFont()).includes('liner-font-'))
+})
+
+await step('hoyoverse scripts', async () => {
+  const tabs = () => page.locator('.drawer .font-tab').allTextContents()
+  assert.equal((await tabs()).at(-1), '米哈游')
+  const woff = []
+  page.on('response', (r) => r.url().includes('/fonts/hoyo/') && woff.push([r.status(), r.url().split('/').pop()]))
+  await page.click('.drawer .font-tab:has-text("米哈游")')
+  // only the HoYoverse fonts, with their source linked
+  assert.equal(await page.locator('.drawer .font-list .font-item:has-text("光の歌")').count(), 0)
+  assert.equal(await page.locator('.drawer .font-add').count(), 0)
+  assert.equal(await page.locator('.drawer .font-list .font-item:has-text("Lumina Lyrics")').count(), 12)
+  assert.equal(await page.locator('.drawer a.font-link').getAttribute('href'), 'https://github.com/SpeedyOrc-C/HoYo-Glyphs')
+  await page.click('.drawer .font-item:has-text("稻妻文字")')
+  assert.ok((await lyricFont()).startsWith('"Liner HoYo Inazuma Brush", "Inter"'), await lyricFont())
+  // the romanization line is Latin, so the face loads
+  await page.waitForFunction(() => [...document.fonts].some((x) => x.family.replace(/"/g, '') === 'Liner HoYo Inazuma Brush' && x.status === 'loaded'))
+  assert.ok(woff.some(([st, f]) => st === 200 && f === 'InazumaBrush-Regular.woff2'), JSON.stringify(woff))
+  await page.locator('.drawer .font-tabs').scrollIntoViewIfNeeded()
+  await shot('hoyo')
+
+  // the global setting hides the entry; the font in use stays
+  await page.goto(base + '/settings/playback')
+  const sw = page.locator('[role=switch][aria-label="米哈游架空文字字体"]')
+  assert.equal(await sw.getAttribute('aria-checked'), 'true')
+  await sw.click()
+  assert.equal(await sw.getAttribute('aria-checked'), 'false')
+  await shot('hoyo-setting')
+  await openDrawer()
+  assert.ok(!(await tabs()).includes('米哈游'))
+  assert.equal(await page.locator('.drawer .font-item:has-text("Lumina Lyrics")').count(), 1) // the chosen one, folded at the top
+  assert.ok((await lyricFont()).startsWith('"Liner HoYo Inazuma Brush"'))
+  await page.click('.drawer .font-list .font-item:has-text("跟随风格")')
 })
 
 await step('cleared cache', async () => {

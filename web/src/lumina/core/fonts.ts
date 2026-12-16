@@ -9,7 +9,18 @@ interface FontDef {
   css?: string[]
   /** the languages the picker files it under */
   langs: FontLang[]
+  /**
+   * hoyo: HoYoverse constructed scripts, which only have Latin letters. Their
+   * stack goes in front of the style's own font, which shows everything else.
+   */
+  group?: 'hoyo'
 }
+
+const HOYO_CSS = '/fonts/hoyo/hoyo.css'
+const hoyo = (family: string, label: string): FontDef => ({ label, stack: `"Liner HoYo ${family}"`, css: [HOYO_CSS], langs: [], group: 'hoyo' })
+
+/** where the HoYoverse fonts come from; their licence asks every page that embeds them to link it */
+export const HOYO_GLYPHS_URL = 'https://github.com/SpeedyOrc-C/HoYo-Glyphs'
 
 const G = (q: string) => `https://fonts.googleapis.com/css2?${q}&display=swap`
 const WENKAI = 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css'
@@ -157,6 +168,18 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     stack: `"DotGothic16", "Noto Sans SC", "Noto Sans JP", monospace`,
     css: [G('family=DotGothic16&family=Noto+Sans+SC:wght@400;700')],
   },
+  hoyoTeyvat: hoyo('Teyvat Black', '提瓦特文字 · 原神 · 蒙德'),
+  hoyoInazuma: hoyo('Inazuma Brush', '稻妻文字 · 原神'),
+  hoyoKhaenriah: hoyo('Khaenriah Sun', '坎瑞亚文字 · 原神'),
+  hoyoChasm: hoyo('Khaenriah Sun Chasm', '坎瑞亚文字 · 层岩巨渊变体'),
+  hoyoSumeru: hoyo('Sumeru Scribe', '须弥文字 · 原神'),
+  hoyoDeshret: hoyo('Deshret Inscription', '赤冠文字 · 原神 · 赤王'),
+  hoyoFontaine: hoyo('Font Ainee', '枫丹文字 · 原神 · Font Ainee'),
+  hoyoStarRail: hoyo('Star Rail Neue Sans', '星穹铁道文字 · 黑体'),
+  hoyoStarRailSerif: hoyo('Star Rail Neue Serif', '星穹铁道文字 · 衬线'),
+  hoyoXianzhou: hoyo('Xianzhou Seal', '罗浮文字 · 星穹铁道 · 仙舟'),
+  hoyoZzzSystem: hoyo('ZZZ System', '绝区零系统文字'),
+  hoyoZzzA: hoyo('ZZZ A', '绝区零甲文字'),
 }
 
 export const STYLE_FONT: Record<StyleId, BuiltinFontId> = {
@@ -195,6 +218,13 @@ export function isBuiltinFont(font: string): font is BuiltinFontId {
   return Object.hasOwn(FONTS, font)
 }
 
+export const isHoyoFont = (font: string): font is BuiltinFontId => isBuiltinFont(font) && FONTS[font].group === 'hoyo'
+
+/** the CSS font-family of a built-in font; a HoYoverse one falls back to the given stack */
+export function builtinStack(id: BuiltinFontId, fallback: string) {
+  return FONTS[id].group === 'hoyo' ? `${FONTS[id].stack}, ${fallback}` : FONTS[id].stack
+}
+
 /** CSS font-family for the lyrics; a server or browser font falls back to the style's own. */
 export function resolveFont(font: FontId, style: StyleId) {
   if (style === 'cd') return 'monospace' // LD-80 loads its own bitmap data.
@@ -203,5 +233,5 @@ export function resolveFont(font: FontId, style: StyleId) {
   if (isCustomFont(font)) return customStack(font, FONTS[own].stack)
   if (font === 'auto' || !isBuiltinFont(font)) return FONTS[own].stack
   ensureFont(font)
-  return FONTS[font].stack
+  return builtinStack(font, FONTS[own].stack)
 }

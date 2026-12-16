@@ -36,6 +36,8 @@ export const settings = {
     lyrics: '歌词',
     lyricSeek: '点击歌词跳转',
     lyricSeekHint: '点击或轻触某行歌词时跳到该处播放。关闭可防止误触快进快退。',
+    hoyoFonts: '米哈游架空文字字体',
+    hoyoFontsHint: '在歌词字体列表里显示「米哈游」分类。关闭只隐藏入口，正在用的字体照常显示。',
     lyricsSync: '歌词同步',
     personalOffsets: '个人歌词偏移',
     personalOffsetsHint: '在正在播放页用 [ / ]、敲击对齐（Y）或底栏的 ± 调整，按曲目分别保存，叠加在歌词自带的偏移上。歌词本身不准时，请在「编辑歌词 → 时间校准」里保存，对所有人生效。',

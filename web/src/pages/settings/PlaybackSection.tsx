@@ -1,5 +1,6 @@
 import { useT } from '../../i18n'
 import { useStore } from '../../lumina/core/store'
+import { HOYO_GLYPHS_URL } from '../../lumina/core/fonts'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { Choice, Group, Row, Switch } from './parts'
 
@@ -46,6 +47,19 @@ export function PlaybackSection() {
       <Group title={t('settings.playback.lyrics')}>
         <Row label={t('settings.playback.lyricSeek')} hint={t('settings.playback.lyricSeekHint')}>
           <Switch label={t('settings.playback.lyricSeek')} on={s.lyricSeek} onChange={(v) => set('lyricSeek', v)} />
+        </Row>
+        <Row
+          label={t('settings.playback.hoyoFonts')}
+          hint={
+            <>
+              {t('settings.playback.hoyoFontsHint')}{' '}
+              <a href={HOYO_GLYPHS_URL} target="_blank" rel="noreferrer">
+                HoYo Glyphs
+              </a>
+            </>
+          }
+        >
+          <Switch label={t('settings.playback.hoyoFonts')} on={s.hoyoFonts} onChange={(v) => set('hoyoFonts', v)} />
         </Row>
       </Group>
       <Group title={t('settings.playback.lyricsSync')}>

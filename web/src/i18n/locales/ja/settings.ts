@@ -38,6 +38,8 @@ export const settings = {
     lyrics: '歌詞',
     lyricSeek: '歌詞クリックでジャンプ',
     lyricSeekHint: '歌詞の行をクリック・タップするとその位置へ移動します。誤操作を防ぐにはオフにしてください。',
+    hoyoFonts: 'HoYoverse の架空文字フォント',
+    hoyoFontsHint: '歌詞フォントの一覧に「HoYoverse」タブを表示します。オフにしても入口が隠れるだけで、使用中のフォントはそのままです。',
     lyricsSync: '歌詞の同期',
     personalOffsets: '個人の歌詞オフセット',
     personalOffsetsHint: '再生中画面で [ / ]、タップ同期（Y）、下部バーの ± で調整します。曲ごとに保存され、歌詞自体のオフセットに上乗せされます。歌詞データ自体がずれている場合は「歌詞を編集 → タイミング調整」で保存すると全員に反映されます。',

@@ -43,6 +43,18 @@ export type BuiltinFontId =
   | 'dela'
   | 'qingke'
   | 'pixel'
+  | 'hoyoTeyvat'
+  | 'hoyoInazuma'
+  | 'hoyoKhaenriah'
+  | 'hoyoChasm'
+  | 'hoyoSumeru'
+  | 'hoyoDeshret'
+  | 'hoyoFontaine'
+  | 'hoyoStarRail'
+  | 'hoyoStarRailSerif'
+  | 'hoyoXianzhou'
+  | 'hoyoZzzSystem'
+  | 'hoyoZzzA'
 /** a built-in font, one in the server's font folder (srv:family) or one stored in this browser (local:family) */
 export type FontId = 'auto' | BuiltinFontId | `srv:${string}` | `local:${string}`
 
@@ -95,6 +107,8 @@ export interface Settings {
   ktvMode: KaraokeMode
   idleVisual: IdleVisual
   cdDisplay: CDDisplayMode
+  /** the font list offers the HoYoverse constructed scripts */
+  hoyoFonts: boolean
   /** unused in Liner (the player owns volume); kept so lumina code type-checks */
   volume: number
 }
@@ -121,6 +135,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ktvMode: 'track',
   idleVisual: 'spectrogram',
   cdDisplay: 'matrix',
+  hoyoFonts: true,
   volume: 0.9,
 }
 

@@ -1,0 +1,171 @@
+/* HoYo Glyphs by SpeedyOrc-C, https://github.com/SpeedyOrc-C/HoYo-Glyphs
+ * (non-commercial use, see LICENSE.md). Only Latin letters have glyphs, so
+ * every other character falls through to the next font of the stack. */
+@font-face {
+  font-family: "Liner HoYo Teyvat Black";
+  src: url("TeyvatBlack-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Inazuma Brush";
+  src: url("InazumaBrush-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Khaenriah Sun";
+  src: url("KhaenriahSun-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Khaenriah Sun Chasm";
+  src: url("KhaenriahSun-Chasm.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Sumeru Scribe";
+  src: url("SumeruScribe-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Deshret Inscription";
+  src: url("DeshretInscription-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Font Ainee";
+  src: url("FontAinee-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo ZZZ System";
+  src: url("ZZZSystem-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo ZZZ A";
+  src: url("ZZZA-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Sans";
+  src: url("StarRailNeue-Sans-ExtraLight.woff2") format("woff2");
+  font-weight: 200;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Serif";
+  src: url("StarRailNeue-Serif-ExtraLight.woff2") format("woff2");
+  font-weight: 200;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Xianzhou Seal";
+  src: url("XianzhouSeal-ExtraLight.woff2") format("woff2");
+  font-weight: 200;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Sans";
+  src: url("StarRailNeue-Sans-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Serif";
+  src: url("StarRailNeue-Serif-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Xianzhou Seal";
+  src: url("XianzhouSeal-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Sans";
+  src: url("StarRailNeue-Sans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Serif";
+  src: url("StarRailNeue-Serif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Xianzhou Seal";
+  src: url("XianzhouSeal-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Sans";
+  src: url("StarRailNeue-Sans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Serif";
+  src: url("StarRailNeue-Serif-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Xianzhou Seal";
+  src: url("XianzhouSeal-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Sans";
+  src: url("StarRailNeue-Sans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Star Rail Neue Serif";
+  src: url("StarRailNeue-Serif-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}
+@font-face {
+  font-family: "Liner HoYo Xianzhou Seal";
+  src: url("XianzhouSeal-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2019, U+2022;
+}

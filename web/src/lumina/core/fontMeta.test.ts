@@ -179,5 +179,7 @@ describe('font ids', () => {
     expect(resolveFont('gone' as never, 'apple')).toBe(apple)
     expect(resolveFont('kaku', 'apple')).toMatch(/^"Zen Kaku Gothic New"/)
     expect(resolveFont('srv:Brand', 'apple')).toBe(`"${cssFamily('srv:Brand')}", ${apple}`)
+    // HoYoverse scripts only have Latin letters: the style's font shows the rest
+    expect(resolveFont('hoyoTeyvat', 'apple')).toBe(`"Liner HoYo Teyvat Black", ${apple}`)
   })
 })

@@ -38,6 +38,8 @@ export const settings = {
     lyrics: 'Lyrics',
     lyricSeek: 'Click a line to jump',
     lyricSeekHint: 'Clicking or tapping a lyric line seeks to it. Turn off to avoid jumping by accident.',
+    hoyoFonts: 'HoYoverse Script Fonts',
+    hoyoFontsHint: 'Show the HoYoverse tab in the lyrics font list. Turning it off only hides the entry; a font in use stays.',
     lyricsSync: 'Lyrics sync',
     personalOffsets: 'Personal lyric offsets',
     personalOffsetsHint: 'Set in Now Playing with [ / ], tap sync (Y) or the ± in the dock. Saved per song, on top of the lyrics\' own offset. If the lyrics timing itself is off, save it under "Edit Lyrics → Sync Offset" so it applies for everyone.',

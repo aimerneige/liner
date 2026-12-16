@@ -2,7 +2,7 @@
 // kept in this browser.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Plus, X } from 'lucide-react'
-import { FONTS, ensureFont, fontLabel, isBuiltinFont } from '../core/fonts'
+import { FONTS, HOYO_GLYPHS_URL, builtinStack, ensureFont, fontLabel, isBuiltinFont } from '../core/fonts'
 import {
   FONT_FILE_ACCEPT,
   addLocalFonts,
@@ -23,6 +23,7 @@ import { useStore, type BuiltinFontId, type FontId } from '../core/store'
 import { useT } from '../../i18n'
 
 const SAMPLE = '光の歌 Lumina'
+const HOYO_SAMPLE = 'Lumina Lyrics'
 
 function fmtSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -39,12 +40,13 @@ function ProgressBar({ d }: { d: Download }) {
   )
 }
 
-type LangTab = 'all' | FontLang
+type LangTab = 'all' | FontLang | 'hoyo'
 
 export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: FontId) => void }) {
   const t = useT()
   const { server, local, cached, status, downloads } = useCustomFonts()
   const toast = useStore((s) => s.toast)
+  const showHoyo = useStore((s) => s.settings.hoyoFonts)
   const fileInput = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<LangTab>('all')
@@ -142,7 +144,12 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
     value === 'auto'
       ? { sample: t('lyrics.lumina.settings.fontAutoSample'), name: t('lyrics.lumina.settings.fontAutoName'), family: undefined }
       : isBuiltinFont(value)
-        ? (ensureFont(value), { sample: SAMPLE, name: fontLabel(value, t), family: FONTS[value].stack })
+        ? (ensureFont(value),
+          {
+            sample: FONTS[value].group === 'hoyo' ? HOYO_SAMPLE : SAMPLE,
+            name: fontLabel(value, t),
+            family: builtinStack(value, 'var(--ui-font)'),
+          })
         : {
             sample: SAMPLE,
             name: chosen ? customLabel(chosen) : value.slice(value.indexOf(':') + 1),
@@ -170,12 +177,16 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
   if (!open) return <div className="font-picker">{summary}</div>
 
   // Language tabs: only those with a font, and the one picked even when it empties.
-  const builtins = Object.keys(FONTS) as BuiltinFontId[]
-  const inTab = (langs: FontLang[]) => tab === 'all' || langs.includes(tab)
+  const allBuiltins = Object.keys(FONTS) as BuiltinFontId[]
+  const builtins = allBuiltins.filter((f) => !FONTS[f].group)
+  const hoyoFonts = showHoyo ? allBuiltins.filter((f) => FONTS[f].group === 'hoyo') : []
+  // the HoYoverse tab goes away with its setting
+  const active: LangTab = tab === 'hoyo' && !hoyoFonts.length ? 'all' : tab
+  const inTab = (langs: FontLang[]) => active === 'all' || (active !== 'hoyo' && langs.includes(active))
   const counts = new Map<FontLang, number>()
   for (const f of builtins) for (const l of FONTS[f].langs) counts.set(l, (counts.get(l) ?? 0) + 1)
   for (const f of all) counts.set(f.lang, (counts.get(f.lang) ?? 0) + 1)
-  const tabs: LangTab[] = ['all', ...FONT_LANGS.filter((l) => counts.has(l) || l === tab)]
+  const tabs: LangTab[] = ['all', ...FONT_LANGS.filter((l) => counts.has(l) || l === active), ...(hoyoFonts.length ? (['hoyo'] as const) : [])]
   const shownBuiltins = builtins.filter((f) => inTab(FONTS[f].langs))
   const shownServer = (server ?? []).filter((f) => inTab([f.lang]))
   const shownLocal = (local ?? []).filter((f) => inTab([f.lang]))
@@ -192,7 +203,7 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
 
       <div className="font-tabs" role="tablist" aria-label={t('lyrics.lumina.settings.fontLangs')}>
         {tabs.map((l) => (
-          <button key={l} role="tab" aria-selected={tab === l} className={'font-tab' + (tab === l ? ' on' : '')} onClick={() => setTab(l)}>
+          <button key={l} role="tab" aria-selected={active === l} className={'font-tab' + (active === l ? ' on' : '')} onClick={() => setTab(l)}>
             {t(`lyrics.lumina.settings.fontLang.${l}`)}
           </button>
         ))}
@@ -211,6 +222,29 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         })}
       </div>
 
+      {active === 'hoyo' && (
+        <>
+          <div className="font-group">
+            {t('lyrics.lumina.settings.fontHoyo')}
+            <span>{t('lyrics.lumina.settings.fontHoyoHint')}</span>
+          </div>
+          <div className="font-list">
+            {hoyoFonts.map((f) => {
+              ensureFont(f)
+              return (
+                <button key={f} className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: builtinStack(f, 'var(--ui-font)') }}>
+                  <span className="fi-sample">{HOYO_SAMPLE}</span>
+                  <span className="fi-name">{fontLabel(f, t)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <a className="font-link" href={HOYO_GLYPHS_URL} target="_blank" rel="noreferrer">
+            {t('lyrics.lumina.settings.fontHoyoSource')}
+          </a>
+        </>
+      )}
+
       {shownServer.length > 0 && (
         <>
           <div className="font-group">
@@ -226,17 +260,21 @@ export function FontPicker({ value, onChange }: { value: FontId; onChange: (f: F
         </>
       )}
 
-      <div className="font-group">
-        {t('lyrics.lumina.settings.fontLocal')}
-        <span>{t('lyrics.lumina.settings.fontLocalHint')}</span>
-      </div>
-      <div className="font-list">
-        {shownLocal.map((f) => custom(f, 'local'))}
-        <button className="font-item font-add" onClick={() => fileInput.current?.click()}>
-          <Plus size={16} />
-          <span>{t('lyrics.lumina.settings.fontUpload')}</span>
-        </button>
-      </div>
+      {active !== 'hoyo' && (
+        <>
+          <div className="font-group">
+            {t('lyrics.lumina.settings.fontLocal')}
+            <span>{t('lyrics.lumina.settings.fontLocalHint')}</span>
+          </div>
+          <div className="font-list">
+            {shownLocal.map((f) => custom(f, 'local'))}
+            <button className="font-item font-add" onClick={() => fileInput.current?.click()}>
+              <Plus size={16} />
+              <span>{t('lyrics.lumina.settings.fontUpload')}</span>
+            </button>
+          </div>
+        </>
+      )}
       <input
         ref={fileInput}
         type="file"
