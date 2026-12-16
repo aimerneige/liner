@@ -692,3 +692,9 @@
   font-family: var(--font);
   font-size: 14px;
 }
+
+.ed-lang-album {
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}

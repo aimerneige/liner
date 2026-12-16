@@ -137,6 +137,7 @@ export const packaging = {
       lyrics: '歌词',
       acc: '伴奏关联',
       kinds: '伴奏 / 纯音乐',
+      langs: '歌曲语言',
     },
     titles: {
       hint: '改名仅保存在 Liner，所有用户可见。不会修改音乐文件或 Navidrome。清空输入框并保存即可恢复原名。',
@@ -152,9 +153,6 @@ export const packaging = {
       artistSplitTagged: '已按音乐文件的标签拆分，如需修改请编辑标签。',
       year: '年份',
       genre: '流派',
-      language: '歌曲语言',
-      languageAuto: '每首歌自动识别',
-      languageHint: '决定歌词用哪种语言的字形；单曲可在播放页另行设置',
       caseColor: '盒身颜色',
       spineInk: '侧脊文字颜色',
       obiText: 'OBI 文字',
@@ -232,6 +230,14 @@ export const packaging = {
       rematchAll: '全部重新匹配',
       rematchConfirm: '重新匹配会覆盖已保存的歌词，继续？',
       matchedCount: '匹配到 {count} 首',
+    },
+    langs: {
+      hint: '决定歌词用哪种语言的字形（比如日文歌用日文字形，繁中歌用繁中字形）。默认自动：根据歌词、歌名、ISRC 和流派识别。',
+      album: '整张专辑',
+      albumAuto: '每首歌自动识别',
+      songAuto: '自动',
+      followAlbum: '跟随专辑 · {lang}',
+      songLabel: '{title} 的语言',
     },
     kinds: {
       summary: '已标记 {marked} / {total} 首。标记为伴奏或纯音乐的歌曲不显示歌词，也不会被自动匹配或搜索歌词。',

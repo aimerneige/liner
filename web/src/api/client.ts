@@ -621,6 +621,8 @@ export const api = {
   deleteVocal: (accSongId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(accSongId)}/vocal`),
   setSongKind: (songId: string, kind: SongKind | '') =>
     request<{ songId: string; kind: SongKind | '' }>('PUT', `/songs/${encodeURIComponent(songId)}/kind`, { kind }),
+  setAlbumLanguage: (albumId: string, language: string) =>
+    request<{ albumId: string; language: string }>('PUT', `/albums/${encodeURIComponent(albumId)}/language`, { language }),
   setSongLanguage: (songId: string, language: string) =>
     request<{ songId: string; language: string }>('PUT', `/songs/${encodeURIComponent(songId)}/language`, { language }),
   deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),

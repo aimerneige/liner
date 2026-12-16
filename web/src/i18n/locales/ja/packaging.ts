@@ -139,6 +139,7 @@ export const packaging = {
       lyrics: '歌詞',
       acc: '伴奏トラック',
       kinds: '伴奏 / インスト',
+      langs: '曲の言語',
     },
     titles: {
       hint: '変更は Liner 内だけに保存され、すべてのユーザーに反映されます。音楽ファイルや Navidrome は変更されません。空欄のまま保存すると元の曲名に戻ります。',
@@ -154,9 +155,6 @@ export const packaging = {
       artistSplitTagged: '音楽ファイルのタグに従って分割されています。変更するにはタグを編集してください。',
       year: 'リリース年',
       genre: 'ジャンル',
-      language: '曲の言語',
-      languageAuto: '曲ごとに自動判定',
-      languageHint: '歌詞フォントの字形を決めます。曲ごとの設定は再生画面で',
       caseColor: 'ケース色',
       spineInk: '背表紙文字色',
       obiText: '帯テキスト',
@@ -234,6 +232,14 @@ export const packaging = {
       rematchAll: 'すべて再取得',
       rematchConfirm: '保存済みの歌詞を上書きして再取得しますか？',
       matchedCount: '{count} 曲の歌詞を取得しました',
+    },
+    langs: {
+      hint: '歌詞の字形を決めます（日本語の曲は日本語の字形、繁体字の曲は繁体字の字形）。既定は自動判定：歌詞・曲名・ISRC・ジャンルから判定します。',
+      album: 'アルバム全体',
+      albumAuto: '曲ごとに自動判定',
+      songAuto: '自動判定',
+      followAlbum: 'アルバムと同じ · {lang}',
+      songLabel: '{title} の言語',
     },
     kinds: {
       summary: '指定済み {marked} / {total} 曲。伴奏・インストとして指定した曲は歌詞を表示せず、歌詞の自動取得や検索の対象にもなりません。',

@@ -77,3 +77,30 @@ func (s *Server) putSongLanguage(c *gin.Context) {
 	}
 	c.JSON(200, gin.H{"songId": id, "language": lang})
 }
+
+// putAlbumLanguage marks the language of an album's songs, leaving the rest
+// of its metadata alone; an empty one goes back to working it out per song.
+func (s *Server) putAlbumLanguage(c *gin.Context) {
+	var in struct {
+		Language string `json:"language"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	lang := strings.TrimSpace(in.Language)
+	if lang != "" && !store.SongLanguages[lang] {
+		bad(c, "language must be zh-Hans, zh-Hant, ja, ko, en or empty")
+		return
+	}
+	m := store.AlbumMeta{AlbumID: c.Param("id"), Language: lang, UpdatedBy: session(c).Username, UpdatedAt: time.Now()}
+	err := s.db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "album_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"language", "updated_at", "updated_by"}),
+	}).Create(&m).Error
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"albumId": m.AlbumID, "language": lang})
+}

@@ -11,7 +11,9 @@ await mockLyrics(page)
 await login(page)
 
 let songId = ''
+const fontFiles = []
 page.on('request', (r) => {
+  if (r.resourceType() === 'font' || /\.woff2?(\?|$)|fonts\.googleapis/.test(r.url())) fontFiles.push(r.url())
   const m = r.url().match(/\/api\/songs\/([^/]+)\/lyrics$/)
   if (m) songId = decodeURIComponent(m[1])
 })
@@ -46,6 +48,10 @@ await step('detected from the lyrics', async () => {
   assert.match(await page.locator('.drawer [data-role=translation] .font-current').textContent(), /光落在夜晚的街道.*跟随歌词字体/)
   await page.locator('.drawer .song-lang').scrollIntoViewIfNeeded()
   await shot('detected')
+  // fonts come with Liner, not from another site
+  await page.evaluate(() => document.fonts.ready)
+  assert.ok(fontFiles.some((u) => /noto-sans-jp-.*\.woff2/.test(u)), fontFiles.join('\n'))
+  assert.deepEqual(fontFiles.filter((u) => !u.startsWith(base) && !u.startsWith('data:')), [])
 })
 
 await step('a Japanese lyric font leaves the translation to a Chinese one', async () => {
@@ -80,23 +86,47 @@ await step('hand-set song and album languages', async () => {
   assert.equal(song.language, 'zh-Hant')
   assert.equal(song.languageSource, 'song')
 
-  // the album's language applies once the song's mark is gone
-  const res = await page.evaluate(
-    async (id) => (await fetch(`/api/albums/${encodeURIComponent(id)}/meta`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"language":"ko"}' })).status,
-    song.albumId,
-  )
-  assert.equal(res, 200)
   await choose(page.locator('.drawer .song-lang-select'), '')
   await page.waitForSelector('.toast:has-text("已改回自动识别")')
-  await openDrawer() // the album is read again
+  assert.equal(await stageLang(), 'ja')
+})
+
+await step('album editor: the album and each song', async () => {
+  const song = await page.evaluate(async (id) => (await fetch(`/api/songs/${encodeURIComponent(id)}`)).json(), songId)
+  const album = await page.evaluate(async (id) => (await fetch(`/api/albums/${encodeURIComponent(id)}`)).json(), song.albumId)
+  const other = album.discs.flatMap((d) => d.tracks).find((t) => t.id !== songId)
+  await page.goto(`${base}/album/${encodeURIComponent(song.albumId)}/edit`)
+  const albumSel = page.locator('#ed-langs [aria-label="整张专辑"]')
+  const songSel = page.locator(`#ed-langs [aria-label="${song.title} 的语言"]`)
+  await albumSel.waitFor()
+  // all automatic to begin with
+  assert.match(await albumSel.textContent(), /每首歌自动识别/)
+  assert.match(await songSel.textContent(), /^自动/)
+
+  await choose(albumSel, 'ko')
+  await page.waitForSelector('#ed-langs [aria-label="整张专辑"]:has-text("한국어"):not([disabled])')
+  assert.match(await songSel.textContent(), /跟随专辑 · 한국어/)
+  // one song of its own
+  await choose(songSel, 'ja')
+  await page.waitForSelector(`#ed-langs [aria-label="${song.title} 的语言"]:has-text("日本語"):not([disabled])`)
+  await page.locator('#ed-langs').scrollIntoViewIfNeeded()
+  await shot('album-editor')
+  const get = (id) => page.evaluate(async (i) => (await fetch(`/api/songs/${encodeURIComponent(i)}`)).json(), id)
+  assert.deepEqual([(await get(songId)).language, (await get(songId)).languageSource], ['ja', 'song'])
+  assert.deepEqual([(await get(other.id)).language, (await get(other.id)).languageSource], ['ko', 'album'])
+  // the stage follows the album for the song left automatic
+  await choose(songSel, '')
+  await page.waitForSelector(`#ed-langs [aria-label="${song.title} 的语言"]:has-text("跟随专辑"):not([disabled])`)
+  await openDrawer()
   assert.equal(await stageLang(), 'ko')
   assert.match(await langRow(), /한국어 · 专辑设定/)
   await shot('album-language')
 
-  // and the album editor shows it
+  // back to automatic
   await page.goto(`${base}/album/${encodeURIComponent(song.albumId)}/edit`)
-  await page.waitForSelector('[aria-label="歌曲语言"]')
-  assert.match(await page.locator('[aria-label="歌曲语言"]').textContent(), /한국어/)
+  await choose(albumSel, '')
+  await page.waitForSelector('#ed-langs [aria-label="整张专辑"]:has-text("每首歌自动识别"):not([disabled])')
+  assert.equal((await get(other.id)).language ?? '', '')
 })
 
 await finish()

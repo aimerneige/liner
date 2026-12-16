@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import prefixer from 'postcss-prefix-selector'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // lumina's stylesheets (src/lumina) are copied unchanged from lumina-lyrics,
@@ -18,11 +19,22 @@ const scopeLumina = prefixer({
   },
 })
 
+// Fontsource sheets list a WOFF fallback after each WOFF2 file; every browser
+// Liner supports takes WOFF2, so the fallbacks stay out of the build.
+const woff2Only: Plugin = {
+  name: 'liner-woff2-only',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/[\\/]@fontsource[\\/].*\.css$/.test(id)) return
+    return code.replace(/,\s*url\([^)]*\.woff\)\s*format\(['"]woff['"]\)/g, '')
+  },
+}
+
 // The Go server (default :8080) serves /api; in development Vite proxies to it.
 const API = process.env.LINER_API ?? 'http://127.0.0.1:8080'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), woff2Only],
   css: { postcss: { plugins: [scopeLumina] } },
   server: {
     proxy: { '/api': { target: API, changeOrigin: false } },

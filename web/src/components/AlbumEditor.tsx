@@ -73,11 +73,13 @@ export interface EditorSection {
     | 'packaging.editor.sections.lyrics'
     | 'packaging.editor.sections.acc'
     | 'packaging.editor.sections.kinds'
+    | 'packaging.editor.sections.langs'
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
   { id: 'ed-titles', titleKey: 'packaging.editor.sections.titles' },
+  { id: 'ed-langs', titleKey: 'packaging.editor.sections.langs' },
   { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
   { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
   { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
@@ -103,6 +105,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
   const parts: Record<string, React.ReactNode> = {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
     'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
+    'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
     'ed-pack': <PackagingForm album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} onChanged={(booklet) => onChanged({ ...album, booklet })} />,
@@ -143,7 +146,6 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
     ink: album.ink ?? '',
     notes: album.notes,
     obiText: album.obiText,
-    language: album.language ?? '',
   })
   // the artists the credit names, one per line; undefined until edited
   const [names, setNames] = useState<string>()
@@ -195,19 +197,6 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
       <label className="field">
         {t('packaging.editor.meta.genre')}
         <input className="input" value={f.genre} onChange={set('genre')} placeholder={o.genre} />
-      </label>
-      <label className="field">
-        {t('packaging.editor.meta.language')}
-        <Select<SongLang | ''>
-          aria-label={t('packaging.editor.meta.language')}
-          value={isSongLang(f.language) ? f.language : ''}
-          options={[
-            { value: '', label: t('packaging.editor.meta.languageAuto') },
-            ...SONG_LANGS.map((l) => ({ value: l, label: t(`lyrics.lumina.settings.songLangName.${l}`) })),
-          ]}
-          onChange={(v) => setF({ ...f, language: v })}
-        />
-        <small className="faint">{t('packaging.editor.meta.languageHint')}</small>
       </label>
       <label className="field">
         {t('packaging.editor.meta.caseColor')}
@@ -1518,6 +1507,86 @@ const KIND_OPTIONS = [
   ['accompaniment', 'player.songKind.accompaniment'],
   ['instrumental', 'player.songKind.instrumental'],
 ] as const
+
+/** the language of the album and of each song: picks the glyph forms of the lyric fonts */
+function LangTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+  const t = useT()
+  const tracks = useMemo(() => album.discs.flatMap((d) => d.tracks), [album])
+  const [busy, setBusy] = useState<string | null>(null)
+  const name = (l: SongLang) => t(`lyrics.lumina.settings.songLangName.${l}`)
+  const albumLang = isSongLang(album.language) ? album.language : ''
+  const langOptions = SONG_LANGS.map((l) => ({ value: l, label: name(l) }))
+
+  const run = async (id: string, work: () => Promise<unknown>) => {
+    setBusy(id)
+    try {
+      await work()
+      await onChanged()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const setAlbum = (lang: SongLang | '') =>
+    run('__album__', async () => {
+      await api.setAlbumLanguage(album.id, lang)
+      // songs without their own mark follow the album
+      for (const tr of tracks)
+        if (tr.languageSource !== 'song') usePlayer.getState().patchSong(tr.id, lang ? { language: lang, languageSource: 'album' } : { language: undefined, languageSource: undefined })
+      toast(t('common.actions.saved'), 'success')
+    })
+  const setSong = (id: string, lang: SongLang | '') =>
+    run(id, async () => {
+      await api.setSongLanguage(id, lang)
+      usePlayer
+        .getState()
+        .patchSong(id, lang ? { language: lang, languageSource: 'song' } : albumLang ? { language: albumLang, languageSource: 'album' } : { language: undefined, languageSource: undefined })
+    })
+
+  return (
+    <div className="ed-acc">
+      <p className="muted ed-hint">{t('packaging.editor.langs.hint')}</p>
+      <div className="ed-acc-row ed-lang-album">
+        <div className="ed-acc-song">
+          <strong>{t('packaging.editor.langs.album')}</strong>
+        </div>
+        <Select<SongLang | ''>
+          aria-label={t('packaging.editor.langs.album')}
+          value={albumLang}
+          disabled={busy !== null}
+          options={[{ value: '', label: t('packaging.editor.langs.albumAuto') }, ...langOptions]}
+          onChange={(v) => void setAlbum(v)}
+        />
+      </div>
+      <div className="ed-acc-list">
+        {tracks.map((tr) => {
+          const own = tr.languageSource === 'song' && isSongLang(tr.language) ? tr.language : ''
+          return (
+            <div key={tr.id} className="ed-acc-row">
+              <div className="ed-acc-song">
+                <span className="ed-acc-no">{album.discs.length > 1 ? `${tr.discNumber}-${tr.track}` : tr.track}</span>
+                <span className="ed-acc-title" title={tr.title}>
+                  {tr.title}
+                </span>
+              </div>
+              <Select<SongLang | ''>
+                aria-label={t('packaging.editor.langs.songLabel', { title: tr.title })}
+                value={own}
+                disabled={busy !== null}
+                options={[
+                  { value: '', label: albumLang ? t('packaging.editor.langs.followAlbum', { lang: name(albumLang) }) : t('packaging.editor.langs.songAuto') },
+                  ...langOptions,
+                ]}
+                onChange={(v) => void setSong(tr.id, v)}
+              />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 function KindTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const t = useT()

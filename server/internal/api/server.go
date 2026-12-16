@@ -124,6 +124,7 @@ func (s *Server) Router() *gin.Engine {
 	e := a.Group("", s.requireEditor)
 	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
+	e.PUT("/albums/:id/language", s.putAlbumLanguage)
 	e.PATCH("/albums/:id/song-titles", s.patchSongTitles)
 	e.PUT("/albums/:id/artists", s.putAlbumArtists)
 	e.POST("/albums/:id/assets", s.uploadAsset)

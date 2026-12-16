@@ -10,6 +10,7 @@ func TestSongLanguages(t *testing.T) {
 	s, r := testServer(t)
 	s.sub = nil
 	r.PUT("/songs/:id/language", s.putSongLanguage)
+	r.PUT("/albums/:id/language", s.putAlbumLanguage)
 
 	if w := do(r, "PUT", "/songs/s1/language", `{"language":"fr"}`); w.Code != 400 {
 		t.Fatalf("bad language: want 400, got %d", w.Code)
@@ -47,7 +48,19 @@ func TestSongLanguages(t *testing.T) {
 	if m.Language != "ja" || m.Title != "New" {
 		t.Fatalf("meta without language: %+v", m)
 	}
-	do(r, "PUT", "/albums/a1/meta", `{"title":"New","language":""}`)
+	// its own endpoint changes only the language
+	if w := do(r, "PUT", "/albums/a1/language", `{"language":"xx"}`); w.Code != 400 {
+		t.Fatalf("bad album language: want 400, got %d", w.Code)
+	}
+	if w := do(r, "PUT", "/albums/a1/language", `{"language":"ko"}`); w.Code != 200 {
+		t.Fatalf("album language: %d %s", w.Code, w.Body)
+	}
+	m = store.AlbumMeta{}
+	s.db.First(&m, "album_id = ?", "a1")
+	if m.Language != "ko" || m.Title != "New" {
+		t.Fatalf("album language kept the rest? %+v", m)
+	}
+	do(r, "PUT", "/albums/a1/language", `{"language":""}`)
 	do(r, "PUT", "/songs/s1/language", `{"language":""}`)
 	songs = []SongView{{ID: "s1", AlbumID: "a1"}}
 	s.decorateSongs(songs)

@@ -139,6 +139,7 @@ export const packaging = {
       lyrics: 'Lyrics',
       acc: 'Accompaniment',
       kinds: 'Accompaniment / Instrumental',
+      langs: 'Song Languages',
     },
     titles: {
       hint: 'Changes are saved in Liner for all users. Audio files and Navidrome stay unchanged. Clear a field and save to restore the original title.',
@@ -154,9 +155,6 @@ export const packaging = {
       artistSplitTagged: 'Split according to the tags of the audio files. Edit the tags to change this.',
       year: 'Year',
       genre: 'Genre',
-      language: 'Song Language',
-      languageAuto: 'Detect for each song',
-      languageHint: 'Picks the glyph forms of the lyric fonts; a song can be set on its own in Now Playing',
       caseColor: 'Case Color',
       spineInk: 'Spine Text Color',
       obiText: 'OBI Text',
@@ -234,6 +232,14 @@ export const packaging = {
       rematchAll: 'Rematch All',
       rematchConfirm: 'Rematching will overwrite existing saved lyrics. Continue?',
       matchedCount: 'Matched {count} tracks',
+    },
+    langs: {
+      hint: 'Picks the glyph forms of the lyrics (Japanese forms for Japanese songs, traditional for traditional Chinese). Detected by default from the lyrics, titles, ISRC and genre.',
+      album: 'Whole album',
+      albumAuto: 'Detect for each song',
+      songAuto: 'Detect',
+      followAlbum: 'As the album · {lang}',
+      songLabel: 'Language of {title}',
     },
     kinds: {
       summary: '{marked} of {total} tracks marked. Tracks marked as accompaniment or instrumental show no lyrics and are skipped by lyric matching and search.',

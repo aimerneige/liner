@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { guessFontMeta, readFontMeta } from './fontMeta'
 import { cmapLookup, detectLang } from './fontLang'
 import { cssFamily, isCustomFont } from './customFonts'
-import { resolveFont } from './fonts'
+import { FONTS, STYLE_FONT, resolveFont, styleFaceNames } from './fonts'
+import { hasWebFont } from './webFonts'
 
 type Rec = [platform: number, encoding: number, lang: number, id: number, s: string]
 
@@ -181,5 +182,16 @@ describe('font ids', () => {
     expect(resolveFont('srv:Brand', 'apple')).toBe(`"${cssFamily('srv:Brand')}", ${apple}`)
     // HoYoverse scripts only have Latin letters: the style's font shows the rest
     expect(resolveFont('hoyoTeyvat', 'apple')).toBe(`"Liner HoYo Teyvat Black", ${apple}`)
+  })
+})
+
+describe('shipped web fonts', () => {
+  it('has files for every family a font or style asks for', () => {
+    const families = new Set<string>()
+    for (const def of Object.values(FONTS)) for (const f of def.families ?? []) families.add(f)
+    for (const style of Object.keys(STYLE_FONT) as (keyof typeof STYLE_FONT)[])
+      for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ko', 'en'] as const) for (const f of styleFaceNames(style, lang)) families.add(f)
+    expect(families.size).toBeGreaterThan(30)
+    expect([...families].filter((f) => !hasWebFont(f))).toEqual([])
   })
 })
