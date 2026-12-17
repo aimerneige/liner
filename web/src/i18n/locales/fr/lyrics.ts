@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'Traduction IA',
+    target: 'Traduire en',
+    settings: 'Réglages API',
+    endpoint: 'URL de l’API (compatible OpenAI Chat Completions)',
+    model: 'Nom du modèle',
+    privacy: 'La clé est conservée dans ce navigateur uniquement. Il envoie les paroles et la clé directement à l’API choisie. Utilisez un service de confiance.',
+    auto: 'Traduire et enregistrer automatiquement les paroles sans traduction pendant la lecture. Des frais peuvent s’appliquer.',
+    run: 'Traduire via l’API et enregistrer',
+    busy: 'Traduction IA en cours…',
+    shared: 'Tout le monde verra la traduction enregistrée avec la mention « Traduction IA ».',
+    manual: 'Manuel · Sans API',
+    copy: 'Copier le prompt',
+    copied: 'Prompt copié',
+    fallback: 'Copie automatique indisponible. Sélectionnez et copiez le prompt ci-dessous.',
+    paste: 'Envoyez le prompt à une IA et collez ici la traduction complète avec les [numéros].',
+    apply: 'Enregistrer la traduction IA',
+    invalid: '{count} lignes attendues. Numérotez à partir de [1] et traduisez chaque ligne.',
+    networkError: 'Réponse API non valide. Vérifiez l’URL, le réseau et les paramètres CORS.',
+    configError: 'Indiquez un modèle, une clé et une URL HTTPS distincte. HTTP est accepté en local.',
+    storageError: 'Enregistrement impossible. Vérifiez les autorisations de stockage du navigateur.',
+    conflict: 'Les paroles ont changé ou une traduction existe déjà. Rechargez les paroles.',
+  },
   panel: {
     title: 'Paroles',
     tabSearch: 'Rechercher',

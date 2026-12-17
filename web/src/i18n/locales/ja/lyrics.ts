@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'AI 翻訳',
+    target: '翻訳先',
+    settings: 'API 設定',
+    endpoint: 'エンドポイント URL（OpenAI Chat Completions 互換）',
+    model: 'モデル名',
+    privacy: 'キーはこのブラウザにのみ保存されます。歌詞とキーはブラウザから指定の API に直接送信されます。信頼できるサービスをお使いください。',
+    auto: '再生時に未翻訳の歌詞を自動翻訳して保存する（料金が発生する場合があります）',
+    run: 'API で翻訳して保存',
+    busy: 'AI 翻訳中…',
+    shared: '保存すると、すべてのリスナーに訳文と「AI 翻訳」ラベルが表示されます。',
+    manual: '手動翻訳 · API 不要',
+    copy: 'プロンプトをコピー',
+    copied: 'プロンプトをコピーしました',
+    fallback: '自動コピーできません。下のプロンプトを選択してコピーしてください。',
+    paste: 'プロンプトを AI に送り、[番号] 付きの訳文をすべてここに貼り付けてください。',
+    apply: 'AI 翻訳を保存',
+    invalid: '訳文は {count} 行必要です。[1] から順に番号を付け、すべての行に訳文を入力してください。',
+    networkError: 'API の応答が無効です。接続先、ネットワーク、CORS 設定を確認してください。',
+    configError: 'モデル、キー、別の HTTPS エンドポイントを入力してください。ローカルでは HTTP も使えます。',
+    storageError: '設定を保存できません。ブラウザのストレージ権限を確認してください。',
+    conflict: '歌詞が変更されたか、すでに訳文があります。歌詞を再読み込みしてください。',
+  },
   panel: {
     title: '歌詞',
     tabSearch: 'オンライン検索',

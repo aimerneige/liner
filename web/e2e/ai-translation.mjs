@@ -1,0 +1,129 @@
+// Run with scripts/e2e.sh against a throwaway library. Only the LLM is mocked.
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+import { base, login, start } from './lib.mjs'
+
+const { page, shot, finish } = await start()
+page.setDefaultTimeout(12000)
+await login(page)
+const get = async (path) => (await page.request.get(base + '/api/' + path)).json()
+const album = (await get('albums')).albums.find((a) => a.songCount === 3)
+const tracks = (await get('albums/' + album.id)).discs.flatMap((d) => d.tracks)
+const lyricsPath = (i) => 'songs/' + tracks[i].id + '/lyrics'
+const lyric = (i) => `[00:01.120]<00:01.120>Line <00:02.000>${i}\n[00:04.50]Last line`
+for (let i = 0; i < 3; i++) {
+  const data = { content: lyric(i), offsetMs: 250, romaji: '[00:04.50]roman', source: 'netease', sourceId: '7' }
+  assert.ok((await page.request.put(base + '/api/' + lyricsPath(i), { data })).ok())
+}
+
+const endpoint = 'https://example.invalid/v1/chat/completions'
+const token = 'test-token-not-a-real-key'
+const apiCalls = []
+const leaks = []
+page.on('request', (req) => {
+  if (req.url() !== endpoint && JSON.stringify([req.url(), req.headers(), req.postData()]).includes(token)) leaks.push(req.url())
+})
+await page.route(endpoint, (route) => {
+  const req = route.request()
+  apiCalls.push({ headers: req.headers(), body: req.postDataJSON() })
+  return route.fulfill({ json: { choices: [{ message: { content: '[1] 接口翻译\n[2] 最后一行' } }] } })
+})
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+await page.goto(base + '/album/' + album.id)
+await page.locator('.track').first().click()
+await page.click('.pb-art')
+const edit = async () => {
+  await page.keyboard.press('l')
+  await page.click('.lp-edit button:has-text("AI 翻译")')
+}
+const next = async () => page.evaluate(() => document.querySelector('.dock-btns button:last-child').click())
+const close = async () => {
+  await page.keyboard.press('Escape')
+  await page.locator('.lp').waitFor({ state: 'detached' })
+}
+
+try {
+  await page.waitForSelector('.lumina .stage:has-text("Last line")')
+  await edit()
+  await page.click('button:has-text("复制提示词")')
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  assert.match(prompt, /简体中文/)
+  assert.match(prompt, /\[1\] Line 0\n\[2\] Last line$/)
+  assert.doesNotMatch(prompt, /roman|00:01/)
+  await shot('manual')
+  // A non-secure LAN origin may have no Clipboard API. Provide selectable text.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.click('button:has-text("复制提示词")')
+  await expect(page.locator('.ai-translation textarea[readonly]')).toHaveValue(prompt)
+  assert.ok(await page.locator('.lp .drawer-body').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await shot('mobile-copy')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const result = page.locator('.ai-translation textarea').last()
+  await result.fill('[1] 缺行')
+  await page.click('button:has-text("回写 AI 译文")')
+  await expect(page.locator('.ai-error')).toContainText('2 行')
+  assert.equal((await get(lyricsPath(0))).translation, undefined)
+  await next()
+  await page.waitForSelector('.lp-moved')
+  await result.fill('[1] 手动翻译\n[2] 最后一行')
+  await page.click('button:has-text("回写 AI 译文")')
+  await page.waitForSelector('.lp-edit button:has-text("AI 翻译")')
+  const saved = await get(lyricsPath(0))
+  assert.equal(saved.translationAI, true)
+  assert.equal(saved.translation, '[00:01.120]手动翻译\n[00:04.500]最后一行')
+  assert.equal(saved.content, lyric(0))
+  assert.equal(saved.offsetMs, 250)
+  assert.equal(saved.romaji, '[00:04.50]roman')
+  assert.equal((await get(lyricsPath(1))).translation, undefined)
+  assert.equal(apiCalls.length, 0)
+
+  await page.click('.lp-edit button:has-text("AI 翻译")')
+  await page.click('button:has-text("API 设置")')
+  await page.fill('.ai-settings input[type=url]', endpoint)
+  await page.fill('.ai-fields input:not([type])', 'local-test')
+  await page.fill('.ai-settings input[type=password]', token)
+  await page.check('.ai-auto input')
+  await shot('configuration')
+  await page.click('.ai-settings .btn.primary')
+  await page.click('button:has-text("调用 API 并保存")')
+  await expect(page.locator('.lp-edit .chip')).toHaveText('AI 翻译')
+  await page.click('.lp-tabs button:has-text("时间校准")')
+  await page.click('.lp-nudges button:has-text("+0.5s")')
+  await page.click('.lp-offset .lp-actions .btn')
+  await expect.poll(async () => (await get(lyricsPath(1))).offsetMs).toBe(750)
+  await close()
+  await expect(page.locator('.np-badge')).toHaveText('AI 翻译')
+  await expect(page.locator('.lumina .stage')).toContainText('接口翻译')
+  await shot('badge')
+  assert.equal(apiCalls.length, 1)
+  assert.equal(apiCalls[0].headers.authorization, 'Bearer ' + token)
+  assert.equal(apiCalls[0].headers.cookie, undefined)
+  assert.equal(apiCalls[0].body.model, 'local-test')
+  assert.match(apiCalls[0].body.messages[0].content, /\[1\] Line 1/)
+  assert.equal((await get(lyricsPath(1))).translationAI, true)
+
+  await next()
+  await expect.poll(async () => (await get(lyricsPath(2))).translationAI, { timeout: 10000 }).toBe(true)
+  // The fixture wraps back to the first track, now translated by a human.
+  const data = { content: lyric(0), translation: '[00:04.50]人工翻译' }
+  assert.ok((await page.request.put(base + '/api/' + lyricsPath(0), { data })).ok())
+  await next()
+  await expect(page.locator('.lumina .stage')).toContainText('人工翻译')
+  await page.waitForTimeout(3200)
+  assert.equal(apiCalls.length, 2)
+  assert.equal((await get(lyricsPath(0))).translation, '[00:04.50]人工翻译')
+  await page.keyboard.press('l')
+  await page.waitForSelector('.lp-edit')
+  assert.equal(await page.locator('.lp-edit button:has-text("AI 翻译")').count(), 0)
+
+  await page.goto(base + '/settings/playback')
+  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue(token)
+  await page.click('.ai-settings .btn.ghost')
+  assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('test-token-not-a-real-key')), false)
+  assert.deepEqual(leaks, [])
+} catch (e) {
+  await shot('failure')
+  throw e
+}
+await finish()

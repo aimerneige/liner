@@ -169,6 +169,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
 | `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
+| `ai-translation` | 手动回写、切歌、浏览器直连、自动翻译与密钥隔离。使用模拟的 LLM 和临时歌词库 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `mobile` | Chromium 触摸模拟，覆盖手机导航、唱片柜滑选、播放手势、队列、歌词和横竖屏切换 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
@@ -181,7 +182,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`song-titles`、`artist-split`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`song-titles`、`artist-split`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -249,6 +250,18 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **播放器**：队列、随机、循环、插播、音量、拖动进度、系统媒体控制、Navidrome scrobble，刷新后恢复队列与进度。
 - **设置**：个人（头像、密码）、界面（亮色 / 深色主题，简体中文 / 日本語 / English）、播放、服务器、用户。
 
+### AI 歌词翻译
+
+管理员打开「正在播放 → 编辑歌词（L）→ 编辑 / 导入」。歌曲有原词且没有译文时，点「AI 翻译」选择目标语言。新导入或编辑的原词请先保存。已内嵌译文、纯音乐和借用原唱歌词的伴奏会跳过。
+
+- **手动回写**。点「复制提示词」，粘贴到你使用的 AI 对话里。将带有 `[1]`、`[2]` 等行号的完整回复粘贴回来，点「回写 AI 译文」。不需要密钥，Liner 不会为此调用模型。
+- **直接调用**。在「API 设置」或「设置 → 播放 → AI 翻译」填写兼容 OpenAI Chat Completions 的完整 HTTPS 地址、模型名称和 API Token，保存后可点「调用 API 并保存」。服务须允许浏览器跨域请求（CORS），本机 localhost 接口也支持 HTTP。只使用可信的接口。
+- **播放时自动翻译**默认关闭。启用后，歌曲开始播放约 2.5 秒且未打开歌词编辑器时，浏览器会为缺少译文的歌曲调用 API 并保存结果，可能产生费用。
+
+浏览器按 Liner 用户名将设置和密钥保存在本机 `localStorage` 中，退出账号后仍会保留。共用设备请在 API 设置中点「清除」。浏览器直接向模型服务发送逐行原词和密钥。Liner 服务器只接收用于核对的原词、存储状态和译文，不接收模型密钥。
+
+两种方式都会核对行号，按原歌词恢复时间戳。原词有变动或已有译文时会拒绝回写。保存的译文由所有听众共享，播放页和编辑器会显示「AI 翻译」。原词来源、逐字时间、罗马音和偏移保持不变。
+
 ## API 摘要
 
 除登录和首次设置外都需要登录。「权限」一栏为空表示所有用户可用。
@@ -276,6 +289,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本 |
 | POST / DELETE | `/api/artists/:id/image` · POST `/api/artists/:id/image/fetch` | 管理员 | 艺术家照片 |
 | PUT / DELETE | `/api/songs/:id/lyrics` | 管理员 | 保存 / 删除歌词 |
+| PATCH | `/api/songs/:id/lyrics/ai-translation` | 管理员 | 为原词补写 AI 译文，返回带 `translationAI` 标记的歌词 |
 | POST | `/api/songs/:id/lyrics/auto` · `/api/albums/:id/lyrics/auto` | 管理员 | 自动匹配歌词 |
 | PUT / PATCH / DELETE | `/api/songs/:id/accompaniment` · PUT / DELETE `/api/songs/:id/vocal` | 管理员 | 关联伴奏 |
 | PUT | `/api/songs/:id/kind` | 管理员 | 标记伴奏 / 纯音乐 |

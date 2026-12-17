@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'AI 번역',
+    target: '번역 언어',
+    settings: 'API 설정',
+    endpoint: '엔드포인트 URL (OpenAI Chat Completions 호환)',
+    model: '모델 이름',
+    privacy: '키는 이 브라우저에만 저장됩니다. 브라우저가 가사와 키를 지정한 API로 직접 보냅니다. 신뢰할 수 있는 서비스를 사용하세요.',
+    auto: '재생 시 번역이 없는 가사를 자동으로 번역하고 저장합니다. 요금이 부과될 수 있습니다.',
+    run: 'API로 번역 및 저장',
+    busy: 'AI 번역 중…',
+    shared: '저장하면 모든 청취자에게 번역과 ‘AI 번역’ 표시가 보입니다.',
+    manual: '수동 번역 · API 불필요',
+    copy: '프롬프트 복사',
+    copied: '프롬프트 복사됨',
+    fallback: '자동 복사할 수 없습니다. 아래 프롬프트를 선택해 복사하세요.',
+    paste: 'AI에 프롬프트를 보내고 [번호]가 포함된 전체 번역을 여기에 붙여 넣으세요.',
+    apply: 'AI 번역 저장',
+    invalid: '번역이 {count}줄 필요합니다. [1]부터 순서대로 번호를 붙이고 각 줄에 번역을 입력하세요.',
+    networkError: '유효한 API 응답이 없습니다. 엔드포인트, 네트워크 및 CORS 설정을 확인하세요.',
+    configError: '모델과 키, 별도의 HTTPS 엔드포인트를 입력하세요. 로컬 호스트에서는 HTTP도 가능합니다.',
+    storageError: '설정을 저장할 수 없습니다. 브라우저 저장 권한을 확인하세요.',
+    conflict: '가사가 변경되었거나 번역이 이미 있습니다. 가사를 새로 불러오세요.',
+  },
   panel: {
     title: '가사',
     tabSearch: '온라인 검색',

@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'AI 翻譯',
+    target: '翻譯成',
+    settings: 'API 設定',
+    endpoint: '端點網址（相容 OpenAI Chat Completions）',
+    model: '模型名稱',
+    privacy: '密鑰僅儲存在這個瀏覽器。瀏覽器會將歌詞和密鑰直接傳給指定的 API，請使用可信任的服務。',
+    auto: '播放時自動翻譯缺少譯文的歌詞並儲存，可能產生費用',
+    run: '呼叫 API 並儲存',
+    busy: 'AI 翻譯中…',
+    shared: '儲存後，所有聽眾都能看到譯文和「AI 翻譯」標記。',
+    manual: '手動翻譯 · 無需 API',
+    copy: '複製提示詞',
+    copied: '已複製提示詞',
+    fallback: '瀏覽器無法自動複製，請選取下方提示詞並複製。',
+    paste: '將提示詞傳給 AI，再把附有 [編號] 的完整譯文貼上至這裡。',
+    apply: '寫入 AI 譯文',
+    invalid: '需要 {count} 行譯文。請從 [1] 開始依序編號，每行都要有譯文。',
+    networkError: '未收到有效的 API 回覆，請檢查端點、網絡和跨來源設定。',
+    configError: '請填寫模型、密鑰及獨立的 HTTPS 端點網址。本機服務可用 HTTP。',
+    storageError: '瀏覽器無法儲存設定，請檢查本機儲存權限。',
+    conflict: '歌詞已變更或已有譯文。請重新載入歌詞。',
+  },
   panel: {
     title: '歌詞',
     tabSearch: '網上搜尋',

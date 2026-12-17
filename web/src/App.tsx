@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { onUnauthorized, setOnForbidden } from './api/client'
 import { useMobile } from './lib/mobile'
+import { useAutoTranslation } from './lyrics/translate'
 import { MobileNavigation } from './components/MobileNavigation'
 import { Avatar } from './components/Avatar'
 import { NowPlaying } from './components/NowPlaying'
@@ -41,6 +42,7 @@ const NAV: readonly {
 ]
 
 export default function App() {
+  useAutoTranslation()
   const me = useUI((s) => s.me)
   const checkSession = useUI((s) => s.checkSession)
 

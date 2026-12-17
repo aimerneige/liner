@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'KI-Übersetzung',
+    target: 'Zielsprache',
+    settings: 'API-Einstellungen',
+    endpoint: 'Endpunkt-URL (kompatibel mit OpenAI Chat Completions)',
+    model: 'Modellname',
+    privacy: 'Der Schlüssel bleibt in diesem Browser gespeichert. Der Browser sendet Text und Schlüssel direkt an die gewählte API. Wähle einen vertrauenswürdigen Dienst.',
+    auto: 'Fehlende Übersetzungen beim Abspielen automatisch erstellen und speichern. Es können Kosten anfallen.',
+    run: 'Per API übersetzen und speichern',
+    busy: 'KI übersetzt…',
+    shared: 'Alle sehen die gespeicherte Übersetzung mit dem Hinweis „KI-Übersetzung“.',
+    manual: 'Manuell · Ohne API',
+    copy: 'Prompt kopieren',
+    copied: 'Prompt kopiert',
+    fallback: 'Automatisches Kopieren nicht möglich. Markiere und kopiere den Prompt unten.',
+    paste: 'Sende den Prompt an eine KI und füge die vollständige Übersetzung mit [Nummern] hier ein.',
+    apply: 'KI-Übersetzung speichern',
+    invalid: '{count} Zeilen erwartet. Nummeriere ab [1] und übersetze jede Zeile.',
+    networkError: 'Keine gültige API-Antwort. Prüfe Endpunkt, Verbindung und CORS-Einstellungen.',
+    configError: 'Gib Modell, Schlüssel und separaten HTTPS-Endpunkt an. Lokal geht auch HTTP.',
+    storageError: 'Speichern fehlgeschlagen. Prüfe die Speicherberechtigungen im Browser.',
+    conflict: 'Text geändert oder Übersetzung bereits vorhanden. Lade den Text neu.',
+  },
   panel: {
     title: 'Songtext',
     tabSearch: 'Suchen',

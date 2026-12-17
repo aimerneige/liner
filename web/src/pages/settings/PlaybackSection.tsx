@@ -2,11 +2,14 @@ import { useT } from '../../i18n'
 import { useStore } from '../../lumina/core/store'
 import { HOYO_GLYPHS_URL } from '../../lumina/core/fonts'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { TranslationSettings } from '../../components/AITranslation'
+import { useUI } from '../../store/ui'
 import { Choice, Group, Row, Switch } from './parts'
 
 /** Device-level options of Now Playing; its own drawer keeps only the lyric effects, which want a live preview. */
 export function PlaybackSection() {
   const t = useT()
+  const canEdit = useUI((s) => s.me?.canEdit)
   const s = useStore((st) => st.settings)
   const set = useStore((st) => st.setSetting)
   const offsetCount = Object.keys(s.offsets).length
@@ -62,6 +65,11 @@ export function PlaybackSection() {
           <Switch label={t('settings.playback.hoyoFonts')} on={s.hoyoFonts} onChange={(v) => set('hoyoFonts', v)} />
         </Row>
       </Group>
+      {canEdit && (
+        <Group title={t('lyrics.ai.title')}>
+          <div className="set-row stacked"><TranslationSettings /></div>
+        </Group>
+      )}
       <Group title={t('settings.playback.lyricsSync')}>
         <Row label={t('settings.playback.personalOffsets')} hint={t('settings.playback.personalOffsetsHint')}>
           <button className="btn sm" disabled={offsetCount === 0} onClick={() => void clearOffsets()}>

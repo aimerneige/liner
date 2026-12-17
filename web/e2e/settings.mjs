@@ -140,6 +140,8 @@ await reader.click('.track >> nth=0')
 await reader.click('.sidebar button:has-text("正在播放")')
 await reader.waitForSelector('.dock')
 assert.equal(await reader.locator('.dock [title="编辑歌词 (L)"]').count(), 0)
+// A slow first render can leave the idle player controls hidden.
+await reader.mouse.move(720, 830)
 await reader.click('.dock [title="设置 (S)"]')
 // the drawer holds lyric effects only; timing and karaoke live on the settings page
 assert.equal(await reader.locator('.drawer .sec-title:has-text("同步校准")').count(), 0)
@@ -147,6 +149,8 @@ assert.equal(await reader.locator('.drawer button:has-text("优先伴奏音轨")
 await reader.click('.drawer button:has-text("更多设置")') // closes Now Playing
 await reader.waitForURL('**/settings/playback')
 await reader.waitForSelector('.np', { state: 'detached' })
+assert.equal(await reader.locator('.ai-settings').count(), 0)
+assert.equal(await status(reader, 'PATCH', '/songs/test/lyrics/ai-translation', {}), 403)
 await reader.goto(`${base}/cabinet`)
 await reader.waitForSelector('.spine')
 assert.equal(await reader.locator('button:has-text("整理唱片柜")').count(), 0)
@@ -191,6 +195,8 @@ await open('MIKA', READER + '3')
 
 // --- interface / playback ---
 await admin.click('.settings-nav a:has-text("播放")')
+await admin.waitForSelector('.ai-settings')
+assert.equal(await admin.locator('.ai-auto input').isChecked(), false)
 await admin.click('.seg button:has-text("均衡")')
 assert.equal(await admin.evaluate(() => JSON.parse(localStorage.getItem('lumina-settings')).state.settings.perf), 'balanced')
 await admin.click('.seg button:has-text("算法消除人声")')

@@ -4,6 +4,24 @@ import type { LyricLine, Lyrics } from './types'
 
 const EXT: Record<string, string> = { ttml: 'ttml', vtt: 'vtt', srt: 'srt', text: 'txt', yrc: 'lrc', lrc: 'lrc', elrc: 'lrc' }
 
+export function lineTag(start: number) {
+  const ms = Math.round(start * 1000)
+  const min = String(Math.floor(ms / 60000)).padStart(2, '0')
+  const sec = String(Math.floor(ms / 1000) % 60).padStart(2, '0')
+  return `[${min}:${sec}.${String(ms % 1000).padStart(3, '0')}]`
+}
+
+// AI results have exactly one line per vocal line. This preserves simultaneous
+// voices and works even if a plain lyric's estimated duration changes.
+function mergeAI(base: Lyrics, src: string): Lyrics {
+  const rows = src.split(/\r?\n/)
+  if (rows.length !== base.lines.length || !rows.every((row, i) =>
+    base.format === 'text' ? /^\[\d+:\d+\.\d+\]/.test(row) : row.startsWith(lineTag(base.lines[i].start)),
+  )) return mergeSecondary(base, src, 'translation')
+  const lines = base.lines.map((l, i) => ({ ...l, translation: l.translation || rows[i].slice(rows[i].indexOf(']') + 1).trim() }))
+  return { ...base, lines, hasTranslation: true }
+}
+
 /** Attach a secondary line-synced lyric (translation / romaji) by nearest start time. */
 export function mergeSecondary(base: Lyrics, src: string, field: 'translation' | 'romanization'): Lyrics {
   let extra: Lyrics
@@ -33,7 +51,7 @@ export function buildLyrics(p: LyricsPayload | undefined, duration = 0): Lyrics 
     console.warn('[lyrics] parse failed', e)
     return undefined
   }
-  if (p.translation) ly = mergeSecondary(ly, p.translation, 'translation')
+  if (p.translation) ly = p.translationAI ? mergeAI(ly, p.translation) : mergeSecondary(ly, p.translation, 'translation')
   if (p.romaji) ly = mergeSecondary(ly, p.romaji, 'romanization')
   return ly.lines.length ? ly : undefined
 }

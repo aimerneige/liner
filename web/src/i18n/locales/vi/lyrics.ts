@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'Bản dịch AI',
+    target: 'Dịch sang',
+    settings: 'Cài đặt API',
+    endpoint: 'URL API (tương thích OpenAI Chat Completions)',
+    model: 'Tên mô hình',
+    privacy: 'Khóa chỉ được lưu trong trình duyệt này. Trình duyệt gửi lời bài hát và khóa trực tiếp đến API bạn chọn. Hãy dùng dịch vụ đáng tin cậy.',
+    auto: 'Tự động dịch và lưu lời chưa có bản dịch khi phát. Có thể mất phí.',
+    run: 'Dịch qua API và lưu',
+    busy: 'AI đang dịch…',
+    shared: 'Mọi người sẽ thấy bản dịch đã lưu với nhãn “Bản dịch AI”.',
+    manual: 'Thủ công · Không cần API',
+    copy: 'Sao chép câu lệnh',
+    copied: 'Đã sao chép câu lệnh',
+    fallback: 'Không thể tự sao chép. Hãy chọn và sao chép câu lệnh bên dưới.',
+    paste: 'Gửi câu lệnh cho AI và dán toàn bộ bản dịch kèm [số dòng] vào đây.',
+    apply: 'Lưu bản dịch AI',
+    invalid: 'Cần {count} dòng. Đánh số từ [1] theo thứ tự và nhập bản dịch cho từng dòng.',
+    networkError: 'Phản hồi API không hợp lệ. Kiểm tra URL, kết nối và cài đặt CORS.',
+    configError: 'Nhập mô hình, khóa và URL HTTPS riêng. Có thể dùng HTTP trên máy cục bộ.',
+    storageError: 'Không thể lưu cài đặt. Kiểm tra quyền lưu trữ của trình duyệt.',
+    conflict: 'Lời bài hát đã thay đổi hoặc đã có bản dịch. Hãy tải lại lời.',
+  },
   panel: {
     title: 'Lời bài hát',
     tabSearch: 'Tìm trực tuyến',

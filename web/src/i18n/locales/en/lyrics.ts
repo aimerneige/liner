@@ -1,6 +1,29 @@
 import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
+  ai: {
+    title: 'AI translation',
+    target: 'Translate to',
+    settings: 'API settings',
+    endpoint: 'Endpoint URL (OpenAI Chat Completions compatible)',
+    model: 'Model name',
+    privacy: 'The key is stored only in this browser. Your browser sends lyrics and the key directly to the API you specify. Use a trusted service.',
+    auto: 'Automatically translate and save untranslated lyrics during playback. Charges may apply.',
+    run: 'Translate via API and save',
+    busy: 'Translating with AI…',
+    shared: 'All listeners will see the saved translation labeled “AI translation”.',
+    manual: 'Manual · No API needed',
+    copy: 'Copy prompt',
+    copied: 'Prompt copied',
+    fallback: 'Select and copy the prompt below. Automatic copying is unavailable.',
+    paste: 'Send the prompt to an AI and paste the full translation here, including [numbers].',
+    apply: 'Save AI translation',
+    invalid: 'Expected {count} lines. Number each line in order from [1] and include a translation on every line.',
+    networkError: 'No valid API response. Check the endpoint, connection and CORS settings.',
+    configError: 'Enter a model, key and separate HTTPS endpoint. Localhost can use HTTP.',
+    storageError: 'Could not save settings. Check browser storage permissions.',
+    conflict: 'Lyrics changed or a translation already exists. Reload the lyrics.',
+  },
   panel: {
     title: 'Lyrics',
     tabSearch: 'Search',
