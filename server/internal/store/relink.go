@@ -65,6 +65,7 @@ type linkUndo struct {
 
 	// songs: the target's replaced rows, and what pointed at the source
 	Lyric         *Lyric             `json:",omitempty"`
+	Translations  []LyricTranslation `json:",omitempty"`
 	Title         *SongTitle         `json:",omitempty"`
 	Mark          *SongMark          `json:",omitempty"`
 	Accompaniment *SongAccompaniment `json:",omitempty"`
@@ -255,12 +256,15 @@ func (st *linkState) setMeta(album string, m *AlbumMeta) error {
 	return st.tx.Create(&row).Error
 }
 
-func songTables() []any { return []any{&Lyric{}, &SongTitle{}, &SongMark{}, &SongAccompaniment{}} }
+func songTables() []any {
+	return []any{&Lyric{}, &LyricTranslation{}, &SongTitle{}, &SongMark{}, &SongAccompaniment{}}
+}
 
 func (st *linkState) moveSong(l *Relink, u *linkUndo) error {
 	if u.Took {
-		var errs [4]error
+		var errs [5]error
 		u.Lyric, errs[0] = one[Lyric](st.tx, "song_id", l.ToID)
+		errs[4] = st.tx.Where("song_id = ?", l.ToID).Find(&u.Translations).Error
 		u.Title, errs[1] = one[SongTitle](st.tx, "song_id", l.ToID)
 		u.Mark, errs[2] = one[SongMark](st.tx, "song_id", l.ToID)
 		u.Accompaniment, errs[3] = one[SongAccompaniment](st.tx, "song_id", l.ToID)
@@ -462,7 +466,11 @@ func (st *linkState) unlinkSong(l *Relink, u *linkUndo) error {
 			return err
 		}
 	}
-	return errors.Join(restore(st.tx, u.Lyric), restore(st.tx, u.Title), restore(st.tx, u.Mark), restore(st.tx, u.Accompaniment))
+	err := errors.Join(restore(st.tx, u.Lyric), restore(st.tx, u.Title), restore(st.tx, u.Mark), restore(st.tx, u.Accompaniment))
+	if err == nil && len(u.Translations) > 0 {
+		err = st.tx.Create(&u.Translations).Error
+	}
+	return err
 }
 
 // LinkHistory is the latest groups of links, newest first, each in the order

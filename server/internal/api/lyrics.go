@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -12,24 +13,25 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"liner/internal/langtag"
 	"liner/internal/lyrics"
 	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
 type LyricsView struct {
-	Found         bool   `json:"found"`
-	Stored        bool   `json:"stored"`
-	Source        string `json:"source,omitempty"`
-	SourceID      string `json:"sourceId,omitempty"`
-	Format        string `json:"format,omitempty"`
-	Content       string `json:"content,omitempty"`
-	Translation   string `json:"translation,omitempty"`
-	TranslationAI bool   `json:"translationAI,omitempty"`
-	Romaji        string `json:"romaji,omitempty"`
-	OffsetMs      int    `json:"offsetMs"`
-	Credits       string `json:"credits,omitempty"`
-	Instrumental  bool   `json:"instrumental"`
+	Found    bool   `json:"found"`
+	Stored   bool   `json:"stored"`
+	Source   string `json:"source,omitempty"`
+	SourceID string `json:"sourceId,omitempty"`
+	Format   string `json:"format,omitempty"`
+	Content  string `json:"content,omitempty"`
+	// Translations: one per language, ordered by language tag.
+	Translations []TranslationView `json:"translations,omitempty"`
+	Romaji       string            `json:"romaji,omitempty"`
+	OffsetMs     int               `json:"offsetMs"`
+	Credits      string            `json:"credits,omitempty"`
+	Instrumental bool              `json:"instrumental"`
 	// Kind is set when the song is marked as an accompaniment or instrumental:
 	// it then has no lyrics, whatever is stored or embedded.
 	Kind string `json:"kind,omitempty"`
@@ -40,12 +42,39 @@ type LyricsView struct {
 	UpdatedBy    string `json:"updatedBy,omitempty"`
 }
 
-func lyricView(l store.Lyric) LyricsView {
-	return LyricsView{
+type TranslationView struct {
+	Lang      string `json:"lang"`
+	Content   string `json:"content"`
+	AI        bool   `json:"ai,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
+	UpdatedBy string `json:"updatedBy,omitempty"`
+}
+
+func lyricView(l store.Lyric, ts []store.LyricTranslation) LyricsView {
+	v := LyricsView{
 		Found: true, Stored: true, Source: l.Source, SourceID: l.SourceID, Format: l.Format, Content: l.Content,
-		Translation: l.Translation, TranslationAI: l.TranslationAI, Romaji: l.Romaji, OffsetMs: l.OffsetMs, Credits: l.Credits,
+		Romaji: l.Romaji, OffsetMs: l.OffsetMs, Credits: l.Credits,
 		Instrumental: l.Instrumental, UpdatedAt: l.UpdatedAt.Format(time.RFC3339), UpdatedBy: l.UpdatedBy,
 	}
+	for _, t := range ts {
+		v.Translations = append(v.Translations, TranslationView{
+			Lang: t.Lang, Content: t.Content, AI: t.AI, UpdatedAt: t.UpdatedAt.Format(time.RFC3339), UpdatedBy: t.UpdatedBy,
+		})
+	}
+	return v
+}
+
+// storedLyrics is the song's saved lyric with its translations.
+func (s *Server) storedLyrics(id string) (LyricsView, error) {
+	var l store.Lyric
+	if err := s.db.First(&l, "song_id = ?", id).Error; err != nil {
+		return LyricsView{}, err
+	}
+	var ts []store.LyricTranslation
+	if err := s.db.Where("song_id = ?", id).Order("lang").Find(&ts).Error; err != nil {
+		return LyricsView{}, err
+	}
+	return lyricView(l, ts), nil
 }
 
 var (
@@ -113,9 +142,8 @@ func (s *Server) getLyrics(c *gin.Context) {
 
 // songLyrics is the song's saved lyric, else the one Navidrome has.
 func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
-	var l store.Lyric
-	if err := s.db.First(&l, "song_id = ?", id).Error; err == nil {
-		return lyricView(l)
+	if v, err := s.storedLyrics(id); err == nil {
+		return v
 	}
 	if s.sub == nil {
 		return LyricsView{Found: false}
@@ -142,24 +170,82 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 	return LyricsView{Found: false}
 }
 
+type translationInput struct {
+	Lang    string `json:"lang"`
+	Content string `json:"content"`
+	AI      bool   `json:"ai"`
+}
+
 type lyricsInput struct {
-	Format        string `json:"format"`
-	Content       string `json:"content"`
-	Translation   string `json:"translation"`
-	TranslationAI bool   `json:"translationAI"`
-	Romaji        string `json:"romaji"`
-	OffsetMs      int    `json:"offsetMs"`
-	Source        string `json:"source"`
-	SourceID      string `json:"sourceId"`
-	Credits       string `json:"credits"`
-	Instrumental  bool   `json:"instrumental"`
+	Format  string `json:"format"`
+	Content string `json:"content"`
+	// Translations replace all of the song's translations, one per language.
+	Translations []translationInput `json:"translations"`
+	// Translation (with TranslationLang) is a single translation, as search
+	// candidates and older clients give it; without a language it is guessed.
+	Translation     string `json:"translation"`
+	TranslationLang string `json:"translationLang"`
+	Romaji          string `json:"romaji"`
+	OffsetMs        int    `json:"offsetMs"`
+	Source          string `json:"source"`
+	SourceID        string `json:"sourceId"`
+	Credits         string `json:"credits"`
+	Instrumental    bool   `json:"instrumental"`
 }
 
 var lyricFormats = map[string]bool{"lrc": true, "elrc": true, "ttml": true, "yrc": true, "srt": true, "vtt": true, "text": true}
 
-func (s *Server) saveLyric(songID, user string, in lyricsInput) (store.Lyric, error) {
+// maxTranslations per song, which is more languages than anyone keeps.
+const maxTranslations = 32
+
+var errTranslations = fmt.Errorf("each translation needs a language tag, at most once and %d in all", maxTranslations)
+
+// translations validates the input's translations; empty ones are dropped.
+func (in lyricsInput) translations() ([]translationInput, error) {
+	list := in.Translations
+	if t := strings.TrimSpace(in.Translation); t != "" {
+		lang := in.TranslationLang
+		if lang == "" {
+			lang = langtag.Guess(t)
+		}
+		list = append(list, translationInput{Lang: lang, Content: t})
+	}
+	var out []translationInput
+	seen := map[string]bool{}
+	for _, t := range list {
+		t.Content = strings.TrimSpace(t.Content)
+		if t.Content == "" {
+			continue
+		}
+		t.Lang = langtag.Normalize(t.Lang)
+		if t.Lang == "" || seen[t.Lang] {
+			return nil, errTranslations
+		}
+		seen[t.Lang] = true
+		out = append(out, t)
+	}
+	if len(out) > maxTranslations {
+		return nil, errTranslations
+	}
+	return out, nil
+}
+
+func (in lyricsInput) size() int {
+	n := len(in.Content) + len(in.Translation) + len(in.Romaji)
+	for _, t := range in.Translations {
+		n += len(t.Content)
+	}
+	return n
+}
+
+// saveLyric replaces the song's lyric and all of its translations. A
+// translation saved again as it was keeps who last changed it and when.
+func (s *Server) saveLyric(songID, user string, in lyricsInput) (LyricsView, error) {
 	in.Content = strings.TrimSpace(in.Content)
-	in.Translation = strings.TrimSpace(in.Translation)
+	translations, err := in.translations()
+	if err != nil {
+		return LyricsView{}, err
+	}
 	if in.Format == "" || !lyricFormats[in.Format] {
 		in.Format = DetectFormat(in.Content)
 	}
@@ -167,13 +253,40 @@ func (s *Server) saveLyric(songID, user string, in lyricsInput) (store.Lyric, er
 		in.Source = "manual"
 	}
 	l := store.Lyric{
-		SongID: songID, Format: in.Format, Content: in.Content, Translation: in.Translation,
-		TranslationAI: in.TranslationAI && in.Translation != "",
-		Romaji:        strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
+		SongID: songID, Format: in.Format, Content: in.Content,
+		Romaji: strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
 		Credits: in.Credits, Instrumental: in.Instrumental, UpdatedBy: user,
 	}
-	err := s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&l).Error
-	return l, err
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&l).Error; err != nil {
+			return err
+		}
+		var old []store.LyricTranslation
+		if err := tx.Where("song_id = ?", songID).Find(&old).Error; err != nil {
+			return err
+		}
+		kept := map[string]store.LyricTranslation{}
+		for _, t := range old {
+			kept[t.Lang] = t
+		}
+		if err := tx.Where("song_id = ?", songID).Delete(&store.LyricTranslation{}).Error; err != nil {
+			return err
+		}
+		for _, t := range translations {
+			row := store.LyricTranslation{SongID: songID, Lang: t.Lang, Content: t.Content, AI: t.AI, UpdatedBy: user}
+			if o, ok := kept[t.Lang]; ok && o.Content == t.Content && o.AI == t.AI {
+				row = o
+			}
+			if err := tx.Create(&row).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return LyricsView{}, err
+	}
+	return s.storedLyrics(songID)
 }
 
 func (s *Server) putLyrics(c *gin.Context) {
@@ -190,20 +303,25 @@ func (s *Server) putLyrics(c *gin.Context) {
 		bad(c, "content required (or mark as instrumental)")
 		return
 	}
-	if len(in.Content)+len(in.Translation)+len(in.Romaji) > 4<<20 {
+	if in.size() > 4<<20 {
 		bad(c, "lyrics too large")
 		return
 	}
-	l, err := s.saveLyric(c.Param("id"), session(c).Username, in)
+	if _, err := in.translations(); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	v, err := s.saveLyric(c.Param("id"), session(c).Username, in)
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, lyricView(l))
+	c.JSON(200, v)
 }
 
-// addAITranslation only fills an empty translation. A slow model or a pasted
-// response must never replace edits made while it was being translated.
+// addAITranslation adds a translation in a language the song has none in. A
+// slow model or a pasted response must never replace edits made while it was
+// being translated, nor a translation someone saved meanwhile.
 func (s *Server) addAITranslation(c *gin.Context) {
 	var in struct {
 		Content     string `json:"content"`
@@ -214,7 +332,11 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		bad(c, "content and translation required")
 		return
 	}
-	id := c.Param("id")
+	id, lang := c.Param("id"), langtag.Normalize(c.Param("lang"))
+	if lang == "" || lang == langtag.Unknown {
+		bad(c, "language tag required")
+		return
+	}
 	conflict := func() {
 		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated"})
 	}
@@ -223,41 +345,75 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		return
 	}
 	v := s.songLyrics(c, id)
-	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Translation != "" {
+	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content {
 		conflict()
 		return
 	}
-	if len(v.Content)+len(in.Translation)+len(v.Romaji) > 4<<20 {
+	size := len(v.Content) + len(in.Translation) + len(v.Romaji)
+	for _, t := range v.Translations {
+		if t.Lang == lang {
+			conflict()
+			return
+		}
+		size += len(t.Content)
+	}
+	if size > 4<<20 {
 		bad(c, "lyrics too large")
 		return
 	}
-	user, translation := session(c).Username, strings.TrimSpace(in.Translation)
-	var res *gorm.DB
-	if v.Stored {
-		res = s.db.Model(&store.Lyric{}).
-			Where("song_id = ? AND content = ? AND translation = ? AND instrumental = ?", id, v.Content, "", false).
-			Updates(map[string]any{"translation": translation, "translation_ai": true, "updated_by": user})
-	} else {
-		// Save the embedded original with its format and offset. If someone
-		// just saved a lyric of their own, keep it.
-		res = s.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.Lyric{
-			SongID: id, Format: v.Format, Content: v.Content, Source: v.Source, OffsetMs: v.OffsetMs,
-			Translation: translation, TranslationAI: true, UpdatedBy: user,
-		})
-	}
-	if res.Error != nil {
-		fail(c, res.Error)
+	if len(v.Translations) >= maxTranslations {
+		bad(c, errTranslations.Error())
 		return
 	}
-	if res.RowsAffected == 0 {
+	user, translation := session(c).Username, strings.TrimSpace(in.Translation)
+	changed := errors.New("changed")
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		var res *gorm.DB
+		if v.Stored {
+			// the lyric must still be the one that was translated
+			res = tx.Model(&store.Lyric{}).
+				Where("song_id = ? AND content = ? AND instrumental = ?", id, v.Content, false).
+				Update("updated_by", user)
+		} else {
+			// Save the embedded original with its format and offset. If someone
+			// just saved a lyric of their own, keep it.
+			res = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.Lyric{
+				SongID: id, Format: v.Format, Content: v.Content, Source: v.Source, OffsetMs: v.OffsetMs, UpdatedBy: user,
+			})
+		}
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return changed
+		}
+		res = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.LyricTranslation{
+			SongID: id, Lang: lang, Content: translation, AI: true, UpdatedBy: user,
+		})
+		if res.Error == nil && res.RowsAffected == 0 {
+			return changed
+		}
+		return res.Error
+	})
+	if errors.Is(err, changed) {
 		conflict()
+		return
+	}
+	if err != nil {
+		fail(c, err)
 		return
 	}
 	c.JSON(200, s.songLyrics(c, id))
 }
 
 func (s *Server) deleteLyrics(c *gin.Context) {
-	if err := s.db.Delete(&store.Lyric{}, "song_id = ?", c.Param("id")).Error; err != nil {
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Delete(&store.LyricTranslation{}, "song_id = ?", c.Param("id")).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&store.Lyric{}, "song_id = ?", c.Param("id")).Error
+	})
+	if err != nil {
 		fail(c, err)
 		return
 	}
@@ -283,7 +439,7 @@ func candidateInput(cand lyrics.Candidate) lyricsInput {
 		content, format = cand.Plain, "text"
 	}
 	return lyricsInput{
-		Format: format, Content: content, Translation: cand.Translation, Romaji: cand.Romaji,
+		Format: format, Content: content, Translation: cand.Translation, TranslationLang: cand.TranslationLang, Romaji: cand.Romaji,
 		Source: cand.Provider, SourceID: cand.ID, Credits: cand.Credits, Instrumental: cand.Instrumental,
 	}
 }
@@ -344,10 +500,10 @@ func (s *Server) autoLyrics(c *gin.Context) {
 	}
 	r := s.autoOne(c, *so, session(c).Username, c.Query("overwrite") == "true")
 	if r.Status == "saved" {
-		var l store.Lyric
-		s.db.First(&l, "song_id = ?", so.ID)
-		c.JSON(200, gin.H{"result": r, "lyrics": lyricView(l)})
-		return
+		if v, err := s.storedLyrics(so.ID); err == nil {
+			c.JSON(200, gin.H{"result": r, "lyrics": v})
+			return
+		}
 	}
 	c.JSON(200, gin.H{"result": r})
 }

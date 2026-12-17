@@ -234,7 +234,7 @@ func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
 				Key: "netease:" + id, Provider: "netease", ID: id,
 				Title: s.Title, Artist: s.Artist, Album: s.Album, Duration: s.Duration,
 				Instrumental: l.instrumental, Synced: synced, WordSynced: l.wordSynced,
-				Translation: trans, Romaji: romaji, Credits: strings.Join(l.credits, " · "),
+				Translation: trans, TranslationLang: neteaseTranslationLang(trans), Romaji: romaji, Credits: strings.Join(l.credits, " · "),
 			}
 		}()
 	}
@@ -246,4 +246,12 @@ func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
 		}
 	}
 	return res, nil
+}
+
+// neteaseTranslationLang: NetEase translations are in simplified Chinese.
+func neteaseTranslationLang(trans string) string {
+	if strings.TrimSpace(trans) == "" {
+		return ""
+	}
+	return "zh-CN"
 }

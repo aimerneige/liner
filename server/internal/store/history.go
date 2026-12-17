@@ -57,7 +57,7 @@ type Play struct {
 	Kind string `gorm:"size:16" json:"kind,omitempty"`
 	// AlbumSongs is how many songs of the album one has to hear for the whole
 	// album, as Navidrome had it then: no accompaniments.
-	AlbumSongs int `json:"-"`
+	AlbumSongs int       `json:"-"`
 	CreatedAt  time.Time `json:"-"`
 	UpdatedAt  time.Time `json:"-"`
 }

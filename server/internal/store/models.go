@@ -105,22 +105,33 @@ type BookletPage struct {
 }
 
 // Lyric is the saved lyric for a Navidrome song. Content is the main lyric
-// (LRC / enhanced LRC / TTML / YRC / SRT / plain); Translation and Romaji are
-// optional line-synced LRC aligned by timestamp in the client.
+// (LRC / enhanced LRC / TTML / YRC / SRT / plain); Romaji is optional
+// line-synced LRC aligned by timestamp in the client. Translations are kept
+// one per language in LyricTranslation.
 type Lyric struct {
-	SongID        string `gorm:"primaryKey;size:64"`
-	Format        string `gorm:"size:16"`
-	Content       string
-	Translation   string
-	TranslationAI bool `gorm:"column:translation_ai;not null;default:false"`
-	Romaji        string
-	OffsetMs      int
-	Source        string `gorm:"size:32"` // lrclib | netease | upload | manual | navidrome
-	SourceID      string `gorm:"size:64"`
-	Credits       string `gorm:"size:512"`
-	Instrumental  bool
-	UpdatedAt     time.Time
-	UpdatedBy     string `gorm:"size:191"`
+	SongID       string `gorm:"primaryKey;size:64"`
+	Format       string `gorm:"size:16"`
+	Content      string
+	Romaji       string
+	OffsetMs     int
+	Source       string `gorm:"size:32"` // lrclib | netease | upload | manual | navidrome
+	SourceID     string `gorm:"size:64"`
+	Credits      string `gorm:"size:512"`
+	Instrumental bool
+	UpdatedAt    time.Time
+	UpdatedBy    string `gorm:"size:191"`
+}
+
+// LyricTranslation is a song's lyric translated into one language: line-synced
+// LRC, aligned to the lyric by timestamp in the client. Lang is a BCP 47 tag,
+// or "und" when nobody said which language it is.
+type LyricTranslation struct {
+	SongID    string `gorm:"primaryKey;size:64"`
+	Lang      string `gorm:"primaryKey;size:35"`
+	Content   string
+	AI        bool `gorm:"column:ai;not null;default:false"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
 }
 
 // SongAccompaniment links a song to another Navidrome audio track that serves

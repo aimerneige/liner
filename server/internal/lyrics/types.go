@@ -16,22 +16,24 @@ type Query struct {
 }
 
 type Candidate struct {
-	Key          string   `json:"key"`
-	Provider     string   `json:"provider"`
-	ID           string   `json:"id"`
-	Title        string   `json:"title"`
-	Artist       string   `json:"artist"`
-	Album        string   `json:"album"`
-	Duration     float64  `json:"duration"`
-	Instrumental bool     `json:"instrumental"`
-	Synced       string   `json:"synced,omitempty"` // LRC or enhanced LRC
-	Plain        string   `json:"plain,omitempty"`
-	WordSynced   bool     `json:"wordSynced"`
-	Translation  string   `json:"translation,omitempty"`
-	Romaji       string   `json:"romaji,omitempty"`
-	Credits      string   `json:"credits,omitempty"`
-	Score        float64  `json:"score"`
-	DurationDiff *float64 `json:"durationDiff,omitempty"`
+	Key          string  `json:"key"`
+	Provider     string  `json:"provider"`
+	ID           string  `json:"id"`
+	Title        string  `json:"title"`
+	Artist       string  `json:"artist"`
+	Album        string  `json:"album"`
+	Duration     float64 `json:"duration"`
+	Instrumental bool    `json:"instrumental"`
+	Synced       string  `json:"synced,omitempty"` // LRC or enhanced LRC
+	Plain        string  `json:"plain,omitempty"`
+	WordSynced   bool    `json:"wordSynced"`
+	Translation  string  `json:"translation,omitempty"`
+	// TranslationLang is the language of Translation, or "" if unknown.
+	TranslationLang string   `json:"translationLang,omitempty"`
+	Romaji          string   `json:"romaji,omitempty"`
+	Credits         string   `json:"credits,omitempty"`
+	Score           float64  `json:"score"`
+	DurationDiff    *float64 `json:"durationDiff,omitempty"`
 }
 
 type Provider interface {
