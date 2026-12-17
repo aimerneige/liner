@@ -52,7 +52,7 @@ Liner 想把它们找回来：
 ### 📀 黑胶唱机与 CD 机
 
 - **黑胶**：唱头随进度从外圈移向内圈，拖动唱头就能定位；停止时唱臂自动收回。
-- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词。
+- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词（字体为 [方舟像素字体](https://github.com/TakWolf/ark-pixel-font) 与 [GNU Unifont](https://unifoundry.com/unifont/index.html)，SIL OFL 1.1）。
 
 ### 🌐 歌词的获取、编辑与翻译
 
@@ -100,19 +100,8 @@ docker compose up -d --build
 
 默认使用 SQLite，也可以换成 PostgreSQL 或 MySQL。备份、字体、环境变量、反向代理等部署细节见 [技术参考](docs/technical-reference.md)。
 
-## 致谢
-
-Liner 整合并重写了三个前作：
-
-- **cd-cabinet-website**：CD 珠宝盒的外观复刻与动画
-- **lumina-lyrics**：歌词解析、逐字歌词动画与视觉风格
-- **get-lyrics-website**：在线歌词搜索与匹配
-
-CD 机点阵屏使用 [方舟像素字体](https://github.com/TakWolf/ark-pixel-font) 和 [GNU Unifont](https://unifoundry.com/unifont/index.html)（SIL OFL 1.1）。
-
 ## 文档
 
 - [技术参考（归档）](docs/technical-reference.md)：架构、配置项、API、本地开发与测试
 - [珠宝盒术语规范](docs/jewel-case-terminology.md)
-- [参考项目对照清单](docs/reference-gaps.md)
 - [界面多语言说明](web/src/i18n/README.md)
