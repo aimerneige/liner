@@ -1,6 +1,10 @@
 import { useCallback } from 'react'
 import { create } from 'zustand'
+import { de } from './locales/de'
 import { en } from './locales/en'
+import { es } from './locales/es'
+import { fr } from './locales/fr'
+import { it } from './locales/it'
 import { ja } from './locales/ja'
 import { ko } from './locales/ko'
 import { vi } from './locales/vi'
@@ -30,6 +34,10 @@ export const MESSAGES: Record<Locale, TranslationSchema> = {
   ko,
   vi,
   en,
+  de,
+  fr,
+  it,
+  es,
 }
 
 function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, string> = {}): Record<string, string> {
@@ -49,6 +57,10 @@ const FLAT: Record<Locale, Record<string, string>> = {
   ko: flatten(ko),
   vi: flatten(vi),
   en: flatten(en),
+  de: flatten(de),
+  fr: flatten(fr),
+  it: flatten(it),
+  es: flatten(es),
 }
 
 export function isSupportedLocale(value: unknown): value is Locale {
@@ -69,6 +81,9 @@ export function normalizeLocale(tag: string | undefined | null): Locale | null {
   if (lower === 'ko' || lower.startsWith('ko-')) return 'ko'
   if (lower === 'vi' || lower.startsWith('vi-')) return 'vi'
   if (lower === 'en' || lower.startsWith('en-')) return 'en'
+  for (const code of ['de', 'fr', 'it', 'es'] as const) {
+    if (lower === code || lower.startsWith(`${code}-`)) return code
+  }
   return null
 }
 

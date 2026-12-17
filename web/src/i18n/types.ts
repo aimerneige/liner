@@ -1,6 +1,6 @@
 import type { zhCN } from './locales/zh-CN'
 
-export const SUPPORTED_LOCALES = ['zh-CN', 'zh-HK', 'zh-TW', 'ja', 'ko', 'vi', 'en'] as const
+export const SUPPORTED_LOCALES = ['zh-CN', 'zh-HK', 'zh-TW', 'ja', 'ko', 'vi', 'en', 'de', 'fr', 'it', 'es'] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 
@@ -19,6 +19,10 @@ export const LOCALE_LIST: readonly LocaleMeta[] = [
   { code: 'ko', label: '한국어', shortLabel: '한', htmlLang: 'ko' },
   { code: 'vi', label: 'Tiếng Việt', shortLabel: 'VI', htmlLang: 'vi' },
   { code: 'en', label: 'English', shortLabel: 'EN', htmlLang: 'en' },
+  { code: 'de', label: 'Deutsch', shortLabel: 'DE', htmlLang: 'de' },
+  { code: 'fr', label: 'Français', shortLabel: 'FR', htmlLang: 'fr' },
+  { code: 'it', label: 'Italiano', shortLabel: 'IT', htmlLang: 'it' },
+  { code: 'es', label: 'Español', shortLabel: 'ES', htmlLang: 'es' },
 ] as const
 
 export type DeepStringRecord<T> = {

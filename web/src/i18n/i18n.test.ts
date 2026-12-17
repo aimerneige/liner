@@ -77,7 +77,16 @@ describe('i18n runtime behavior', () => {
     expect(normalizeLocale('vi')).toBe('vi')
     expect(normalizeLocale('vi-VN')).toBe('vi')
     expect(normalizeLocale('en-US')).toBe('en')
-    expect(normalizeLocale('fr-FR')).toBeNull()
+    expect(normalizeLocale('de-DE')).toBe('de')
+    expect(normalizeLocale('de-AT')).toBe('de')
+    expect(normalizeLocale('fr-FR')).toBe('fr')
+    expect(normalizeLocale('fr-CA')).toBe('fr')
+    expect(normalizeLocale('it')).toBe('it')
+    expect(normalizeLocale('it-CH')).toBe('it')
+    expect(normalizeLocale('es-ES')).toBe('es')
+    expect(normalizeLocale('es-419')).toBe('es')
+    expect(normalizeLocale('pt-BR')).toBeNull()
+    expect(normalizeLocale('ru')).toBeNull()
     expect(normalizeLocale(undefined)).toBeNull()
   })
 
@@ -95,6 +104,10 @@ describe('i18n runtime behavior', () => {
     expect(translateFor('ko', 'library.cabinet.count', { count: 12 })).toContain('12')
     expect(translateFor('vi', 'library.cabinet.count', { count: 12 })).toContain('12')
     expect(translateFor('en', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
+    expect(translateFor('de', 'library.cabinet.count', { count: 12 })).toBe('12 Alben')
+    expect(translateFor('fr', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
+    expect(translateFor('it', 'library.cabinet.count', { count: 12 })).toBe('12 album')
+    expect(translateFor('es', 'library.cabinet.count', { count: 12 })).toBe('12 álbumes')
   })
 
   it('switches locale reactively, persists to localStorage, and updates html lang', () => {

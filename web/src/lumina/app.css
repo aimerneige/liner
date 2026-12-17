@@ -722,6 +722,11 @@ input[type='range']::-moz-range-thumb {
   gap: 10px;
   font-size: 0.85rem;
 }
+.sl-l {
+  hyphens: auto;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
 .sl-v {
   text-align: right;
   font-variant-numeric: tabular-nums;

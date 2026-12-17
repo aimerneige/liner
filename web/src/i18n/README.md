@@ -16,10 +16,14 @@ src/i18n/
     ├── ja/           # Japanese
     ├── ko/           # Korean
     ├── vi/           # Vietnamese
-    └── en/           # English
+    ├── en/           # English
+    ├── de/           # German
+    ├── fr/           # French
+    ├── it/           # Italian
+    └── es/           # Spanish
 ```
 
-Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`, `settings`) to keep files small and avoid merge conflicts.
+Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`, `settings`, `stats`) to keep files small and avoid merge conflicts.
 
 ## Usage
 
@@ -46,7 +50,7 @@ toast(t('player.queue.enqueued', { count: songs.length }))
 
 ### Adding or Renaming a Key
 1. Add or update the key in the appropriate domain module under `src/i18n/locales/zh-CN/`.
-2. Add the matching key in `src/i18n/locales/ja/` and `src/i18n/locales/en/`.
+2. Add the matching key in every other locale under `src/i18n/locales/`.
 3. Run `npm run typecheck && npm test` — TypeScript enforces exact key parity and placeholder parameter types, and `i18n.test.ts` checks that every `{placeholder}` matches across all locales and no string is empty.
 
 ### Adding a New Locale
