@@ -167,6 +167,8 @@ export const packaging = {
       uploadSheet: '上传扫描图',
       uploadCover: '上传封面',
       recut: '调整切线',
+      backTurn: '盒内封底朝向',
+      backTurnHint: '歌词本封底在前盖内侧的朝向。上下翻开的歌词本在盒内仍正放，所以封底是倒过来的。',
       recutName: '{label}（调整切线）',
       dropTitle: '点击或拖入整张扫描图',
       fromLibrary: '来自曲库',

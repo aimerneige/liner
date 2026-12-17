@@ -81,6 +81,9 @@ export interface Album extends Partial<TrayConfig> {
   bookletPages?: BookletPage[]
   /** 'booklet' 为骑马钉小册子（默认），'sheet' 为折叠海报。 */
   bookletFormat?: BookletFormat
+  bookletOpens?: BookletOpening
+  /** degrees the booklet's back is turned inside the lid; absent: see bookletBackTurn */
+  bookletBackTurn?: number
   backCoverUrl?: string
   backInsideUrl?: string
   spineUrl?: string

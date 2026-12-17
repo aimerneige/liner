@@ -54,6 +54,8 @@ import {
 import { BookletReader } from './BookletReader'
 import type { BookletFormat, BookletOpening, CaseType } from '../packaging/types'
 import { turnPicture } from '../packaging/cropArtwork'
+import { bookletBackTurn } from '../packaging/booklet'
+import { TurnButtons } from './ArtworkCropper'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -572,6 +574,22 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
               />
             )
           })
+        )}
+        {kind === 'booklet' && (
+          <span className="ed-panel-state ed-back-turn" title={t('packaging.editor.art.backTurnHint')}>
+            {t('packaging.editor.art.backTurn')}
+            <span className="chip" data-turn={art.insideFrontCoverTurn}>
+              {art.insideFrontCoverTurn}°
+            </span>
+            <TurnButtons
+              onTurn={(by) =>
+                void run('booklet', async () => {
+                  await savePack({ bookletBackTurn: (bookletBackTurn(album.packaging ?? {}) + by + 360) % 360 })
+                  await onChanged()
+                })
+              }
+            />
+          </span>
         )}
       </SheetCard>
     )

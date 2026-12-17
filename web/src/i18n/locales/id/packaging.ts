@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Unggah pindaian',
       uploadCover: 'Unggah sampul',
       recut: 'Sesuaikan potongan',
+      backTurn: 'Sampul belakang di tutup',
+      backTurnHint: 'Arah sampul belakang buklet di sisi dalam tutup. Buklet yang dibuka ke atas tetap tegak di dalam casing, jadi sampul belakangnya terbalik.',
       recutName: '{label} (sesuaikan potongan)',
       dropTitle: 'Klik atau jatuhkan pindaian utuh',
       fromLibrary: 'Dari pustaka',

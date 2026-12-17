@@ -284,6 +284,8 @@ export interface Packaging extends Partial<TrayConfig> {
   bookletFormat?: BookletFormat
   /** booklet and accordion: which way it opens; absent = 'side' */
   bookletOpens?: BookletOpening
+  /** quarter turns of the booklet's back as it lies in the lid, in degrees; absent = automatic */
+  bookletBackTurn?: number
   spineWidthMm?: number
   obiEnabled?: boolean
   obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }

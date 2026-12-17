@@ -2,6 +2,7 @@
 // generated artwork in the album's colours where there is not, plus physical
 // case geometry (caseType, outer mm dimensions, tray material, disc formats).
 import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UNITS_PER_MM } from './album'
+import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
 import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
 import { getObiLayout } from './obi'
@@ -37,6 +38,8 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   spineWidthMm: number
   frontCover: string
   insideFrontCover: string
+  /** clockwise degrees insideFrontCover is turned in the lid (a booklet's back; paper cases: 0) */
+  insideFrontCoverTurn: number
   backInlay: string
   innerInlay: string
   hasInnerInlayUpload: boolean
@@ -133,6 +136,7 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
     hasFlipTray: discLabels.length > 1,
     frontCover: album.frontCoverUrl || album.coverUrl,
     insideFrontCover: getInnerArtwork(album, 'booklet'),
+    insideFrontCoverTurn: getCaseSpec(album).hasPlasticShell ? bookletBackTurn(album) : 0,
     backInlay: getBackCoverArtwork(album),
     innerInlay: getInnerArtwork(album, 'back'),
     hasInnerInlayUpload: Boolean(album.backInsideUrl),

@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Importer un scan',
       uploadCover: 'Importer une pochette',
       recut: 'Ajuster les découpes',
+      backTurn: 'Dos dans le couvercle',
+      backTurnHint: 'Sens du dos du livret dans le couvercle. Un livret qui s’ouvre vers le haut est rangé droit dans le boîtier : son dos apparaît donc à l’envers.',
       recutName: '{label} (ajuster les découpes)',
       dropTitle: 'Cliquez ou déposez le scan entier',
       fromLibrary: 'Depuis la bibliothèque',

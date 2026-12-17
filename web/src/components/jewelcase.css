@@ -1380,3 +1380,6 @@
 .cv .jc-corner:is(:hover, :focus-visible)::after { opacity: 1 }
 /* the lid's corners lie over the booklet, which may be white */
 .cv .jc-lid-in .jc-corner::after { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0008) }
+
+/* the booklet's back as it lies in the lid, e.g. upside down for one that opens upward */
+.jc-lid-in-paper[data-turn] img { rotate: var(--inside-turn); }

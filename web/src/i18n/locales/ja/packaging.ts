@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'スキャンをアップロード',
       uploadCover: 'ジャケットをアップロード',
       recut: '切り取り線を調整',
+      backTurn: 'ケース内の裏表紙',
+      backTurnHint: 'ふた内側に見える裏表紙の向き。上下開きのブックレットもケースには正位置で入るため、裏表紙は逆さまになります。',
       recutName: '{label}（切り取り線を調整）',
       dropTitle: 'クリックまたはスキャン全体をドロップ',
       fromLibrary: 'ライブラリの画像',

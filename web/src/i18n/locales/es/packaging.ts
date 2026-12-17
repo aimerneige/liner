@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Subir escaneo',
       uploadCover: 'Subir portada',
       recut: 'Ajustar cortes',
+      backTurn: 'Contraportada en la tapa',
+      backTurnHint: 'Cómo queda la contraportada del libreto dentro de la tapa. Un libreto que se abre hacia arriba va derecho en la caja, así que su contraportada queda al revés.',
       recutName: '{label} (ajustar cortes)',
       dropTitle: 'Haz clic o suelta el escaneo completo',
       fromLibrary: 'De la biblioteca',

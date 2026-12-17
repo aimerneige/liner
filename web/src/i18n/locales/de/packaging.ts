@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Scan hochladen',
       uploadCover: 'Cover hochladen',
       recut: 'Schnitte anpassen',
+      backTurn: 'Rückseite im Deckel',
+      backTurnHint: 'Wie die Rückseite des Booklets im Deckel liegt. Ein nach oben öffnendes Booklet steckt aufrecht in der Hülle, daher steht seine Rückseite auf dem Kopf.',
       recutName: '{label} (Schnitte anpassen)',
       dropTitle: 'Klicken oder den ganzen Scan hierher ziehen',
       fromLibrary: 'Aus der Bibliothek',

@@ -118,6 +118,8 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
     coverSwatches: p?.coverSwatches,
     bookletFormat: p?.bookletFormat,
+    bookletOpens: p?.bookletOpens,
+    bookletBackTurn: p?.bookletBackTurn,
     shelfId: '',
     order: 0,
     discs,

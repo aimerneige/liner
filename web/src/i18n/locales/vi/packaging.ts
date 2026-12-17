@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Tải bản quét lên',
       uploadCover: 'Tải ảnh bìa lên',
       recut: 'Chỉnh đường cắt',
+      backTurn: 'Bìa sau trong nắp',
+      backTurnHint: 'Hướng bìa sau của booklet ở mặt trong nắp. Booklet mở lên trên vẫn đặt thẳng trong hộp, nên bìa sau bị lộn ngược.',
       recutName: '{label} (chỉnh đường cắt)',
       dropTitle: 'Nhấp hoặc kéo thả toàn bộ bản quét',
       fromLibrary: 'Từ thư viện',

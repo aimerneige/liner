@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: '上傳掃描圖',
       uploadCover: '上傳封面',
       recut: '調整切線',
+      backTurn: '盒內封底方向',
+      backTurnHint: '歌詞本封底在前蓋內側的方向。上下翻開的歌詞本在盒內仍正放，所以封底是倒過來的。',
       recutName: '{label}（調整切線）',
       dropTitle: '點擊或拖入整張掃描圖',
       fromLibrary: '來自音樂庫',

@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Enviar digitalização',
       uploadCover: 'Enviar capa',
       recut: 'Ajustar cortes',
+      backTurn: 'Contracapa na tampa',
+      backTurnHint: 'Como a contracapa do encarte fica dentro da tampa. Um encarte que abre para cima fica em pé na caixa, por isso a contracapa aparece de cabeça para baixo.',
       recutName: '{label} (ajustar cortes)',
       dropTitle: 'Clique ou solte a digitalização inteira',
       fromLibrary: 'Da biblioteca',

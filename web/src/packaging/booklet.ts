@@ -64,3 +64,15 @@ export function foldGrid(format: 'accordion' | 'sheet', count: number, top = fal
   }
   return { columns, rows: Math.ceil(count / columns) }
 }
+
+/**
+ * How far (degrees, clockwise) the booklet's back is turned where it shows
+ * inside the lid. A booklet that opens upward still lies upright in the case,
+ * so its back, printed to be read after turning the cover up, shows upside
+ * down there. A turn set by hand takes precedence.
+ */
+export function bookletBackTurn(p: { bookletFormat?: string; bookletOpens?: string; bookletBackTurn?: number }): number {
+  const auto = p.bookletOpens === 'top' && p.bookletFormat !== 'sheet' ? 180 : 0
+  const turn = Math.round((p.bookletBackTurn ?? auto) / 90) * 90
+  return ((turn % 360) + 360) % 360
+}

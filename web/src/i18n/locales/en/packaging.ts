@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Upload scan',
       uploadCover: 'Upload cover',
       recut: 'Adjust cuts',
+      backTurn: 'Back in the lid',
+      backTurnHint: 'How the booklet’s back lies inside the lid. A booklet that opens upward sits upright in the case, so its back shows upside down.',
       recutName: '{label} (adjust cuts)',
       dropTitle: 'Click or drop the whole scan',
       fromLibrary: 'From library',

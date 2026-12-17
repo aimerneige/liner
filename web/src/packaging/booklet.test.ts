@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foldGrid, getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
+import { bookletBackTurn, foldGrid, getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
 
 describe('booklet layout', () => {
   it('keeps an even page count by adding a blank inside back cover', () => {
@@ -33,5 +33,17 @@ describe('folded inserts', () => {
     expect(foldGrid('accordion', 1, true)).toEqual({ columns: 1, rows: 3 })
     expect(foldGrid('accordion', 5, true)).toEqual({ columns: 1, rows: 5 })
     expect(foldGrid('sheet', 5, true)).toEqual({ columns: 3, rows: 2 })
+  })
+})
+
+describe('booklet back in the lid', () => {
+  it('lies upside down for a booklet that opens upward, unless turned by hand', () => {
+    expect(bookletBackTurn({})).toBe(0)
+    expect(bookletBackTurn({ bookletOpens: 'top' })).toBe(180)
+    expect(bookletBackTurn({ bookletOpens: 'top', bookletFormat: 'accordion' })).toBe(180)
+    expect(bookletBackTurn({ bookletOpens: 'top', bookletFormat: 'sheet' })).toBe(0)
+    expect(bookletBackTurn({ bookletOpens: 'top', bookletBackTurn: 0 })).toBe(0)
+    expect(bookletBackTurn({ bookletBackTurn: -90 })).toBe(270)
+    expect(bookletBackTurn({ bookletBackTurn: 450 })).toBe(90)
   })
 })

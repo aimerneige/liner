@@ -698,7 +698,15 @@ export function JewelCase({
                 <div className="jc-glare" />
               </div>
               <div className="jc-face jc-lid-in">
-                <div className="jc-lid-in-paper" data-mesh="insideFrontCover" inert={!open || page > 0}>{inside}</div>
+                <div
+                  className="jc-lid-in-paper"
+                  data-mesh="insideFrontCover"
+                  data-turn={art.insideFrontCoverTurn || undefined}
+                  style={{ '--inside-turn': art.insideFrontCoverTurn + 'deg' } as CSSProperties}
+                  inert={!open || page > 0}
+                >
+                  {inside}
+                </div>
                 {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
                 {art.hasPlasticShell && (
                   <div className="jc-side-stops" aria-hidden="true">

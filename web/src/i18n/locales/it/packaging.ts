@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: 'Carica scansione',
       uploadCover: 'Carica copertina',
       recut: 'Regola i tagli',
+      backTurn: 'Retro nel coperchio',
+      backTurnHint: 'Come appare il retro del libretto dentro il coperchio. Un libretto che si apre verso l’alto sta dritto nella custodia, quindi il retro risulta capovolto.',
       recutName: '{label} (regola i tagli)',
       dropTitle: 'Clicca o trascina la scansione intera',
       fromLibrary: 'Dalla libreria',

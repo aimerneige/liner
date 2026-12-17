@@ -169,6 +169,8 @@ export const packaging = {
       uploadSheet: '스캔본 업로드',
       uploadCover: '커버 업로드',
       recut: '분할선 조정',
+      backTurn: '케이스 안 뒷표지 방향',
+      backTurnHint: '뚜껑 안쪽에 보이는 부클릿 뒷표지의 방향입니다. 위아래로 펼치는 부클릿도 케이스에는 바로 놓이므로 뒷표지가 거꾸로 보입니다.',
       recutName: '{label} (분할선 조정)',
       dropTitle: '클릭하거나 전체 스캔본을 끌어다 놓으세요',
       fromLibrary: '보관함 이미지',
