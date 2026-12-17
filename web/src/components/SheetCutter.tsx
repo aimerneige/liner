@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 import { getRotatedSize } from '../packaging/cropArtwork'
-import { OBI_DIMENSION_LIMITS, type ObiAlbum } from '../packaging/obi'
+import { OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { cutSheet, estimateLines, guessLayout, initialLines, measurePanels, moveLine, type Sheet, type SheetCut } from '../packaging/sheets'
 import { TurnButtons } from './ArtworkCropper'
 import { PreciseRange } from './PreciseRange'
@@ -13,8 +13,6 @@ export interface CutRequest {
   source: string
   name: string
   sheet: Sheet
-  /** sets the usual panel widths the first guess starts from */
-  album: ObiAlbum
   /** where the lines were last time, when an uploaded sheet is cut again */
   initial?: { layout: number; lines: number[] }
   /** position in a batch (booklet pages) */
@@ -35,7 +33,7 @@ const MIN_HEIGHT = 0.05
  * The one way printed sheets are cut: the whole scan stays in view, solid lines
  * go on the edges of the paper and dashed lines on its folds.
  */
-export function SheetCutter({ source, name, sheet, album, initial, current = 1, total = 1, onComplete }: CutRequest & {
+export function SheetCutter({ source, name, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
   onComplete: (cut: SheetCut | null) => void
 }) {
   const t = useT()
@@ -81,7 +79,7 @@ export function SheetCutter({ source, name, sheet, album, initial, current = 1, 
     const b = getRotatedSize(size.width, size.height, quarter)
     const next = chosen ?? guessLayout(sheet, b.width / b.height)
     setLayoutIndex(next)
-    setLines(initialLines(sheet, next, b.width / b.height, album))
+    setLines(initialLines(sheet, next, b.width / b.height))
     setEdges({ top: 0, bottom: 1 })
     setPlaced(false)
   }

@@ -24,7 +24,7 @@ export interface TrayConfig {
 }
 
 export interface AlbumArtwork {
-  /** 封面 (Booklet 正面) */
+  /** 盒子正面印刷 (Booklet 正面)，缺省为专辑封面 */
   frontCover: string
   /** 前盖内侧 (Booklet 背面) */
   insideFrontCover?: string
@@ -73,6 +73,8 @@ export interface Album extends Partial<TrayConfig> {
   year: number
   genre: string
   coverUrl: string
+  /** the printed front of the case (booklet front); without one coverUrl is printed there */
+  frontCoverUrl?: string
   bookletBackUrl?: string
   bookletPages?: BookletPage[]
   /** 'booklet' 为骑马钉小册子（默认），'sheet' 为折叠海报。 */
@@ -81,6 +83,9 @@ export interface Album extends Partial<TrayConfig> {
   backInsideUrl?: string
   spineUrl?: string
   rightSpineUrl?: string
+  /** inside faces of the back insert's spines, seen in the open case */
+  spineInsideUrl?: string
+  rightSpineInsideUrl?: string
   caseType?: CaseType
   spineWidthMm?: number
   caseThicknessMm?: number

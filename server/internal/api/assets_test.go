@@ -106,7 +106,6 @@ func TestAssetSizes(t *testing.T) {
 	}{
 		{"", 600, 300}, {"?size=80", 128, 64}, {"?size=256", 256, 128}, {"?size=300", 512, 256},
 		{"?size=600", 600, 300}, {"?size=5000", 600, 300}, {"?size=-1", 600, 300}, {"?size=x", 600, 300},
-		{"?rotate=90&size=80", 64, 128}, {"?rotate=90", 300, 600},
 	} {
 		for range 2 { // made, then from the cache
 			w := do(r, "GET", assetPath(a)+tc.query, "")
@@ -132,7 +131,7 @@ func TestAssetCachingAndMissingFile(t *testing.T) {
 	s, r := testServer(t)
 	r.GET("/assets/:id", s.serveAsset)
 	a := addAsset(t, s, cornerPNG(t, 300, 300, color.Black))
-	for _, q := range []string{"", "?size=80", "?rotate=90"} {
+	for _, q := range []string{"", "?size=80"} {
 		etag := do(r, "GET", assetPath(a)+q, "").Header().Get("ETag")
 		req := httptest.NewRequest("GET", assetPath(a)+q, nil)
 		req.Header.Set("If-None-Match", etag)

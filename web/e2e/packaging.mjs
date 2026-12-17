@@ -126,17 +126,58 @@ await step('recut', async () => {
 })
 
 await step('booklet', async () => {
-  await choose('booklet', await scan(page, [[120, '#884400', 'BOOKLET BACK'], [120, '#330066', 'COVER']], 120))
+  const coverUrl = (await detail()).coverUrl
+  await choose('booklet', await scan(page, [[120, '#884400', 'BOOKLET BACK'], [120, '#330066', 'FRONT']], 120))
   await shot('4-cut-booklet')
   await apply()
   assert.equal((await sample((await asset('booklet_back')).url)).right, '#884400')
-  assert.equal((await sample((await asset('cover')).url)).left, '#330066')
-  // a single square scan is the cover alone
-  await choose('booklet', await scan(page, [[120, '#006655', 'COVER 2']], 120))
+  assert.equal((await sample((await asset('front')).url)).left, '#330066')
+  // a single square scan is the front alone
+  await choose('booklet', await scan(page, [[120, '#006655', 'FRONT 2']], 120))
   assert.equal(await page.locator('.cut-line.fold').count(), 0)
   await apply()
-  assert.equal((await sample((await asset('cover')).url)).left, '#006655')
+  const front = await asset('front')
+  assert.equal((await sample(front.url)).left, '#006655')
   assert.equal((await sample((await asset('booklet_back')).url)).left, '#884400')
+  // the booklet front is printed on the case; the album keeps its own cover
+  const d = await detail()
+  assert.equal(await asset('cover'), undefined, 'no album cover was made from the booklet')
+  assert.equal(d.coverUrl, coverUrl)
+  assert.equal(d.caseCoverUrl, front.url)
+})
+
+await step('cover', async () => {
+  const card = page.locator('.ed-sheet[data-sheet=cover]')
+  await card.locator('input[type=file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: await scan(page, [[120, '#aa7700', 'COVER']], 120) })
+  await page.waitForSelector('.cropper .crop-apply')
+  await page.waitForTimeout(400)
+  await page.click('.cropper .crop-apply')
+  await card.locator('.chip:has-text("已上传")').waitFor({ timeout: 15000 })
+  await shot('4b-cover')
+  const cover = await asset('cover')
+  assert.equal((await sample(cover.url)).left, '#aa7700')
+  assert.equal((await detail()).coverUrl, cover.url)
+  assert.equal((await sample((await asset('front')).url)).left, '#006655', 'the printed front is left alone')
+  await card.locator('button[aria-label^="删除上传"]').click()
+  await card.locator('.chip:has-text("来自曲库")').waitFor({ timeout: 15000 })
+})
+
+await step('inlay-inside', async () => {
+  await choose('inlayInside', await scan(page, [[8, '#aa3300', ''], [138, '#5500aa', 'INSIDE'], [8, '#00aa88', '']], 118))
+  assert.equal(await page.locator('.cut-line.fold').count(), 2, 'the inside has its spines too')
+  await apply()
+  assert.equal((await sample((await asset('spine_inside')).url)).top, '#aa3300')
+  assert.equal((await sample((await asset('back_inside')).url)).top, '#5500aa')
+  assert.equal((await sample((await asset('spine_right_inside')).url)).top, '#00aa88')
+  // one spine on its own replaces only that spine
+  await choose('inlay', await scan(page, [[8, '#777700', '']], 118))
+  assert.equal(await page.locator('.cut-line.fold').count(), 0)
+  await page.click('.cut-layouts button >> nth=2')
+  await apply()
+  assert.equal((await sample((await asset('spine')).url)).top, '#777700')
+  assert.equal((await sample((await asset('spine_right')).url)).top, '#22aa55')
+  assert.equal((await sample((await asset('back')).url)).top, '#225599')
+  await shot('4c-inlay-inside')
 })
 
 await step('obi-and-slipcase', async () => {
@@ -204,6 +245,7 @@ await step('cabinet', async () => {
   await shot('12-slipcase-front')
   await page.locator('.cv .jc-lid-front').click()
   await page.waitForSelector('.cv .jc.is-open')
+  assert.equal(await page.locator('.cv .jc-spine-inside img').count(), 2, 'the inside of both spines is in the case')
   await page.waitForTimeout(500)
   await shot('12b-opening')
   await page.waitForTimeout(900)
@@ -257,6 +299,21 @@ await step('switched-off', async () => {
   await page.waitForTimeout(2500)
   await page.click('.cv-views button:has-text("360°")')
   assert.equal(await page.locator('.cv button:has-text("外壳")').count(), 0, 'no button without an outer case')
+  // open, the inside of each spine faces into the case
+  if (!(await page.locator('.cv .jc.is-open').count())) await page.click('.cv-orbit-bar button:has-text("开盒")')
+  await page.waitForSelector('.cv .jc.is-open')
+  await page.waitForTimeout(1500)
+  const box = await page.locator('.cv-frame').boundingBox()
+  for (const [name, dx] of [['19-inside-right-spine', -70], ['20-inside-left-spine', 70]]) {
+    await page.click('.cv-orbit-bar button:has-text("重置")')
+    await page.waitForTimeout(900)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + 20, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+    await shot(name)
+  }
 })
 
 await step('phone', async () => {

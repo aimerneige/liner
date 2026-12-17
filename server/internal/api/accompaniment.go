@@ -49,7 +49,6 @@ func (s *Server) lookupSong(c *gin.Context, id string) *SongView {
 	if so, err := s.sub.Song(ctx, s.creds(), id); err == nil && so != nil {
 		songs := []SongView{songView(*so)}
 		s.applySongTitles(songs, []string{so.ID})
-		s.uprightSongCovers(songs)
 		return &songs[0]
 	}
 	return nil

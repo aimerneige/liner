@@ -5,10 +5,9 @@ import (
 	"image"
 	"image/color"
 	"image/png"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
+	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
@@ -85,66 +84,67 @@ func TestCoverRotationIgnoresBadValues(t *testing.T) {
 	}
 }
 
-func TestSidewaysAlbumGetsUprightAndPrintedCovers(t *testing.T) {
-	s, r := testServer(t)
-	do(r, "PUT", "/albums/a/packaging", `{"coverRotation":90}`)
-	do(r, "PUT", "/albums/b/packaging", `{"coverRotation":0}`)
-
-	al := func(id string) AlbumView {
-		return s.loadExtras([]string{id}).view(subsonic.Album{ID: id, CoverArt: "al-" + id})
-	}
-	if v := al("a"); v.CoverURL != "/api/cover/al-a?rotate=90" || v.CaseCoverURL != "/api/cover/al-a" {
-		t.Errorf("sideways album: %q %q", v.CoverURL, v.CaseCoverURL)
-	}
-	if v := al("b"); v.CoverURL != "/api/cover/al-b" || v.CaseCoverURL != "" {
-		t.Errorf("ordinary album: %q %q", v.CoverURL, v.CaseCoverURL)
-	}
-
-	songs := func() []SongView {
-		list := []SongView{{ID: "1", AlbumID: "a", CoverURL: "/api/cover/mf-1"}, {ID: "2", AlbumID: "b", CoverURL: "/api/cover/mf-2"}}
-		s.decorateSongs(list)
-		return list
-	}
-	if got := songs(); got[0].CoverURL != "/api/cover/mf-1?rotate=90" || got[1].CoverURL != "/api/cover/mf-2" {
-		t.Errorf("songs: %q %q", got[0].CoverURL, got[1].CoverURL)
-	}
-
-	// an uploaded cover is what the angle was chosen for
-	a := addAsset(t, s, cornerPNG(t, 8, 8, color.Black))
-	if got := songs(); got[0].CoverURL != assetURL(a.ID)+"?rotate=90" {
-		t.Errorf("song with uploaded cover: %q", got[0].CoverURL)
+func TestWithoutCoverRotationKeepsTheRest(t *testing.T) {
+	for in, want := range map[string]string{
+		`{"coverRotation":90}`:                   ``,
+		`{"coverRotation":90,"obiEnabled":true}`: `{"obiEnabled":true}`,
+	} {
+		if got, err := withoutCoverRotation(in); err != nil || got != want {
+			t.Errorf("%s: got %q %v, want %q", in, got, err, want)
+		}
 	}
 }
 
-func TestRotatedCoverAndAssetAreServed(t *testing.T) {
-	s, r := testServer(t)
-	r.GET("/cover/:id", s.coverArt)
-	r.GET("/assets/:id", s.serveAsset)
-	pic := cornerPNG(t, 64, 64, color.Black)
-	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
-		if q.URL.Query().Get("id") != "a" {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed"}}`))
-			return
-		}
-		_, _ = w.Write(pic)
-	}))
-	defer nd.Close()
-	s.sub = subsonic.New(nd.URL, 0)
-	addAsset(t, s, pic)
+func TestUploadedFrontIsTheCaseCover(t *testing.T) {
+	s, _ := testServer(t)
+	al := func(id string) AlbumView {
+		return s.loadExtras([]string{id}).view(subsonic.Album{ID: id, CoverArt: "al-" + id})
+	}
+	if v := al("a"); v.CoverURL != "/api/cover/al-a" || v.CaseCoverURL != "" {
+		t.Errorf("no uploads: %q %q", v.CoverURL, v.CaseCoverURL)
+	}
+	pic := cornerPNG(t, 8, 8, color.Black)
+	front, _ := imageAsset(pic)
+	front.AlbumID, front.Kind = "a", store.KindFront
+	if err := s.assetTransaction(front, pic, func(tx *assetTx) error { return tx.Create(front).Error }); err != nil {
+		t.Fatal(err)
+	}
+	// the printed front leaves the album cover alone
+	if v := al("a"); v.CoverURL != "/api/cover/al-a" || v.CaseCoverURL != assetURL(front.ID) {
+		t.Errorf("with a front: %q %q", v.CoverURL, v.CaseCoverURL)
+	}
+}
 
-	for _, path := range []string{"/cover/a", "/assets/1"} {
-		if w := do(r, "GET", path, ""); w.Code != 200 || !isRed(t, w.Body.Bytes(), .25, .25) {
-			t.Errorf("%s: %d, original changed", path, w.Code)
-		}
-		if w := do(r, "GET", path+"?rotate=90", ""); w.Code != 200 || !isRed(t, w.Body.Bytes(), .75, .25) {
-			t.Errorf("%s: %d, not turned clockwise", path, w.Code)
-		}
+func TestSidewaysCoverIsSplitIntoFrontAndUprightCover(t *testing.T) {
+	s, r := testServer(t)
+	do(r, "PUT", "/albums/a/packaging", `{"coverRotation":90,"obiEnabled":true}`)
+	do(r, "PUT", "/albums/b/packaging", `{"coverRotation":270}`)
+	printed := addAsset(t, s, cornerPNG(t, 80, 40, color.Black)) // album a
+
+	s.migrateCoverRotation()
+
+	var assets []store.Asset
+	s.db.Order("id").Find(&assets)
+	if len(assets) != 2 || assets[0].ID != printed.ID || assets[0].Kind != store.KindFront || assets[1].Kind != store.KindCover {
+		t.Fatalf("assets: %+v", assets)
 	}
-	if x, y := do(r, "GET", "/assets/1", "").Header().Get("ETag"), do(r, "GET", "/assets/1?rotate=90", "").Header().Get("ETag"); x == y {
-		t.Errorf("both orientations share ETag %s", x)
+	if assets[1].Width != 40 || assets[1].Height != 80 {
+		t.Errorf("cover not turned: %dx%d", assets[1].Width, assets[1].Height)
 	}
-	if w := do(r, "GET", "/cover/missing?rotate=90", ""); w.Code != 404 {
-		t.Errorf("missing cover: %d", w.Code)
+	data, err := s.files.Assets.Read(assets[1].SHA256)
+	if err != nil || !isRed(t, data, .75, .25) {
+		t.Errorf("cover not turned clockwise: %v", err)
+	}
+	var metas []store.AlbumMeta
+	s.db.Order("album_id").Find(&metas)
+	if len(metas) != 2 || metas[0].Packaging != `{"obiEnabled":true}` || metas[1].Packaging != "" {
+		t.Errorf("packaging: %+v", metas)
+	}
+	// running again changes nothing
+	s.migrateCoverRotation()
+	var n int64
+	s.db.Model(&store.Asset{}).Count(&n)
+	if n != 2 {
+		t.Errorf("second run: %d assets", n)
 	}
 }

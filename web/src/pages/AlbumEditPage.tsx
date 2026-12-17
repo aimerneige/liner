@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Archive, ArrowLeft, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
+import { api, printedCover, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
 import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
 import { DEFAULT_ORBIT, JewelCase, rollOrbit, type CaseView, type OrbitState } from '../components/JewelCase'
@@ -134,7 +134,7 @@ export default function AlbumEditPage() {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: sized(album.coverUrl, 600) ?? art.frontCover }}
+                art={{ ...art, frontCover: sized(printedCover(album), 600) ?? art.frontCover }}
                 title={album.name}
                 discIndex={discIndex}
                 playing={false}

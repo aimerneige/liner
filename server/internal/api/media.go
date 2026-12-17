@@ -71,10 +71,6 @@ func (s *Server) coverArt(c *gin.Context) {
 		q.Set("size", strconv.Itoa(min(sz, 2000)))
 	}
 	const cacheControl = "private, max-age=86400"
-	if deg := queryRotation(c); deg != 0 {
-		s.rotatedCover(c, q, deg, cacheControl)
-		return
-	}
 	s.proxy(c, "getCoverArt", q, cacheControl)
 }
 

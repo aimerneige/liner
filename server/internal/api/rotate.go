@@ -6,21 +6,17 @@ import (
 	"errors"
 	"image"
 	"image/draw"
-	"io"
+	"log"
 	"net/http"
-	"net/url"
-	"strconv"
-
-	"github.com/gin-gonic/gin"
 
 	"liner/internal/store"
 )
 
-// Some sleeves are printed sideways: the case has to be turned to read the
-// cover. packaging.coverRotation holds how far clockwise (90, 180 or 270) the
-// stored picture must be turned to stand upright. Cover URLs then carry
-// ?rotate=, so every view gets an upright cover; only the cabinet uses the
-// picture as printed (AlbumView.CaseCoverURL).
+// Albums used to keep one picture for both the album cover and the printed
+// booklet front, and packaging.coverRotation said how far clockwise to turn it
+// for everything but the case. The two are separate pictures now: the one that
+// was turned becomes the printed front (KindFront) and an upright copy becomes
+// the album cover.
 
 // maxRotatePixels bounds the memory one rotation may take (4 bytes a pixel, twice).
 const maxRotatePixels = 50_000_000
@@ -29,7 +25,7 @@ var errTooLarge = errors.New("image is too large to rotate")
 
 func validRotation(deg int) bool { return deg == 90 || deg == 180 || deg == 270 }
 
-// coverRotation reads the setting out of an album's packaging JSON.
+// coverRotation reads the old setting out of an album's packaging JSON.
 func coverRotation(packaging string) int {
 	var p struct {
 		CoverRotation int `json:"coverRotation"`
@@ -40,89 +36,70 @@ func coverRotation(packaging string) int {
 	return p.CoverRotation
 }
 
-// rotated adds the rotation to a cover or asset URL that has no query yet.
-func rotated(u string, deg int) string {
-	if u == "" || deg == 0 {
-		return u
+// withoutCoverRotation is the packaging JSON with the old setting taken out.
+func withoutCoverRotation(packaging string) (string, error) {
+	var p map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(packaging), &p); err != nil {
+		return "", err
 	}
-	return u + "?rotate=" + strconv.Itoa(deg)
+	delete(p, "coverRotation")
+	if len(p) == 0 {
+		return "", nil
+	}
+	out, err := json.Marshal(p)
+	return string(out), err
 }
 
-// queryRotation is the requested clockwise rotation, 0 when absent or invalid.
-func queryRotation(c *gin.Context) int {
-	if deg, err := strconv.Atoi(c.Query("rotate")); err == nil && validRotation(deg) {
-		return deg
-	}
-	return 0
-}
-
-// uprightSongCovers turns the covers of songs on albums printed sideways. The
-// angle belongs to the album's own cover, so an uploaded one replaces the
-// picture embedded in the file.
-func (s *Server) uprightSongCovers(songs []SongView) {
-	seen := map[string]bool{}
-	ids := []string{}
-	for _, so := range songs {
-		if so.AlbumID != "" && !seen[so.AlbumID] {
-			seen[so.AlbumID] = true
-			ids = append(ids, so.AlbumID)
-		}
-	}
-	if len(ids) == 0 {
-		return
-	}
+// migrateCoverRotation splits every sideways cover into a printed front and an
+// upright album cover, then drops the setting. An album whose cover came from
+// Navidrome keeps it as it is: there is no picture of Liner's own to turn.
+func (s *Server) migrateCoverRotation() {
 	var metas []store.AlbumMeta
-	s.db.Select("album_id", "packaging").Where("album_id IN ? AND packaging LIKE ?", ids, "%coverRotation%").Find(&metas)
-	turn := map[string]int{}
-	ids = ids[:0]
-	for _, m := range metas {
-		if deg := coverRotation(m.Packaging); deg != 0 {
-			turn[m.AlbumID] = deg
-			ids = append(ids, m.AlbumID)
-		}
-	}
-	if len(ids) == 0 {
+	if err := s.db.Select("album_id", "packaging").Where("packaging LIKE ?", "%coverRotation%").Find(&metas).Error; err != nil {
+		log.Printf("cover rotation migration: %v", err)
 		return
 	}
-	covers := s.loadExtras(ids).covers
-	for i := range songs {
-		deg := turn[songs[i].AlbumID]
-		if deg == 0 {
-			continue
+	for _, m := range metas {
+		if err := s.splitSidewaysCover(m.AlbumID, coverRotation(m.Packaging), m.Packaging); err != nil {
+			log.Printf("cover rotation migration, album %s: %v", m.AlbumID, err)
 		}
-		u := songs[i].CoverURL
-		if id := covers[songs[i].AlbumID]; id != 0 {
-			u = assetURL(id)
-		}
-		songs[i].CoverURL = rotated(u, deg)
 	}
 }
 
-// rotatedCover serves a Navidrome cover turned clockwise by deg.
-func (s *Server) rotatedCover(c *gin.Context, q url.Values, deg int, cacheControl string) {
-	res, err := s.sub.Raw(c.Request.Context(), s.creds(), "getCoverArt", q, nil)
+func (s *Server) splitSidewaysCover(albumID string, deg int, packaging string) error {
+	next, err := withoutCoverRotation(packaging)
 	if err != nil {
-		if c.Request.Context().Err() == nil {
-			fail(c, err)
+		return err
+	}
+	var cover store.Asset
+	found := s.db.Where("album_id = ? AND kind = ?", albumID, store.KindCover).Limit(1).Find(&cover).RowsAffected > 0
+	var fronts int64
+	s.db.Model(&store.Asset{}).Where("album_id = ? AND kind = ?", albumID, store.KindFront).Count(&fronts)
+	if !found || deg == 0 || fronts > 0 {
+		return s.db.Model(&store.AlbumMeta{}).Where("album_id = ?", albumID).Update("packaging", next).Error
+	}
+	data, err := s.files.Assets.Read(cover.SHA256)
+	if err != nil {
+		return err
+	}
+	turned, _, err := rotateImage(data, deg)
+	if err != nil {
+		return err
+	}
+	upright, err := imageAsset(turned)
+	if err != nil {
+		return err
+	}
+	upright.AlbumID, upright.Kind, upright.Source = albumID, store.KindCover, cover.Source
+	return s.assetTransaction(upright, turned, func(tx *assetTx) error {
+		if err := tx.Model(&store.Asset{}).Where("id = ?", cover.ID).Updates(map[string]any{"kind": store.KindFront, "source": ""}).Error; err != nil {
+			return err
 		}
-		return
-	}
-	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
-	if err != nil {
-		if c.Request.Context().Err() == nil {
-			fail(c, err)
+		if err := tx.Create(upright).Error; err != nil {
+			return err
 		}
-		return
-	}
-	out, mime, err := rotateImage(data, deg)
-	if err != nil {
-		// also covers Subsonic errors, which arrive as JSON/XML with HTTP 200
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not found", "code": "notFound"})
-		return
-	}
-	c.Header("Cache-Control", cacheControl)
-	c.Data(http.StatusOK, mime, out)
+		return tx.Model(&store.AlbumMeta{}).Where("album_id = ?", albumID).Update("packaging", next).Error
+	})
 }
 
 // rotateImage turns an encoded image clockwise by 90, 180 or 270 degrees.

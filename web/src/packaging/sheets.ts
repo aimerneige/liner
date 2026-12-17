@@ -1,9 +1,9 @@
 // The printed sheets of an album, as they come off a scanner.
 //
 // Every sheet is cut the same way: straight lines from left to right separate
-// its panels. A booklet cover holds two pictures (back | front), the back insert
-// four (spine | back | spine outside, one inside), an OBI or a paper outer case
-// three (back | spine | front).
+// its panels. A booklet cover holds two pictures (back | front), each side of
+// the back insert three (spine | back | spine), an OBI or a paper outer case
+// three (back | spine | front). A scan may also hold just one of the panels.
 import type { Packaging } from '../api/client'
 import { clampCaseThicknessMm, clampSpineWidthMm, getCaseSpec, getCaseThicknessMm, getSpineWidthMm } from './album'
 import { cropArtwork, reduceRatio } from './cropArtwork'
@@ -11,7 +11,7 @@ import { getObiDimensions, OBI_DIMENSION_LIMITS, type ObiAlbum } from './obi'
 
 export type SheetKind = 'booklet' | 'inlay' | 'inlayInside' | 'jacket' | 'jacketInside' | 'obi' | 'slipcase' | 'page'
 /** panels stored as pictures of their own are named after their asset kind */
-export type SlicedPanel = 'cover' | 'booklet_back' | 'back' | 'back_inside' | 'spine' | 'spine_right'
+export type SlicedPanel = 'front' | 'booklet_back' | 'back' | 'back_inside' | 'spine' | 'spine_right' | 'spine_inside' | 'spine_right_inside'
 export type PanelId = SlicedPanel | 'flap_back' | 'flap_spine' | 'flap_front' | 'page' | 'page_left' | 'page_right'
 
 export interface Panel {
@@ -43,18 +43,19 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
   const [backMm] = spec.backAspect
   switch (kind) {
     case 'booklet': {
-      const [back, cover]: Panel[] = [{ id: 'booklet_back', mm: 120 }, { id: 'cover', mm: 120 }]
-      return { kind, heightMm: 120, layouts: [[back, cover], [cover], [back]] }
+      const [back, front]: Panel[] = [{ id: 'booklet_back', mm: 120 }, { id: 'front', mm: 120 }]
+      return { kind, heightMm: 120, layouts: [[back, front], [front], [back]] }
     }
-    case 'inlay': {
-      const back: Panel = { id: 'back', mm: backMm }
-      return { kind, heightMm: spec.spineHeightMm, layouts: [[spine('spine'), back, spine('spine_right')], [back]] }
+    // both sides of the back insert: the inside one is seen through a clear tray
+    case 'inlay':
+    case 'inlayInside': {
+      const [left, right, middle] = kind === 'inlay' ? (['spine', 'spine_right', 'back'] as const) : (['spine_inside', 'spine_right_inside', 'back_inside'] as const)
+      const back: Panel = { id: middle, mm: backMm }
+      return { kind, heightMm: spec.spineHeightMm, layouts: [[spine(left), back, spine(right)], [back], [spine(left)], [spine(right)]] }
     }
-    case 'inlayInside':
-      return { kind, heightMm: spec.spineHeightMm, layouts: [[{ id: 'back_inside', mm: backMm }]] }
     case 'jacket': {
-      const [back, cover]: Panel[] = [{ id: 'back', mm: backMm }, { id: 'cover', mm: coverMm }]
-      return { kind, heightMm: spec.heightMm, layouts: [[back, spine('spine'), cover], [cover], [back]] }
+      const [back, front]: Panel[] = [{ id: 'back', mm: backMm }, { id: 'front', mm: coverMm }]
+      return { kind, heightMm: spec.heightMm, layouts: [[back, spine('spine'), front], [front], [back]] }
     }
     case 'jacketInside': {
       const [left, right]: Panel[] = [{ id: 'booklet_back', mm: coverMm }, { id: 'back_inside', mm: backMm }]
@@ -122,12 +123,8 @@ export function estimateLines(layout: Panel[], aspect: number, heightMm: number)
   return [0, ...widths.map((w, i) => (i === widths.length - 1 ? 1 : (x += w) / total))]
 }
 
-/** First guess for a fresh scan; the folded strips around the inside of a back insert are left out. */
-export function initialLines(sheet: Sheet, layout: number, aspect: number, album: ObiAlbum): number[] {
-  if (sheet.kind === 'inlayInside') {
-    const outside = getSheet('inlay', album)
-    if (guessLayout(outside, aspect) === 0) return estimateLines(outside.layouts[0], aspect, outside.heightMm).slice(1, 3)
-  }
+/** First guess for a fresh scan. */
+export function initialLines(sheet: Sheet, layout: number, aspect: number): number[] {
   return estimateLines(sheet.layouts[layout], aspect, sheet.heightMm)
 }
 

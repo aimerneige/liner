@@ -47,6 +47,9 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   /** uploaded spine scans; without one the spine is set as text (SVG vertical text mangles mixed scripts) */
   spineUpload?: string
   spineRightUpload?: string
+  /** inside faces of the back insert's spines, seen through the open case's tray */
+  spineInsideUpload?: string
+  spineRightInsideUpload?: string
   year: number
   artist: string
   title: string
@@ -128,13 +131,15 @@ export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
     ...spine,
     ...resolveTray(album),
     hasFlipTray: discLabels.length > 1,
-    frontCover: album.coverUrl,
+    frontCover: album.frontCoverUrl || album.coverUrl,
     insideFrontCover: getInnerArtwork(album, 'booklet'),
     backInlay: getBackCoverArtwork(album),
     innerInlay: getInnerArtwork(album, 'back'),
     hasInnerInlayUpload: Boolean(album.backInsideUrl),
     spineInlay: getSpineArtwork(album, 'left'),
     rightSpineInlay: getSpineArtwork(album, 'right'),
+    spineInsideUpload: album.spineInsideUrl,
+    spineRightInsideUpload: album.rightSpineInsideUrl,
     obiStrip: spine.obi?.url,
     discLabel: discLabels[Math.min(discIndex, discLabels.length - 1)],
     discLabels,

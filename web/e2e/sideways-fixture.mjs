@@ -1,5 +1,6 @@
-// Self-contained check of an album whose cover is printed sideways: upright
-// everywhere except in the cabinet, and the case can be rolled in 360° view.
+// Self-contained check of an album whose booklet front is printed sideways: the
+// album cover is a picture of its own and stays upright, every case shows the
+// printed front, and the case can be rolled in 360° view to read it.
 // All API traffic is intercepted. Run with node e2e/sideways-fixture.mjs [screenshot-directory].
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -9,19 +10,17 @@ import { mkdirSync } from 'node:fs'
 const out = process.argv[2]
 if (out) mkdirSync(out, { recursive: true })
 
-// The stored picture is turned 90° counterclockwise: its top edge (red) is on the left.
+// The printed front is turned 90° counterclockwise: its top edge (red) is on the left.
 const art = (turn) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><g transform="rotate(${turn - 90} 250 250)"><rect width="500" height="500" fill="#26344b"/><rect width="500" height="90" fill="#d8402f"/><text x="250" y="320" font-size="150" text-anchor="middle" fill="#fff">TOP</text></g></svg>`
 
-const packaging = { caseType: 'jewel', artworkPalette: 'ocean', coverRotation: 90 }
-const cover = () => {
-  const deg = packaging.coverRotation ?? 0
-  return deg ? { coverUrl: `/api/cover/s?rotate=${deg}`, caseCoverUrl: '/api/cover/s' } : { coverUrl: '/api/cover/s' }
-}
-const album = () => ({ id: 's', name: 'Sideways', artist: 'A', songCount: 1, duration: 200, starred: false, packaging, ...cover() })
+const packaging = { caseType: 'jewel', artworkPalette: 'ocean' }
+const front = '/api/assets/9'
+const album = () => ({ id: 's', name: 'Sideways', artist: 'A', songCount: 1, duration: 200, starred: false, packaging, coverUrl: '/api/cover/s', caseCoverUrl: front })
 const detail = () => ({
-  ...album(), original: { name: 'Sideways', artist: 'A' }, canEdit: true, notes: '', obiText: '', assets: [], booklet: [],
-  discs: [{ no: 1, tracks: [{ id: 't', title: 'T', album: 'Sideways', albumId: 's', artist: 'A', track: 1, discNumber: 1, duration: 200, coverUrl: cover().coverUrl }] }],
+  ...album(), original: { name: 'Sideways', artist: 'A' }, canEdit: true, notes: '', obiText: '', booklet: [], photos: [],
+  assets: [{ id: 9, kind: 'front', url: front, width: 500, height: 500 }],
+  discs: [{ no: 1, tracks: [{ id: 't', title: 'T', album: 'Sideways', albumId: 's', artist: 'A', track: 1, discNumber: 1, duration: 200, coverUrl: '/api/cover/s' }] }],
 })
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' })
@@ -31,12 +30,14 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
 page.setDefaultTimeout(12000)
 const errors = []
+const logged = []
 page.on('pageerror', (e) => errors.push(e.message))
+page.on('pageerror', (e) => logged.push(e.stack))
+page.on('console', (m) => m.type() === 'error' && logged.push(m.text()))
 await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
   const url = new URL(route.request().url())
-  if (url.pathname.startsWith('/api/cover/')) {
-    return route.fulfill({ contentType: 'image/svg+xml', body: art(Number(url.searchParams.get('rotate') ?? 0)) })
-  }
+  if (url.pathname.startsWith('/api/cover/')) return route.fulfill({ contentType: 'image/svg+xml', body: art(90) })
+  if (url.pathname === front) return route.fulfill({ contentType: 'image/svg+xml', body: art(0) })
   if (url.pathname.endsWith('/packaging')) {
     const next = route.request().postDataJSON()
     for (const k of Object.keys(packaging)) delete packaging[k]
@@ -84,10 +85,13 @@ try {
   assert.equal(await redSide('.acard-cover'), 'top', 'the album page shows the cover upright')
   await page.click('.case-controls button >> nth=0')
   await page.waitForSelector('.ci .jc-cover img')
-  assert.match(await src('.ci .jc-cover img'), /rotate=90/)
+  assert.match(await src('.ci .jc-cover img'), /\/api\/assets\/9/)
   await page.click('.ci-angles button >> nth=1')
   await page.waitForTimeout(900)
-  assert.equal(await redSide('.ci .jc-lid-front'), 'top', '360° from the album page is upright')
+  assert.equal(await redSide('.ci .jc-lid-front'), 'left', '360° from the album page shows the front as printed')
+  await page.keyboard.press('e')
+  await page.waitForTimeout(900)
+  assert.equal(await redSide('.ci .jc-lid-front'), 'top', 'E rolls clockwise')
   await page.keyboard.press('q')
   await page.waitForTimeout(900)
   assert.equal(await redSide('.ci .jc-lid-front'), 'left', 'Q rolls counterclockwise')
@@ -110,13 +114,13 @@ try {
   await page.goto(base + 'cabinet')
   await page.hover('.spine')
   await page.waitForSelector('.cab-lens img')
-  assert.doesNotMatch(await src('.cab-lens img'), /rotate/)
+  assert.match(await src('.cab-lens img'), /\/api\/assets\/9/)
   await page.click('.spine')
   await page.waitForSelector('.cv')
   await page.waitForTimeout(2600)
   await page.click('.cv-views button >> nth=0')
   await page.waitForTimeout(1300)
-  assert.doesNotMatch(await src('.cv .jc-cover img'), /rotate/)
+  assert.match(await src('.cv .jc-cover img'), /\/api\/assets\/9/)
   assert.equal(await redSide('.cv .jc-lid-front'), 'left', 'the cabinet keeps the printed orientation')
   await shot('cabinet-front')
   await page.click('.cv-views button >> nth=3')
@@ -146,20 +150,20 @@ try {
   await page.keyboard.press('Escape')
 
   await page.goto(base + 'album/s/edit')
-  await page.waitForSelector('.ed-slot-turn')
+  await page.waitForSelector('.ed-sheet[data-sheet=cover] img')
   await page.waitForTimeout(700)
-  await page.locator('.ed-slot-turn').scrollIntoViewIfNeeded()
+  await page.locator('.ed-sheet[data-sheet=cover]').scrollIntoViewIfNeeded()
   await shot('editor')
-  await page.click('[aria-label="封面逆时针旋转 90°"]')
-  await page.waitForFunction(() => !document.querySelector('.ed-sheet-panel[data-panel=cover] img').src.includes('rotate'))
-  assert.equal(packaging.coverRotation, undefined)
-  await page.click('[aria-label="封面顺时针旋转 90°"]')
-  await page.waitForFunction(() => document.querySelector('.ed-sheet-panel[data-panel=cover] img').src.includes('rotate=90'))
-  assert.equal(packaging.coverRotation, 90)
-  assert.equal(packaging.artworkPalette, 'ocean')
+  // the album cover and the printed front are edited apart, and nothing turns them
+  assert.match(await src('.ed-sheet[data-sheet=cover] img'), /\/api\/cover\/s/)
+  assert.match(await src('.ed-sheet[data-sheet=booklet] .ed-sheet-panel[data-panel=front] img'), /\/api\/assets\/9/)
+  assert.equal(await redSide('.ed-sheet[data-sheet=cover] .ed-sheet-art'), 'top')
+  assert.equal(await page.locator('.ed-slot-turn').count(), 0)
+  assert.equal(await page.locator('.ed-sheet[data-sheet=inlayInside] .ed-sheet-panel').count(), 3, 'the inside of the back insert has its spines')
   assert.deepEqual(errors, [])
   console.log('sideways fixture ok')
 } catch (e) {
+  console.error('page errors:', errors, 'console errors:', logged)
   await shot('failure')
   throw e
 } finally {

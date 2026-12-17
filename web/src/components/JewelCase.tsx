@@ -574,6 +574,22 @@ export function JewelCase({
             <div className="jc-edge-gloss" />
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
+          {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
+          {art.hasPlasticShell && art.trayType === 'clear' &&
+            (['left', 'right'] as const).map((side) => {
+              const src = side === 'left' ? art.spineInsideUpload : art.spineRightInsideUpload
+              return (
+                <div
+                  key={side}
+                  className={'jc-spine-inside ' + side}
+                  data-mesh="spineInsideInlay"
+                  style={src ? undefined : { background: art.color }}
+                  aria-hidden="true"
+                >
+                  {src && <img src={src} alt="" draggable={false} />}
+                </div>
+              )
+            })}
           {(['top', 'bottom'] as const).map(edge => (
             <div className={'jc-edge jc-' + edge} key={edge}>
               {art.hasHinge && (

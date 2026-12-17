@@ -240,7 +240,7 @@ export interface Album {
   created?: string
   starred: boolean
   coverUrl: string
-  /** the cover as printed on the case, set when coverUrl had to be turned upright */
+  /** the uploaded printed front of the case (booklet front); without one the case shows coverUrl */
   caseCoverUrl?: string
   /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
   sourceCoverUrl: string
@@ -292,8 +292,6 @@ export interface Packaging extends Partial<TrayConfig> {
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]
-  /** degrees clockwise that stand a sideways-printed cover upright (0 = it already is) */
-  coverRotation?: 0 | 90 | 180 | 270
   /** generated cover chosen instead of the Navidrome/uploaded one */
   coverStyle?: { id: string; color: string; ink: string; accent: string }
   /** disc number → 'dvd' | 'bd' (absent = CD) */
@@ -313,7 +311,19 @@ export interface ExtraDisc {
 
 export interface Asset {
   id: number
-  kind: 'cover' | 'back' | 'spine' | 'spine_right' | 'back_inside' | 'booklet_back' | 'disc' | 'obi' | 'slipcase'
+  kind:
+    | 'cover'
+    | 'front'
+    | 'back'
+    | 'spine'
+    | 'spine_right'
+    | 'back_inside'
+    | 'spine_inside'
+    | 'spine_right_inside'
+    | 'booklet_back'
+    | 'disc'
+    | 'obi'
+    | 'slipcase'
   discNo?: number
   url: string
   width: number
@@ -907,8 +917,9 @@ export const api = {
 export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(songId)}`
 
 /**
- * The cover as it is printed on the physical case. Only the cabinet shows it:
- * some sleeves are printed sideways, and coverUrl is always upright.
+ * The front of the physical case: the uploaded booklet front, else the album
+ * cover. Covers are managed apart from it, so a sideways-printed booklet does
+ * not turn the album's cover.
  */
 export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 

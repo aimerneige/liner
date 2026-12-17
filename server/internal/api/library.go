@@ -69,7 +69,7 @@ type AlbumView struct {
 	CoverURL  string      `json:"coverUrl"`
 	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
 	SourceCoverURL string `json:"sourceCoverUrl"`
-	// the cover as printed on the case, when CoverURL had to be turned upright
+	// the uploaded front of the case (booklet front), when it is not the album cover
 	CaseCoverURL string `json:"caseCoverUrl,omitempty"`
 	SpineURL     string `json:"spineUrl,omitempty"`
 	ObiURL       string `json:"obiUrl,omitempty"`
@@ -164,6 +164,7 @@ func songView(s subsonic.Song) SongView {
 type albumExtras struct {
 	meta   map[string]store.AlbumMeta
 	covers map[string]uint
+	fronts map[string]uint
 	spines map[string]uint
 	obis   map[string]uint
 	slips  map[string]uint
@@ -173,7 +174,7 @@ type albumExtras struct {
 
 func (s *Server) loadExtras(ids []string) albumExtras {
 	x := albumExtras{
-		meta: map[string]store.AlbumMeta{}, covers: map[string]uint{},
+		meta: map[string]store.AlbumMeta{}, covers: map[string]uint{}, fronts: map[string]uint{},
 		spines: map[string]uint{}, obis: map[string]uint{}, slips: map[string]uint{}, discs: map[string]uint{},
 	}
 	if len(ids) == 0 {
@@ -186,12 +187,14 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 		x.meta[m.AlbumID] = m
 	}
 	var assets []store.Asset
-	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindSpine, store.KindObi, store.KindSlipcase, store.KindDisc}).
+	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindFront, store.KindSpine, store.KindObi, store.KindSlipcase, store.KindDisc}).
 		Order("disc_no DESC").Find(&assets)
 	for _, a := range assets {
 		switch a.Kind {
 		case store.KindCover:
 			x.covers[a.AlbumID] = a.ID
+		case store.KindFront:
+			x.fronts[a.AlbumID] = a.ID
 		case store.KindSpine:
 			x.spines[a.AlbumID] = a.ID
 		case store.KindObi:
@@ -236,9 +239,8 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 	if id, ok := x.covers[a.ID]; ok {
 		v.CoverURL = assetURL(id)
 	}
-	if deg := coverRotation(x.meta[a.ID].Packaging); deg != 0 && v.CoverURL != "" {
-		v.CaseCoverURL = v.CoverURL
-		v.CoverURL = rotated(v.CoverURL, deg)
+	if id, ok := x.fronts[a.ID]; ok {
+		v.CaseCoverURL = assetURL(id)
 	}
 	if id, ok := x.spines[a.ID]; ok {
 		v.SpineURL = assetURL(id)

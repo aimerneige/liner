@@ -77,6 +77,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 	}
 	s.loadSettings()
 	s.createFirstAdmin()
+	s.migrateCoverRotation()
 	go s.pruneRemoteCache()
 	go s.reportRealPathsFromEnv(s.sub)
 	return s

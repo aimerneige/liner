@@ -23,8 +23,6 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
 interface Props {
   album: Album | AlbumDetail
   initialDiscNo?: number
-  /** show the cover in its printed orientation (opened from the cabinet) */
-  asPrinted?: boolean
   /** opened from inside Now Playing: stand above it and take its keys */
   overNowPlaying?: boolean
   /** where it was opened, for the listening history; none: not recorded */
@@ -52,7 +50,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * edges, scroll to zoom, open/close lid, flip multi-disc trays, remove/attach
  * the OBI sash, or turn on the showcase turntable.
  */
-export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = false, overNowPlaying = false, lookFrom, onClose }: Props) {
+export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlaying = false, lookFrom, onClose }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
@@ -355,7 +353,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, asPrinted = f
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: sized(asPrinted ? printedCover(base) : base.coverUrl, 1000) ?? art.frontCover }}
+          art={{ ...art, frontCover: sized(printedCover(base), 1000) ?? art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}

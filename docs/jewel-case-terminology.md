@@ -36,11 +36,12 @@
 
 | 标准术语 | 推荐变量 / 贴图名 | 说明 |
 | :--- | :--- | :--- |
-| **Front Cover / Booklet** | `frontCover` / `booklet` | 封面 / 歌词本正面（合上时看到的主视觉） |
+| **Front Cover / Booklet** | `frontCover` / `booklet` | 歌词本正面（合上时看到的主视觉）；未上传时用专辑封面。专辑封面另行管理 |
 | **Inside Front Cover** | `insideFrontCover` | 翻开前盖后看到的左侧内页（歌词本背面） |
 | **Back Inlay / Tray Card** | `backInlay` | 封底背卡外侧（合上后的背面，印有曲目表） |
 | **Inner Inlay** | `innerInlay` | 封底背卡内侧（透过 `Clear Tray` 看到的底图） |
 | **Spine Inlay** | `spineInlay` | 背卡左右折起 90° 的侧脊印刷条（印有专辑名/编号） |
+| **Inner Spine Inlay** | `spineInsideUpload` | 侧脊印刷条的反面，朝向盒内，打开透明托盘的盒子后可见 |
 | **Obi Strip**（可选） | `obiStrip` | 日版 CD 常见的左侧纸质侧标/腰封 |
 | **Slipcase**（可选） | `slipcase` | 套在整个盒子外的纸质外壳，右侧开口；`slipcaseEnabled` 打开后才显示 |
 

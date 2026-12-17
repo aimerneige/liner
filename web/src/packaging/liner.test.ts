@@ -129,3 +129,29 @@ describe('extra (video) discs', () => {
     expect(packed.discs?.map((x) => x.format)).toEqual([undefined, 'bd'])
   })
 })
+
+describe('album cover and printed front', () => {
+  it('prints the album cover on the case until a front of its own is uploaded', () => {
+    expect(caseArt(packAlbum(baseAlbum)).frontCover).toBe('/api/cover/c1?size=600')
+    const art = caseArt(packAlbum({
+      ...detailAlbum,
+      assets: [{ id: 7, kind: 'front', url: '/api/assets/7', width: 600, height: 600 }],
+    }))
+    expect(art.frontCover).toBe('/api/assets/7?size=600')
+    // the album keeps its own cover
+    expect(packAlbum({ ...detailAlbum, assets: [{ id: 7, kind: 'front', url: '/api/assets/7', width: 600, height: 600 }] }).coverUrl).toBe('/api/cover/c1?size=600')
+    // shelf albums carry the front as caseCoverUrl
+    expect(caseArt(packAlbum({ ...baseAlbum, caseCoverUrl: '/api/assets/8' })).frontCover).toBe('/api/assets/8?size=600')
+  })
+
+  it('passes the inside of both spines to the case', () => {
+    const art = caseArt(packAlbum({
+      ...detailAlbum,
+      assets: [
+        { id: 3, kind: 'spine_inside', url: '/api/assets/3', width: 60, height: 1180 },
+        { id: 4, kind: 'spine_right_inside', url: '/api/assets/4', width: 60, height: 1180 },
+      ],
+    }))
+    expect(art).toMatchObject({ spineInsideUpload: '/api/assets/3', spineRightInsideUpload: '/api/assets/4' })
+  })
+})

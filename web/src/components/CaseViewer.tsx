@@ -617,7 +617,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         </div>
       </motion.aside>
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom="cabinet" onClose={() => setBooklet(null)} />}
-      {inspector && <CaseInspector album={detail ?? album} asPrinted initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
+      {inspector && <CaseInspector album={detail ?? album} initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </div>,
     document.body,

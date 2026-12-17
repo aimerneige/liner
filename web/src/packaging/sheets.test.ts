@@ -11,21 +11,34 @@ const cutOf = (kind: SheetKind, widthsMm: number[], heightMm: number, album = {}
 const ids = (kind: SheetKind, album = {}) => getSheet(kind, album).layouts[0].map((p) => p.id)
 
 describe('printed sheets', () => {
-  it('cuts the booklet into 2, the back insert into 3 + 1 and the OBI and outer case into 3', () => {
-    expect(ids('booklet')).toEqual(['booklet_back', 'cover'])
-    expect([...ids('inlay'), ...ids('inlayInside')]).toEqual(['spine', 'back', 'spine_right', 'back_inside'])
+  it('cuts the booklet into 2, both sides of the back insert into 3 and the OBI and outer case into 3', () => {
+    expect(ids('booklet')).toEqual(['booklet_back', 'front'])
+    expect(ids('inlay')).toEqual(['spine', 'back', 'spine_right'])
+    expect(ids('inlayInside')).toEqual(['spine_inside', 'back_inside', 'spine_right_inside'])
     expect(ids('obi')).toEqual(['flap_back', 'flap_spine', 'flap_front'])
     expect(ids('slipcase')).toEqual(ids('obi'))
-    expect(ids('jacket', { caseType: 'digipak' })).toEqual(['back', 'spine', 'cover'])
+    expect(ids('jacket', { caseType: 'digipak' })).toEqual(['back', 'spine', 'front'])
   })
 
   it('recognises a spread, a single side and an insert without its spines by shape', () => {
     const booklet = getSheet('booklet', {})
     expect(booklet.layouts[guessLayout(booklet, 2)]).toHaveLength(2)
-    expect(booklet.layouts[guessLayout(booklet, 1)].map((p) => p.id)).toEqual(['cover'])
-    const inlay = getSheet('inlay', {})
-    expect(guessLayout(inlay, 151 / 118)).toBe(0)
-    expect(guessLayout(inlay, 138 / 118)).toBe(1)
+    expect(booklet.layouts[guessLayout(booklet, 1)].map((p) => p.id)).toEqual(['front'])
+    for (const kind of ['inlay', 'inlayInside'] as const) {
+      const sheet = getSheet(kind, {})
+      expect(guessLayout(sheet, 151 / 118)).toBe(0)
+      expect(guessLayout(sheet, 138 / 118)).toBe(1)
+      // a spine scanned on its own
+      expect(sheet.layouts[guessLayout(sheet, 7 / 118)]).toHaveLength(1)
+    }
+  })
+
+  it('offers every panel of the back insert on its own, on both sides', () => {
+    for (const kind of ['inlay', 'inlayInside'] as const) {
+      const sheet = getSheet(kind, {})
+      const singles = sheet.layouts.filter((l) => l.length === 1).map((l) => l[0].id)
+      expect(singles.sort()).toEqual([...sheet.layouts[0].map((p) => p.id)].sort())
+    }
   })
 
   it('estimates the folds from the scan, whatever the thickness', () => {
@@ -44,12 +57,13 @@ describe('printed sheets', () => {
     expect([...narrow].sort((a, b) => a - b)).toEqual(narrow)
   })
 
-  it('leaves the folded strips out of the inside of the back insert', () => {
+  it('finds the folded strips on the inside of the back insert like on its outside', () => {
     const inside = getSheet('inlayInside', {})
-    const [a, b] = initialLines(inside, 0, 151 / 118, {})
-    expect(a).toBeCloseTo(6.5 / 151, 4)
-    expect(b).toBeCloseTo(1 - 6.5 / 151, 4)
-    expect(initialLines(inside, 0, 138 / 118, {})).toEqual([0, 1])
+    const lines = initialLines(inside, 0, 151 / 118)
+    expect(lines[1]).toBeCloseTo(6.5 / 151, 4)
+    expect(lines[2]).toBeCloseTo(1 - 6.5 / 151, 4)
+    expect(initialLines(inside, 1, 138 / 118)).toEqual([0, 1])
+    expect(initialLines(inside, 2, 7 / 118)).toEqual([0, 1])
   })
 
   it('never lets lines cross or leave the scan', () => {

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, Reorder } from 'motion/react'
-import { AudioLines, Check, ChevronLeft, ChevronRight, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, RotateCw, Scissors, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
+import { AudioLines, Check, ChevronLeft, ChevronRight, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, Scissors, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
@@ -359,6 +359,8 @@ function ColorInput({ value, onChange, defaultColor }: { value: string; onChange
 
 /** the sheets an album is printed on; a paper case replaces the booklet cover and back insert */
 type CardKind = Exclude<SheetKind, 'page'>
+/** the album cover is not printed on a sheet, but is edited next to them */
+type ArtCardKind = CardKind | 'cover'
 const PLASTIC_SHEETS: CardKind[] = ['booklet', 'inlay', 'inlayInside']
 const PAPER_SHEETS: CardKind[] = ['jacket', 'jacketInside']
 
@@ -383,34 +385,48 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
     }
   }
 
+  // without a scan of its own the inside of a spine is plain paper in the case colour
+  const plainPaper = `linear-gradient(${pack.color}, ${pack.color})`
   const previews: Record<SlicedPanel, string> = {
-    cover: sized(album.coverUrl, 400) ?? '',
+    front: sized(art.frontCover, 400) ?? '',
     booklet_back: art.insideFrontCover,
     back: art.backInlay,
     back_inside: art.innerInlay,
     spine: art.spineInlay,
     spine_right: art.rightSpineInlay,
+    spine_inside: art.spineInsideUpload ?? '',
+    spine_right_inside: art.spineRightInsideUpload ?? '',
   }
 
   const saveCut = async (kind: SheetKind, res: SheetCut) => {
     const patch = sheetPackaging(kind, res, pack)
     if (res.whole) await api.uploadAsset(album.id, kind as 'obi' | 'slipcase', await dataBlob(res.whole))
     for (const [i, part] of res.parts.entries()) {
-      const id = res.layout[i].id as SlicedPanel
-      await api.uploadAsset(album.id, id, await dataBlob(part))
-      if (id === 'cover') {
-        const palette = await readCoverPalette(part).catch(() => null)
-        if (palette) patch.coverSwatches = palette.swatches
-      }
+      await api.uploadAsset(album.id, res.layout[i].id as SlicedPanel, await dataBlob(part))
     }
     if (Object.keys(patch).length) await savePack(patch)
     await onChanged()
   }
 
+  // the cover's colours become choices for the case
+  const coverChanged = async (url: string) => {
+    const palette = await readCoverPalette(url).catch(() => null)
+    if (palette) await savePack({ coverSwatches: palette.swatches })
+    await onChanged()
+  }
+
+  const uploadCover = (file: File) =>
+    run('cover', async () => {
+      const res = await crop({ source: await readArtwork(file), name: file.name })
+      if (!res) return
+      await api.uploadAsset(album.id, 'cover', await dataBlob(res))
+      await coverChanged(res)
+    })
+
   const upload = (kind: SheetKind, file: File) =>
     run(kind, async () => {
       const source = await readArtwork(file)
-      const res = await cut({ source, name: file.name, sheet: getSheet(kind, pack), album: pack })
+      const res = await cut({ source, name: file.name, sheet: getSheet(kind, pack) })
       if (res) await saveCut(kind, res)
     })
 
@@ -432,7 +448,7 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
         initial = await joinPanels(sheet.layouts[layout].map((p) => find(p.id as SlicedPanel)!.url))
       }
       const name = t('packaging.editor.art.recutName', { label: t(`packaging.sheets.names.${sheet.kind}`) })
-      const res = await cut({ source: initial.source, name, sheet, album: pack, initial: { layout, lines: initial.lines } })
+      const res = await cut({ source: initial.source, name, sheet, initial: { layout, lines: initial.lines } })
       if (res) await saveCut(sheet.kind, res)
     })
 
@@ -448,19 +464,7 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
       await onChanged()
     })
 
-  const turnCover = (by: 90 | -90) =>
-    run('cover', async () => {
-      const next = (((album.packaging?.coverRotation ?? 0) + by + 360) % 360) as NonNullable<Packaging['coverRotation']>
-      await savePack({ coverRotation: next || undefined })
-      await onChanged()
-    })
-
-  // the new cover is upright, and its colours become choices for the case
-  const coverFetched = async (cover: Asset) => {
-    const palette = await readCoverPalette(cover.url).catch(() => null)
-    await savePack({ coverRotation: undefined, ...(palette && { coverSwatches: palette.swatches }) })
-    await onChanged()
-  }
+  const coverFetched = (cover: Asset) => coverChanged(cover.url)
 
   const setDiscCoverFill = (discNo: number, on: boolean) => {
     const next = { ...album.packaging?.discCoverFill }
@@ -488,10 +492,13 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
       const [a, b] = art.slipcase?.folds ?? [0.45, 0.55]
       const url = art.slipcase?.url
       const spans = [[0, a], [a, b], [b, 1]]
-      const same = [previews.back, previews.spine, previews.cover]
+      const same = [previews.back, previews.spine, previews.front]
       shown = layout.map((p, i) => ({ ...p, ...(url ? { background: panelBackground(url, spans[i][0], spans[i][1]) } : { url: same[i] }) }))
     } else {
-      shown = layout.map((p) => ({ ...p, url: previews[p.id as SlicedPanel] }))
+      shown = layout.map((p) => {
+        const url = previews[p.id as SlicedPanel]
+        return { ...p, ...(url ? { url } : { background: { backgroundImage: plainPaper } }) }
+      })
     }
     return (
       <SheetCard
@@ -517,19 +524,36 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
                 key={id}
                 label={t(`packaging.sheets.panels.${id}`)}
                 uploaded={!!asset}
-                fetchedFrom={asset?.source && COVER_SOURCES[asset.source]}
-                source={id === 'cover' && !asset ? 'library' : undefined}
+                source={id === 'front' && !asset ? 'cover' : undefined}
                 onRemove={asset ? () => void removeAsset(kind, asset) : undefined}
               />
             )
           })
         )}
-        {(kind === 'booklet' || kind === 'jacket') && (!find('cover') || find('cover')?.source) && (
-          <CoverFinder albumId={album.id} albumName={album.name} disabled={busy !== null} onFetched={coverFetched} />
-        )}
-        {(kind === 'booklet' || kind === 'jacket') && album.coverUrl && (
-          <UprightCover turned={!!album.packaging?.coverRotation} busy={busy !== null} onTurn={(by) => void turnCover(by)} />
-        )}
+      </SheetCard>
+    )
+  }
+
+  const renderCover = () => {
+    const asset = find('cover')
+    return (
+      <SheetCard
+        kind="cover"
+        heightMm={1}
+        panels={[{ id: 'cover', mm: 1, url: sized(album.coverUrl, 400) }]}
+        busy={busy === 'cover'}
+        disabled={busy !== null}
+        hidden={false}
+        onFile={(f) => void uploadCover(f)}
+      >
+        <PanelState
+          label={t('packaging.sheets.panels.cover')}
+          uploaded={!!asset}
+          fetchedFrom={asset?.source && COVER_SOURCES[asset.source]}
+          source={asset ? undefined : 'library'}
+          onRemove={asset ? () => void removeAsset('cover', asset) : undefined}
+        />
+        {(!asset || asset.source) && <CoverFinder albumId={album.id} albumName={album.name} disabled={busy !== null} onFetched={coverFetched} />}
       </SheetCard>
     )
   }
@@ -538,6 +562,7 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
     <>
       <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
       <div className="ed-sheets">
+        {renderCover()}
         {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
         {renderSheet('obi', !album.packaging?.obiEnabled)}
         {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
@@ -600,7 +625,7 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
 }
 
 interface SheetPanelView {
-  id: PanelId
+  id: PanelId | 'cover'
   mm: number
   url?: string
   background?: React.CSSProperties
@@ -608,7 +633,7 @@ interface SheetPanelView {
 
 /** One printed sheet: its panels side by side as on the scan, and one button to upload it. */
 function SheetCard(p: {
-  kind: CardKind
+  kind: ArtCardKind
   heightMm: number
   panels: SheetPanelView[]
   busy: boolean
@@ -650,7 +675,7 @@ function SheetCard(p: {
               </button>
             )}
             <button type="button" className="btn sm" disabled={p.disabled} onClick={() => input.current?.click()}>
-              {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t('packaging.editor.art.uploadSheet')}
+              {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t(p.kind === 'cover' ? 'packaging.editor.art.uploadCover' : 'packaging.editor.art.uploadSheet')}
             </button>
           </div>
         )}
@@ -703,7 +728,8 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
   uploaded: boolean
   /** name of the catalogue the picture is from, when it was not uploaded */
   fetchedFrom?: string
-  source?: 'library'
+  /** where the picture comes from when none was uploaded: the library, or the album cover */
+  source?: 'library' | 'cover'
   onRemove?: () => void
 }) {
   const t = useT()
@@ -714,7 +740,15 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
       <span className={'chip' + (uploaded ? ' accent' : '')}>
         {fetchedFrom
           ? t('packaging.covers.from', { source: fetchedFrom })
-          : t(uploaded ? 'packaging.editor.art.uploaded' : source ? 'packaging.editor.art.fromLibrary' : 'packaging.editor.art.autoGenerated')}
+          : t(
+              uploaded
+                ? 'packaging.editor.art.uploaded'
+                : source === 'library'
+                  ? 'packaging.editor.art.fromLibrary'
+                  : source === 'cover'
+                    ? 'packaging.editor.art.usingCover'
+                    : 'packaging.editor.art.autoGenerated',
+            )}
       </span>
       {onRemove && (
         <button
@@ -728,22 +762,6 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
         </button>
       )}
     </span>
-  )
-}
-
-/** the cover is printed sideways: show it upright except in the cabinet */
-function UprightCover({ turned, busy, onTurn }: { turned: boolean; busy: boolean; onTurn: (by: 90 | -90) => void }) {
-  const t = useT()
-  return (
-    <div className="ed-slot-turn" title={t('packaging.editor.art.uprightTitle')}>
-      <button type="button" className="icon-btn sm" onClick={() => onTurn(-90)} disabled={busy} aria-label={t('packaging.editor.art.uprightCcw')}>
-        <RotateCcw size={13} />
-      </button>
-      <span>{t(turned ? 'packaging.editor.art.uprightOn' : 'packaging.editor.art.upright')}</span>
-      <button type="button" className="icon-btn sm" onClick={() => onTurn(90)} disabled={busy} aria-label={t('packaging.editor.art.uprightCw')}>
-        <RotateCw size={13} />
-      </button>
-    </div>
   )
 }
 
@@ -1189,7 +1207,6 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
           source: await readArtwork(f),
           name: f.name,
           sheet: getSheet('page', pack),
-          album: pack,
           current: i + 1,
           total: files.length,
         })

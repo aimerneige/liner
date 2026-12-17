@@ -119,13 +119,10 @@ func (s *Server) serveAsset(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	size, deg := querySize(c, a.Width, a.Height), queryRotation(c)
+	size := querySize(c, a.Width, a.Height)
 	name := a.SHA256
 	if size != 0 {
 		name += "-s" + strconv.Itoa(size)
-	}
-	if deg != 0 {
-		name += "-r" + strconv.Itoa(deg)
 	}
 	c.Header("ETag", `"`+name+`"`)
 	// Asset ids are never reused for different content, so they can be cached forever.
@@ -135,13 +132,13 @@ func (s *Server) serveAsset(c *gin.Context) {
 		return
 	}
 	if name != a.SHA256 {
-		data, err := s.assetCopy(a.SHA256, name, size, deg)
+		data, err := s.assetCopy(a.SHA256, name, size)
 		if err == nil {
 			// the type is recognised from the data
 			http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
 			return
 		}
-		if deg != 0 || errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, fs.ErrNotExist) {
 			s.failPicture(c, a, err)
 			return
 		}
@@ -169,9 +166,9 @@ func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
 	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "the picture could not be read", "code": "pictureUnreadable"})
 }
 
-// assetCopy returns the smaller or turned copy called name, making it when
-// it is not in the cache.
-func (s *Server) assetCopy(sum, name string, size, deg int) ([]byte, error) {
+// assetCopy returns the smaller copy called name, making it when it is not in
+// the cache.
+func (s *Server) assetCopy(sum, name string, size int) ([]byte, error) {
 	if data, err := s.files.Thumbs.Read(name); err == nil {
 		return data, nil
 	}
@@ -185,15 +182,8 @@ func (s *Server) assetCopy(sum, name string, size, deg int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if size != 0 {
-		if data, err = shrinkImage(data, size); err != nil {
-			return nil, err
-		}
-	}
-	if deg != 0 {
-		if data, _, err = rotateImage(data, deg); err != nil {
-			return nil, err
-		}
+	if data, err = shrinkImage(data, size); err != nil {
+		return nil, err
 	}
 	if err := s.files.Thumbs.Put(name, data); err != nil {
 		log.Printf("cache picture %s: %v", name, err)

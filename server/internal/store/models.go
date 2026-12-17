@@ -62,14 +62,21 @@ const (
 	KindBookletBack = "booklet_back" // back of the booklet, seen inside the lid
 	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
 	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
-	KindArtist      = "artist"       // artist picture; uses ArtistID, not AlbumID
-	KindAvatar      = "avatar"       // a user's picture, referenced by User
-	KindPhoto       = "photo"        // shown behind the lyrics; AlbumID or ArtistID, many each
+	// KindFront is the printed front of the case: the booklet's front page, or
+	// the front of a Digipak / sleeve. Without one the album cover is used.
+	KindFront = "front"
+	// inside faces of the back insert's spines, seen in the open case
+	KindSpineInside      = "spine_inside"
+	KindSpineRightInside = "spine_right_inside"
+	KindArtist           = "artist" // artist picture; uses ArtistID, not AlbumID
+	KindAvatar           = "avatar" // a user's picture, referenced by User
+	KindPhoto            = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
 )
 
 var AlbumAssetKinds = map[string]bool{
 	KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true,
 	KindBookletBack: true, KindBackInside: true, KindSpineRight: true, KindSlipcase: true,
+	KindFront: true, KindSpineInside: true, KindSpineRightInside: true,
 }
 
 // Asset is an uploaded image. Its bytes are the file Files.Assets names by

@@ -276,7 +276,7 @@ func (s *Server) uploadAsset(c *gin.Context) {
 	albumID := c.Param("id")
 	kind := c.PostForm("kind")
 	if !store.AlbumAssetKinds[kind] {
-		bad(c, "kind must be one of cover, back, spine, spine_right, back_inside, booklet_back, disc, obi, slipcase")
+		bad(c, "kind must be one of cover, front, back, spine, spine_right, back_inside, spine_inside, spine_right_inside, booklet_back, disc, obi, slipcase")
 		return
 	}
 	disc := 0
