@@ -13,7 +13,13 @@ const swipe = async (selector, dx, dy) => {
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   await touch('touchStart', x, y)
-  await touch('touchMove', x + dx, y + dy)
+  // Space the moves out like a finger drag so Chromium does not treat
+  // an instantaneous swipe as a fling and consume the next tap.
+  for (let i = 1; i <= 5; i++) {
+    await page.waitForTimeout(25)
+    await touch('touchMove', x + dx * i / 5, y + dy * i / 5)
+  }
+  await page.waitForTimeout(60)
   await touch('touchEnd')
 }
 const snap = async (name) => {
@@ -46,6 +52,7 @@ try {
   await swipe('.mini-player .pb-left', -63, 0)
   await page.waitForFunction((s) => document.querySelector('.pb-title').textContent !== s, first)
   assert.equal(await page.locator('.np').count(), 0)
+  await page.waitForFunction(() => !window.__engine.audio.paused && window.__engine.audio.readyState >= 2)
   await snap('swipe')
   await page.locator('.song-actions').first().tap()
   await snap('actions')
@@ -81,8 +88,10 @@ try {
   await page.tap('.mobile-tools [aria-label="封面"]')
   await swipe('.mobile-artwork button', 0, 90)
   await page.waitForSelector('.np', { state: 'detached' })
+  await page.waitForFunction(() => !history.state?.usr?.nowPlaying)
   await page.tap('.mini-player .pb-left')
   await page.waitForSelector('.mobile-artwork')
+  await page.waitForFunction(() => history.state?.usr?.nowPlaying)
   await page.goBack()
   await page.waitForSelector('.np', { state: 'detached' })
   await page.waitForSelector('.album-page')
