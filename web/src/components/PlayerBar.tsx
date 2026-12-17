@@ -1,4 +1,5 @@
 import { useDiscArt } from '../lib/discArt'
+import { AudioChainBadge, AudioChainPanel, useAudioChain } from './AudioChain'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronUp,
@@ -14,7 +15,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sized } from '../api/client'
 import { engine } from '../audio/engine'
@@ -35,7 +36,10 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
   const P = usePlayer.getState()
-  const [queueOpen, setQueueOpen] = useState(false)
+  const [panel, setPanel] = useState<'queue' | 'chain' | null>(null)
+  const queueOpen = panel === 'queue'
+  const chain = useAudioChain(song)
+  const closePanel = useCallback(() => setPanel(null), [])
 
   return (
     <footer className="playerbar">
@@ -119,12 +123,16 @@ export function PlayerBar() {
       </div>
 
       <div className="pb-right">
-        <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setQueueOpen((v) => !v)} aria-label={t('player.bar.queue')}>
+        {chain && <AudioChainBadge chain={chain} open={panel === 'chain'} onToggle={() => setPanel((p) => (p === 'chain' ? null : 'chain'))} />}
+        <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setPanel((p) => (p === 'queue' ? null : 'queue'))} aria-label={t('player.bar.queue')}>
           <ListMusic size={18} />
         </button>
         <Volume />
       </div>
-      <AnimatePresence>{queueOpen && <QueuePanel onClose={() => setQueueOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {queueOpen && <QueuePanel key="queue" onClose={closePanel} />}
+        {panel === 'chain' && chain && <AudioChainPanel key="chain" chain={chain} onClose={closePanel} />}
+      </AnimatePresence>
     </footer>
   )
 }

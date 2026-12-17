@@ -11,7 +11,7 @@ const TRANSCODE = 'format=flac'
 /** original URLs this browser failed to decode */
 const undecodable = new Set<string>()
 
-const isTranscoded = (url: string) => url.includes(TRANSCODE)
+export const isTranscoded = (url: string) => url.includes(TRANSCODE)
 const transcoded = (url: string) => `${url}${url.includes('?') ? '&' : '?'}${TRANSCODE}`
 const original = (url: string) => url.replace(new RegExp(`[?&]${TRANSCODE}`), '')
 
