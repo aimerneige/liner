@@ -108,18 +108,19 @@ type BookletPage struct {
 // (LRC / enhanced LRC / TTML / YRC / SRT / plain); Translation and Romaji are
 // optional line-synced LRC aligned by timestamp in the client.
 type Lyric struct {
-	SongID       string `gorm:"primaryKey;size:64"`
-	Format       string `gorm:"size:16"`
-	Content      string
-	Translation  string
-	Romaji       string
-	OffsetMs     int
-	Source       string `gorm:"size:32"` // lrclib | netease | upload | manual | navidrome
-	SourceID     string `gorm:"size:64"`
-	Credits      string `gorm:"size:512"`
-	Instrumental bool
-	UpdatedAt    time.Time
-	UpdatedBy    string `gorm:"size:191"`
+	SongID        string `gorm:"primaryKey;size:64"`
+	Format        string `gorm:"size:16"`
+	Content       string
+	Translation   string
+	TranslationAI bool `gorm:"column:translation_ai;not null;default:false"`
+	Romaji        string
+	OffsetMs      int
+	Source        string `gorm:"size:32"` // lrclib | netease | upload | manual | navidrome
+	SourceID      string `gorm:"size:64"`
+	Credits       string `gorm:"size:512"`
+	Instrumental  bool
+	UpdatedAt     time.Time
+	UpdatedBy     string `gorm:"size:191"`
 }
 
 // SongAccompaniment links a song to another Navidrome audio track that serves

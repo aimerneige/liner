@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"liner/internal/lyrics"
@@ -17,17 +18,18 @@ import (
 )
 
 type LyricsView struct {
-	Found        bool   `json:"found"`
-	Stored       bool   `json:"stored"`
-	Source       string `json:"source,omitempty"`
-	SourceID     string `json:"sourceId,omitempty"`
-	Format       string `json:"format,omitempty"`
-	Content      string `json:"content,omitempty"`
-	Translation  string `json:"translation,omitempty"`
-	Romaji       string `json:"romaji,omitempty"`
-	OffsetMs     int    `json:"offsetMs"`
-	Credits      string `json:"credits,omitempty"`
-	Instrumental bool   `json:"instrumental"`
+	Found         bool   `json:"found"`
+	Stored        bool   `json:"stored"`
+	Source        string `json:"source,omitempty"`
+	SourceID      string `json:"sourceId,omitempty"`
+	Format        string `json:"format,omitempty"`
+	Content       string `json:"content,omitempty"`
+	Translation   string `json:"translation,omitempty"`
+	TranslationAI bool   `json:"translationAI,omitempty"`
+	Romaji        string `json:"romaji,omitempty"`
+	OffsetMs      int    `json:"offsetMs"`
+	Credits       string `json:"credits,omitempty"`
+	Instrumental  bool   `json:"instrumental"`
 	// Kind is set when the song is marked as an accompaniment or instrumental:
 	// it then has no lyrics, whatever is stored or embedded.
 	Kind string `json:"kind,omitempty"`
@@ -41,7 +43,7 @@ type LyricsView struct {
 func lyricView(l store.Lyric) LyricsView {
 	return LyricsView{
 		Found: true, Stored: true, Source: l.Source, SourceID: l.SourceID, Format: l.Format, Content: l.Content,
-		Translation: l.Translation, Romaji: l.Romaji, OffsetMs: l.OffsetMs, Credits: l.Credits,
+		Translation: l.Translation, TranslationAI: l.TranslationAI, Romaji: l.Romaji, OffsetMs: l.OffsetMs, Credits: l.Credits,
 		Instrumental: l.Instrumental, UpdatedAt: l.UpdatedAt.Format(time.RFC3339), UpdatedBy: l.UpdatedBy,
 	}
 }
@@ -141,21 +143,23 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 }
 
 type lyricsInput struct {
-	Format       string `json:"format"`
-	Content      string `json:"content"`
-	Translation  string `json:"translation"`
-	Romaji       string `json:"romaji"`
-	OffsetMs     int    `json:"offsetMs"`
-	Source       string `json:"source"`
-	SourceID     string `json:"sourceId"`
-	Credits      string `json:"credits"`
-	Instrumental bool   `json:"instrumental"`
+	Format        string `json:"format"`
+	Content       string `json:"content"`
+	Translation   string `json:"translation"`
+	TranslationAI bool   `json:"translationAI"`
+	Romaji        string `json:"romaji"`
+	OffsetMs      int    `json:"offsetMs"`
+	Source        string `json:"source"`
+	SourceID      string `json:"sourceId"`
+	Credits       string `json:"credits"`
+	Instrumental  bool   `json:"instrumental"`
 }
 
 var lyricFormats = map[string]bool{"lrc": true, "elrc": true, "ttml": true, "yrc": true, "srt": true, "vtt": true, "text": true}
 
 func (s *Server) saveLyric(songID, user string, in lyricsInput) (store.Lyric, error) {
 	in.Content = strings.TrimSpace(in.Content)
+	in.Translation = strings.TrimSpace(in.Translation)
 	if in.Format == "" || !lyricFormats[in.Format] {
 		in.Format = DetectFormat(in.Content)
 	}
@@ -163,8 +167,9 @@ func (s *Server) saveLyric(songID, user string, in lyricsInput) (store.Lyric, er
 		in.Source = "manual"
 	}
 	l := store.Lyric{
-		SongID: songID, Format: in.Format, Content: in.Content, Translation: strings.TrimSpace(in.Translation),
-		Romaji: strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
+		SongID: songID, Format: in.Format, Content: in.Content, Translation: in.Translation,
+		TranslationAI: in.TranslationAI && in.Translation != "",
+		Romaji:        strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
 		Credits: in.Credits, Instrumental: in.Instrumental, UpdatedBy: user,
 	}
 	err := s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&l).Error
@@ -195,6 +200,60 @@ func (s *Server) putLyrics(c *gin.Context) {
 		return
 	}
 	c.JSON(200, lyricView(l))
+}
+
+// addAITranslation only fills an empty translation. A slow model or a pasted
+// response must never replace edits made while it was being translated.
+func (s *Server) addAITranslation(c *gin.Context) {
+	var in struct {
+		Content     string `json:"content"`
+		Stored      bool   `json:"stored"`
+		Translation string `json:"translation"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || strings.TrimSpace(in.Content) == "" || strings.TrimSpace(in.Translation) == "" {
+		bad(c, "content and translation required")
+		return
+	}
+	id := c.Param("id")
+	conflict := func() {
+		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated"})
+	}
+	if s.songKind(id) != "" {
+		conflict()
+		return
+	}
+	v := s.songLyrics(c, id)
+	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Translation != "" {
+		conflict()
+		return
+	}
+	if len(v.Content)+len(in.Translation)+len(v.Romaji) > 4<<20 {
+		bad(c, "lyrics too large")
+		return
+	}
+	user, translation := session(c).Username, strings.TrimSpace(in.Translation)
+	var res *gorm.DB
+	if v.Stored {
+		res = s.db.Model(&store.Lyric{}).
+			Where("song_id = ? AND content = ? AND translation = ? AND instrumental = ?", id, v.Content, "", false).
+			Updates(map[string]any{"translation": translation, "translation_ai": true, "updated_by": user})
+	} else {
+		// Save the embedded original with its format and offset. If someone
+		// just saved a lyric of their own, keep it.
+		res = s.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.Lyric{
+			SongID: id, Format: v.Format, Content: v.Content, Source: v.Source, OffsetMs: v.OffsetMs,
+			Translation: translation, TranslationAI: true, UpdatedBy: user,
+		})
+	}
+	if res.Error != nil {
+		fail(c, res.Error)
+		return
+	}
+	if res.RowsAffected == 0 {
+		conflict()
+		return
+	}
+	c.JSON(200, s.songLyrics(c, id))
 }
 
 func (s *Server) deleteLyrics(c *gin.Context) {

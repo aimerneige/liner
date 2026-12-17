@@ -408,6 +408,7 @@ export interface LyricsPayload {
   format?: string
   content?: string
   translation?: string
+  translationAI?: boolean
   romaji?: string
   offsetMs: number
   credits?: string
@@ -739,6 +740,10 @@ export const api = {
     request<LyricsPayload>('GET', `/songs/${encodeURIComponent(songId)}/lyrics`, undefined, signal),
   saveLyrics: (songId: string, body: Partial<LyricsPayload>) =>
     request<LyricsPayload>('PUT', `/songs/${encodeURIComponent(songId)}/lyrics`, body),
+  addAITranslation: (songId: string, source: LyricsPayload, translation: string) =>
+    request<LyricsPayload>('PATCH', `/songs/${encodeURIComponent(songId)}/lyrics/ai-translation`, {
+      content: source.content, stored: source.stored, translation,
+    }),
   deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),
   accompaniment: (songId: string, signal?: AbortSignal) =>
     request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),

@@ -153,6 +153,7 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/artists/:id/image/fetch", s.fetchArtistImage)
 	e.GET("/artist-images/remote", s.serveRemotePicture)
 	e.PUT("/songs/:id/lyrics", s.putLyrics)
+	e.PATCH("/songs/:id/lyrics/ai-translation", s.addAITranslation)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
 	e.PUT("/songs/:id/accompaniment", s.putAccompaniment)
 	e.PATCH("/songs/:id/accompaniment", s.patchAccompaniment)
