@@ -8,7 +8,7 @@ import { Select } from '../../components/Select'
 import { providerLabel } from '../../components/LyricsPanel'
 import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
-import { COMMON_LANGS, langName, UNKNOWN_LANG } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
 import { translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
@@ -111,7 +111,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
       return (await translateSong(s.id, payload, lyrics, lang)) ? 'ok' : 'skip'
     })
 
-  const langs = COMMON_LANGS.includes(lang) ? COMMON_LANGS : [lang, ...COMMON_LANGS]
+  const langs = TRANSLATION_LANGS.includes(lang) ? TRANSLATION_LANGS : [lang, ...TRANSLATION_LANGS]
   const all = songs.length > 0 && songs.every((s) => pickedIds.has(s.id))
   const busy = !!job?.running
   const close = () => {

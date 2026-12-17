@@ -4,11 +4,12 @@ import { LOCALE_LIST, t } from '../i18n'
 /** a translation whose language nobody gave */
 export const UNKNOWN_LANG = 'und'
 
-/** offered first when picking a translation's language; any other tag works too */
-export const COMMON_LANGS: readonly string[] = [
-  'zh-CN', 'zh-TW', 'zh-HK', 'en', 'ja', 'ko', 'vi', 'de', 'fr', 'it', 'es',
-  'pt-BR', 'ru', 'th', 'id', 'ms', 'tl', 'ar', 'tr', 'pl', 'nl', 'uk', 'yue',
-]
+/**
+ * The languages a translation can be added, AI-translated or shown in: the
+ * interface languages. A translation already in another language (one a
+ * provider sent) keeps it and is still shown.
+ */
+export const TRANSLATION_LANGS: readonly string[] = LOCALE_LIST.map((l) => l.code)
 
 /** a BCP 47 tag in its usual case, as the server stores it; '' if it is none */
 export function normalizeLang(tag: string): string {

@@ -11,7 +11,7 @@ import { fmtTime } from '../../lib/format'
 import { markSongKind, songKindLabel } from '../../lib/songKind'
 import { canTranslateLyrics, lineAlignedLRC, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
-import { COMMON_LANGS, langName } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
 import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
@@ -165,7 +165,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   const base = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
   const [cols, setCols] = useState<Column[]>(() => (base ? columnsOf(payload, base, song.duration) : []))
   const [removed, setRemoved] = useState(false)
-  const [target, setTarget] = useState(() => [locale, 'en', ...COMMON_LANGS].find((l) => !payload.translations?.some((tr) => tr.lang === l)) ?? 'en')
+  const [target, setTarget] = useState(() => [locale, 'en', ...TRANSLATION_LANGS].find((l) => !payload.translations?.some((tr) => tr.lang === l)) ?? 'en')
   const [busy, setBusy] = useState<'ai' | 'save' | null>(null)
   const [error, setError] = useState('')
   const [manual, setManual] = useState(false)
@@ -180,7 +180,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   const lyrics = base
   const offset = lyricOffset(payload, lyrics)
   const has = (lang: string) => cols.some((c) => c.lang === lang)
-  const langs = COMMON_LANGS.includes(target) ? COMMON_LANGS : [target, ...COMMON_LANGS]
+  const langs = TRANSLATION_LANGS.includes(target) ? TRANSLATION_LANGS : [target, ...TRANSLATION_LANGS]
 
   const setCell = (lang: string, i: number, text: string) =>
     setCols((list) => list.map((c) => (c.lang === lang ? { ...c, changed: true, cells: c.cells.map((x, j) => (j === i ? text : x)) } : c)))
@@ -257,7 +257,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
           value=""
           aria-label={t('lyrics.translations.add')}
           display={<><Plus size={14} /> {t('lyrics.translations.add')}</>}
-          options={COMMON_LANGS.filter((l) => !has(l)).map((l) => ({ value: l, label: langName(l, locale) }))}
+          options={TRANSLATION_LANGS.filter((l) => !has(l)).map((l) => ({ value: l, label: langName(l, locale) }))}
           onChange={(lang) => fill(lang, lyrics.lines.map(() => ''), false)}
         />
         {canAI && (

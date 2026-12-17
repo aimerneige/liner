@@ -11,7 +11,7 @@ import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
 import { STYLE_OPTIONS } from '../styles/options'
 import { useI18n, useT } from '../../i18n'
-import { COMMON_LANGS, langName } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName } from '../../lyrics/langs'
 import { usePlayer } from '../../store/player'
 import { IClose, StyleLogo } from './Icons'
 import { Select } from '../../components/Select'
@@ -115,7 +115,7 @@ function TranslationLangRow() {
   const list = usePlayer((st) => st.lyricsPayload?.translations) ?? []
   const shown = usePlayer((st) => st.lyricsTranslation)
   const have = list.map((tr) => tr.lang)
-  const langs = [...have, ...COMMON_LANGS.filter((l) => !have.includes(l)), ...(pref === 'auto' || have.includes(pref) || COMMON_LANGS.includes(pref) ? [] : [pref])]
+  const langs = [...have, ...TRANSLATION_LANGS.filter((l) => !have.includes(l)), ...(pref === 'auto' || have.includes(pref) || TRANSLATION_LANGS.includes(pref) ? [] : [pref])]
   const auto = t('lyrics.translations.auto', { lang: langName(locale, locale) })
   return (
     <div className="tr-pref">

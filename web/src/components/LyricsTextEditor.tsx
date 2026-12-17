@@ -2,7 +2,7 @@ import { Check, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type LyricsPayload, type Song } from '../api/client'
 import { useI18n } from '../i18n'
-import { COMMON_LANGS, langName, UNKNOWN_LANG } from '../lyrics/langs'
+import { TRANSLATION_LANGS, langName, UNKNOWN_LANG } from '../lyrics/langs'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -251,6 +251,6 @@ const trKey = (list: readonly { lang: string; content: string; ai?: boolean }[])
 /** languages a translation can take: its own, and those no other has */
 function langChoices(list: readonly TrDraft[], own: string) {
   const taken = list.map((tr) => tr.lang).filter((l) => l !== own)
-  return [...(own && !COMMON_LANGS.includes(own) ? [own] : []), ...COMMON_LANGS].filter((l) => !taken.includes(l))
+  return [...(own && !TRANSLATION_LANGS.includes(own) ? [own] : []), ...TRANSLATION_LANGS].filter((l) => !taken.includes(l))
 }
 
