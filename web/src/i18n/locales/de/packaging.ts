@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Zuschneiden: {sheet}',
-    turned: 'Um eine Vierteldrehung gedreht: Die Oberkante des Scans liegt links.',
     layout: 'Dieser Scan zeigt:',
+    arrange: 'Anordnung',
+    sideBySide: 'Nebeneinander',
+    stacked: 'Übereinander',
     edgeLeft: 'Linke Papierkante',
     edgeRight: 'Rechte Papierkante',
     edgeTop: 'Obere Papierkante',

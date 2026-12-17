@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Cắt: {sheet}',
-    turned: 'Đang hiển thị xoay một phần tư vòng: mép trên của bản quét nằm bên trái.',
     layout: 'Bản quét này gồm:',
+    arrange: 'Bố cục',
+    sideBySide: 'Cạnh nhau',
+    stacked: 'Trên dưới',
     edgeLeft: 'Mép trái tờ giấy',
     edgeRight: 'Mép phải tờ giấy',
     edgeTop: 'Mép trên tờ giấy',

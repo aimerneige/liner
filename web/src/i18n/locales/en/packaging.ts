@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Cut: {sheet}',
-    turned: 'Shown turned a quarter: the top of the scan is on the left.',
     layout: 'This scan shows:',
+    arrange: 'Arrangement',
+    sideBySide: 'Side by side',
+    stacked: 'One above the other',
     edgeLeft: 'Left edge of the paper',
     edgeRight: 'Right edge of the paper',
     edgeTop: 'Top edge of the paper',

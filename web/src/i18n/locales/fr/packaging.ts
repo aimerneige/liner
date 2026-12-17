@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Découper : {sheet}',
-    turned: 'Affiché tourné d’un quart de tour : le haut du scan est à gauche.',
     layout: 'Ce scan montre :',
+    arrange: 'Disposition',
+    sideBySide: 'Côte à côte',
+    stacked: 'L’un au-dessus de l’autre',
     edgeLeft: 'Bord gauche du papier',
     edgeRight: 'Bord droit du papier',
     edgeTop: 'Bord supérieur du papier',

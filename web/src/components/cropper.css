@@ -319,7 +319,18 @@
     width: 64px;
   }
 }
-.artwork-cropper header p.cut-note {
-  white-space: normal;
-  color: var(--text-2);
+/* panels one above the other: the view is turned back upright (see SheetCutter) */
+.cut-view.stacked {
+  rotate: 90deg;
+}
+.cut-view.stacked .cut-panel {
+  align-items: center;
+}
+.cut-view.stacked .cut-panel span {
+  rotate: -90deg;
+}
+.cut-arrange {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
 }

@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: '분할: {sheet}',
-    turned: '90도 돌려서 표시합니다: 스캔의 위쪽이 왼쪽에 있습니다.',
     layout: '이 스캔본에 포함된 면:',
+    arrange: '배치',
+    sideBySide: '좌우 배치',
+    stacked: '위아래 배치',
     edgeLeft: '용지 왼쪽 끝',
     edgeRight: '용지 오른쪽 끝',
     edgeTop: '용지 위쪽 끝',

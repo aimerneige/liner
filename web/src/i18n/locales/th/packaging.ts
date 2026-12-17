@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'ตัด: {sheet}',
-    turned: 'แสดงแบบหมุนไปหนึ่งในสี่รอบ: ด้านบนของภาพสแกนอยู่ทางซ้าย',
     layout: 'ภาพสแกนนี้แสดง:',
+    arrange: 'การจัดวาง',
+    sideBySide: 'เรียงซ้าย-ขวา',
+    stacked: 'เรียงบน-ล่าง',
     edgeLeft: 'ขอบซ้ายของกระดาษ',
     edgeRight: 'ขอบขวาของกระดาษ',
     edgeTop: 'ขอบบนของกระดาษ',

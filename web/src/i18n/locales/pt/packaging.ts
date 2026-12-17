@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Cortar: {sheet}',
-    turned: 'Mostrada com um quarto de volta: o topo da digitalização fica à esquerda.',
     layout: 'Esta digitalização mostra:',
+    arrange: 'Disposição',
+    sideBySide: 'Lado a lado',
+    stacked: 'Um sobre o outro',
     edgeLeft: 'Borda esquerda do papel',
     edgeRight: 'Borda direita do papel',
     edgeTop: 'Borda superior do papel',

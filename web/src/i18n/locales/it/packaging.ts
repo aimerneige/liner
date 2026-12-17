@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Taglia: {sheet}',
-    turned: 'Mostrata ruotata di un quarto: il lato superiore della scansione è a sinistra.',
     layout: 'Questa scansione mostra:',
+    arrange: 'Disposizione',
+    sideBySide: 'Affiancati',
+    stacked: 'Uno sopra l’altro',
     edgeLeft: 'Bordo sinistro della carta',
     edgeRight: 'Bordo destro della carta',
     edgeTop: 'Bordo superiore della carta',

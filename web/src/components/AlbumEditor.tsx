@@ -53,7 +53,6 @@ import {
 } from '../packaging/sheets'
 import { BookletReader } from './BookletReader'
 import type { BookletFormat, BookletOpening, CaseType } from '../packaging/types'
-import { turnPicture } from '../packaging/cropArtwork'
 import { bookletBackTurn } from '../packaging/booklet'
 import { TurnButtons } from './ArtworkCropper'
 import { usePlayer } from '../store/player'
@@ -100,7 +99,7 @@ interface Props {
 }
 
 /** every editable part of an album, as sections of the edit page */
-export function AlbumEditor({ album, onChanged }: Props) {
+export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCase?: (view: 'open') => void }) {
   const t = useT()
   const applyAlbum = (fresh: AlbumDetail) => {
     usePlayer.getState().syncSongDetails(fresh.discs.flatMap((d) => d.tracks))
@@ -123,7 +122,7 @@ export function AlbumEditor({ album, onChanged }: Props) {
     'ed-meta': <MetaForm album={album} onSaved={refresh} />,
     'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
-    'ed-art': <ArtworkSheets album={album} onChanged={refresh} />,
+    'ed-art': <ArtworkSheets album={album} onChanged={refresh} onShowCase={onShowCase} />,
     'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor album={album} set={setPackaging} onChanged={onChanged} />,
     'ed-photos': (
@@ -368,7 +367,7 @@ type ArtCardKind = CardKind | 'cover'
 const PLASTIC_SHEETS: CardKind[] = ['booklet', 'inlay', 'inlayInside']
 const PAPER_SHEETS: CardKind[] = ['jacket', 'jacketInside']
 
-function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
+function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
   const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const [crop, cropper] = useCropper()
@@ -440,6 +439,12 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
 
   const saveCut = async (kind: SheetKind, res: SheetCut) => {
     let patch = sheetPackaging(kind, res, pack)
+    // Back above front: the booklet folds over its top, so in the lid, upright
+    // in the case, its back shows upside down.
+    if (kind === 'booklet' && res.stacked && res.layout.some((p) => p.id === 'booklet_back')) {
+      patch = { ...patch, bookletBackTurn: 180 }
+      onShowCase?.('open')
+    }
     if (res.whole && res.layout.length === 1 && (kind === 'obi' || kind === 'slipcase')) {
       const replaced = await replacePanel(kind, res)
       res = { ...res, whole: replaced.whole }
@@ -471,7 +476,9 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
   const upload = (kind: SheetKind, file: File) =>
     run(kind, async () => {
       const source = await readArtwork(file)
-      const res = await cut({ source, name: file.name, sheet: getSheet(kind, pack) })
+      const sheet = getSheet(kind, pack)
+      const stacked = kind === 'booklet' && album.packaging?.bookletOpens === 'top' && album.packaging.bookletFormat !== 'sheet'
+      const res = await cut({ source, name: file.name, sheet, stacked })
       if (res) await saveCut(kind, res)
     })
 
@@ -586,6 +593,8 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
                 void run('booklet', async () => {
                   await savePack({ bookletBackTurn: (bookletBackTurn(album.packaging ?? {}) + by + 360) % 360 })
                   await onChanged()
+                  // what was turned lies inside the lid: show it there
+                  onShowCase?.('open')
                 })
               }
             />
@@ -1267,19 +1276,15 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
       let last: BookletPage[] = pages
       let added = 0
       for (const [i, f] of files.entries()) {
-        const source = await readArtwork(f)
-        // The cutter cuts across only: a spread from a booklet that opens
-        // upward is cut lying on its side, and its pages stood up again.
         const res = await cut({
-          source: top ? await turnPicture(source, -90) : source,
+          source: await readArtwork(f),
           name: f.name,
-          note: top ? t('packaging.cutter.turned') : undefined,
-          sheet: getSheet('page', pack, top),
+          sheet: getSheet('page', pack),
+          stacked: top,
           current: i + 1,
           total: files.length,
         })
-        for (const cutPart of res?.parts ?? []) {
-          const part = top ? await turnPicture(cutPart, 90) : cutPart
+        for (const part of res?.parts ?? []) {
           last = (await api.addBookletPage(album.id, { file: await dataBlob(part) })).booklet
           apply(last)
           added++

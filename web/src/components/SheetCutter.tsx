@@ -2,9 +2,9 @@ import { Scissors, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
-import { getRotatedSize } from '../packaging/cropArtwork'
+import { getRotatedSize, turnPicture } from '../packaging/cropArtwork'
 import { OBI_DIMENSION_LIMITS } from '../packaging/obi'
-import { cutSheet, estimateLines, guessLayout, initialLines, measurePanels, moveLine, type Sheet, type SheetCut } from '../packaging/sheets'
+import { cutSheet, estimateLines, guessLayout, initialLines, measurePanels, moveLine, stackedPanel, type PanelId, type Sheet, type SheetCut } from '../packaging/sheets'
 import { TurnButtons } from './ArtworkCropper'
 import { PreciseRange } from './PreciseRange'
 import './cropper.css'
@@ -12,9 +12,9 @@ import './cropper.css'
 export interface CutRequest {
   source: string
   name: string
-  /** shown under the name, e.g. that the scan was turned */
-  note?: string
   sheet: Sheet
+  /** a stackable sheet probably has its panels one above the other (the booklet opens upward) */
+  stacked?: boolean
   /** where the lines were last time, when an uploaded sheet is cut again */
   initial?: { layout: number; lines: number[] }
   /** position in a batch (booklet pages) */
@@ -34,8 +34,12 @@ const MIN_HEIGHT = 0.05
 /**
  * The one way printed sheets are cut: the whole scan stays in view, solid lines
  * go on the edges of the paper and dashed lines on its folds.
+ *
+ * Panels one above the other are cut in the same model, the picture turned a
+ * quarter anticlockwise so they lie side by side, while the view is turned
+ * back a quarter: the scan is seen as it is, its folds running across.
  */
-export function SheetCutter({ source, name, note, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
+export function SheetCutter({ source, name, stacked: likelyStacked = false, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
   onComplete: (cut: SheetCut | null) => void
 }) {
   const t = useT()
@@ -54,10 +58,13 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
   const [heightMm, setHeightMm] = useState(sheet.heightMm)
   const [drag, setDrag] = useState<{ handle: Handle; x: number; y: number } | null>(null)
   const [error, setError] = useState('')
+  const [stack, setStack] = useState(false)
 
-  const rotation = turn + tilt
+  const base = stack ? -90 : 0
+  const rotation = base + turn + tilt
   const bounds = useMemo(() => natural && getRotatedSize(natural.width, natural.height, rotation), [natural, rotation])
   const layout = sheet.layouts[layoutIndex]
+  const panelName = (id: PanelId) => t(`packaging.sheets.panels.${stack ? stackedPanel(id) : id}`)
 
   useEffect(() => {
     const element = dialog.current!
@@ -77,8 +84,8 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
   }, [])
 
   /** start over for the picture as it stands after a quarter turn */
-  const restart = (size: Box, quarter: number, chosen?: number) => {
-    const b = getRotatedSize(size.width, size.height, quarter)
+  const restart = (size: Box, quarter: number, chosen?: number, stacked = stack) => {
+    const b = getRotatedSize(size.width, size.height, quarter + (stacked ? -90 : 0))
     const next = chosen ?? guessLayout(sheet, b.width / b.height)
     setLayoutIndex(next)
     setLines(initialLines(sheet, next, b.width / b.height))
@@ -113,7 +120,9 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
     setEdges(nextEdges)
   }
 
-  const scale = bounds && room ? Math.max(0.0001, Math.min(room.width / bounds.width, room.height / bounds.height)) : 0
+  // stacked, the view is turned a quarter: its width runs down the screen
+  const fit = stack ? { width: room?.height ?? 0, height: room?.width ?? 0 } : room
+  const scale = bounds && fit ? Math.max(0.0001, Math.min(fit.width / bounds.width, fit.height / bounds.height)) : 0
   const view = bounds ? { width: bounds.width * scale, height: bounds.height * scale } : null
   const widths = bounds ? measurePanels(lines, { width: bounds.width, height: (edges.bottom - edges.top) * bounds.height }, heightMm) : []
 
@@ -122,10 +131,15 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
       ? { width: natural.width * scale * zoom, height: natural.height * scale * zoom, transform: `translate(-50%, -50%) rotate(${rotation}deg)` }
       : { opacity: 0 }
 
-  function apply() {
+  async function apply() {
     if (!image.current || !bounds) return
     try {
-      onComplete(cutSheet(image.current, bounds, { lines, ...edges, rotation }, sheet, layout, heightMm))
+      const res = cutSheet(image.current, bounds, { lines, ...edges, rotation }, sheet, layout, heightMm)
+      if (!stack) return onComplete(res)
+      // stand the pieces up again
+      const parts = await Promise.all(res.parts.map((part) => turnPicture(part, 90)))
+      const whole = res.whole && (await turnPicture(res.whole, 90))
+      onComplete({ ...res, parts, whole, stacked: true })
     } catch {
       setError(t('packaging.cropper.errorFailed'))
     }
@@ -136,7 +150,9 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
     const outer = !across || id === 0 || id === lines.length - 1
     const point = (e: React.PointerEvent) => {
       const box = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect()
-      return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height }
+      const [x, y] = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]
+      // the view turned a quarter clockwise: its x runs down, its y right to left
+      return stack ? { x: y, y: 1 - x } : { x, y }
     }
     const end = () => setDrag(null)
     return (
@@ -171,7 +187,9 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
         onLostPointerCapture={end}
         onKeyDown={(e) => {
           const step = e.shiftKey ? 0.01 : 0.001
-          const by = { ArrowLeft: -step, ArrowUp: -step, ArrowRight: step, ArrowDown: step }[e.key]
+          // turned a quarter, the paper's top and bottom edges move left and right reversed
+          const sideways = stack && !across ? -1 : 1
+          const by = { ArrowLeft: -step * sideways, ArrowUp: -step, ArrowRight: step * sideways, ArrowDown: step }[e.key]
           if (!by) return
           e.preventDefault()
           move(id, at + by)
@@ -183,12 +201,9 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
   }
 
   const lineLabel = (i: number) => {
-    if (i === 0) return t('packaging.cutter.edgeLeft')
-    if (i === lines.length - 1) return t('packaging.cutter.edgeRight')
-    return t('packaging.cutter.fold', {
-      a: t(`packaging.sheets.panels.${layout[i - 1].id}`),
-      b: t(`packaging.sheets.panels.${layout[i].id}`),
-    })
+    if (i === 0) return t(stack ? 'packaging.cutter.edgeTop' : 'packaging.cutter.edgeLeft')
+    if (i === lines.length - 1) return t(stack ? 'packaging.cutter.edgeBottom' : 'packaging.cutter.edgeRight')
+    return t('packaging.cutter.fold', { a: panelName(layout[i - 1].id), b: panelName(layout[i].id) })
   }
 
   // the line itself, not the pointer, is what the loupe is centred on
@@ -214,7 +229,6 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
         <div>
           <h2 id="cut-title">{t('packaging.cutter.title', { sheet: t(`packaging.sheets.names.${sheet.kind}`) })}</h2>
           <p title={name}>{name}</p>
-          {note && <p className="cut-note">{note}</p>}
         </div>
         {total > 1 && (
           <span className="chip accent" role="status">
@@ -238,14 +252,34 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
               disabled={!natural}
               onClick={() => natural && i !== layoutIndex && restart(natural, turn, i)}
             >
-              {l.map((p) => t(`packaging.sheets.panels.${p.id}`)).join(' | ')}
+              {l.map((p) => panelName(p.id)).join(stack ? ' / ' : ' | ')}
             </button>
           ))}
+          {sheet.stackable && (
+            <span className="seg cut-arrange" role="group" aria-label={t('packaging.cutter.arrange')}>
+              {[false, true].map((on) => (
+                <button
+                  key={String(on)}
+                  type="button"
+                  className={'crop-preset-chip' + (stack === on ? ' on' : '')}
+                  aria-pressed={stack === on}
+                  disabled={!natural}
+                  onClick={() => {
+                    if (!natural || stack === on) return
+                    setStack(on)
+                    restart(natural, turn, undefined, on)
+                  }}
+                >
+                  {t(on ? 'packaging.cutter.stacked' : 'packaging.cutter.sideBySide')}
+                </button>
+              ))}
+            </span>
+          )}
         </div>
       )}
 
       <div ref={stage} className="crop-stage cut-stage">
-        <div className="cut-view" style={view ?? undefined}>
+        <div className={'cut-view' + (stack ? ' stacked' : '')} data-stacked={stack || undefined} style={view ?? undefined}>
           <img
             ref={image}
             src={source}
@@ -256,7 +290,12 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
               if (natural) return
               const size = { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight }
               setNatural(size)
-              if (!initial) restart(size, 0)
+              if (initial) return
+              // tall scans are stacked; so are squarish ones of a booklet that opens upward
+              const aspect = size.width / size.height
+              const stacked = !!sheet.stackable && (aspect < 0.8 || (likelyStacked && aspect < 1.25))
+              setStack(stacked)
+              restart(size, 0, undefined, stacked)
             }}
             onError={() => setError(t('packaging.cropper.errorFailed'))}
           />
@@ -285,14 +324,14 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
                     bottom: `${(1 - edges.bottom) * 100}%`,
                   }}
                 >
-                  <span className={(lines[i + 1] - lines[i]) * view.width < 70 ? 'narrow' : ''}>
-                    {t(`packaging.sheets.panels.${p.id}`)}
+                  <span className={!stack && (lines[i + 1] - lines[i]) * view.width < 70 ? 'narrow' : ''}>
+                    {panelName(p.id)}
                     {sheet.kind !== 'page' && <small>{widths[i]?.toFixed(1)} mm</small>}
                   </span>
                 </div>
               ))}
-              {handle('top', edges.top, t('packaging.cutter.edgeTop'))}
-              {handle('bottom', edges.bottom, t('packaging.cutter.edgeBottom'))}
+              {handle('top', edges.top, t(stack ? 'packaging.cutter.edgeRight' : 'packaging.cutter.edgeTop'))}
+              {handle('bottom', edges.bottom, t(stack ? 'packaging.cutter.edgeLeft' : 'packaging.cutter.edgeBottom'))}
               {lines.map((x, i) => handle(i, x, lineLabel(i)))}
               {focus && (
                 <div
@@ -374,7 +413,7 @@ export function SheetCutter({ source, name, note, sheet, initial, current = 1, t
           <button type="button" className="btn" onClick={() => onComplete(null)}>
             {total > 1 ? t('packaging.cropper.skipImage') : t('packaging.cropper.cancelUpload')}
           </button>
-          <button type="button" className="btn primary crop-apply" disabled={!natural} onClick={apply}>
+          <button type="button" className="btn primary crop-apply" disabled={!natural} onClick={() => void apply()}>
             <Scissors size={14} /> {t('packaging.cutter.apply')}
           </button>
         </div>

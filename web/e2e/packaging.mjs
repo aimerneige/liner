@@ -272,7 +272,7 @@ await step('pages from the top', async () => {
   const before = (await detail()).booklet.length
   await page.locator('#ed-booklet input[type=file]').setInputFiles({ name: 'top.png', mimeType: 'image/png', buffer: spread })
   await page.waitForSelector('.cutter .cut-line.fold')
-  await page.waitForSelector('.cutter .cut-note')
+  await page.waitForSelector('.cutter .cut-view.stacked') // seen as scanned, folds running across
   await page.waitForTimeout(400)
   await shot('9b-cut-pages-top')
   await page.click('.cutter .crop-apply')
@@ -302,6 +302,45 @@ await step('pages from the top', async () => {
   await page.locator('#ed-booklet button[aria-label="翻开方向"]').click()
   await page.getByRole('option', { name: '左右翻开' }).click()
   await page.waitForTimeout(600)
+})
+
+await step('booklet sheet from the top', async () => {
+  // the booklet's outer sheet scanned unfolded: back above front, each two-tone
+  await page.click('.edit-preview-ctl .seg button:has-text("正面")')
+  const sheet = await page
+    .evaluate(() => {
+      const c = document.createElement('canvas')
+      c.width = 960
+      c.height = 1920
+      const g = c.getContext('2d')
+      ;['#884400', '#cc8844', '#330066', '#7744aa'].forEach((colour, i) => {
+        g.fillStyle = colour
+        g.fillRect(0, i * 480, 960, 480)
+      })
+      return c.toDataURL('image/png').split(',')[1]
+    })
+    .then((s) => Buffer.from(s, 'base64'))
+  await choose('booklet', sheet)
+  await page.waitForSelector('.cutter .cut-view.stacked')
+  await page.waitForSelector('.cutter .cut-arrange button[aria-pressed=true]:has-text("上下排列")')
+  await shot('9d-cut-booklet-stacked')
+  // the fold runs across the screen, halfway down
+  const view = await page.locator('.cut-view').boundingBox()
+  const fold = await page.locator('.cut-line.fold').boundingBox()
+  assert.ok(fold.width > fold.height * 4, 'the fold line runs across')
+  assert.ok(Math.abs(fold.y + fold.height / 2 - (view.y + view.height / 2)) < 4, 'the fold is halfway down')
+  await page.click('.cutter .crop-apply')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+  await page.waitForTimeout(800)
+  const back = await sample((await asset('booklet_back')).url)
+  const front = await sample((await asset('front')).url)
+  assert.deepEqual([back.top, back.bottom, front.top, front.bottom], ['#884400', '#cc8844', '#330066', '#7744aa'])
+  // its back shows upside down in the lid, and the case opens to show it
+  await page.waitForSelector('.ed-back-turn .chip:text-is("180°")')
+  await page.waitForSelector('.jc-lid-in-paper[data-turn="180"]')
+  await page.waitForSelector('.edit-preview-ctl .seg button.on:has-text("打开")')
+  await page.waitForTimeout(1400)
+  await shot('9e-lid-after-stacked-cut')
 })
 
 await step('cabinet', async () => {

@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Разрезать: {sheet}',
-    turned: 'Показано с поворотом на четверть: верх скана слева.',
     layout: 'На этом скане:',
+    arrange: 'Расположение',
+    sideBySide: 'Рядом',
+    stacked: 'Друг над другом',
     edgeLeft: 'Левый край бумаги',
     edgeRight: 'Правый край бумаги',
     edgeTop: 'Верхний край бумаги',

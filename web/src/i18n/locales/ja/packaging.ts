@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: '切り分け：{sheet}',
-    turned: '横向きに表示しています：スキャンの上側が左にあります。',
     layout: 'このスキャンの内容：',
+    arrange: '並び',
+    sideBySide: '左右に並ぶ',
+    stacked: '上下に並ぶ',
     edgeLeft: '紙の左端',
     edgeRight: '紙の右端',
     edgeTop: '紙の上端',

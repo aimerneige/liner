@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Cortar: {sheet}',
-    turned: 'Se muestra girado un cuarto: la parte superior del escaneo está a la izquierda.',
     layout: 'Este escaneo muestra:',
+    arrange: 'Disposición',
+    sideBySide: 'Lado a lado',
+    stacked: 'Uno sobre otro',
     edgeLeft: 'Borde izquierdo del papel',
     edgeRight: 'Borde derecho del papel',
     edgeTop: 'Borde superior del papel',

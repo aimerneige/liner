@@ -230,7 +230,7 @@ export default function AlbumEditPage() {
 
         <div className="edit-main">
           {album ? (
-            <AlbumEditor album={album} onChanged={changed} />
+            <AlbumEditor album={album} onChanged={changed} onShowCase={(next) => (view === 'free' ? setFreeOpen(true) : selectView(next))} />
           ) : (
             Array.from({ length: 3 }, (_, i) => <div key={i} className="skel" style={{ height: 220, borderRadius: 16, marginBottom: 18 }} />)
           )}

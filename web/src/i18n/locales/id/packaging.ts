@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: 'Potong: {sheet}',
-    turned: 'Ditampilkan diputar seperempat: bagian atas pindaian ada di kiri.',
     layout: 'Pindaian ini menampilkan:',
+    arrange: 'Susunan',
+    sideBySide: 'Berdampingan',
+    stacked: 'Atas-bawah',
     edgeLeft: 'Tepi kiri kertas',
     edgeRight: 'Tepi kanan kertas',
     edgeTop: 'Tepi atas kertas',

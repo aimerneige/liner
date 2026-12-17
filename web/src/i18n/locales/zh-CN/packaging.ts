@@ -324,8 +324,10 @@ export const packaging = {
   },
   cutter: {
     title: '切分：{sheet}',
-    turned: '图片已横过来显示：扫描图的上方在左侧。',
     layout: '这张扫描图包含：',
+    arrange: '排列',
+    sideBySide: '左右排列',
+    stacked: '上下排列',
     edgeLeft: '纸张左边缘',
     edgeRight: '纸张右边缘',
     edgeTop: '纸张上边缘',

@@ -326,8 +326,10 @@ export const packaging = {
   },
   cutter: {
     title: '裁切：{sheet}',
-    turned: '圖片已橫轉顯示：掃描圖的上方在左側。',
     layout: '這張掃描圖包含：',
+    arrange: '排列',
+    sideBySide: '左右排列',
+    stacked: '上下排列',
     edgeLeft: '紙張左邊緣',
     edgeRight: '紙張右邊緣',
     edgeTop: '紙張上邊緣',

@@ -30,17 +30,17 @@ export interface Sheet {
   layouts: Panel[][]
   /** stored as one picture plus its fold positions, not panel by panel */
   whole?: boolean
+  /** may also be scanned with its panels one above the other (a booklet that opens upward) */
+  stackable?: boolean
 }
+
+/** what a panel is called when the panels lie one above the other */
+export const stackedPanel = (id: PanelId): PanelId => (id === 'page_left' ? 'page_top' : id === 'page_right' ? 'page_bottom' : id)
 
 /** board thickness of the paper outer case, with the play around the case in it */
 export const SLIPCASE_WALL_MM = 0.8
 
-/**
- * `top`: booklet pages from a booklet that opens upward. The cutter only cuts
- * across, so such scans are turned a quarter first (see turnPicture): their
- * top page then lies on the left.
- */
-export function getSheet(kind: SheetKind, album: ObiAlbum, top = false): Sheet {
+export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
   const spec = getCaseSpec(album)
   const spineMm = getSpineWidthMm(album)
   const spine = (id: PanelId, mm = spineMm): Panel => ({ id, mm, flex: true, maxMm: Math.max(16, mm * 2.5) })
@@ -49,7 +49,7 @@ export function getSheet(kind: SheetKind, album: ObiAlbum, top = false): Sheet {
   switch (kind) {
     case 'booklet': {
       const [back, front]: Panel[] = [{ id: 'booklet_back', mm: 120 }, { id: 'front', mm: 120 }]
-      return { kind, heightMm: 120, layouts: [[back, front], [front], [back]] }
+      return { kind, heightMm: 120, stackable: true, layouts: [[back, front], [front], [back]] }
     }
     // both sides of the back insert: the inside one is seen through a clear tray
     case 'inlay':
@@ -88,7 +88,8 @@ export function getSheet(kind: SheetKind, album: ObiAlbum, top = false): Sheet {
       return {
         kind,
         heightMm: 120,
-        layouts: [[{ id: top ? 'page_top' : 'page_left', mm: 120 }, { id: top ? 'page_bottom' : 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
+        stackable: true,
+        layouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
       }
   }
 }
@@ -138,6 +139,8 @@ export interface SheetCut {
   shares: number[]
   widthsMm: number[]
   heightMm: number
+  /** the panels lay one above the other on the scan, the first on top */
+  stacked?: boolean
 }
 
 export interface CutFrame {
