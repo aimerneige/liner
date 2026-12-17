@@ -309,14 +309,6 @@ ul.set-note {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
-  .settings-nav {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    margin: 0 -18px;
-    padding: 0 18px;
-    scrollbar-width: none;
-  }
   .set-row,
   .set-user {
     flex-wrap: wrap;

@@ -160,7 +160,7 @@ export default function CabinetPage() {
 
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
-      <div className="page-head">
+      <div className="page-head cabinet-head">
         <div>
           <div className="page-sub">
             <Archive size={13} style={{ verticalAlign: -2 }} /> {t('library.cabinet.count', { count: albums.length })}

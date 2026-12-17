@@ -177,6 +177,7 @@ export function Progress({ className }: { className?: string }) {
         onPointerMove={(e) => {
           if (drag.current !== null) drag.current = timeAt(e)
         }}
+        onPointerCancel={() => { drag.current = null; bar.current?.classList.remove('drag') }}
         onPointerUp={(e) => {
           if (drag.current === null) return
           engine.seek(timeAt(e))
@@ -204,7 +205,7 @@ export function Progress({ className }: { className?: string }) {
   )
 }
 
-function Volume() {
+export function Volume() {
   const t = useT()
   const volume = usePlayer((s) => s.volume)
   const setVolume = usePlayer((s) => s.setVolume)

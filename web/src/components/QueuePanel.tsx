@@ -17,6 +17,8 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     list.current?.querySelector('.q-item.current')?.scrollIntoView({ block: 'center' })
+    // NowPlaying handles its own Escape; native sheets get a cancel event.
+    if (list.current?.closest('.np, dialog')) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -1,3 +1,5 @@
+import { LibraryHeader } from '../components/MobileNavigation'
+import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +18,7 @@ export function forgetArtists() {
 
 export default function ArtistsPage() {
   const t = useT()
+  const mobile = useMobile()
   const [artists, setArtists] = useState<Artist[] | null>(cached)
   const [filter, setFilter] = useState('')
   const canEdit = useUI((s) => !!s.me?.canEdit)
@@ -80,8 +83,9 @@ export default function ArtistsPage() {
 
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <div className="page-head">
-        <h1 className="page-title">{t('library.artists.title')}</h1>
+      {mobile && <LibraryHeader />}
+      <div className="page-head artists-head">
+        {!mobile && <h1 className="page-title">{t('library.artists.title')}</h1>}
         <span className="spacer" />
         {canEdit && (
           <button

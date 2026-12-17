@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Créer et se connecter',
   },
   actions: {
+    more: 'Autres actions',
+    sort: 'Trier',
+    list: 'Vue en liste',
+    grid: 'Vue en grille',
+    artwork: 'Pochette',
+    all: 'Tout',
     play: 'Lire',
     pause: 'Pause',
     shuffle: 'Aléatoire',

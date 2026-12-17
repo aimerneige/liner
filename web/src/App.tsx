@@ -1,9 +1,12 @@
+import { MiniPlayer } from './components/MiniPlayer'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
 import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { onUnauthorized, setOnForbidden } from './api/client'
+import { useMobile } from './lib/mobile'
+import { MobileNavigation } from './components/MobileNavigation'
 import { Avatar } from './components/Avatar'
 import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
@@ -87,8 +90,25 @@ function Shell() {
   const me = useUI((s) => s.me)!
   const logout = useUI((s) => s.logout)
   const location = useLocation()
+  const mobile = useMobile()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
   const t = useT()
+
+  // A mobile player gets its own history entry after the case animation.
+  // Back returns to the exact underlying route without remounting the list.
+  const navigate = useNavigate()
+  const previous = useRef({ open: false, marker: false })
+  useEffect(() => {
+    const marker = !!location.state?.nowPlaying
+    const before = previous.current
+    previous.current = { open: npOpen, marker }
+    if (marker !== before.marker) {
+      if (marker !== npOpen) usePlayer.getState().setNowPlaying(marker)
+    } else if (npOpen !== before.open) {
+      if (npOpen && mobile && !marker) navigate(location, { state: { nowPlaying: true } })
+      if (!npOpen && marker) navigate(-1)
+    }
+  }, [location, mobile, navigate, npOpen])
 
   // the listening history is sent while logged in
   useEffect(() => startHistory(), [])
@@ -113,7 +133,7 @@ function Shell() {
     <motion.div className="shell" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="shell-bg" />
       <LayoutGroup>
-        <nav className="sidebar">
+        {mobile ? <MobileNavigation /> : <nav className="sidebar">
           <div className="brand">
             <span className="brand-disc" /> Liner
           </div>
@@ -154,8 +174,8 @@ function Shell() {
               <LogOut size={16} />
             </button>
           </div>
-        </nav>
-        <main className="main" id="main-scroll">
+        </nav>}
+        <main key={location.pathname} className="main" id="main-scroll">
           {!me.connected && !location.pathname.startsWith('/settings') ? (
             <NotConnected />
           ) : (
@@ -174,7 +194,7 @@ function Shell() {
             </Routes>
           )}
         </main>
-        <PlayerBar />
+        {mobile ? <MiniPlayer /> : <PlayerBar />}
       </LayoutGroup>
       {/* .shell is position: fixed, so it is its own stacking context: rendered
           inside it, Now Playing would sit under body-portaled overlays such as

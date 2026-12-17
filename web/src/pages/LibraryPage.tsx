@@ -1,5 +1,8 @@
 import { motion } from 'motion/react'
-import { Library } from 'lucide-react'
+import { LibraryHeader } from '../components/MobileNavigation'
+import { MobileSheet } from '../components/MobileSheet'
+import { useMobile } from '../lib/mobile'
+import { ArrowDownWideNarrow, Check, LayoutGrid, Library, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Album, type AlbumListType, type Asset } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
@@ -26,6 +29,9 @@ const memo: { type?: AlbumListType; albums: Album[]; hasMore: boolean; scroll: n
 
 export default function LibraryPage() {
   const t = useT()
+  const mobile = useMobile()
+  const [sorting, setSorting] = useState(false)
+  const [list, setList] = useState(() => localStorage.getItem('liner.mobileList') === 'true')
   const [type, setType] = useState<AlbumListType>(() => memo.type ?? ((localStorage.getItem('liner.sort') as AlbumListType) || 'newest'))
   const [albums, setAlbums] = useState<Album[]>(() => (memo.type === type ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.type === type ? memo.hasMore : true)
@@ -112,34 +118,71 @@ export default function LibraryPage() {
 
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
-      <div className="page-head">
-        <div>
-          <div className="page-sub">
-            <Library size={13} style={{ verticalAlign: -2 }} /> {t('library.kicker')}
+      {mobile ? (
+        <LibraryHeader actions={canEdit && <FetchCoversButton onFetched={coverFetched} />}>
+          <button className="sort-button" onClick={() => setSorting(true)} aria-label={t('common.actions.sort')}>
+            <ArrowDownWideNarrow size={18} />
+            <span>{t(`library.sort.${type}`)}</span>
+          </button>
+          <button
+            className="icon-btn"
+            aria-label={t(list ? 'common.actions.grid' : 'common.actions.list')}
+            onClick={() => {
+              localStorage.setItem('liner.mobileList', String(!list))
+              setList(!list)
+            }}
+          >
+            {list ? <LayoutGrid size={19} /> : <List size={21} />}
+          </button>
+          {sorting && (
+            <MobileSheet title={t('common.actions.sort')} onClose={() => setSorting(false)}>
+              {SORTS.map((s) => (
+                <button
+                  key={s.value}
+                  className="sheet-action"
+                  aria-pressed={type === s.value}
+                  disabled={loading}
+                  onClick={() => {
+                    setType(s.value)
+                    setSorting(false)
+                  }}
+                >
+                  {t(s.labelKey)} {type === s.value && <Check size={19} />}
+                </button>
+              ))}
+            </MobileSheet>
+          )}
+        </LibraryHeader>
+      ) : (
+        <div className="page-head">
+          <div>
+            <div className="page-sub">
+              <Library size={13} style={{ verticalAlign: -2 }} /> {t('library.kicker')}
+            </div>
+            <h1 className="page-title">{t('library.title')}</h1>
           </div>
-          <h1 className="page-title">{t('library.title')}</h1>
+          <span className="spacer" />
+          {canEdit && <FetchCoversButton onFetched={coverFetched} />}
+          <Select
+            style={{ width: 150 }}
+            value={type}
+            onChange={setType}
+            options={SORTS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
+          />
         </div>
-        <span className="spacer" />
-        {canEdit && <FetchCoversButton onFetched={coverFetched} />}
-        <Select
-          style={{ width: 150 }}
-          value={type}
-          onChange={setType}
-          options={SORTS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
-        />
-      </div>
+      )}
 
-      <div className="agrid">
-          {albums.map((a, i) => (
-            <AlbumCard key={a.id} album={a} index={i} />
+      <div className={mobile && list ? 'agrid album-list' : 'agrid'}>
+        {albums.map((a, i) => (
+          <AlbumCard key={a.id} album={a} index={i} />
+        ))}
+        {loading &&
+          Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
+            <div key={'s' + i} className="acard">
+              <div className="skel" style={{ aspectRatio: '1' }} />
+              <div className="skel" style={{ height: 14, marginTop: 12, width: '70%' }} />
+            </div>
           ))}
-          {loading &&
-            Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
-              <div key={'s' + i} className="acard">
-                <div className="skel" style={{ aspectRatio: '1' }} />
-                <div className="skel" style={{ height: 14, marginTop: 12, width: '70%' }} />
-              </div>
-            ))}
       </div>
       {!loading && !albums.length && <div className="empty">{t('library.empty')}</div>}
       <div ref={sentinel} style={{ height: 1 }} />

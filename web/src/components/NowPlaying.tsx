@@ -26,6 +26,9 @@ import { markSongKind, songKindLabel } from '../lib/songKind'
 import { t as translate, useT } from '../i18n'
 import { BookletReader } from './BookletReader'
 import { LyricsPanel } from './LyricsPanel'
+import { useMobile } from '../lib/mobile'
+import { MobileArtwork, MobileControls } from './MobileControls'
+import { MobileSheet } from './MobileSheet'
 import { QueuePanel } from './QueuePanel'
 import '../lumina/index.css'
 import '../lumina/app.css'
@@ -66,6 +69,14 @@ export function NowPlaying() {
   const settings = useStore((s) => s.settings)
   const panel = useStore((s) => s.panel)
   const set = useStore((s) => s.set)
+  const mobile = useMobile()
+  const [coverView, setCoverView] = useState(() =>
+    mobile && (localStorage.getItem('liner.mobileView') ?? (settings.style === 'apple' ? 'cover' : 'lyrics')) === 'cover',
+  )
+  const changeView = (cover: boolean) => {
+    setCoverView(cover)
+    localStorage.setItem('liner.mobileView', cover ? 'cover' : 'lyrics')
+  }
   const [idle, setIdle] = useState(false)
   const idleTimer = useRef(0)
   const [album, setAlbum] = useState<AlbumDetail | undefined>()
@@ -181,12 +192,13 @@ export function NowPlaying() {
   )
 
   // warm up every style chunk in the background so switching is instant
-  useEffect(() => prefetchStyles(), [])
+  useEffect(() => { if (!mobile) return prefetchStyles() }, [mobile])
   // panels are per visit
   useEffect(() => () => useStore.getState().set({ panel: null }), [])
 
   // idle → hide chrome (only while playing and no panel open)
   useEffect(() => {
+    if (mobile) return
     const wake = () => {
       setIdle(false)
       clearTimeout(idleTimer.current)
@@ -202,14 +214,14 @@ export function NowPlaying() {
       window.removeEventListener('pointerdown', wake)
       window.removeEventListener('keydown', wake)
     }
-  }, [])
+  }, [mobile])
 
   // lumina's shortcuts; Space and Shift+←/→ are handled globally by the app
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
-      if (t.closest('input, textarea, [contenteditable], dialog[open]')) return
+      if (t.closest('input, textarea, [contenteditable], dialog[open], [role="slider"]')) return
       // a case inspector opened from here stands on top and takes the keys
       if (document.querySelector('.ci.over-np')) return
       if (t.closest('select, .ui-select') && e.key !== 'Escape') return
@@ -276,7 +288,8 @@ export function NowPlaying() {
   }, [])
 
   const def = styleById(settings.style)
-  const hideChrome = idle && playing && !panel
+  const artwork = mobile && !!song && coverView && !bookletOpen && !previewing && (!panel || panel === 'queue')
+  const hideChrome = idle && playing && !panel && !mobile
   const drawerOpen = panel === 'settings' || panel === 'help' || panel === 'styles'
   const closePanel = () => set({ panel: null })
 
@@ -305,7 +318,7 @@ export function NowPlaying() {
           } as CSSProperties
         }
       >
-        {track ? (
+        {artwork ? <MobileArtwork onLyrics={() => changeView(false)} /> : track ? (
           // remount when saved lyrics change so styles re-measure
           <Stage
             key={(payload?.updatedAt ?? '') + (previewing ? 'p' : '')}
@@ -341,7 +354,7 @@ export function NowPlaying() {
         </AnimatePresence>
 
         <div className="chrome">
-          <div className="np-badges">
+          {!artwork && <div className="np-badges">
             {previewing && <span className="np-badge warn">{t('player.nowPlaying.previewing')}</span>}
             {!bookletOpen && status === 'loading' && <span className="np-badge">{t('player.nowPlaying.loadingLyrics')}</span>}
             {!bookletOpen && status === 'error' && <span className="np-badge warn">{t('player.nowPlaying.lyricsError')}</span>}
@@ -378,7 +391,11 @@ export function NowPlaying() {
                 {t('player.nowPlaying.noLyricsSearch')}
               </button>
             )}
-          </div>
+          </div>}
+          {mobile ? (
+            <MobileControls artwork={artwork} onView={changeView} canEdit={lyricsEditable}
+              bookletOpen={bookletOpen} onBooklet={hasBooklet ? () => setBookletOpen((o) => !o) : undefined} />
+          ) : <>
           <button className="ib help-btn" onClick={() => set({ panel: panel === 'help' ? null : 'help' })} title={t('player.nowPlaying.shortcutsTitle')}>
             <IHelp />
           </button>
@@ -390,6 +407,7 @@ export function NowPlaying() {
             hasBooklet={hasBooklet}
             hasBoundPage={boundIdx >= 0}
           />
+          </>}
         </div>
 
         <div className={'panel-host' + (drawerOpen ? ' open' : '')}>
@@ -400,7 +418,11 @@ export function NowPlaying() {
         {drawerOpen && <div className="panel-scrim" onClick={closePanel} />}
       </div>
 
-      <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>
+      {mobile ? panel === 'queue' && (
+        <MobileSheet title={t('player.bar.queue')} panel onClose={closePanel}>
+          <QueuePanel onClose={closePanel} />
+        </MobileSheet>
+      ) : <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>}
       <AnimatePresence>
         {panel === 'lyrics' && song && (lyricsEditable || (canEdit && lyricsDraft)) && (
           <LyricsPanel song={song} onClose={closePanel} onDraft={setLyricsDraft} />

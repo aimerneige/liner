@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Crea e accedi',
   },
   actions: {
+    more: 'Altre azioni',
+    sort: 'Ordina',
+    list: 'Vista elenco',
+    grid: 'Vista griglia',
+    artwork: 'Copertina',
+    all: 'Tutto',
     play: 'Riproduci',
     pause: 'Pausa',
     shuffle: 'Casuale',

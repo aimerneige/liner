@@ -1,0 +1,443 @@
+/* Handheld shell. All three rows are in flow so the last item is reachable
+   even with a home indicator and a restored queue. */
+@media (max-width: 860px) {
+  :root {
+    --nav-height: calc(62px + env(safe-area-inset-bottom));
+    --mini-height: 66px;
+    --playerbar: var(--nav-height);
+    --gutter: clamp(16px, 4.6vw, 28px);
+  }
+  :root:has(.mini-player) { --playerbar: calc(var(--nav-height) + var(--mini-height)) }
+  .shell {
+    grid-template-areas: 'main' 'bar' 'side';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto var(--nav-height);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .login { overflow: hidden auto; padding: calc(64px + env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom)) }
+  .login-card { margin-block: auto; padding: 26px 22px }
+  .login-card .input { height: 46px; font-size: 16px }
+  .login-glow { position: fixed }
+  .login-disc { pointer-events: none }
+  .main { overscroll-behavior: contain; scroll-behavior: auto }
+  .page { padding: 16px var(--gutter) 32px }
+  .page-title { font-size: 27px; overflow-wrap: anywhere }
+  .page-head { gap: 10px; margin-bottom: 18px; align-items: center }
+  .shell :is(button, a, [role=link]), .mobile-sheet button { -webkit-tap-highlight-color: transparent }
+  .shell :is(input.input, textarea.input), .lp .input { font-size: 16px; min-width: 0 }
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 4px env(safe-area-inset-bottom);
+    gap: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: rgb(var(--chrome) / .94);
+    z-index: 30;
+  }
+  .mobile-nav a {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--text-2);
+  }
+  .mobile-nav span, .sort-button span, .track-artist, .song-row-title, .song-row-sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .mobile-nav a[aria-current] { color: color-mix(in srgb, var(--accent-fg) 80%, var(--mix)); font-weight: 750 }
+  .mobile-nav a:active svg { transform: scale(.88) }
+  .mobile-heading, .mobile-heading h1, .library-tabs, .sort-button, .album-top {
+    display: flex;
+    align-items: center;
+  }
+  .mobile-heading { margin-bottom: 16px }
+  .mobile-heading h1 {
+    flex: 1;
+    font-size: 27px;
+    letter-spacing: -.035em;
+    gap: 10px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  :is(.mobile-heading, .library-tabs, .album-top, .album-actions, .mini-player, .mobile-sheet, .search-box) .icon-btn,
+  .icon-btn.mobile-back, .icon-btn.song-actions {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    color: var(--text);
+  }
+  .icon-btn.mobile-back { margin-left: -10px }
+  .mobile-heading, .library-tabs, .album-top { margin-right: -8px }
+  .library-head { margin-bottom: 18px }
+  .library-head .mobile-heading { margin-bottom: 8px }
+  .library-tabs { gap: 4px }
+  .library-tabs a {
+    position: relative;
+    padding: 10px 0;
+    margin-right: 14px;
+    font-weight: 700;
+    font-size: clamp(16px, 4.8vw, 20px);
+    color: var(--text-2);
+  }
+  .library-tabs a.active { color: var(--text) }
+  .library-tabs a.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .sort-button { min-width: 44px; height: 44px; justify-content: center; gap: 6px; font-size: 13px; color: var(--text-2) }
+  .sort-button svg { flex: none }
+  .library-head .mobile-heading .btn { font-size: 12px; padding-inline: 6px; height: 44px; max-width: 40%; white-space: normal }
+  .library-head .mobile-heading .btn svg { flex: none }
+  .agrid, .artist-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(44%, 170px), 1fr));
+    gap: 22px 15px;
+  }
+  .acard, .artist-grid > * { min-width: 0 }
+  .acard .acard-cover { border-radius: 10px }
+  .acard .acard-art:hover :is(.acard-disc, .acard-cover) { transform: none }
+  .acard .acard-art:active { scale: .98 }
+  .acard-name { margin-top: 9px }
+  .acard .acard-art .acard-play {
+    opacity: 1;
+    transform: none !important;
+    right: 2px;
+    bottom: 2px;
+    background: radial-gradient(circle, rgba(12,12,18,.66) 52%, transparent 55%);
+    box-shadow: none;
+  }
+  .acard-play svg { width: 16px; margin-left: 2px }
+  .acard .acard-art .acard-play:active { scale: .89 }
+  .agrid.album-list { grid-template-columns: 1fr; gap: 14px }
+  .album-list .acard {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) 44px;
+    align-content: center;
+    align-items: end;
+    gap: 0 14px;
+    position: relative;
+  }
+  .album-list .acard-art { grid-row: span 2; position: static }
+  .album-list .acard-cover { width: 58px; height: 58px; border-radius: 6px }
+  .album-list .acard-disc { display: none }
+  .album-list .acard-name { grid-column: 2; margin: 0 }
+  .album-list .acard-artist { grid-column: 2; align-self: start }
+  .album-list .acard-name::after { content: ""; position: absolute; inset: 0 50px 0 0; z-index: 1 }
+  .album-list .acard .acard-art .acard-play { background: var(--panel-2); color: var(--text); bottom: 7px }
+  .album-list .skel { max-height: 58px }
+
+  /* Details and track rows */
+  .edit-head .icon-btn { min-width: 44px; height: 44px }
+  .edit-head .edit-titles { flex: 1; min-width: 50% }
+  .edit-head .btn { padding-inline: 6px; height: 40px; white-space: normal }
+  .edit-head { gap: 6px }
+  .edit-head .spacer { flex: 0 0 100% }
+  .ed-card { padding-inline: 14px }
+  .edit-nav a { min-height: 42px }
+  .album-page { padding-top: 6px }
+  .album-top { position: relative; margin-bottom: 8px }
+  .album-layout { gap: 14px; grid-template-columns: minmax(0, 1fr) }
+  .album-stage { top: 0; padding: 0 }
+  .album-sleeve { width: min(55vw, 28dvh, 300px); margin: 0 min(12vw, 6dvh, 66px) 0 0 }
+  .album-sleeve .acard-disc { transform: translateX(28%) rotate(20deg) }
+  .album-sleeve .acard-cover { border-radius: 9px }
+  .album-sleeve:hover .acard-cover { transform: none }
+  .disc-pick { max-width: 100%; overflow: auto; scrollbar-width: none }
+  .disc-pick button { flex: none; height: 40px }
+  .album-info { padding: 0; text-align: center }
+  .album-kicker { justify-content: center; font-size: 11px; overflow-wrap: anywhere }
+  .album-title { margin: 5px 0; font-size: clamp(21px, 5.5vw, 28px); line-height: 1.18; overflow-wrap: anywhere }
+  .album-artist { font-size: 16px }
+  .album-stats { margin-top: 4px; color: var(--text-2) }
+  .album-actions { margin: 16px auto 10px; gap: 10px; max-width: 480px }
+  .album-actions .btn { flex: 1; padding: 0 10px; min-height: 44px; height: auto; white-space: normal }
+  .album-actions .icon-btn { background: var(--panel-2) }
+  .album-actions .icon-btn.on { color: var(--accent-fg) }
+  .tracks, .album-notes { text-align: start }
+  .track, .song-row { padding: 0 0 0 4px; gap: 8px; min-height: 58px; height: auto }
+  .track-no { justify-content: center }
+  .track-dur { min-width: auto; font-size: 12px }
+  .track-no, .track-dur { color: var(--text-2) }
+  .track .song-actions, .song-row .song-actions { color: var(--text-2) }
+  .track:not(.current):hover, .song-row:hover { background: none }
+  .track:active, .song-row:active { background: var(--panel-2) }
+  .track-acc-badge { max-width: 24%; overflow: hidden; text-overflow: ellipsis }
+  .artist-hero { flex-direction: column; align-items: center; text-align: center; gap: 10px; margin-bottom: 22px }
+  .artist-hero > div { max-width: 100% }
+  .artist-hero .page-title { font-size: 28px !important }
+  .artist-hero-pic { width: 124px; height: 124px }
+  .artist-name { overflow-wrap: anywhere }
+  .artist-tools { justify-content: center }
+  .artists-head .input { order: -1; flex: 1; height: 44px }
+  .artists-head .btn { height: 44px; padding: 0 6px; white-space: normal; max-width: 48% }
+  .artists-head .spacer { display: none }
+  .cabinet-head :is(.cab-search, .ui-select) { order: 1; flex: 1 1 35%; min-width: 0 }
+  .cabinet-head .cab-search { flex-basis: 55% }
+  .cabinet-head .cab-search input { width: 100%; height: 44px }
+  .cabinet-head :is(.btn, .ui-select) { min-height: 44px; padding-inline: 12px }
+  .cv .cv-tracks li { min-height: 44px; align-items: center }
+  .cv .cv-views button { height: 38px }
+  .cv .cv-actions .btn { min-height: 42px; padding-inline: 10px }
+  .search-head { position: sticky; top: 0; z-index: 4; padding: 12px 0; background: rgb(var(--chrome) / .65); backdrop-filter: blur(24px); margin: 0 calc(-1 * var(--gutter)); padding-inline: var(--gutter) }
+  .search-box { height: 48px; padding: 0 4px 0 14px; border-radius: 14px; max-width: none; gap: 8px }
+  .search-box input { min-width: 0; font-size: 16px }
+  .search-filters { display: flex; gap: 8px; padding-top: 10px; overflow-x: auto; scrollbar-width: none }
+  .search-filters button { flex: none; background: var(--panel-2); height: 38px; padding: 0 16px; border-radius: 24px; font-size: 14px }
+  .search-filters button[aria-pressed=true] { background: var(--text); color: var(--bg) }
+  .settings-menu { display: grid; gap: 8px }
+  .settings-menu a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .settings-menu a:first-child { margin-bottom: 8px }
+  .settings-menu a:active { background: var(--panel-2) }
+  .settings-menu strong { font-size: 19px; overflow-wrap: anywhere }
+  .settings-menu small { display: block; color: var(--text-2); font-size: 13px; margin-top: 4px }
+  .settings-menu svg { width: 21px; flex: none; color: var(--accent-fg) }
+  .settings-menu svg:last-child { width: 18px; margin-left: auto; color: var(--text-3) }
+}
+
+/* Mini player and sheets are only mounted on handheld layouts. */
+.mini-player {
+  margin: 0 8px 4px;
+  height: calc(var(--mini-height) - 4px);
+  display: flex;
+  padding: 0 6px 2px 10px;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 10%, rgb(var(--surface)));
+  overflow: hidden;
+}
+.mini-player .pb-left {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+}
+.mini-art { position: relative; width: 54px; height: 42px; flex: none }
+.mini-art .pb-cover { position: absolute; width: 42px; height: 42px }
+.mini-player .pb-meta { display: grid; margin-right: 4px }
+.mini-player .chain-badge { height: 44px; border: none; font-size: 10px; padding: 0 5px; min-width: 44px; justify-content: center }
+.mini-progress { position: absolute; left: 12px; right: 12px; bottom: 0; background: var(--line) }
+.mini-progress span { display: block; height: 2px; background: var(--accent); transform-origin: left }
+.mobile-sheet {
+  width: min(100%, 560px);
+  max-width: none;
+  max-height: calc(94dvh - env(safe-area-inset-top));
+  margin: auto auto 0;
+  background: rgb(var(--surface));
+  color: var(--text);
+  padding: 0;
+  border: none;
+  border-radius: 24px 24px 0 0;
+  overscroll-behavior: contain;
+  animation: sheet-in .24s var(--ease);
+}
+.mobile-sheet::backdrop { background: rgba(0,0,0,.5) }
+@keyframes sheet-in { from { transform: translateY(100%) } }
+.sheet-content { padding: 0 16px calc(16px + env(safe-area-inset-bottom)) }
+.sheet-grip { display: grid; place-items: center; width: 100%; height: 26px; touch-action: none }
+.sheet-grip::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--text-3) }
+.sheet-heading { display: flex; align-items: center; gap: 12px; padding: 0 0 8px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line) }
+.sheet-heading strong { flex: 1; font-size: 18px; overflow-wrap: anywhere }
+.sheet-action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  min-height: 50px;
+  overflow-wrap: anywhere;
+}
+.sheet-action svg { width: 21px; flex: none }
+.sheet-action:active { background: var(--panel-2) }
+.sheet-action[aria-pressed=true] { color: var(--accent-fg); font-weight: 650; background: var(--panel) }
+.sheet-content :is(.queue, .chain-panel) {
+  position: static;
+  margin: 0 -8px;
+  width: auto;
+  border: none;
+  background: transparent;
+  max-height: 76dvh;
+  box-shadow: none;
+  overflow: auto;
+}
+.sheet-content .q-head { padding: 0 0 6px 8px; flex: none; flex-wrap: wrap }
+.sheet-content .q-head .btn { height: 44px; padding-inline: 6px }
+.sheet-content .q-item { padding: 8px 0 8px 8px; gap: 8px }
+.sheet-content .q-rm { opacity: 1; color: var(--text-2) }
+.sheet-content .q-list { overscroll-behavior: contain; padding: 4px 0 }
+@media (max-width: 374px) {
+  .sort-button span { display: none }
+  .mini-art { width: 42px }
+  .mini-art .pb-disc { left: 1px }
+  .track { gap: 5px }
+  .library-tabs a { margin-right: 6px; font-size: 15px }
+  .album-actions { gap: 6px }
+}
+
+/* The cover and lyric modes share the same transport. Deck themes supply
+   their own transport and keep only the tools strip. */
+.lumina .mobile-artwork {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 58px) 7vw calc(196px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 20% 5%, color-mix(in srgb, var(--pal-vibrant) 66%, transparent), transparent 85%),
+    linear-gradient(165deg, var(--pal-dark), #101018);
+}
+.mobile-artwork button {
+  width: min(84vw, 500px, calc(90dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  aspect-ratio: 1;
+  touch-action: none;
+}
+.mobile-artwork .cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 4%;
+  box-shadow: 0 24px 50px -14px #0009, 0 0 0 1px #ffffff21;
+}
+.mobile-song { width: min(100%, 500px); margin-top: 16px }
+.mobile-song strong, .mobile-song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mobile-song strong { font-size: clamp(22px, 6vw, 30px); letter-spacing: -.03em }
+.mobile-song span { margin-top: 5px; font-size: 16px; opacity: .7 }
+.lumina .art-collapse {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  width: 100%;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+.art-collapse svg { position: absolute; left: 5vw }
+.lumina .app .mobile-dock {
+  position: absolute;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  flex-direction: column;
+  width: min(540px, 94vw);
+  padding: 0 14px 2px;
+  gap: 0;
+  background: rgba(20,20,28,.8);
+  color: white;
+}
+.lumina .app .mobile-dock.expanded {
+  width: min(500px, 86vw);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 0;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.lumina .mobile-dock .dock-center { width: 100%; flex-direction: column; gap: 0 }
+.mobile-dock .pg-bar { height: 36px }
+.mobile-dock .pg-time { color: #fffb; font-size: 12px }
+.mobile-dock .pg-knob { transform: scale(.75) }
+.mobile-dock .pg-bar.drag .pg-knob { transform: scale(1.35) }
+.mobile-dock .pg-bar .pg-fill { background: white }
+.mobile-dock .pg-track { background: #ffffff38 }
+.mobile-transport, .mobile-tools {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+.mobile-transport { max-width: 250px }
+.expanded .mobile-transport { max-width: none; margin-top: 10px; justify-content: space-between }
+.lumina .mobile-dock button {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50px;
+  background: transparent;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  touch-action: none;
+}
+.lumina .mobile-dock button:active { scale: .91 }
+.lumina .mobile-dock .transport-play { width: 44px; color: #17171b; background: white }
+.lumina .expanded .transport-play { width: 64px; height: 64px }
+.expanded .mobile-transport svg { width: 28px; height: 28px }
+.mobile-transport button[aria-pressed] svg { width: 21px; opacity: .65 }
+.lumina .mobile-transport button[aria-pressed=true] { background: #fff3 }
+.mobile-transport button[aria-pressed=true] svg { opacity: 1 }
+.mobile-tools { margin-top: 2px; color: #fffd; font-size: 14px }
+.mobile-tools svg { width: 21px }
+.lumina .app .mobile-dock.stereo { width: min(290px, 94vw); padding: 0 6px; bottom: max(6px, env(safe-area-inset-bottom)) }
+.stereo .mobile-tools { margin: 0 }
+.mobile-sheet .volume { padding: 0 12px 6px 0; gap: 12px }
+.mobile-sheet .volume input { flex: 1; height: 6px; touch-action: none }
+.mobile-sheet .volume input::-webkit-slider-thumb { transform: none; width: 18px; height: 18px }
+@media (max-width: 860px) {
+  .lumina .panel-host .drawer {
+    inset: auto 0 0 auto;
+    height: min(88dvh, 800px);
+    width: min(100vw, 560px);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 24px 24px 0 0;
+    animation: sheet-in .25s var(--ease);
+  }
+  .lumina .drawer.lp { width: 100%; inset: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) }
+  .lumina .lp .drawer-body { padding-inline: 14px }
+  .lumina .lp .lp-query { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .lumina .lp .drawer-head { padding: 10px 14px }
+  .lumina .lp .drawer-head .icon-btn { width: 44px; height: 44px; flex: none }
+  .lp-tabs { overflow: auto; padding-inline: 10px }
+  .lp-tabs .seg button { height: 38px; padding-inline: 10px }
+  .lumina .app .ap-view { mask-image: linear-gradient(transparent 75px, #000 130px, #000 64%, transparent calc(100% - 112px)) }
+  .lumina .app .ap-meta { min-width: 0 }
+  .lumina .app :is(.ap-title, .ap-artist) { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+  .lumina .app .stage { top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom) }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lumina .mobile-artwork { padding: 46px 54vw 10px 4vw }
+  .mobile-artwork button { width: min(38vw, 54dvh) }
+  .mobile-song { margin-top: 6px }
+  .mobile-song strong { font-size: 19px }
+  .mobile-song span { font-size: 14px }
+  .lumina .app .mobile-dock.expanded { width: 44vw; left: 72%; bottom: 50%; translate: -50% 50% }
+  .lumina .app .ap-view { mask-image: linear-gradient(transparent 42px, #000 35%, #000 68%, transparent 88%) }
+  .lumina .app .mobile-dock:not(.expanded, .stereo) { flex-direction: row; width: 94vw; gap: 12px }
+  .lumina .mobile-dock:not(.expanded) .dock-center { flex-direction: row }
+  .mobile-dock:not(.expanded) .mobile-transport { max-width: 145px }
+  .mobile-dock:not(.expanded) .mobile-tools { max-width: 230px }
+}

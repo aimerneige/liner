@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: '建立並登入',
   },
   actions: {
+    more: '更多操作',
+    sort: '排序',
+    list: '列表檢視',
+    grid: '格狀檢視',
+    artwork: '封面',
+    all: '全部',
     play: '播放',
     pause: '暫停',
     shuffle: '隨機',

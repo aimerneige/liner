@@ -22,12 +22,14 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
     }
     function inspect(event: PointerEvent | FocusEvent) {
       if ('pointerType' in event && event.pointerType === 'touch') return
-      const slot = (event.target as Element).closest<HTMLElement>('.spine-slot')
+      preview((event.target as Element).closest<HTMLElement>('.spine-slot'), event.type === 'focusin' ? 0 : 140)
+    }
+    function preview(slot: HTMLElement | null, delay: number) {
       if (slot === active) return
       hide()
       if (!slot) return
       const button = slot.querySelector<HTMLButtonElement>('[data-spine]')
-      if (!button || (event.type === 'focusin' && !button.matches(':focus-visible'))) return
+      if (!button || (delay === 0 && !button.matches(':focus-visible'))) return
       active = slot
       slot.dataset.peek = ''
       timer = window.setTimeout(() => {
@@ -39,7 +41,44 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
         const top = r.top > 124 ? r.top - 112 : Math.min(window.innerHeight - 96, r.bottom + 12)
         const thickness = Number(slot.style.getPropertyValue('--thick-mm')).toFixed(1)
         show({ album, left, top, thickness })
-      }, event.type === 'focusin' ? 0 : 140)
+      }, delay)
+    }
+
+    // Slide along the shelf to see previews, release on a case to open it.
+    // Vertical scrolling cancels the pointer; arrangement owns its own gestures.
+    let finger: { id: number; x: number } | undefined
+    let browsing = false
+    function touchDown(e: PointerEvent) {
+      browsing = false
+      if (e.pointerType !== 'touch' || !e.isPrimary) return
+      const slot = (e.target as Element).closest<HTMLElement>('.spine-slot')
+      if (!slot) return
+      finger = { id: e.pointerId, x: e.clientX }
+      // Avoid moving the spine on a quick tap before the case animation.
+      timer = window.setTimeout(() => preview(slot, 1), 240)
+    }
+    function touchMove(e: PointerEvent) {
+      if (!finger || finger.id !== e.pointerId) return
+      if (Math.abs(e.clientX - finger.x) > 9) browsing = true
+      if (browsing && !active) window.clearTimeout(timer)
+      if (browsing) preview(document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.spine-slot') ?? null, 1)
+    }
+    function touchEnd(e: PointerEvent) {
+      if (finger?.id !== e.pointerId) return
+      finger = undefined
+      hide()
+      if (browsing && e.type === 'pointerup') {
+        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-spine]')
+        if (target && shelf?.contains(target)) target.click()
+      }
+    }
+    // Touch capture would otherwise also click the first spine after swiping.
+    function suppressClick(e: MouseEvent) {
+      if (browsing && e.detail) {
+        e.preventDefault()
+        e.stopPropagation()
+        browsing = false
+      }
     }
     function browse(event: KeyboardEvent) {
       if (event.key === 'Escape') return hide()
@@ -78,6 +117,11 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
       all[next]?.focus()
     }
     shelf.addEventListener('pointerover', inspect)
+    shelf.addEventListener('click', suppressClick, true)
+    shelf.addEventListener('pointercancel', touchEnd, true)
+    shelf.addEventListener('pointerup', touchEnd, true)
+    shelf.addEventListener('pointermove', touchMove, true)
+    shelf.addEventListener('pointerdown', touchDown, true)
     shelf.addEventListener('pointerleave', hide)
     shelf.addEventListener('focusin', inspect)
     shelf.addEventListener('focusout', hide)
@@ -87,6 +131,11 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
     return () => {
       hide()
       shelf.removeEventListener('pointerover', inspect)
+      shelf.removeEventListener('click', suppressClick, true)
+      shelf.removeEventListener('pointercancel', touchEnd, true)
+      shelf.removeEventListener('pointerup', touchEnd, true)
+      shelf.removeEventListener('pointermove', touchMove, true)
+      shelf.removeEventListener('pointerdown', touchDown, true)
       shelf.removeEventListener('pointerleave', hide)
       shelf.removeEventListener('focusin', inspect)
       shelf.removeEventListener('focusout', hide)

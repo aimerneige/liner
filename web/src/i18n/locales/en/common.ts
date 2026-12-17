@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Create and sign in',
   },
   actions: {
+    more: 'More actions',
+    sort: 'Sort',
+    list: 'List view',
+    grid: 'Grid view',
+    artwork: 'Artwork',
+    all: 'All',
     play: 'Play',
     pause: 'Pause',
     shuffle: 'Shuffle',

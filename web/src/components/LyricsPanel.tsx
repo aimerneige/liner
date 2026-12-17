@@ -51,11 +51,10 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
       if (e.key !== 'Escape' || e.defaultPrevented) return
       // Escape while peeking brings the panel back; the capture phase runs
       // before NowPlaying, which would close it
-      if (peek) {
-        e.preventDefault()
-        e.stopPropagation()
-        setPeek(null)
-      } else close()
+      e.preventDefault()
+      e.stopPropagation()
+      if (peek) setPeek(null)
+      else close()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)

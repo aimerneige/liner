@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Anlegen und anmelden',
   },
   actions: {
+    more: 'Weitere Aktionen',
+    sort: 'Sortieren',
+    list: 'Listenansicht',
+    grid: 'Rasteransicht',
+    artwork: 'Cover',
+    all: 'Alle',
     play: 'Abspielen',
     pause: 'Pause',
     shuffle: 'Zufällig',

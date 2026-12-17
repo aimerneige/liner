@@ -58,6 +58,7 @@ export function AudioChainPanel({ chain, onClose }: { chain: AudioChain; onClose
   const ref = useRef<HTMLElement>(null)
 
   useEffect(() => {
+    if (ref.current?.closest('dialog')) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     const onDown = (e: PointerEvent) => {
       const el = e.target as Element

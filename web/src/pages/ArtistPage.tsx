@@ -1,3 +1,5 @@
+import { MobileBack } from '../components/MobileNavigation'
+import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
 import { Play, Shuffle } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -14,6 +16,7 @@ import { forgetArtists } from './ArtistsPage'
 
 export default function ArtistPage() {
   const t = useT()
+  const mobile = useMobile()
   const { id = '' } = useParams()
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [data, setData] = useState<{ artist: Artist; albums: Album[]; photos: Photo[] }>()
@@ -39,6 +42,7 @@ export default function ArtistPage() {
   const a = data?.artist
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {mobile && <MobileBack fallback="/artists" />}
       <div className="artist-hero">
         <Cover src={sized(a?.imageUrl || a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
         <div>

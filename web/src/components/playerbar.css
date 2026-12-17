@@ -223,31 +223,6 @@
   background: var(--text);
 }
 
-@media (max-width: 860px) {
-  .playerbar {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-rows: 56px 16px;
-    padding: 6px 10px 60px;
-    gap: 4px;
-  }
-  .pb-center { display: contents }
-  .pb-center .progress {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
-  }
-  .pb-controls, .pb-right { gap: 0 }
-  .pb-controls .pb-play { width: 36px; height: 36px; margin: 0 2px }
-  .pb-now { gap: 5px }
-  .playerbar .icon-btn { width: 32px; height: 36px }
-  .pb-controls .icon-btn.sm {
-    display: none;
-  }
-  .volume input {
-    display: none;
-  }
-}
-
 /* ---------- audio path ---------- */
 .chain-badge {
   display: inline-flex;

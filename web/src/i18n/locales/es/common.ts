@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Crear e iniciar sesión',
   },
   actions: {
+    more: 'Más acciones',
+    sort: 'Ordenar',
+    list: 'Vista de lista',
+    grid: 'Vista de cuadrícula',
+    artwork: 'Portada',
+    all: 'Todo',
     play: 'Reproducir',
     pause: 'Pausa',
     shuffle: 'Aleatorio',

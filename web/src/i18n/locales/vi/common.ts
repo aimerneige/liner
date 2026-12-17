@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: 'Tạo và đăng nhập',
   },
   actions: {
+    more: 'Thao tác khác',
+    sort: 'Sắp xếp',
+    list: 'Dạng danh sách',
+    grid: 'Dạng lưới',
+    artwork: 'Ảnh bìa',
+    all: 'Tất cả',
     play: 'Phát',
     pause: 'Tạm dừng',
     shuffle: 'Trộn bài',

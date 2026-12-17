@@ -672,46 +672,6 @@ img {
   margin: 22px 0 10px;
 }
 
-@media (max-width: 860px) {
-  :root {
-    --sidebar: 0px;
-    --playerbar: 148px;
-  }
-  .sidebar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 58px;
-    flex-direction: row;
-    justify-content: space-around;
-    padding: 6px;
-    border-right: 0;
-    border-top: 1px solid var(--line);
-    z-index: 30;
-  }
-  .brand,
-  .side-foot {
-    display: none;
-  }
-  .side-settings {
-    margin-top: 0;
-  }
-  .nav-link {
-    flex-direction: column;
-    gap: 2px;
-    font-size: 11px;
-    padding: 6px 4px;
-    white-space: nowrap;
-  }
-  .page {
-    padding: 22px 18px 40px;
-  }
-  .page-title {
-    font-size: 26px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

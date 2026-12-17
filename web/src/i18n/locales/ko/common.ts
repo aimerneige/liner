@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: '계정 생성 및 로그인',
   },
   actions: {
+    more: '추가 작업',
+    sort: '정렬',
+    list: '목록 보기',
+    grid: '격자 보기',
+    artwork: '표지',
+    all: '전체',
     play: '재생',
     pause: '일시정지',
     shuffle: '셔플',

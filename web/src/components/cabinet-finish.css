@@ -115,6 +115,7 @@
 @keyframes cab-reveal { from { opacity: 0; transform: translateY(4px) } }
 
 @media (pointer: coarse) {
+  .shelf:not(.arranging) .spine { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; user-select: none }
   .page .shelf-row { column-gap: 6px }
   .shelf .spine-slot .spine { overflow: visible }
   .shelf .spine .spine-hit { position: absolute; inset: 0 -3px }

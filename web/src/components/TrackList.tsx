@@ -1,3 +1,5 @@
+import { SongActions } from './SongActions'
+import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
 import { AudioLines, ListPlus, ListStart, MicVocal } from 'lucide-react'
 import type { AlbumDetail, Song } from '../api/client'
@@ -9,6 +11,7 @@ import { Bars } from './QueuePanel'
 
 export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: Song) => void }) {
   const t = useT()
+  const mobile = useMobile()
   const currentId = usePlayer((s) => s.queue[s.index]?.id)
   const playing = usePlayer((s) => s.playing)
   const P = usePlayer.getState()
@@ -65,7 +68,7 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                     <MicVocal size={13} />
                   </span>
                 )}
-                <span className="track-acts">
+                {!mobile && <span className="track-acts">
                   <button
                     className="icon-btn sm"
                     onClick={(e) => {
@@ -86,8 +89,9 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                   >
                     <ListPlus size={15} />
                   </button>
-                </span>
+                </span>}
                 <span className="track-dur">{fmtTime(s.duration)}</span>
+                {mobile && <SongActions song={s} />}
               </motion.div>
             )
           })}

@@ -1,3 +1,5 @@
+import { MobileBack } from '../components/MobileNavigation'
+import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
 import { BookOpen, Box, Clock3, Disc3, Flame, Hand, Orbit, PackageOpen, Play, Repeat2, SkipForward, Tag, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -46,6 +48,7 @@ let cachedStats: { range: Range; stats: Stats } | null = null
 let cachedDusty: DustyShelf | null = null
 
 export default function StatsPage() {
+  const mobile = useMobile()
   const { t, locale } = useI18n()
   const [range, setRange] = useState<Range>(cachedStats?.range ?? 'month')
   const [stats, setStats] = useState<Stats | null>(cachedStats?.range === range ? cachedStats.stats : null)
@@ -92,6 +95,7 @@ export default function StatsPage() {
   return (
     <motion.div className="page stats" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="page-head">
+        {mobile && <MobileBack fallback="/settings" />}
         <div>
           <h1 className="page-title">{t('stats.title')}</h1>
           <div className="page-sub">{first ? t('stats.since', { date: dateFmt.format(new Date(first)) }) : t('stats.sinceNone')}</div>

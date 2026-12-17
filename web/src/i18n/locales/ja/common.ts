@@ -27,6 +27,12 @@ export const common = {
     setupSubmit: '作成してログイン',
   },
   actions: {
+    more: 'その他の操作',
+    sort: '並べ替え',
+    list: 'リスト表示',
+    grid: 'グリッド表示',
+    artwork: 'ジャケット',
+    all: 'すべて',
     play: '再生',
     pause: '一時停止',
     shuffle: 'シャッフル',

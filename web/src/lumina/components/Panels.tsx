@@ -3,7 +3,7 @@
 // keep lumina's layout and options.
 import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { FontPicker } from './FontPicker'
 import { usePhotos } from '../../store/photos'
 import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type Settings } from '../core/store'
@@ -144,6 +144,7 @@ function SongLangRow() {
 export function SettingsPanel() {
   const t = useT()
   const navigate = useNavigate()
+  const location = useLocation()
   const s = useStore((st) => st.settings)
   const set = useStore((st) => st.setSetting)
   const reset = useStore((st) => st.set)
@@ -317,8 +318,8 @@ export function SettingsPanel() {
         className="chip wide"
         onClick={() => {
           reset({ panel: null })
-          usePlayer.getState().setNowPlaying(false)
-          navigate('/settings/playback')
+          if (!location.state?.nowPlaying) usePlayer.getState().setNowPlaying(false)
+          navigate('/settings/playback', { replace: !!location.state?.nowPlaying })
         }}
       >
         {t('lyrics.lumina.settings.moreSettings')}

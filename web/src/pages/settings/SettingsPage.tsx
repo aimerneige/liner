@@ -1,6 +1,9 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
-import { Navigate, NavLink, useParams } from 'react-router-dom'
+import { ChevronRight, ChartNoAxesColumn } from 'lucide-react'
+import { useMobile } from '../../lib/mobile'
+import { Avatar } from '../../components/Avatar'
+import { MobileBack } from '../../components/MobileNavigation'
+import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
 import { useT } from '../../i18n'
 import { useUI } from '../../store/ui'
 import { visibleSections } from './sections'
@@ -12,11 +15,49 @@ export default function SettingsPage() {
   const { section } = useParams()
   const sections = visibleSections(me)
   const current = sections.find((s) => s.id === section)
-  const nav = useRef<HTMLElement>(null)
-  // on a phone the sections are a row that scrolls sideways
-  useEffect(() => {
-    nav.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [current?.id])
+  const mobile = useMobile()
+  if (mobile) {
+    return (
+      <div className="page settings">
+        <div className="mobile-heading">
+          {current && <MobileBack fallback="/settings" />}
+          <h1>{t(current?.labelKey ?? 'settings.title')}</h1>
+        </div>
+        {current ? (
+          <section className="settings-body" key={current.id}>
+            <current.component />
+          </section>
+        ) : (
+          <nav className="settings-menu">
+            <Link to="/settings/account">
+              <Avatar name={me.username} url={me.avatarUrl} size={52} />
+              <strong>
+                {me.username}
+                <small>{t('settings.account.title')}</small>
+              </strong>
+              <ChevronRight />
+            </Link>
+            {me.connected && (
+              <Link to="/stats">
+                <ChartNoAxesColumn />
+                {t('common.nav.stats')}
+                <ChevronRight />
+              </Link>
+            )}
+            {sections
+              .filter((s) => s.id !== 'account')
+              .map((s) => (
+                <Link key={s.id} to={`/settings/${s.id}`}>
+                  <s.icon />
+                  {t(s.labelKey)}
+                  <ChevronRight />
+                </Link>
+              ))}
+          </nav>
+        )}
+      </div>
+    )
+  }
   if (!current) return <Navigate to={`/settings/${sections[0].id}`} replace />
 
   return (
@@ -25,7 +66,7 @@ export default function SettingsPage() {
         <h1 className="page-title">{t('settings.title')}</h1>
       </div>
       <div className="settings-cols">
-        <nav ref={nav} className="settings-nav" aria-label={t('settings.title')}>
+        <nav className="settings-nav" aria-label={t('settings.title')}>
           {sections.map((s) => (
             <NavLink key={s.id} to={`/settings/${s.id}`} replace className={({ isActive }) => (isActive ? 'on' : '')}>
               <s.icon size={16} /> {t(s.labelKey)}
