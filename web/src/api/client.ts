@@ -63,6 +63,40 @@ export interface ServerSettings {
   netease: ServerSwitch
   artistImages: ServerSwitch
   albumCovers: ServerSwitch
+  llm: LLMSettings
+}
+
+/** The LLM that translates lyrics. The key stays on the server: only whether there is one. */
+export interface LLMSettings {
+  endpoint: string
+  model: string
+  keySet: boolean
+  ready: boolean
+  /** saved in the database, not from the environment */
+  saved: boolean
+  defaultEndpoint: string
+  defaultModel: string
+  defaultKeySet: boolean
+}
+
+/** a song's lyric status in the lyrics manager; no lyric text */
+export interface LibraryLyricSong {
+  id: string
+  albumId: string
+  title: string
+  artist: string
+  disc: number
+  track: number
+  duration: number
+  /** what Liner saved; none when it has nothing (the file may still embed lyrics) */
+  lyrics?: { source: string; format: string; instrumental?: boolean; romaji?: boolean; offsetMs?: number; updatedAt: string }
+  translations?: { lang: string; ai?: boolean }[]
+  kind?: SongKind
+}
+
+export interface LyricsLibrary {
+  albums: { id: string; name: string; artist: string; year?: number }[]
+  songs: LibraryLyricSong[]
 }
 
 /** How Liner's data of one kind fares when Navidrome's ids change. */
@@ -705,6 +739,10 @@ export const api = {
   fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),
   settings: () => request<ServerSettings>('GET', '/settings'),
   /** null returns to the environment's value */
+  /** an empty key keeps the saved one, for the same endpoint only */
+  saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
+  clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),
+  testLLM: () => request<{ ok: boolean; reply: string }>('POST', '/settings/llm/test'),
   saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
@@ -785,6 +823,14 @@ export const api = {
       undefined,
       signal,
     ),
+  song: (id: string, signal?: AbortSignal) => request<Song>('GET', `/songs/${encodeURIComponent(id)}`, undefined, signal),
+  lyricsLibrary: (signal?: AbortSignal) => request<LyricsLibrary>('GET', '/lyrics/library', undefined, signal),
+  /**
+   * Lyric lines in another language, by the server's LLM, or read from a
+   * reply pasted back (`reply`); `promptOnly` gives the prompt to paste. Saves nothing.
+   */
+  translateLines: (body: { lines: string[]; lang: string; languageName: string; reply?: string; promptOnly?: boolean }, signal?: AbortSignal) =>
+    request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/translate', body, signal),
   autoLyrics: (songId: string, overwrite = false) =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>(
       'POST',

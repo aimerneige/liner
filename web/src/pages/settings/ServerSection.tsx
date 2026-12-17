@@ -3,6 +3,7 @@ import { api, ApiError, type LinkPreview, type NavidromeConnection, type ServerS
 import { useT } from '../../i18n'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { toast, useUI } from '../../store/ui'
+import { LLMForm } from './LLMForm'
 import { PreviewTable } from './PreviewTable'
 import { Group, Row, Switch } from './parts'
 
@@ -62,6 +63,9 @@ export function ServerSection() {
         {toggle('netease', t('settings.server.netease'), t('settings.server.neteaseHint'))}
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
         {toggle('albumCovers', t('settings.server.albumCovers'), t('settings.server.albumCoversHint'))}
+      </Group>
+      <Group title={t('settings.llm.group')}>
+        <LLMForm llm={settings.llm} onSaved={setSettings} />
       </Group>
       <p className="set-note">{t('settings.server.precedence')}</p>
     </>

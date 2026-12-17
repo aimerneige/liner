@@ -319,3 +319,11 @@ ul.set-note {
     flex-basis: 180px;
   }
 }
+.set-ok {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.llm-form .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

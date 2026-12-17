@@ -1,12 +1,11 @@
 import { MiniPlayer } from './components/MiniPlayer'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Disc3, FileText, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { onUnauthorized, setOnForbidden } from './api/client'
 import { useMobile } from './lib/mobile'
-import { useAutoTranslation } from './lyrics/translate'
 import { MobileNavigation } from './components/MobileNavigation'
 import { Avatar } from './components/Avatar'
 import { NowPlaying } from './components/NowPlaying'
@@ -25,24 +24,28 @@ import LoginPage from './pages/LoginPage'
 import SearchPage from './pages/SearchPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
+import LyricsManagerPage from './pages/lyrics/LyricsManagerPage'
+import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
 const NAV: readonly {
   to: string
-  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search' | 'common.nav.stats'
+  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search' | 'common.nav.stats' | 'common.nav.lyrics'
   icon: typeof Disc3
   end?: boolean
+  /** for accounts that can write */
+  editor?: boolean
 }[] = [
   { to: '/', labelKey: 'common.nav.albums', icon: Disc3, end: true },
   { to: '/cabinet', labelKey: 'common.nav.cabinet', icon: Archive },
   { to: '/artists', labelKey: 'common.nav.artists', icon: Users },
   { to: '/search', labelKey: 'common.nav.search', icon: SearchIcon },
   { to: '/stats', labelKey: 'common.nav.stats', icon: ChartNoAxesColumn },
+  { to: '/lyrics', labelKey: 'common.nav.lyrics', icon: FileText, editor: true },
 ]
 
 export default function App() {
-  useAutoTranslation()
   const me = useUI((s) => s.me)
   const checkSession = useUI((s) => s.checkSession)
 
@@ -139,7 +142,7 @@ function Shell() {
           <div className="brand">
             <span className="brand-disc" /> Liner
           </div>
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.editor || me.canEdit).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
               {({ isActive }) => (
                 <>
@@ -190,6 +193,8 @@ function Shell() {
               <Route path="/artist/:id" element={<ArtistPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/stats" element={<StatsPage />} />
+              {me.canEdit && <Route path="/lyrics" element={<LyricsManagerPage />} />}
+              {me.canEdit && <Route path="/lyrics/:songId" element={<LyricsEditorPage />} />}
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/:section" element={<SettingsPage />} />
               <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />

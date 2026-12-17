@@ -1,5 +1,6 @@
 export const common = {
   nav: {
+    lyrics: '歌词',
     albums: '专辑',
     cabinet: '唱片柜',
     artists: '艺术家',

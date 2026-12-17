@@ -1,22 +1,19 @@
 import { useStore as useLumina } from '../lumina/core/store'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, Check, ChevronDown, Eye, FileUp, Plus, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Check, ChevronDown, Eye, RotateCcw, Search, SquarePen, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type LyricsCandidate, type LyricsInput, type LyricsPayload, type Song, type SongKind } from '../api/client'
 import { engine } from '../audio/engine'
-import { useI18n, useT, type TranslateFn } from '../i18n'
+import { useT, type TranslateFn } from '../i18n'
 import { fmtTime } from '../lib/format'
-import { buildLyrics, lyricOffset } from '../lyrics/load'
-import { canTranslateLyrics } from '../lyrics/ai'
-import { COMMON_LANGS, langName, UNKNOWN_LANG } from '../lyrics/langs'
-import { useTranslating } from '../lyrics/translate'
-import { AITranslation } from './AITranslation'
-import { Select } from './Select'
+import { lyricOffset } from '../lyrics/load'
+import { UNKNOWN_LANG } from '../lyrics/langs'
+import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './lyricspanel.css'
-import { confirmDialog } from './ConfirmDialog'
 
 type Tab = 'search' | 'edit' | 'offset'
 
@@ -67,6 +64,15 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   const close = () => {
     exitPreview()
     onClose()
+  }
+  const navigate = useNavigate()
+  const location = useLocation()
+  // the full editor is a page: Now Playing steps aside, like for the settings
+  const openEditor = () => {
+    close()
+    useLumina.getState().set({ panel: null })
+    if (!location.state?.nowPlaying) usePlayer.getState().setNowPlaying(false)
+    navigate('/lyrics/' + encodeURIComponent(song.id), { replace: !!location.state?.nowPlaying })
   }
   const exitPreview = () => {
     if (usePlayer.getState().previewing) usePlayer.getState().setLyricsPayload(original.current)
@@ -135,6 +141,9 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
             {song.title} · {song.artist}
           </span>
           <span className="spacer" />
+          <button className="btn sm ghost" onClick={openEditor} title={t('lyrics.manager.openEditor')}>
+            <SquarePen size={14} /> {t('lyrics.manager.openEditor')}
+          </button>
           <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
             <X size={18} />
           </button>
@@ -188,7 +197,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
               {loading && <span className="spinner" />}
               {!loading && tab === 'search' && <SearchTab song={song} onSaved={saved} onPeek={setPeek} />}
               {!loading && tab === 'edit' && (
-                <EditTab
+                <LyricsTextEditor
                   key={songPayload?.translations?.map((tr) => tr.lang + tr.updatedAt).join() ?? ''}
                   song={song}
                   payload={songPayload}
@@ -205,7 +214,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   )
 }
 
-function providerLabel(k: string, t: TranslateFn): string {
+export function providerLabel(k: string, t: TranslateFn): string {
   if (k === 'lrclib') return 'LRCLIB'
   if (k === 'netease') return t('lyrics.panel.providerNetease')
   return k
@@ -233,7 +242,8 @@ function candidatePayload(c: LyricsCandidate): LyricsInput & Pick<LyricsPayload,
   }
 }
 
-function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsPayload) => void; onPeek: (p: Peek) => void }) {
+/** Lyrics found online; onPeek previews one on the stage, for the playing song only. */
+export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsPayload) => void; onPeek?: (p: Peek) => void }) {
   const t = useT()
   const [q, setQ] = useState({ title: song.originalTitle ?? song.title, artist: song.artist, album: song.album })
   const [results, setResults] = useState<LyricsCandidate[] | null>(null)
@@ -263,7 +273,7 @@ function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsP
   useEffect(() => void run(), [])
 
   const preview = (c: LyricsCandidate) => {
-    if (!isCurrent(song)) return
+    if (!isCurrent(song) || !onPeek) return
     const p = { found: true, stored: false, ...candidatePayload(c) } as LyricsPayload
     usePlayer.getState().setLyricsPayload(p, true)
     setPreviewKey(c.key)
@@ -381,9 +391,11 @@ function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsP
                 )}
               </AnimatePresence>
               <div className="lp-card-actions">
-                <button className="btn sm ghost" onClick={() => preview(c)} disabled={!text}>
-                  <Eye size={14} /> {t('lyrics.panel.preview')}
-                </button>
+                {onPeek && (
+                  <button className="btn sm ghost" onClick={() => preview(c)} disabled={!text}>
+                    <Eye size={14} /> {t('lyrics.panel.preview')}
+                  </button>
+                )}
                 <button className="btn sm primary" onClick={() => void use(c)} disabled={busy !== null || (!text && !c.instrumental)}>
                   {busy === c.key ? <span className="spinner" /> : <Check size={14} />} {t('lyrics.panel.use')}
                 </button>
@@ -394,257 +406,6 @@ function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsP
       </motion.div>
     </div>
   )
-}
-
-async function readText(file: File): Promise<string> {
-  const buf = await file.arrayBuffer()
-  for (const enc of ['utf-8', 'gb18030', 'shift_jis', 'big5']) {
-    try {
-      return new TextDecoder(enc, { fatal: true }).decode(buf)
-    } catch {
-      /* try next */
-    }
-  }
-  return new TextDecoder().decode(buf)
-}
-
-function EditTab({
-  song,
-  payload,
-  onSaved,
-  onDirty,
-}: {
-  song: Song
-  payload?: LyricsPayload
-  onSaved: (p: LyricsPayload) => void
-  onDirty: (dirty: boolean) => void
-}) {
-  const { t, locale } = useI18n()
-  const [content, setContent] = useState(payload?.content ?? '')
-  const [translations, setTranslations] = useState<TrDraft[]>(() =>
-    (payload?.translations ?? []).map(({ lang, content, ai }) => ({ lang, content, ai: !!ai })))
-  // the translation on screen, else the first
-  const [trLang, setTrLang] = useState(() => usePlayer.getState().lyricsTranslation?.lang ?? payload?.translations?.[0]?.lang ?? '')
-  const [aiOpen, setAiOpen] = useState(false)
-  const translating = useTranslating(song.id)
-  const lyrics = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
-  const [romaji, setRomaji] = useState(payload?.romaji ?? '')
-  const [instrumental, setInstrumental] = useState(payload?.instrumental ?? false)
-  const [saving, setSaving] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
-  const target = useRef<'content' | 'translation' | 'romaji'>('content')
-  const trIndex = translations.findIndex((tr) => tr.lang === trLang)
-  const current = trIndex >= 0 ? translations[trIndex] : translations[0]
-  const patchTr = (patch: Partial<TrDraft>) =>
-    setTranslations((list) => list.map((tr) => (tr === current ? { ...tr, ...patch } : tr)))
-  // the server trims what it saves
-  const changed = (a: string, b = '') => a.trim() !== b.trim()
-  const dirty =
-    changed(content, payload?.content) ||
-    trKey(translations) !== trKey(payload?.translations ?? []) ||
-    changed(romaji, payload?.romaji) ||
-    instrumental !== (payload?.instrumental ?? false)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onDirty(dirty || aiOpen), [dirty, aiOpen])
-
-  const save = async () => {
-    setSaving(true)
-    try {
-      const p = await api.saveLyrics(song.id, {
-        content,
-        translations,
-        romaji,
-        instrumental,
-        offsetMs: payload?.offsetMs ?? 0,
-        source: payload?.stored ? payload.source : payload?.source === 'navidrome' ? 'navidrome' : 'manual',
-        sourceId: payload?.sourceId,
-        credits: payload?.credits,
-      })
-      onSaved(p)
-      toast(t('lyrics.panel.saved'), 'success')
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const remove = async () => {
-    if (!(await confirmDialog(t('lyrics.panel.deleteConfirm'), { danger: true }))) return
-    try {
-      await api.deleteLyrics(song.id)
-      usePlayer.getState().patchSong(song.id, { hasLyrics: false })
-      await usePlayer.getState().reloadLyrics()
-      toast(t('common.actions.deleted'))
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    }
-  }
-
-  const importFile = (kind: typeof target.current) => {
-    target.current = kind
-    file.current?.click()
-  }
-
-  const eligible = !dirty && payload && canTranslateLyrics(payload, lyrics)
-  if (aiOpen && eligible) {
-    return <AITranslation songId={song.id} source={payload} lyrics={lyrics} onSaved={onSaved} onBack={() => setAiOpen(false)} />
-  }
-  if (translating && !dirty) return <div role="status"><span className="spinner" /> {t('lyrics.ai.busy')}</div>
-
-  return (
-    <div className="lp-edit">
-      {eligible && (
-        <button className="btn" disabled={saving} onClick={() => setAiOpen(true)}>
-          <Sparkles size={16} /> {t('lyrics.ai.title')}
-        </button>
-      )}
-      {payload?.found && (
-        <div className="lp-source faint">
-          {t('lyrics.panel.sourceLabel')}
-          {payload.source === 'navidrome'
-            ? t('lyrics.panel.sourceEmbedded')
-            : providerLabel(payload.source ?? '', t)}
-          {payload.updatedBy &&
-            ` · ${t('lyrics.panel.updatedBy', { user: payload.updatedBy, time: new Date(payload.updatedAt!).toLocaleString(locale) })}`}
-        </div>
-      )}
-      <input
-        ref={file}
-        type="file"
-        hidden
-        accept=".lrc,.ttml,.xml,.srt,.vtt,.txt,.yrc,.qrc"
-        onChange={async (e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (!f) return
-          const text = await readText(f)
-          if (target.current === 'translation') patchTr({ content: text, ai: false })
-          else ({ content: setContent, romaji: setRomaji })[target.current](text)
-        }}
-      />
-      <label className="field">
-        <span className="lp-label">
-          {t('lyrics.panel.lyricsLabel')} <span className="faint">{t('lyrics.panel.lyricsFormats')}</span>
-          <span className="spacer" />
-          <button className="btn sm ghost" onClick={() => importFile('content')}>
-            <FileUp size={14} /> {t('lyrics.panel.importFile')}
-          </button>
-        </span>
-        <textarea className="textarea" rows={12} value={content} onChange={(e) => setContent(e.target.value)} spellCheck={false} />
-      </label>
-      <div className="field lp-translations">
-        <span className="lp-label">
-          {t('lyrics.panel.translation')}
-          <span className="faint">{t('lyrics.panel.translationHint')}</span>
-        </span>
-        <div className="lp-tr-tabs" role="tablist" aria-label={t('lyrics.panel.translation')}>
-          {translations.map((tr) => (
-            <button key={tr.lang} role="tab" type="button" className="lp-tr-tab" aria-selected={tr === current} onClick={() => setTrLang(tr.lang)}>
-              {langName(tr.lang, locale)}
-              {tr.ai && <Sparkles size={12} aria-label={t('lyrics.ai.title')} />}
-            </button>
-          ))}
-          <Select<string>
-            className="btn sm ghost"
-            value=""
-            aria-label={t('lyrics.translations.add')}
-            display={<><Plus size={14} /> {t('lyrics.translations.add')}</>}
-            options={langChoices(translations, '').map((l) => ({ value: l, label: langName(l, locale) }))}
-            onChange={(lang) => {
-              setTranslations((list) => [...list, { lang, content: '', ai: false }])
-              setTrLang(lang)
-            }}
-          />
-        </div>
-        {current && (
-          <>
-            <span className="lp-label">
-              <Select<string>
-                className="btn sm"
-                value={current.lang}
-                aria-label={t('lyrics.translations.language')}
-                options={langChoices(translations, current.lang).map((l) => ({ value: l, label: langName(l, locale) }))}
-                onChange={(lang) => {
-                  patchTr({ lang })
-                  setTrLang(lang)
-                }}
-              />
-              {current.ai && <span className="chip accent">{t('lyrics.ai.title')}</span>}
-              <span className="spacer" />
-              <button className="btn sm ghost" onClick={() => importFile('translation')}>
-                <FileUp size={14} /> {t('common.actions.import')}
-              </button>
-              <button
-                className="btn sm ghost danger"
-                aria-label={t('lyrics.translations.remove', { lang: langName(current.lang, locale) })}
-                title={t('lyrics.translations.remove', { lang: langName(current.lang, locale) })}
-                onClick={() => {
-                  setTranslations((list) => list.filter((tr) => tr !== current))
-                  setTrLang('')
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            </span>
-            <textarea
-              className="textarea"
-              rows={5}
-              aria-label={`${t('lyrics.panel.translation')} · ${langName(current.lang, locale)}`}
-              value={current.content}
-              onPaste={(e) => {
-                const field = e.currentTarget
-                if (field.selectionStart === 0 && field.selectionEnd === field.value.length) patchTr({ ai: false })
-              }}
-              onChange={(e) => patchTr({ content: e.target.value, ...(e.target.value.trim() ? {} : { ai: false }) })}
-              spellCheck={false}
-            />
-            {current.lang === UNKNOWN_LANG && <div className="faint">{t('lyrics.translations.unknownHint')}</div>}
-          </>
-        )}
-      </div>
-      <label className="field">
-        <span className="lp-label">
-          {t('lyrics.panel.romaji')}
-          <span className="spacer" />
-          <button className="btn sm ghost" onClick={() => importFile('romaji')}>
-            <FileUp size={14} /> {t('common.actions.import')}
-          </button>
-        </span>
-        <textarea className="textarea" rows={4} value={romaji} onChange={(e) => setRomaji(e.target.value)} spellCheck={false} />
-      </label>
-      <label className="lp-check">
-        <input type="checkbox" checked={instrumental} onChange={(e) => setInstrumental(e.target.checked)} /> {t('lyrics.panel.instrumentalCheck')}
-      </label>
-      <div className="lp-actions">
-        {payload?.stored && (
-          <button className="btn danger ghost" onClick={() => void remove()}>
-            <Trash2 size={15} /> {t('common.actions.delete')}
-          </button>
-        )}
-        <span className="spacer" />
-        <button className="btn primary" onClick={() => void save()} disabled={saving || (!content.trim() && !instrumental)}>
-          {saving ? <span className="spinner" /> : <Check size={16} />} {t('common.actions.save')}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-interface TrDraft {
-  lang: string
-  content: string
-  ai: boolean
-}
-
-// what saving would keep: the server drops empty translations and trims the rest
-const trKey = (list: readonly { lang: string; content: string; ai?: boolean }[]) =>
-  JSON.stringify(list.filter((tr) => tr.content.trim()).map((tr) => [tr.lang, tr.content.trim(), !!tr.ai]).sort())
-
-/** languages a translation can take: its own, and those no other has */
-function langChoices(list: readonly TrDraft[], own: string) {
-  const taken = list.map((tr) => tr.lang).filter((l) => l !== own)
-  return [...(own && !COMMON_LANGS.includes(own) ? [own] : []), ...COMMON_LANGS].filter((l) => !taken.includes(l))
 }
 
 function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPayload; onSaved: (p: LyricsPayload) => void }) {

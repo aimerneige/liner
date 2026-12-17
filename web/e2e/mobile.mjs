@@ -83,7 +83,7 @@ try {
   await page.locator('.sheet-action').filter({ hasText: '歌词' }).first().tap()
   await page.waitForSelector('.lp')
   await snap('edit-lyrics')
-  await page.tap('.lp .drawer-head button')
+  await page.tap('.lp .drawer-head [aria-label="关闭"]')
   await page.waitForSelector('.lp', { state: 'detached' })
   await page.tap('.mobile-tools [aria-label="封面"]')
   await swipe('.mobile-artwork button', 0, 90)

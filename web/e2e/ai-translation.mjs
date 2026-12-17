@@ -1,7 +1,30 @@
-// Run with scripts/e2e.sh against a throwaway library. Only the LLM is mocked.
+// Run with scripts/e2e.sh against a throwaway library. The LLM is a fake one
+// started here; Liner's server calls it, the browser never does.
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { expect } from '@playwright/test'
 import { base, choose, login, start } from './lib.mjs'
+
+// The fake model answers every numbered line with "<lang>:<n>"; the language
+// tag is read back from the prompt.
+const calls = []
+const llm = createServer((req, res) => {
+  let body = ''
+  req.on('data', (c) => (body += c))
+  req.on('end', () => {
+    const json = JSON.parse(body)
+    const prompt = json.messages[0].content
+    calls.push({ auth: req.headers.authorization, model: json.model, prompt })
+    const lang = prompt.match(/\(([A-Za-z-]+)\)|（([A-Za-z-]+)）/)?.slice(1).find(Boolean)
+    const lines = prompt.split('\n').filter((l) => /^\[\d+\] /.test(l))
+    const content = lang ? lines.map((_, i) => `[${i + 1}] ${lang}:${i + 1}`).join('\n') : 'OK'
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }))
+  })
+})
+await new Promise((ok) => llm.listen(0, '127.0.0.1', ok))
+const endpoint = `http://127.0.0.1:${llm.address().port}/v1/chat/completions`
+const key = 'sk-e2e-not-a-real-key'
 
 const { page, shot, finish } = await start()
 page.setDefaultTimeout(12000)
@@ -20,153 +43,109 @@ for (let i = 0; i < 3; i++) {
 }
 const langs = async (i) => ((await get(lyricsPath(i))).translations ?? []).map((tr) => tr.lang + (tr.ai ? '*' : '')).join(' ')
 
-const endpoint = 'https://api.deepseek.com/chat/completions'
-const token = 'test-token-not-a-real-key'
-const apiCalls = []
-const leaks = []
-page.on('request', (req) => {
-  if (req.url() !== endpoint && JSON.stringify([req.url(), req.headers(), req.postData()]).includes(token)) leaks.push(req.url())
-})
-await page.route(endpoint, (route) => {
-  const req = route.request()
-  apiCalls.push({ headers: req.headers(), body: req.postDataJSON() })
-  return route.fulfill({ json: { choices: [{ message: { content: '[1] 接口翻译\n[2] 最后一行' } }] } })
-})
-await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-await page.goto(base + '/album/' + album.id)
-await page.locator('.track').first().click()
-await page.click('.pb-art')
-const edit = async () => {
-  await page.keyboard.press('l')
-  await page.click('.lp-edit button:has-text("AI 翻译")')
-}
-const next = async () => page.evaluate(() => document.querySelector('.dock-btns button:last-child').click())
-const close = async () => {
-  await page.keyboard.press('Escape')
-  await page.locator('.lp').waitFor({ state: 'detached' })
-}
-
 try {
-  await page.waitForSelector('.lumina .stage:has-text("Last line")')
-  await expect(page.locator('.lumina .stage')).toContainText('网易翻译')
-  await edit()
-  // Chinese is taken by NetEase's translation, so English is offered
-  const target = page.locator('.ai-translation [aria-label="译为"]')
-  await expect(target).toContainText('英语')
-  await target.click()
-  await expect(page.locator('.ui-select-pop [role=option][data-value="zh-CN"]')).toHaveAttribute('aria-disabled', 'true')
-  await page.click('.ui-select-pop [role=option][data-value="en"]')
-  await page.click('button:has-text("复制提示词")')
-  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  // --- the administrator sets the model up once, on the server ---
+  await page.goto(base + '/settings/server')
+  const form = page.locator('.llm-form')
+  await form.locator('input[type=url]').fill(endpoint)
+  await form.locator('.field:has-text("模型") input').fill('fake-model')
+  await form.locator('input[type=password]').fill(key)
+  await form.locator('.btn.primary').click()
+  await expect(form.locator('input[type=password]')).toHaveAttribute('placeholder', /已保存/)
+  await form.locator('button:has-text("测试")').click()
+  await expect(form.locator('.set-ok')).toContainText('OK')
+  await shot('settings')
+  assert.equal(calls.at(-1).auth, 'Bearer ' + key)
+  assert.equal(calls.at(-1).model, 'fake-model')
+  assert.doesNotMatch(JSON.stringify(await get('settings')), /sk-e2e/)
+  assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('sk-e2e')), false)
+
+  // --- the manager: translate a whole album into English ---
+  await page.click('.sidebar a[href="/lyrics"]')
+  await page.waitForSelector('.lm-album')
+  await choose(page.locator('[aria-label="语言"]'), 'en')
+  await choose(page.locator('[aria-label="显示"]'), 'missingLang')
+  const group = page.locator('.lm-album', { has: page.locator(`a[href="/album/${album.id}"]`) })
+  await expect(group.locator('.lm-row')).toHaveCount(3)
+  await group.locator('header .icon-btn').click()
+  await expect(page.locator('.lm-actions')).toContainText('已选 3 首')
+  await shot('manager')
+  await page.click('.lm-actions button:has-text("翻译成")')
+  await expect(page.locator('.lm-job')).toContainText('完成 3')
+  await shot('manager-done')
+  assert.equal(await langs(0), 'en* zh-CN')
+  assert.equal(await langs(1), 'en*')
+  assert.equal(await langs(2), 'en*')
+  const en = (await get(lyricsPath(0))).translations[0]
+  assert.equal(en.content, '[00:01.120]en:1\n[00:04.500]en:2')
+  // the prompt held the vocal lines only
+  const prompt = calls.at(-1).prompt
   assert.match(prompt, /into English \(en\)/)
-  assert.match(prompt, /\[1\] Line 0\n\[2\] Last line$/)
   assert.doesNotMatch(prompt, /roman|00:01/)
-  await shot('manual')
-  // A non-secure LAN origin may have no Clipboard API. Provide selectable text.
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
-  await page.click('button:has-text("复制提示词")')
-  await expect(page.locator('.ai-translation textarea[readonly]')).toHaveValue(prompt)
-  assert.ok(await page.locator('.lp .drawer-body').evaluate((el) => el.scrollWidth <= el.clientWidth))
-  await shot('mobile-copy')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  const result = page.locator('.ai-translation textarea').last()
-  await result.fill('[1] 缺行')
-  await page.click('button:has-text("回写 AI 译文")')
-  await expect(page.locator('.ai-error')).toContainText('2 行')
-  assert.equal(await langs(0), 'zh-CN')
-  await next()
-  await page.waitForSelector('.lp-moved')
-  await result.fill('[1] 手动翻译\n[2] 最后一行')
-  await page.click('button:has-text("回写 AI 译文")')
-  await page.waitForSelector('.lp-edit button:has-text("AI 翻译")')
+  // nothing left to translate into English here
+  await expect(group).toHaveCount(0)
+
+  // --- one song, line by line: AI fills a column to check before saving ---
+  await choose(page.locator('[aria-label="显示"]'), 'all')
+  await group.locator('.lm-title').first().click()
+  await page.waitForSelector('.le-grid')
+  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', /English|英语/, /中文/])
+  const cell = page.locator('.le-cell[aria-label="英语 2"]')
+  await expect(cell).toHaveValue('en:2')
+  await cell.fill('Edited by hand')
+  await choose(page.locator('.le-ai [aria-label="译为"]'), 'ja')
+  await page.click('.le-ai button:has-text("翻译")')
+  await expect(page.locator('.le-cell[aria-label="日语 1"]')).toHaveValue('ja:1')
+  assert.equal(await langs(0), 'en* zh-CN') // not saved yet
+  await shot('editor-preview')
+  await page.click('.le-tools .btn.primary')
+  await expect(page.locator('.le-tools .btn.primary')).toBeDisabled()
+  assert.equal(await langs(0), 'en* ja* zh-CN')
   const saved = await get(lyricsPath(0))
-  assert.deepEqual(saved.translations.map(({ lang, content, ai }) => [lang, content, !!ai]), [
-    ['en', '[00:01.120]手动翻译\n[00:04.500]最后一行', true],
-    ['zh-CN', netease, false],
-  ])
-  assert.equal(saved.content, lyric(0))
-  assert.equal(saved.offsetMs, 250)
+  assert.equal(saved.translations.find((tr) => tr.lang === 'en').content, '[00:01.120]en:1\n[00:04.500]Edited by hand')
+  assert.equal(saved.translations.find((tr) => tr.lang === 'zh-CN').content, netease)
   assert.equal(saved.romaji, '[00:04.50]roman')
-  assert.equal(await langs(1), '')
-  assert.equal(apiCalls.length, 0)
+  assert.equal(saved.offsetMs, 250)
 
-  await page.click('.lp-edit button:has-text("AI 翻译")')
-  await page.click('button:has-text("API 设置")')
-  await expect(page.locator('.ai-presets [aria-pressed=true]')).toHaveText('OpenAI')
-  await page.fill('.ai-settings input[type=password]', 'old-openai-key')
-  await page.click('.ai-presets button:has-text("DeepSeek")')
-  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue('')
-  await expect(page.locator('.ai-settings input[type=url]')).toHaveValue(endpoint)
-  await expect(page.locator('.ai-fields input:not([type])')).toHaveValue('deepseek-flash')
-  await page.fill('.ai-settings input[type=password]', token)
-  await page.check('.ai-auto input')
-  // into Japanese from now on, also when playing
-  await choose(page.locator('.ai-settings [aria-label="译为"]'), 'ja')
-  await shot('configuration')
-  await page.click('.ai-settings .btn.primary')
-  await expect(target).toContainText('日语')
-  await page.click('button:has-text("调用 API 并保存")')
-  await expect(page.locator('.lp-edit .chip.accent')).toHaveText('AI 翻译')
-  await expect(page.locator('.lp-tr-tabs [role=tab]')).toHaveText(['日语'])
-  await page.click('.lp-tabs button:has-text("时间校准")')
-  await page.click('.lp-nudges button:has-text("+0.5s")')
-  await page.click('.lp-offset .lp-actions .btn')
-  await expect.poll(async () => (await get(lyricsPath(1))).offsetMs).toBe(750)
-  await close()
-  await expect(page.locator('.np-badge')).toHaveText('AI 翻译')
-  await expect(page.locator('.lumina .stage')).toContainText('接口翻译')
-  await shot('badge')
-  assert.equal(apiCalls.length, 1)
-  assert.equal(apiCalls[0].headers.authorization, 'Bearer ' + token)
-  assert.equal(apiCalls[0].headers.cookie, undefined)
-  assert.equal(apiCalls[0].body.model, 'deepseek-flash')
-  assert.match(apiCalls[0].body.messages[0].content, /\[1\] Line 1/)
-  assert.match(apiCalls[0].body.messages[0].content, /into Japanese \(ja\)/)
-  assert.equal(await langs(1), 'ja*')
+  // by hand: copy the prompt, paste an AI's reply
+  await choose(page.locator('.le-ai [aria-label="译为"]'), 'fr')
+  await page.click('.le-ai button:has-text("手动")')
+  await page.click('.le-manual button:has-text("复制提示词")')
+  // shown to copy as well, for browsers without clipboard access
+  await expect(page.locator('.le-manual textarea[readonly]')).toHaveValue(/into French \(fr\)[\s\S]*\[1\] Line 0\n\[2\] Last line$/)
+  const before = calls.length
+  await page.fill('.le-manual textarea[aria-label^="把提示词"]', '```\n[1] Ligne zéro\n[2] Dernière ligne\n```')
+  await page.click('.le-manual button:has-text("填入")')
+  await expect(page.locator('.le-cell[aria-label="法语 2"]')).toHaveValue('Dernière ligne')
+  assert.equal(calls.length, before) // the model was not asked
+  await page.click('.le-tools .btn.primary')
+  await expect.poll(() => langs(0)).toBe('en* fr* ja* zh-CN')
 
-  await next()
-  await expect.poll(() => langs(2), { timeout: 10000 }).toBe('ja*')
-  // The fixture wraps back to the first track, now with a human Japanese translation
-  const data = { content: lyric(0), translations: [{ lang: 'ja', content: '[00:04.50]人工翻译' }, { lang: 'zh-CN', content: netease }] }
-  assert.ok((await page.request.put(base + '/api/' + lyricsPath(0), { data })).ok())
-  await next()
-  // the interface's language first, and a switch to the other
-  await expect(page.locator('.lumina .stage')).toContainText('最后')
-  await page.waitForTimeout(3200)
-  assert.equal(apiCalls.length, 2)
-  assert.equal(await langs(0), 'ja zh-CN')
+  // a column taken away
+  await page.click('.le-grid th button[aria-label^="删除法语"]')
+  await page.click('.le-tools .btn.primary')
+  await expect.poll(() => langs(0)).toBe('en* ja* zh-CN')
+
+  // --- Now Playing shows the chosen language and switches ---
+  await page.click('.page-head button:has-text("播放")')
+  await page.click('.pb-art')
+  await expect(page.locator('.lumina .stage')).toContainText('网易翻译')
   await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
   await page.evaluate(() => document.querySelector('.ib.tr-lang').click())
-  await expect(page.locator('.lumina .stage')).toContainText('人工翻译')
-  await expect(page.locator('.ib.tr-lang')).toHaveText('ja')
+  await expect(page.locator('.ib.tr-lang')).toHaveText('en')
+  await expect(page.locator('.lumina .stage')).toContainText('Edited by hand')
+  await expect(page.locator('.np-badge')).toHaveText('AI 翻译')
   await shot('switched')
-  // the AI can still add other languages
+  // the drawer leads to the editor
   await page.keyboard.press('l')
-  await page.waitForSelector('.lp-edit button:has-text("AI 翻译")')
-  await expect(page.locator('.lp-tr-tabs [role=tab][aria-selected=true]')).toHaveText('日语')
-  await page.waitForTimeout(500)
-  await shot('editor')
-  await page.keyboard.press('Escape')
-  await page.locator('.lp').waitFor({ state: 'detached' })
-  // the drawer's setting names the language and remembers the choice
-  await page.keyboard.press('s')
-  await expect(page.locator('.drawer [aria-label="译文语言"]')).toContainText('日语')
-  await page.waitForTimeout(500)
-  await shot('drawer')
-  await page.keyboard.press('Escape')
-
-  await page.goto(base + '/settings/playback')
-  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue(token)
-  await expect(page.locator('.ai-presets [aria-pressed=true]')).toHaveText('DeepSeek')
-  await page.click('.ai-presets button:has-text("OpenAI")')
-  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue('')
-  await expect(page.locator('.ai-settings input[type=url]')).toHaveValue('https://api.openai.com/v1/chat/completions')
-  await page.click('.ai-settings .btn.ghost')
-  assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('test-token-not-a-real-key')), false)
-  assert.deepEqual(leaks, [])
+  await page.click('.lp button:has-text("打开编辑器")')
+  await page.waitForURL('**/lyrics/' + tracks[0].id)
+  await page.waitForSelector('.le-grid')
+  await page.waitForSelector('.np', { state: 'detached' })
 } catch (e) {
   await shot('failure')
   throw e
+} finally {
+  llm.close()
 }
 await finish()
