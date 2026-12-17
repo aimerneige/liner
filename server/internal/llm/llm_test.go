@@ -1,0 +1,66 @@
+package llm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestPromptAndReply(t *testing.T) {
+	p := Prompt([]string{"Hello  world", "Again", "Again"}, "zh-CN", "简体中文")
+	if !strings.Contains(p, "简体中文（zh-CN）") || !strings.HasSuffix(p, "[1] Hello world\n[2] Again\n[3] Again") {
+		t.Fatal(p)
+	}
+	if p := Prompt([]string{"x"}, "pt-BR", "Brazilian Portuguese"); !strings.Contains(p, "into Brazilian Portuguese (pt-BR)") {
+		t.Fatal(p)
+	}
+	got, err := ParseReply("```text\r\n[1] 你好，世界\n\n[2] 再次\n[3] 再次\n```", 3)
+	if err != nil || strings.Join(got, "|") != "你好，世界|再次|再次" {
+		t.Fatal(got, err)
+	}
+	for _, bad := range []string{"", "[1] A\n[3] C", "[2] B\n[1] A\n[3] C", "[1] A\n[2] B\n[3] ", "[1] A\n[2] B\n[3] C\nextra", "[1] [00:01]A\n[2] B\n[3] C"} {
+		var mis *ErrMisaligned
+		if _, err := ParseReply(bad, 3); !errors.As(err, &mis) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}
+
+func TestTranslate(t *testing.T) {
+	var auth, model string
+	reply := "[1] 一\n[2] 二"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		var body struct{ Model string }
+		json.NewDecoder(r.Body).Decode(&body)
+		model = body.Model
+		if r.URL.Path == "/fail" {
+			http.Error(w, "bad key sk-secret-key", 401)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": reply}}}})
+	}))
+	defer srv.Close()
+	c := New()
+	cfg := Config{Endpoint: srv.URL + "/v1", Model: "m", Key: "sk-secret-key"}
+	got, err := c.Translate(context.Background(), cfg, []string{"one", "two"}, "zh-CN", "简体中文")
+	if err != nil || strings.Join(got, "|") != "一|二" || auth != "Bearer sk-secret-key" || model != "m" {
+		t.Fatal(got, err, auth, model)
+	}
+	cfg.Endpoint = srv.URL + "/fail"
+	if _, err := c.Translate(context.Background(), cfg, []string{"one"}, "en", "English"); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Fatal(err)
+	}
+	cfg.Endpoint = srv.URL
+	reply = "[1] sk-secret-key\n[2] x"
+	if _, err := c.Translate(context.Background(), cfg, []string{"one", "two"}, "en", "English"); err == nil {
+		t.Fatal("echoed key accepted")
+	}
+	if _, err := c.Translate(context.Background(), Config{}, []string{"one"}, "en", "English"); !errors.Is(err, ErrNotConfigured) {
+		t.Fatal(err)
+	}
+}

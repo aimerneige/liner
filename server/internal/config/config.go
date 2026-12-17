@@ -46,6 +46,11 @@ type Config struct {
 	// Look album covers up at Deezer and iTunes (sends album and artist names there).
 	EnableCoverLookup bool
 	TrustProxy        bool
+	// The LLM that translates lyrics (OpenAI Chat Completions compatible);
+	// administrators can replace it in the settings.
+	LLMEndpoint string
+	LLMModel    string
+	LLMKey      string
 }
 
 func Load() Config {
@@ -72,6 +77,9 @@ func Load() Config {
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
+		LLMEndpoint:          env("LINER_LLM_URL", ""),
+		LLMModel:             env("LINER_LLM_MODEL", ""),
+		LLMKey:               env("LINER_LLM_KEY", ""),
 	}
 }
 

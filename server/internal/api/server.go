@@ -18,6 +18,7 @@ import (
 	"liner/internal/config"
 	"liner/internal/coverart"
 	"liner/internal/fonts"
+	"liner/internal/llm"
 	"liner/internal/lyrics"
 	"liner/internal/store"
 	"liner/internal/subsonic"
@@ -29,6 +30,7 @@ type Server struct {
 	files     *store.Files
 	sub       *subsonic.Client
 	lyrics    *lyrics.Service
+	llmClient *llm.Client
 	artistImg *artistimg.Deezer
 	covers    *coverart.Finder
 	fonts     *fonts.Dir
@@ -64,6 +66,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		resizing:  make(chan struct{}, 3),
 		sub:       subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:    lyrics.NewService(cfg.EnableNetEase),
+		llmClient: llm.New(),
 		artistImg: artistimg.NewDeezer(),
 		covers:    coverart.New(),
 		fonts:     fonts.NewDir(cfg.FontDir),
@@ -154,6 +157,8 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/artist-images/remote", s.serveRemotePicture)
 	e.PUT("/songs/:id/lyrics", s.putLyrics)
 	e.POST("/songs/:id/lyrics/translations/:lang/ai", s.addAITranslation)
+	e.POST("/lyrics/translate", s.translateLines)
+	e.GET("/lyrics/library", s.lyricsLibrary)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
 	e.PUT("/songs/:id/accompaniment", s.putAccompaniment)
 	e.PATCH("/songs/:id/accompaniment", s.patchAccompaniment)
@@ -177,6 +182,9 @@ func (s *Server) Router() *gin.Engine {
 	adm.POST("/settings/library/links", s.postLibraryLink)
 	adm.DELETE("/settings/library/links/:group", s.deleteLibraryLink)
 	adm.PUT("/settings/switch/:key", s.putSwitch)
+	adm.PUT("/settings/llm", s.putLLM)
+	adm.DELETE("/settings/llm", s.deleteLLM)
+	adm.POST("/settings/llm/test", s.testLLM)
 	adm.GET("/users", s.listUsers)
 	adm.POST("/users", s.createUser)
 	adm.PATCH("/users", s.updateUser)

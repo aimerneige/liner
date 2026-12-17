@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"liner/internal/store"
@@ -96,5 +97,77 @@ func TestAddAITranslationToEmbeddedLyrics(t *testing.T) {
 	var v LyricsView
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil || len(v.Translations) != 1 || v.Translations[0].Lang != "ja" || !v.Stored || v.OffsetMs != 50 || v.Source != "navidrome" {
 		t.Fatalf("save embedded lyrics: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestTranslateLinesAndLLMSettings(t *testing.T) {
+	s, r := testServer(t)
+	r.PUT("/settings/llm", s.putLLM)
+	r.DELETE("/settings/llm", s.deleteLLM)
+	r.POST("/lyrics/translate", s.translateLines)
+	var got string
+	llmSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Authorization")
+		w.Write([]byte(`{"choices":[{"message":{"content":"[1] Hi\n[2] Bye"}}]}`))
+	}))
+	defer llmSrv.Close()
+	const lines = `"lines":["你好","再见"],"lang":"en","languageName":"English"`
+	// nothing configured: prompts and pasted replies still work
+	if w := do(r, "POST", "/lyrics/translate", `{`+lines+`}`); w.Code != 409 {
+		t.Fatalf("unconfigured: %d %s", w.Code, w.Body)
+	}
+	if w := do(r, "POST", "/lyrics/translate", `{`+lines+`,"promptOnly":true}`); w.Code != 200 || !strings.Contains(w.Body.String(), `into English (en)`) {
+		t.Fatalf("prompt: %d %s", w.Code, w.Body)
+	}
+	if w := do(r, "POST", "/lyrics/translate", `{`+lines+`,"reply":"[1] A"}`); w.Code != 422 {
+		t.Fatalf("misaligned: %d %s", w.Code, w.Body)
+	}
+	// the key is required for a new endpoint, kept for the same, and never shown
+	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m"}`); w.Code != 400 {
+		t.Fatalf("no key: %d", w.Code)
+	}
+	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m","key":"sk-test-key"}`); w.Code != 200 || strings.Contains(w.Body.String(), "sk-test") || !strings.Contains(w.Body.String(), `"keySet":true`) {
+		t.Fatalf("save: %d %s", w.Code, w.Body)
+	}
+	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m2"}`); w.Code != 200 || s.llmConfig().Key != "sk-test-key" || s.llmConfig().Model != "m2" {
+		t.Fatalf("keep key: %d %+v", w.Code, s.llmConfig())
+	}
+	w := do(r, "POST", "/lyrics/translate", `{`+lines+`}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `["Hi","Bye"]`) || got != "Bearer sk-test-key" {
+		t.Fatalf("translate: %d %s %q", w.Code, w.Body, got)
+	}
+	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"https://other.invalid/v1","model":"m"}`); w.Code != 400 {
+		t.Fatalf("key followed a new endpoint: %d", w.Code)
+	}
+	do(r, "DELETE", "/settings/llm", "")
+	if s.llmConfig().Ready() {
+		t.Fatal("not cleared")
+	}
+}
+
+func TestLyricsLibrary(t *testing.T) {
+	s, r := testServer(t)
+	r.GET("/lyrics/library", s.lyricsLibrary)
+	s.db.Create(&store.AlbumRef{AlbumID: "A", Name: "Album"})
+	s.db.Create(&store.SongRef{SongID: "1", AlbumID: "A", Title: "One", Track: 1})
+	s.db.Create(&store.SongRef{SongID: "2", AlbumID: "A", Title: "Two", Track: 2})
+	s.db.Create(&store.Lyric{SongID: "1", Source: "netease", Format: "lrc", Content: "x", Romaji: "r"})
+	s.db.Create(&store.LyricTranslation{SongID: "1", Lang: "zh-CN", Content: "y"})
+	s.db.Create(&store.LyricTranslation{SongID: "1", Lang: "en", Content: "z", AI: true})
+	s.db.Create(&store.SongMark{SongID: "2", Kind: store.SongKindInstrumental})
+	w := do(r, "GET", "/lyrics/library", "")
+	var v struct {
+		Albums []libraryAlbum
+		Songs  []librarySong
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil || len(v.Albums) != 1 || len(v.Songs) != 2 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	one, two := v.Songs[0], v.Songs[1]
+	if one.Lyrics == nil || !one.Lyrics.Romaji || one.Lyrics.Source != "netease" || len(one.Translations) != 2 || one.Translations[0].Lang != "en" || !one.Translations[0].AI {
+		t.Fatalf("one: %+v %+v", one, one.Lyrics)
+	}
+	if two.Lyrics != nil || two.Kind != store.SongKindInstrumental || strings.Contains(w.Body.String(), `"x"`) {
+		t.Fatalf("two: %+v", two)
 	}
 }
