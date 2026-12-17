@@ -296,7 +296,7 @@ func (s *Server) putLyrics(c *gin.Context) {
 		return
 	}
 	if kind := s.songKind(c.Param("id")); kind != "" {
-		c.AbortWithStatusJSON(409, gin.H{"error": "song is marked as " + kind + "; remove the mark to add lyrics"})
+		c.AbortWithStatusJSON(409, gin.H{"error": "song is marked as " + kind + "; remove the mark to add lyrics", "code": "songMarked"})
 		return
 	}
 	if strings.TrimSpace(in.Content) == "" && !in.Instrumental {
@@ -338,7 +338,7 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		return
 	}
 	conflict := func() {
-		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated"})
+		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated", "code": "lyricsChanged"})
 	}
 	if s.songKind(id) != "" {
 		conflict()

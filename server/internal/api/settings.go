@@ -187,7 +187,7 @@ func (s *Server) saveSettings(c *gin.Context, values map[string]*string) bool {
 func (s *Server) putSwitch(c *gin.Context) {
 	d := findSwitch(c.Param("key"))
 	if d == nil {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "unknown setting"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "unknown setting", "code": "notFound"})
 		return
 	}
 	var body struct {

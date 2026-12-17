@@ -174,7 +174,7 @@ func (s *Server) patchAccompaniment(c *gin.Context) {
 		return
 	}
 	if res.RowsAffected == 0 {
-		c.AbortWithStatusJSON(404, gin.H{"error": "song has no accompaniment"})
+		c.AbortWithStatusJSON(404, gin.H{"error": "song has no accompaniment", "code": "notFound"})
 		return
 	}
 	s.writeAccompaniment(c, c.Param("id"))

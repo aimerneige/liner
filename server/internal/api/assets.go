@@ -163,10 +163,10 @@ func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
 	c.Header("Cache-Control", "no-store")
 	log.Printf("picture %d: %v", a.ID, err)
 	if errors.Is(err, fs.ErrNotExist) {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "the picture's file is missing"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "the picture's file is missing", "code": "notFound"})
 		return
 	}
-	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "the picture could not be read"})
+	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "the picture could not be read", "code": "pictureUnreadable"})
 }
 
 // assetCopy returns the smaller or turned copy called name, making it when

@@ -33,7 +33,7 @@ func (s *Server) proxy(c *gin.Context, endpoint string, params url.Values, cache
 	// Subsonic reports errors as JSON/XML with HTTP 200.
 	ct := res.Header.Get("Content-Type")
 	if res.StatusCode == http.StatusOK && (strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "text/xml") || strings.HasPrefix(ct, "application/xml")) {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not found"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not found", "code": "notFound"})
 		return
 	}
 

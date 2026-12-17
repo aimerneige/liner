@@ -89,7 +89,7 @@ func (s *Server) bestCover(ctx context.Context, al coverart.Album) (*coverart.Ca
 // Liner, if any.
 func (s *Server) coverAlbum(c *gin.Context) (*subsonic.Album, coverart.Album, bool) {
 	if !s.settingOn(setAlbumCovers) {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings"})
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings", "code": "coverLookupOff"})
 		return nil, coverart.Album{}, false
 	}
 	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
@@ -131,7 +131,7 @@ func (s *Server) albumCoverCandidates(c *gin.Context) {
 
 func (s *Server) serveRemoteCover(c *gin.Context) {
 	if !s.settingOn(setAlbumCovers) {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings"})
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings", "code": "coverLookupOff"})
 		return
 	}
 	data, mime, err := s.cachedPicture(c, c.Query("u"), s.covers.Download)
@@ -172,7 +172,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 	}
 	// said before searching; replaceFetchedCover checks again
 	if hasUpload(own) {
-		c.JSON(http.StatusConflict, gin.H{"error": errUploadedCover.Error()})
+		c.JSON(http.StatusConflict, gin.H{"error": errUploadedCover.Error(), "code": "uploadedCover"})
 		return
 	}
 	pic := body.URL
@@ -183,7 +183,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 			return
 		}
 		if best == nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "no certain match for this album"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "no certain match for this album", "code": "noCoverMatch"})
 			return
 		}
 		pic = best.Picture
@@ -199,7 +199,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 	}
 	as.AlbumID, as.Kind, as.Source = a.ID, store.KindCover, coverart.Source(pic)
 	if err := s.replaceFetchedCover(as, data); errors.Is(err, errUploadedCover) {
-		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error(), "code": "uploadedCover"})
 		return
 	} else if err != nil {
 		fail(c, err)

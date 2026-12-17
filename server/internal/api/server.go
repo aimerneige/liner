@@ -200,14 +200,14 @@ func (s *Server) mountWeb(r *gin.Engine) {
 	index := filepath.Join(dir, "index.html")
 	if _, err := os.Stat(index); err != nil {
 		log.Printf("web client not found at %s (API only; run the Vite dev server or build web/)", dir)
-		r.NoRoute(func(c *gin.Context) { c.JSON(404, gin.H{"error": "not found"}) })
+		r.NoRoute(func(c *gin.Context) { c.JSON(404, gin.H{"error": "not found", "code": "notFound"}) })
 		return
 	}
 	abs, _ := filepath.Abs(dir)
 	r.NoRoute(func(c *gin.Context) {
 		p := c.Request.URL.Path
 		if strings.HasPrefix(p, "/api/") || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead) {
-			c.JSON(404, gin.H{"error": "not found"})
+			c.JSON(404, gin.H{"error": "not found", "code": "notFound"})
 			return
 		}
 		f := filepath.Join(abs, filepath.Clean("/"+p))

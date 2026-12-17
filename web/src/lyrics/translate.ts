@@ -21,7 +21,7 @@ export async function translateSong(id: string, source: LyricsPayload, lyrics: L
     const texts = await translateLines(lyrics, target, undefined, signal)
     return await api.addAITranslation(id, target, source, lineAlignedLRC(lyrics, texts))
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409 && !e.code) throw new Error(t('lyrics.ai.conflict'))
+    if (e instanceof ApiError && e.code === 'lyricsChanged') throw new Error(t('lyrics.ai.conflict'))
     throw e
   } finally {
     const pending = new Set(useJobs.getState().pending)

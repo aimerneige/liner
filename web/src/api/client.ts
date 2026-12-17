@@ -1,4 +1,5 @@
 import type { BookletFormat, TrayConfig } from '../packaging/types'
+import { serverErrorMessage } from '../i18n'
 
 export interface Me {
   username: string
@@ -700,6 +701,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
       const j = await res.json()
       if (j?.error) msg = j.error
       code = j?.code
+      msg = serverErrorMessage(code) ?? msg
     } catch {
       /* not json */
     }

@@ -118,7 +118,7 @@ func (s *Server) rotatedCover(c *gin.Context, q url.Values, deg int, cacheContro
 	out, mime, err := rotateImage(data, deg)
 	if err != nil {
 		// also covers Subsonic errors, which arrive as JSON/XML with HTTP 200
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not found"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "not found", "code": "notFound"})
 		return
 	}
 	c.Header("Cache-Control", cacheControl)

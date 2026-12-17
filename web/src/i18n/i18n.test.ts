@@ -6,6 +6,7 @@ import {
   SUPPORTED_LOCALES,
   formatMessage,
   normalizeLocale,
+  serverErrorMessage,
   t,
   translateFor,
   useI18nStore,
@@ -108,6 +109,13 @@ describe('i18n runtime behavior', () => {
     expect(translateFor('fr', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
     expect(translateFor('it', 'library.cabinet.count', { count: 12 })).toBe('12 album')
     expect(translateFor('es', 'library.cabinet.count', { count: 12 })).toBe('12 álbumes')
+  })
+
+  it('words server errors by their code, and leaves unknown codes to the server', () => {
+    useI18nStore.getState().setLocale('en')
+    expect(serverErrorMessage('readOnly')).toBe('This account is read-only')
+    expect(serverErrorMessage('unreachable')).toBeUndefined()
+    expect(serverErrorMessage(undefined)).toBeUndefined()
   })
 
   it('switches locale reactively, persists to localStorage, and updates html lang', () => {

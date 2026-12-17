@@ -124,7 +124,7 @@ func llmFailed(c *gin.Context, err error) {
 	case errors.As(err, &e):
 		c.AbortWithStatusJSON(502, gin.H{"error": e.Msg, "code": "llmFailed"})
 	default:
-		c.AbortWithStatusJSON(504, gin.H{"error": "the LLM did not answer in time", "code": "llmFailed"})
+		c.AbortWithStatusJSON(504, gin.H{"error": "the LLM did not answer in time", "code": "llmTimeout"})
 	}
 }
 

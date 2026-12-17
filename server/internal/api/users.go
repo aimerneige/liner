@@ -163,7 +163,7 @@ func (s *Server) otherUser(c *gin.Context, name string) *store.User {
 		return nil
 	}
 	if u == nil {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": errNoUser.Error()})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": errNoUser.Error(), "code": "noUser"})
 		return nil
 	}
 	return u

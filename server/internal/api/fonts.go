@@ -28,12 +28,12 @@ func (s *Server) listFonts(c *gin.Context) {
 func (s *Server) serveFont(c *gin.Context) {
 	face, ok := s.fonts.Open(c.Param("id"))
 	if !ok {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "no such font"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "no such font", "code": "notFound"})
 		return
 	}
 	f, err := os.Open(face.Path())
 	if err != nil {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "no such font"})
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "no such font", "code": "notFound"})
 		return
 	}
 	defer f.Close()

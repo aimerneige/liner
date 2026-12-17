@@ -159,6 +159,17 @@ export const t: TranslateFn = ((key: TranslationKey, params?: Record<string, str
   return formatMessage(raw, params)
 }) as TranslateFn
 
+/**
+ * The interface's wording for an error the server named by its code, or
+ * undefined when the code has none (the server's own message is then shown).
+ */
+export function serverErrorMessage(code: string | undefined): string | undefined {
+  if (!code) return undefined
+  const key = `common.errors.${code}`
+  const locale = useI18nStore.getState().locale
+  return FLAT[locale]?.[key] ?? FLAT['zh-CN'][key]
+}
+
 /** Reactive translation hook for React components. */
 export function useT(): TranslateFn {
   const locale = useI18nStore((s) => s.locale)

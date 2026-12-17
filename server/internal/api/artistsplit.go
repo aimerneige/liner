@@ -310,7 +310,7 @@ func (s *Server) putAlbumArtists(c *gin.Context) {
 		return
 	}
 	if taggedArtists(a, credit) {
-		c.JSON(http.StatusConflict, gin.H{"error": "the file's tags already name this album's artists"})
+		c.JSON(http.StatusConflict, gin.H{"error": "the file's tags already name this album's artists", "code": "tagsAlreadySplit"})
 		return
 	}
 	key := store.ArtistCreditKey(credit)

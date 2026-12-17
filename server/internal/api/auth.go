@@ -167,14 +167,14 @@ func sessionID(c *gin.Context) string {
 func (s *Server) requireAuth(c *gin.Context) {
 	id := sessionID(c)
 	if id == "" {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "not logged in", "code": "sessionExpired"})
 		return
 	}
 	sess, gen := s.sessions.get(id)
 	if sess == nil {
 		var row store.Session
 		if err := s.db.First(&row, "id = ?", id).Error; err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired", "code": "sessionExpired"})
 			return
 		}
 		sess = &row
@@ -182,12 +182,12 @@ func (s *Server) requireAuth(c *gin.Context) {
 	}
 	if time.Now().After(sess.ExpiresAt) {
 		s.sessions.drop(id)
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired"})
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired", "code": "sessionExpired"})
 		return
 	}
 	if _, err := s.user(sess); err != nil {
 		if errors.Is(err, errNoUser) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired", "code": "sessionExpired"})
 			return
 		}
 		fail(c, err)

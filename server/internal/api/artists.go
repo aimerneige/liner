@@ -92,7 +92,7 @@ func (s *Server) deleteArtistImage(c *gin.Context) {
 // artistName resolves the artist in the library, so lookups use its spelling and unknown ids are refused.
 func (s *Server) artistName(c *gin.Context) (string, bool) {
 	if !s.settingOn(setArtistImages) {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings"})
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings", "code": "artistLookupOff"})
 		return "", false
 	}
 	a, err := s.findArtist(c, c.Param("id"))
@@ -147,7 +147,7 @@ func (s *Server) fetchArtistImage(c *gin.Context) {
 		data, _, err = s.remotePicture(c, pic)
 	}
 	if errors.Is(err, artistimg.ErrNotFound) {
-		c.JSON(404, gin.H{"error": "没有找到名字完全一致的艺术家，可以从候选中挑选或手动上传"})
+		c.JSON(404, gin.H{"error": "no artist has exactly this name; pick a candidate or upload a picture", "code": "noExactArtist"})
 		return
 	}
 	if err != nil {
