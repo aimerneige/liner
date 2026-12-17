@@ -1,348 +1,118 @@
 # Liner
 
-自部署的流媒体音乐平台：音乐库来自 **Navidrome**（Subsonic API），Liner 自己保存唱片的「实体感」数据——封面 / 背面 / 侧脊 / 碟面 / OBI 图片、歌词本（liner notes）、歌词（含翻译、罗马音、时间偏移）以及元数据覆盖，以及自己的用户与设置。
+**给数字音乐找回唱片的手感。**
 
-整合了三个前作：
+Liner 是一个自部署的音乐平台。它接上你的 [Navidrome](https://www.navidrome.org/) 音乐库，把每张专辑还原成一张可以拿在手里的 CD：从唱片柜里抽出来，打开珠宝盒，翻歌词本，把碟片放进机器——然后跟着逐字滚动的歌词一起听。
 
-| 来源 | 在 Liner 中 |
-| --- | --- |
-| cd-cabinet-website（CD 动画） | 3D 珠宝盒：封面从网格飞入盒盖 → 倾斜 → 开盖，点碟片播放并带惯性旋转；CD 架视图；歌词本翻页阅读器 |
-| lumina-lyrics（歌词展示） | 歌词解析器（LRC / 增强 LRC / TTML / YRC / SRT / VTT）、高精度音频时钟、Apple Music 风格逐字歌词、WebGL 封面流体背景 |
-| get-lyrics-website（歌词获取） | 用 Go 重写的 LRCLIB + 网易云（人工翻译 / 罗马音）搜索与排序，服务端保存，支持整张专辑自动匹配 |
+<p align="center">
+  <img src="docs/images/jewel-case.jpg" alt="打开的 3D 珠宝盒：左侧是歌词本封面，右侧是碟片，旁边是曲目与播放按钮" width="860">
+</p>
 
-## 架构
+## 为什么是 Liner
 
-```
-浏览器 (React + Vite)  ──/api──▶  Liner (Gin + GORM)  ──Subsonic──▶  Navidrome
-                                       │                          (音乐文件、标签、播放统计)
-                                       ▼
-                         SQLite / PostgreSQL / MySQL  +  数据目录
-                   (元数据覆盖、歌词本、歌词、用户、设置)   (图片文件)
-```
+流媒体让音乐触手可及，却也把唱片变成了一张小小的缩略图。封底的曲目表、侧脊上的字、OBI 腰封、夹在盒子里的歌词本，这些是很多人买 CD 的理由，却在数字音乐库里全都消失了。
 
-- **播放**：`/api/stream/:id` 代理 Navidrome 的 `stream`，转发 `Range`，可拖动进度；浏览器不能解码的格式（如 Chrome / Firefox 中的 ALAC `.m4a`）自动改用 `?format=flac` 无损转码，Liner 等 Navidrome 转码缓存就绪后再返回，因此首次播放也能拖动（需要 Navidrome 的转码缓存处于开启状态，默认开启）；封面经 `/api/cover/:id` 代理。
-- **歌词优先级**：Liner 保存的歌词 → Navidrome 内嵌 / 同名 .lrc 歌词（OpenSubsonic `getLyricsBySongId`）→ 无。
-- **账号与后端分离**：用户登录的是 Liner，Liner 再用一个 Navidrome 账号访问音乐库。浏览器只拿到 Liner 的 HttpOnly cookie，永远看不到 Navidrome 凭据。详见下面的「用户与设置」。
+Liner 想把它们找回来：
 
-## 快速开始（Docker）
+- **唱片是一个物件**，不是一张图。它有正面、背面、侧脊和碟面，可以打开、翻转、360° 查看。
+- **歌词是一场演出**，不是一段文本。它逐字高亮，带翻译和罗马音，有十二种舞台可选。
+- **音乐库还是你的**。音乐文件留在 Navidrome，Liner 不改动它们，只在旁边保存属于「唱片」的那一部分。
+
+## 功能一览
+
+### 🗄 唱片柜与 3D 珠宝盒
+
+- 唱片按侧脊排在木质唱片柜里，侧脊颜色从封面自动取色；可以查找、按流派筛选，管理员能拖动侧脊整理摆放顺序。
+- 点一张唱片，封面飞入 3D 珠宝盒：倾斜、开盖，盒盖内侧是歌词本首页。点碟片开始播放，碟片带着惯性旋转。
+- 支持多碟专辑、OBI 腰封、纸质外壳（Digipak / 纸套）、横印封面，以及 360° 自由查看。
+- 歌词本可以按骑马钉小册子双页翻阅，也支持风琴折和折叠海报。
+
+### 🖨 把你手里的实体唱片扫描进来
+
+- 整张扫描一次，拖动对齐线到纸边和折痕，就能切出歌词本、封底背卡、OBI 的每一个面；没上传的面会自动生成。
+- 缺封面的专辑可以一键从 Deezer、iTunes 补全；艺术家照片可以上传或自动获取。
+- 所有图片只存在 Liner 里，不写回音乐文件。
+
+<p align="center">
+  <img src="docs/images/now-playing.jpg" alt="「流光」风格的正在播放：左侧封面，右侧逐字高亮的日文歌词，附罗马音和中文翻译" width="860">
+</p>
+
+### 🎤 会演出的歌词
+
+- 逐字歌词、翻译、罗马音同屏显示，支持 LRC、增强 LRC、TTML、YRC、SRT、VTT。
+- **十二种视觉风格**：流光、经典 KTV、卡片、深空、银幕、巨蛋、Livehouse、月潮、黑胶、花间、棱镜、CD 机。巨蛋和 Livehouse 有 WebGL 3D 舞台和随节拍摆动的荧光棒。
+- 没有歌词的纯音乐会换成音乐可视化：绸光、星仪、花序、光海，或分段柱、环形、声谱图等频谱。
+- 字体可以自由选：22 款内置开源字体、服务器上的商业字体，或者你电脑上的本机字体。
+- 关联伴奏音轨后，可以在 KTV 风格里一键切换原唱和伴奏。
+
+<p align="center">
+  <img src="docs/images/cd-player.jpg" alt="「CD 机」风格：一组拟物 CD 机、功放和频谱仪，右侧是同步显示歌词的点阵屏" width="860">
+</p>
+
+### 📀 黑胶唱机与 CD 机
+
+- **黑胶**：唱头随进度从外圈移向内圈，拖动唱头就能定位；停止时唱臂自动收回。
+- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词。
+
+### 🌐 歌词的获取、编辑与翻译
+
+- 从 LRCLIB 和网易云在线搜索歌词（含人工翻译和罗马音），按歌名、歌手、专辑和时长打分；整张专辑可以一键自动匹配。
+- 歌词可以先在舞台上预览再保存，也可以导入文件（自动识别 UTF-8 / GB18030 / Shift-JIS / Big5）、手动编辑、校准时间偏移。
+- 逐行对照编辑器：原词和各语言译文并排，改单元格即可，不用碰时间戳。
+- **AI 翻译**：接入任意兼容 OpenAI 的模型（内置 OpenAI、DeepSeek 预设），整张专辑批量翻译；没有配置模型时，也可以复制提示词给任何 AI，再把回复粘贴回来。
+
+### 📊 听歌档案
+
+每个人都有一份只属于自己的听歌档案：真正听了多久、听完了几次、哪些专辑被从头到尾完整听过，甚至打开过几次珠宝盒、翻了几页歌词本。还有一张「吃灰榜」，提醒你曲库里那些很久没放过的唱片。
+
+<p align="center">
+  <img src="docs/images/mobile-lyrics.jpg" alt="手机上的歌词页面：逐字高亮的歌词与底部播放控制" width="300">
+</p>
+
+### 📱 手机上同样好用
+
+窄屏下有专门的底部导航：在唱片柜沿侧脊横滑挑唱片，上滑展开播放器，左右滑动封面切歌，点封面进入歌词。支持系统媒体控制和横竖屏切换。
+
+### 👥 一家人一起用
+
+- Liner 有自己的账号体系，分为管理员和只读用户。家人朋友可以一起听，但只有管理员能修改唱片资料。
+- Navidrome 的账号密码只保存在服务器上，浏览器永远看不到。
+- 界面支持 15 种语言：简体中文、繁體中文（台灣 / 香港）、日本語、한국어、English、Français、Deutsch、Español、Italiano、Português、Русский、Tiếng Việt、ภาษาไทย、Bahasa Indonesia。
+
+### 🔗 换服务器、改标签都不怕
+
+改了专辑名、重建了 Navidrome，甚至换了一台服务器，Liner 都会自动把你整理过的封面、歌词本和歌词对应到新的专辑上。拿不准的交给你确认，所有关联都可以撤销，数据从不删除。
+
+## 快速开始
+
+只需要 Docker：
 
 ```bash
 mkdir music && cp -r /path/to/albums music/
 docker compose up -d --build
 ```
 
-1. 打开 http://localhost:4533 创建 Navidrome 管理员并等待扫描完成；
-2. 打开 http://localhost:8080，创建 Liner 管理员账号（第一个打开页面的人可以创建，请在部署后立即完成；也可以用 `LINER_ADMIN_USER` / `LINER_ADMIN_PASSWORD` 预先指定）；
-3. 按提示在「设置 → 服务器」中连接 Navidrome：compose 部署时地址为 `http://navidrome:4533`，账号用第 1 步创建的。
+1. 打开 http://localhost:4533，创建 Navidrome 管理员并等待扫描完成；
+2. 打开 http://localhost:8080，创建 Liner 管理员账号（第一个打开页面的人可以创建，请在部署后立即完成）；
+3. 在「设置 → 服务器」中连接 Navidrome：地址填 `http://navidrome:4533`，账号用第 1 步创建的。
 
-容器以 root 启动，只用来修正 `/data`（`./liner-data`）的所有者，随后降权为普通用户运行。默认 uid/gid 为 1000；想让数据目录属于宿主机上的其他用户，在 compose 里设置 `PUID` / `PGID`（用 `id` 查看）。
+然后去唱片柜里抽一张唱片吧。
 
-切换数据库只需改环境变量（见 `docker-compose.yml` 中的注释）：
+默认使用 SQLite，也可以换成 PostgreSQL 或 MySQL。备份、字体、环境变量、反向代理等部署细节见 [技术参考](docs/technical-reference.md)。
 
-```bash
-LINER_DB_DRIVER=postgres LINER_DB_DSN="host=... user=... password=... dbname=liner sslmode=disable"
-LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
-```
+## 致谢
 
-表结构由 GORM 自动迁移。SQLite 使用纯 Go 驱动（无需 CGO），开启 WAL。
+Liner 整合并重写了三个前作：
 
-### 图片与备份
+- **cd-cabinet-website**：CD 珠宝盒的外观复刻与动画
+- **lumina-lyrics**：歌词解析、逐字歌词动画与视觉风格
+- **get-lyrics-website**：在线歌词搜索与匹配
 
-图片以文件形式保存在数据目录（Docker 中是 `/data`，即 `./liner-data`），数据库只记录它们的信息：
+CD 机点阵屏使用 [方舟像素字体](https://github.com/TakWolf/ark-pixel-font) 和 [GNU Unifont](https://unifoundry.com/unifont/index.html)（SIL OFL 1.1）。
 
-| 路径 | 内容 | 备份 |
-| --- | --- | --- |
-| `liner.db` | SQLite 数据库（用 PostgreSQL / MySQL 时没有） | 需要 |
-| `assets/` | 上传和获取的原图，以内容的 SHA-256 命名，相同的图片只存一份 | 需要 |
-| `cache/` | 缩略图和外站图片缓存 | 不需要，可随时删除 |
+## 文档
 
-备份时先停止 Liner，再复制数据库和 `assets/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
-
-旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
-
-### 字体
-
-「正在播放 → 设置 → 字体」中除了「跟随风格」，还有三类字体：
-
-- **内置字体**：22 款免费开源字体（思源黑体（简 / 繁）、思源宋体、霞鹜文楷、站酷系列、马善政、志莽行书、Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL），从 Google Fonts 和 jsDelivr 加载，按需只下载用到的字。
-- **服务器字体**：管理员把字体文件（TTF / OTF / WOFF / WOFF2，可放子文件夹）放进服务器的字体文件夹，适合只能在内部使用、不能公开分发的商业字体。Docker 中是 `/fonts`，即 compose 里的 `./fonts`；不用 Docker 时默认是数据目录下的 `fonts/`，可用 `LINER_FONT_DIR` 指定。字体文件只提供给已登录的 Liner 用户。字体名、字重和斜体从文件中读取（WOFF2 按文件名判断），同一家族的多个文件合为一项。放入或删除文件后，重新打开设置即可看到，无需重启。每个字重在第一次用到时才下载，之后保存在浏览器里（IndexedDB），刷新或重开都不再下载；文件更换后自动重新下载。
-- **本机字体**：用户在「添加字体文件…」中选择自己电脑上的字体文件，只保存在当前浏览器，不会上传到服务器，换浏览器或设备需重新添加。
-
-字体选择也只保存在当前浏览器。所选字体缺少的字形（例如西文字体中的汉字）由当前风格的推荐字体补上。
-
-## 用户与设置
-
-### 用户
-
-Liner 有自己的账号系统，与 Navidrome 账号无关。密码至少 8 个字符，以 bcrypt 哈希保存。
-
-| | 管理员 | 只读 |
-| --- | --- | --- |
-| 浏览、播放、看歌词与歌词本 | ✓ | ✓ |
-| 修改自己的头像和密码 | ✓ | ✓ |
-| 收藏；编辑元数据、图片、歌词、歌词本、唱片柜顺序 | ✓ | — |
-| 连接 Navidrome、服务器设置、管理用户 | ✓ | — |
-
-只读用户的界面不显示编辑入口，接口也会拒绝（403）。管理员在「设置 → 用户」中添加或删除用户、重设密码、修改权限；权限修改对已登录的用户立即生效，重设密码会让该用户重新登录。管理员不能修改自己的权限或删除自己，因此始终至少有一位管理员。
-
-忘记管理员密码时，用下面的命令生成新密码。账号不存在时会新建，已存在的会成为管理员：
-
-```bash
-docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
-```
-
-### Navidrome 连接
-
-管理员在「设置 → 服务器」填写地址、用户名和密码，验证能登录后才会保存（只存 Subsonic token，不存明文密码）。地址要能从 Liner 服务器访问到。
-
-所有 Liner 用户共用这一个 Navidrome 账号，收藏和播放统计（包括只读用户的播放）都记在它下面。在 Navidrome 中改了这个账号的密码后，需要在这里重新连接。
-
-有些多碟专辑没有写碟号标签，只按 `CD1`、`Disc 2 标题` 这样的文件夹分碟。Liner 会从文件夹名识别碟号和碟名（有标签时以标签为准）。这需要 Navidrome 提供真实路径，所以连接时 Liner 会为自己的播放器（Navidrome 的「设置 → 播放器 → liner」）打开「报告真实路径」，不影响其他客户端。旧版本保存的连接没有打开这一项：在这里重新连接一次，或在 Navidrome 中手动打开即可。
-
-### 换 Navidrome 或改标签后数据如何对应
-
-Liner 的数据按 Navidrome 的 ID 保存，而 ID 会变：专辑 ID 由标签算出，改专辑名就会变；歌曲 ID 在首次入库时随机生成，Navidrome 重新建库后全部改变。Liner 每分钟检查 Navidrome 是否扫描过，扫描过就重新记录每张专辑、每首歌和艺术家的原始标签。ID 消失时，凭这些记录找到新的 ID，把数据移过去：
-
-- **改了标签**：歌曲 ID 不变，看专辑里的歌去了哪张专辑。逐个文件修改也可以，24 小时内改完即可。
-- **换了 Navidrome**：按 MusicBrainz ID，或专辑名 + 艺术家 + 曲目对应专辑；在同一张专辑内按歌名、碟号、音轨号和时长对应歌曲；按名字对应艺术家照片。
-
-只有唯一且明确、目标上也没有数据时才会自动关联。其余（专辑被拆开或合并、改了名字又换了服务器等）列在「设置 → 数据关联」中，由管理员从候选中选择，或搜索后手动关联。目标已有数据时，确认后会替换。自动和手动的关联都可以撤销，被替换的数据也会恢复；撤销过的不会再自动关联。没有对应项的数据一直保留，不会删除。
-
-在「设置 → 服务器」中连接另一台 Navidrome 时，会先显示有多少数据不受影响、能自动关联、需要确认或找不到，确认后才切换。Navidrome 正在扫描、连不上或曲库为空时不做任何判断。收藏和播放统计保存在 Navidrome 账号中，不会转移。
-
-### 听歌档案
-
-除了 Navidrome 的播放统计，Liner 自己也为每个账号记一份听歌档案，只有本人能看到（侧栏「听歌档案」）：
-
-- **播放**：每首歌从开始到被换掉、播完或页面关闭算一次，记下实际听了多久（拖动进度条跳过的部分不算）、从哪里开始播放，以及当时的歌名、艺术家、专辑等。听满 30 秒（不到一分钟的歌听满一半）算一次有效播放，听到 90% 算听完。从第一首起把一张专辑的每首歌都听完、中途没有换别的专辑（停顿不超过 4 小时），算一次整专完播；单曲和不到 3 首的专辑不算。
-- **唱片柜**：取出唱片、打开盒子、抽下腰封、褪下外盒、翻看歌词本（翻了几页、看了多久）和 360° 查看的次数。
-- **吃灰榜**：曲库里最久没被播放的专辑，从没播放过的按入库时间算。
-
-记录先存在浏览器里，再发给服务器；断网或标签页被关掉时，下次打开 Liner 会补发。记录只增不删，Navidrome 的 ID 变了也会跟着关联到新的专辑和歌曲上。
-
-### 设置的优先级
-
-Navidrome 连接、网易云歌词、Deezer 照片和在线封面开关可以在设置页修改：环境变量 / compose 提供默认值，在设置页保存的值写入数据库并优先生效，无需重启，也可以随时恢复默认。其余配置只能用环境变量。
-
-主题、语言、画面质量和音频延迟补偿只保存在当前浏览器。主题默认跟随系统，也可以固定为亮色或深色；「正在播放」与歌词本始终为深色。
-
-### 从旧版本升级
-
-旧版本使用 Navidrome 账号登录。升级后所有人会退出登录，需要按「快速开始」的第 2、3 步创建管理员并连接 Navidrome，再添加其他用户。唱片、图片、歌词等数据不受影响。`LINER_EDITORS` 已移除，不再起作用。
-
-## 本地开发
-
-需要 Go ≥ 1.26、Node ≥ 22 和 [just](https://just.systems)（≥ 1.38）。直接运行 `just` 可列出全部命令。
-
-```bash
-cp .env.example server/.env        # 修改 LINER_NAVIDROME_URL；可填 LINER_NAVIDROME_USER / LINER_ADMIN_USER 等跳过首次设置
-just dev-server                     # API: http://127.0.0.1:8080
-just dev-web                        # 前端: http://127.0.0.1:5173（/api 代理到 8080）
-```
-
-没有现成的 Navidrome 时，可以生成一个测试音乐库（带标签和封面的 WAV，歌名/时长对应真实歌曲以便测试歌词匹配）：
-
-```bash
-python3 scripts/gen-test-library.py dev/music
-docker run -d --name liner-navidrome -p 127.0.0.1:4533:4533 \
-  -v "$PWD/dev/music:/music:ro" -v "$PWD/dev/navidrome-data:/data" deluan/navidrome
-```
-
-测试：
-
-```bash
-just test                          # go vet + go test + tsc + vitest
-just e2e                           # 浏览器端到端测试
-just e2e settings cabinet          # 只跑其中几个
-
-# 用指定数据库跑一遍读写（先 just build，并准备一个 Navidrome 和一个空数据库；密码至少 8 个字符）
-LINER_NAVIDROME_URL=http://127.0.0.1:4533 just db-smoke sqlite /tmp/smoke.db <Navidrome 用户名> <密码>
-
-just loadtest                      # 压力测试，适合在专用测试机上运行
-```
-
-`just e2e` 会构建 Liner，启动临时的 Navidrome 和 Liner，再在 Playwright 镜像中逐个运行 `web/e2e/` 的脚本，结束后清理容器；本机只需要 Docker，不需要浏览器。截图和日志保存在 `dev/e2e/<名称>/`。
-
-| 脚本 | 内容 |
-| --- | --- |
-| `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
-| `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
-| `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
-| `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
-| `ai-translation` | 服务器端模型设置、专辑歌词对话框批量翻译、从曲目行进入单曲逐行编辑（AI 预览后保存、手动粘贴、删除语言）、播放页语言切换。使用测试内启动的模拟 LLM 和临时歌词库 |
-| `shots` | 桌面和手机尺寸下各页面的截图走查 |
-| `mobile` | Chromium 触摸模拟，覆盖手机导航、唱片柜滑选、播放手势、队列、歌词和横竖屏切换 |
-| `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
-| `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）与外壳的开关、取下 |
-| `styles` | 正在播放的十二种视觉风格 |
-| `vinyl` | 黑胶唱机按键、唱头拖动、进度定位、减少动态效果和横竖屏布局 |
-| `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
-| `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
-| `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印封面的细节，接口全部模拟 |
-| `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
-| `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
-
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`song-titles`、`artist-split`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
-
-### 添加设置
-
-- **新分区**：在 `web/src/pages/settings/sections.ts` 登记一项；`admin: true` 表示只对管理员显示。
-- **新的服务器开关**：在 `server/internal/api/settings.go` 的 `switches` 中加一项（环境变量默认值 + 生效方式），再到 `ServerSection.tsx` 放一个开关。
-- **界面文字**：写入 `web/src/i18n/locales/*/settings.ts`，见 [i18n 说明](web/src/i18n/README.md)。
-
-3D 珠宝盒的命名见 [术语规范](docs/jewel-case-terminology.md)。参考项目里还没迁移的功能和待修问题见 [对照清单](docs/reference-gaps.md)。
-
-## 配置
-
-标 ※ 的是默认值，可以在设置页覆盖。
-
-| 变量 | 默认 | 说明 |
-| --- | --- | --- |
-| `LINER_ADDR` | `:8080` | 监听地址 |
-| `LINER_NAVIDROME_URL` | `http://localhost:4533` | Navidrome 地址 ※ |
-| `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` | 空 | 连接 Navidrome 的账号 ※ |
-| `LINER_ADMIN_USER` / `LINER_ADMIN_PASSWORD` | 空 | 还没有任何账号时，启动时创建这个 Liner 管理员；密码至少 8 个字符 |
-| `LINER_NAVIDROME_CONCURRENCY` | `4` | 同时发往 Navidrome 的请求上限（实测 2–4 吞吐最高，超过 16 会下降 4–5 倍） |
-| `LINER_DB_DRIVER` | `sqlite` | `sqlite` / `postgres` / `mysql` |
-| `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
-| `LINER_DATA_DIR` | SQLite 文件所在目录，否则 `data` | 图片和图片缓存的目录（Docker 镜像中为 `/data`） |
-| `LINER_FONT_DIR` | 数据目录下的 `fonts` | 服务器字体文件夹（Docker 镜像中为 `/fonts`），见「字体」 |
-| `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
-| `LINER_COOKIE_SECURE` | `false` | HTTPS 部署时设为 `true`，cookie 只经 HTTPS 发送 |
-| `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP |
-| `LINER_SESSION_DAYS` | `30` | 会话有效期 |
-| `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
-| `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
-| `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions）※ |
-| `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 ※ |
-| `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
-
-## 手机操作
-
-宽度不超过 860 像素时，底部有资料库、唱片柜、搜索和设置四个入口。再点一次当前入口可回到页首。资料库顶部可以切换专辑和艺术家、打开听歌档案。专辑支持网格和列表两种浏览方式。
-
-- **找唱片**。点封面打开专辑，点封面右下角的播放键直接听。也可以在唱片柜沿侧脊横滑预览，移到想听的唱片上松手取出。整理模式下仍可拖动侧脊调整顺序。
-- **安排播放**。点曲目右边的「…」插播或加入队列。专辑右上角的「…」提供整张专辑的队列操作，有编辑权限时还可以匹配歌词和编辑专辑。
-- **控制播放**。点迷你播放条的歌名或向上滑展开播放器。左右滑动歌名或大封面切歌，向下滑动大封面收起。点迷你播放条上的音频格式查看音频链路。
-- **看歌词**。点大封面进入歌词，点底部光盘图标回到封面。调色板可换视觉风格，「…」中可以调音量、切换翻译和打开设置。有编辑权限时可以在这里搜索、导入和校准歌词。
-
-## 功能
-
-- **专辑**：封面墙，悬停时 CD 从封套里滑出；多种排序、无限滚动、返回时恢复位置。
-- **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找和按流派筛选，管理员可拖动侧脊调整摆放顺序，对所有人生效。
-- **封面**：没有封面的专辑可以在专辑页一键补全，图片来自 Deezer 和 iTunes。专辑名和艺术家都一致才会自动使用，其他情况在编辑页「挑选封面」中搜索选择。获取的封面只存在 Liner 中，不会改动音乐文件，也不会替换上传的封面，可以随时移除。
-- **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
-- **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
-- 管理员可在「专辑 → 编辑 → 歌曲名」一次修改多首歌的显示名称。所有用户都能看到新名称，原名和新名都能搜索。清空输入框或点右侧的恢复按钮，再点「保存歌曲名」，即可恢复 Navidrome 当前的歌名。修改只保存在 Liner 数据库，不写入音乐文件或 Navidrome。在线歌词匹配默认使用原名。
-- **包装扫描图**：每张印刷品整张扫描上传一次，把线对准纸边和折痕即可切成各个面：歌词本正反面 2 张，封底背卡 3 + 1 张，OBI 纸带 3 张；内页跨页切成两页。纸盒（Digipak / 纸套）改为外侧 3 张、内侧 2 张。没上传的面自动生成。
-- **纸质外壳**：少数专辑在盒子外还有一层纸壳。在编辑页打开「纸质外壳」后才会出现上传入口，唱片柜和 360° 查看中才会出现「取下外壳」。同时有 OBI 时，纸带套在外壳外面，随外壳一起取下。
-- **横印封面**：有些封面是横着印的。在编辑页的封面图稿下把它「转正」后，唱片柜仍按实物方向显示，其他地方都用转正的封面；360° 查看时可用按钮或 Q / E 键把盒子逆 / 顺时针旋转 90°。
-- **歌词本**：在专辑编辑页逐张添加图片或文字，拖动排序后选择装订方式并预览。默认骑马钉小册子支持双页翻阅和窄屏滑动。风琴折从左到右展开，折叠海报按行排列，末行不足时留白。整张扫描图可按单页上传，阅读时点击折页放大，再点一次返回全貌。
-- **正在播放**：十二种视觉风格（流光、经典 KTV、卡片、深空、银幕、巨蛋、Livehouse、月潮、黑胶、花间、棱镜、CD 机），逐字歌词、翻译、罗马音，可调字体、色彩与背景；没有歌词时显示可视化效果。
-- **音乐可视化**：播放纯音乐或没有歌词的曲目时，选择「随主题」即可看到流光、卡片和 KTV 的绸光，深空和黑胶的星仪，花间的花序，以及月潮、银幕和演出主题的光海。棱镜默认保留晶核舞台，CD 机使用机身仪表。
-- **频谱**：在画面下方可切换到光海或五种通用频谱。分段柱和环形会短暂保留峰值，镜像从中线向两侧展开，叠峰展示前后排列的频谱曲线，声谱图从左到右展示最近六秒的频率变化。也可关闭可视化，选择会保存在当前浏览器中。绸光、星仪和花序仅随对应主题显示。
-- **演出主题**：巨蛋采用 3D 环形看台、弧形大屏、延伸舞台和随节拍摆动的荧光棒。Livehouse 以暖色灯光、鼓组、音箱和前排观众营造小场地氛围。两种主题的舞台使用 WebGL 2，关闭动画时保留静态舞台。
-- **切换风格**：点击播放栏中的当前风格打开「视觉风格与快捷键」，点列表里的风格切换。右侧按键可绑定空闲数字或字母，选「不绑定」解除。快捷键保存在当前浏览器，默认只绑定 `1` 流光、`2` 经典 KTV、`3` 卡片。
-- **黑胶**：在「正在播放」中选择「黑胶」。唱头随播放进度从外圈移向内圈。拖动唱头或歌词页底部的刻度尺可定位，按停止键会回到开头并收起唱臂。机身提供切歌、播放、暂停、静音和音量旋钮。歌词页支持逐字高亮、翻译和罗马音。
-- **CD 机**：在「正在播放」的视觉风格列表中选择「CD 机」。用机身按键播放、切歌、快退快进、停止或出仓，拖动显示窗下方的进度条定位。转动功放旋钮或滚动鼠标滚轮调音量。单色 VFD 点阵屏同步显示歌词、翻译和罗马音，点击歌词可跳转播放。点顶部专辑盒进入专辑页，按 `B` 或用底部工具栏的歌词本按钮打开专辑内页。
-  - 显示屏使用 [方舟像素 12px 等宽版](https://github.com/TakWolf/ark-pixel-font) 和 [GNU Unifont](https://unifoundry.com/unifont/index.html) 补充字形。歌词、曲号和图标共享整数像素网格，字号按整点调节。字库随应用提供，进入 CD 模式时加载。两款字体的 [SIL OFL 1.1 许可和署名](web/public/fonts/ld80/) 随构建发布。更新字库时可用 [构建脚本](scripts/build-vfd-font.py) 重新生成位图。
-- **伴奏**：把一首歌与它的伴奏音轨关联，在 KTV 风格中切换；也可以标记伴奏和纯音乐，不再为它们查找歌词。
-- **歌词编辑**：在线搜索（按歌名 / 歌手 / 专辑 / 时长打分）、先预览再保存、导入文件（自动识别 UTF-8 / GB18030 / Shift-JIS / Big5）、手动编辑、时间偏移校准、整张专辑自动匹配（只保存高可信度结果）。
-- **播放器**：队列、随机、循环、插播、音量、拖动进度、系统媒体控制、Navidrome scrobble，刷新后恢复队列与进度。
-- **设置**：个人（头像、密码）、界面（亮色 / 深色主题，简体中文 / 日本語 / English）、播放、服务器、用户。
-
-### 歌词管理
-
-歌词入口都在专辑里，只有管理员看得到。只读用户看不到这些入口和 AI 功能。
-
-- **整张专辑**：专辑页的「歌词」按钮打开「歌词与翻译」，列出这张专辑每首歌保存的歌词来源、罗马音、各语言译文（AI 译文带 ✦）和纯音乐 / 伴奏标记。默认勾选还缺所选语言译文或还没有歌词的歌，可以改选。之后可「匹配缺失的歌词」或「翻译成某种语言」。任务每次处理两首，显示进度和失败原因，可以随时停止，期间不要关闭对话框。只有内嵌在文件里、Liner 未保存的歌词显示为「未保存」。
-- **单首歌**：曲目行上的编辑按钮（手机在「…」菜单里）打开这首歌的编辑页 `/lyrics/:id`。播放页歌词面板的「打开编辑器」也会跳到这里。编辑页有三个标签：
-  - **逐行对照**：每行原词旁是各语言译文，直接改单元格，无需处理时间戳。「添加语言」新建一列，列头可删除这种译文。AI 翻译和手动粘贴的结果先填进一列，检查后点「保存」才写入。播放这首歌时点时间可跳到该行。
-  - **文本**：原词、各语言译文和罗马音的 LRC 文本，可导入文件。播放页歌词面板的「编辑 / 导入」与此相同，适合边听边改。
-  - **在线搜索**：搜索 LRCLIB 和网易云并替换歌词。在播放页搜索可以先在舞台上预览。
-
-### 多语言译文
-
-每首歌的译文按语言分开保存，一种语言一份。网易云的译文记为简体中文（`zh-CN`）。仍可为同一首歌添加英文、日文等其他语言的译文。升级前保存的译文会按文字判断语言，无法判断时记为「未知语言」（标签显示为 `?`），可在编辑页改成实际语言。
-
-播放时默认显示界面语言的译文。没有时显示同一语言的其他变体，例如繁体中文界面显示简体译文。仍没有时显示任意一份。可以在「正在播放 → 设置 → 译文语言」指定语言，选择保存在本机。歌曲有多份译文时，底栏翻译按钮旁会显示当前语言代码，点击可切换。切换后的语言也会用于之后的歌曲。
-
-### AI 歌词翻译
-
-管理员在「设置 → 服务器 → AI 翻译」填写兼容 OpenAI Chat Completions 的接口地址、模型和 API 密钥，可选 OpenAI 或 [DeepSeek](https://api-docs.deepseek.com/zh-cn/) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供默认值。「测试」会发一个很短的请求确认可用。
-
-- 密钥只保存在服务器，保存后不再返回给浏览器。修改接口地址时必须重新填写密钥，避免把旧密钥发到新地址。
-- 所有模型请求都由 Liner 服务器发出，只发送逐行原词和目标语言，不含时间戳、罗马音或作者信息。服务器同时最多发两个请求。
-- 没有配置模型时，单曲编辑页仍可用「手动」：复制提示词交给任意 AI，再把带 `[1]`、`[2]` 行号的回复粘贴回来。
-- 服务器核对行号，再按原歌词恢复时间戳。批量翻译在原词已变或该语言已有译文时跳过，其他语言不受影响。保存的译文由所有听众共享，播放页会显示「AI 翻译」。
-
-## API 摘要
-
-除登录和首次设置外都需要登录。「权限」一栏为空表示所有用户可用。
-
-| 方法 | 路径 | 权限 | 说明 |
-| --- | --- | --- | --- |
-| POST | `/api/auth/login` · `/api/auth/logout` | 公开 | 登录 / 退出 |
-| GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
-| GET | `/api/auth/me` | | 当前用户 |
-| PUT | `/api/auth/me/password` | | 修改自己的密码 |
-| PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
-| GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据） |
-| GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
-| GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
-| GET | `/api/stream/:id` · `/api/cover/:id?size=&rotate=` · `/api/assets/:id?size=&rotate=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 一档，更大则为原图；`rotate` 为顺时针 90 / 180 / 270） |
-| POST | `/api/songs/:id/scrobble` | | 记录播放 |
-| GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
-| GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |
-| POST | `/api/star` | 管理员 | 收藏 |
-| PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
-| PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
-| PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
-| PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
-| POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 封面 / 背面 / 侧脊 / 碟面 / OBI / 纸质外壳 |
-| POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本 |
-| POST / DELETE | `/api/artists/:id/image` · POST `/api/artists/:id/image/fetch` | 管理员 | 艺术家照片 |
-| PUT / DELETE | `/api/songs/:id/lyrics` | 管理员 | 保存 / 删除歌词；`translations: [{lang, content, ai}]` 替换全部译文，每种语言（BCP 47）一份 |
-| POST | `/api/songs/:id/lyrics/translations/:lang/ai` | 管理员 | 为原词补写该语言的 AI 译文；原词已变或该语言已有译文时返回 409 |
-| POST | `/api/lyrics/translate` | 管理员 | `{lines, lang, languageName}` 用服务器的模型逐行翻译；`promptOnly` 只返回提示词，`reply` 解析手动粘贴的回复。不保存 |
-| GET | `/api/lyrics/library?album=` | 管理员 | 一张专辑（省略时为全库）歌曲的歌词状态（来源、格式、译文语言、标记），不含歌词正文 |
-| POST | `/api/songs/:id/lyrics/auto` · `/api/albums/:id/lyrics/auto` | 管理员 | 自动匹配歌词 |
-| PUT / PATCH / DELETE | `/api/songs/:id/accompaniment` · PUT / DELETE `/api/songs/:id/vocal` | 管理员 | 关联伴奏 |
-| PUT | `/api/songs/:id/kind` | 管理员 | 标记伴奏 / 纯音乐 |
-| GET | `/api/settings` | 管理员 | 服务器设置 |
-| PUT / DELETE | `/api/settings/navidrome` | 管理员 | 连接 Navidrome / 恢复默认 |
-| POST | `/api/settings/navidrome/preview` | 管理员 | 预览换成另一台 Navidrome 后数据能否对应，不做更改 |
-| GET / POST | `/api/settings/library` · `/api/settings/library/check` | 管理员 | 待关联的数据和关联记录；立即重新读取音乐库 |
-| GET | `/api/settings/library/targets?kind=&q=` | 管理员 | 搜索可关联的专辑 / 歌曲 / 艺术家（`album` / `song` / `artist`） |
-| POST / DELETE | `/api/settings/library/links` · `/api/settings/library/links/:group` | 管理员 | `{"kind","from","to","replace"}` 手动关联；撤销一组关联 |
-| PUT / DELETE · POST | `/api/settings/llm` · `/api/settings/llm/test` | 管理员 | 保存 / 恢复默认 AI 翻译模型（密钥只写不读）；测试调用 |
-| PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`artistImages`；`value: null` 恢复默认 |
-| GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |
-
-## 目录
-
-```
-server/
-  cmd/liner            入口；reset-admin 子命令
-  cmd/liner-bench      压力测试客户端
-  internal/config      环境变量
-  internal/store       GORM 模型、迁移与多数据库驱动；图片文件
-  internal/subsonic    Navidrome / Subsonic 客户端
-  internal/lyrics      LRCLIB、网易云、打分排序
-  internal/artistimg   Deezer 艺术家照片
-  internal/coverart    Deezer、iTunes 专辑封面
-  internal/api         Gin 路由：认证、用户、设置、数据关联、资料库、媒体代理、元数据、歌词本、歌词、伴奏
-web/src
-  api/                 API 客户端与类型
-  audio/               音频格式选择与转码回退；引擎入口
-  lumina/              正在播放：音频引擎、歌词解析、十二种视觉风格（移植自 lumina-lyrics）
-  lyrics/              歌词加载
-  packaging/           珠宝盒尺寸、贴图、OBI、生成封面
-  i18n/                界面文字（简体中文 / 日本語 / English）
-  store/               播放器 / UI 状态（zustand）
-  components/          珠宝盒、CD、播放栏、歌词编辑、歌词本、编辑器
-  pages/               专辑、唱片柜、艺术家、搜索、登录、设置
-web/e2e/               端到端测试（Playwright）
-docs/                  术语规范
-scripts/               端到端测试、数据库冒烟测试、压力测试、测试音乐库生成
-```
+- [技术参考（归档）](docs/technical-reference.md)：架构、配置项、API、本地开发与测试
+- [珠宝盒术语规范](docs/jewel-case-terminology.md)
+- [参考项目对照清单](docs/reference-gaps.md)
+- [界面多语言说明](web/src/i18n/README.md)
