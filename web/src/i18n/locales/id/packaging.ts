@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Dipotong menjadi 2: belakang dan depan buklet. Memindai salah satunya saja juga bisa. Tanpa bagian depan, sampul album yang dipakai.',
       inlay: 'Dipotong menjadi 3: punggung kiri, belakang, punggung kanan. Juga menentukan lebar punggung. Memindai sebagian saja juga bisa.',
       inlayInside: 'Dipotong menjadi 3: punggung kiri, bagian dalam, punggung kanan. Terlihat melalui baki bening saat casing dibuka. Memindai sebagian saja juga bisa.',
-      jacket: 'Dipotong menjadi 3: belakang, punggung, depan. Juga menentukan ketebalan casing. Tanpa bagian depan, sampul album yang dipakai.',
+      jacket: 'Dipotong menjadi 3: belakang, punggung, depan. Juga menentukan ketebalan casing. Tanpa bagian depan, sampul album yang dipakai. Memindai sebagian saja juga bisa.',
       jacketInside: 'Dipotong menjadi 2: sisi kiri dan kanan casing yang terbuka.',
-      obi: 'Dipotong menjadi 3: belakang, punggung, depan. Dibuat otomatis jika tidak ada pindaian.',
-      slipcase: 'Dipotong menjadi 3: belakang, punggung, depan. Hanya sebagian album yang punya; melingkupi seluruh casing.',
+      obi: 'Dipotong menjadi 3: belakang, punggung, depan. Dibuat otomatis jika tidak ada pindaian. Memindai sebagian saja juga bisa.',
+      slipcase: 'Dipotong menjadi 3: belakang, punggung, depan. Hanya sebagian album yang punya; melingkupi seluruh casing. Memindai sebagian saja juga bisa.',
     },
     panels: {
       cover: 'Sampul',

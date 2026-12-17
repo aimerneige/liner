@@ -55,7 +55,7 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
     }
     case 'jacket': {
       const [back, front]: Panel[] = [{ id: 'back', mm: backMm }, { id: 'front', mm: coverMm }]
-      return { kind, heightMm: spec.heightMm, layouts: [[back, spine('spine'), front], [front], [back]] }
+      return { kind, heightMm: spec.heightMm, layouts: [[back, spine('spine'), front], [front], [back], [spine('spine')]] }
     }
     case 'jacketInside': {
       const [left, right]: Panel[] = [{ id: 'booklet_back', mm: coverMm }, { id: 'back_inside', mm: backMm }]
@@ -63,33 +63,21 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
     }
     case 'obi': {
       const obi = getObiDimensions(album)
-      return {
-        kind,
-        heightMm: obi.heightMm,
-        whole: true,
-        layouts: [
-          [
-            { id: 'flap_back', mm: obi.backWidthMm, flex: true, maxMm: OBI_DIMENSION_LIMITS.backWidthMm.max },
-            { id: 'flap_spine', mm: obi.spineWidthMm },
-            { id: 'flap_front', mm: obi.frontWidthMm, flex: true, maxMm: OBI_DIMENSION_LIMITS.frontWidthMm.max },
-          ],
-        ],
-      }
+      const panels: Panel[] = [
+        { id: 'flap_back', mm: obi.backWidthMm, flex: true, maxMm: OBI_DIMENSION_LIMITS.backWidthMm.max },
+        { id: 'flap_spine', mm: obi.spineWidthMm },
+        { id: 'flap_front', mm: obi.frontWidthMm, flex: true, maxMm: OBI_DIMENSION_LIMITS.frontWidthMm.max },
+      ]
+      return { kind, heightMm: obi.heightMm, whole: true, layouts: [panels, ...panels.map((p) => [p])] }
     }
     case 'slipcase': {
       const sideMm = spec.widthMm + SLIPCASE_WALL_MM
-      return {
-        kind,
-        heightMm: spec.heightMm + SLIPCASE_WALL_MM * 2,
-        whole: true,
-        layouts: [
-          [
-            { id: 'flap_back', mm: sideMm },
-            spine('flap_spine', getCaseThicknessMm(album) + SLIPCASE_WALL_MM * 2),
-            { id: 'flap_front', mm: sideMm },
-          ],
-        ],
-      }
+      const panels: Panel[] = [
+        { id: 'flap_back', mm: sideMm },
+        spine('flap_spine', getCaseThicknessMm(album) + SLIPCASE_WALL_MM * 2),
+        { id: 'flap_front', mm: sideMm },
+      ]
+      return { kind, heightMm: spec.heightMm + SLIPCASE_WALL_MM * 2, whole: true, layouts: [panels, ...panels.map((p) => [p])] }
     }
     case 'page':
       return {
@@ -253,4 +241,52 @@ export async function joinPanels(urls: string[]): Promise<{ source: string; line
     lines.push(x / total)
   })
   return { source: canvas.toDataURL('image/png'), lines }
+}
+
+/** a horizontal stretch of a picture, as fractions of its width */
+export interface PanelSource {
+  url: string
+  from: number
+  to: number
+}
+
+/** pixel widths of panels set side by side at heightPx, in proportion to their millimetres */
+export function panelSlots(widthsMm: number[], heightMm: number, heightPx: number): number[] {
+  return widthsMm.map((mm) => Math.max(1, Math.round((mm / heightMm) * heightPx)))
+}
+
+/** widest picture a sheet kept whole is stored at, as when it is cut in one piece */
+const MAX_WHOLE_PX = 4096
+
+/**
+ * A sheet kept in one picture, put together panel by panel: how one scanned
+ * panel replaces its part of an unfolded OBI or outer case.
+ */
+export async function composePanels(sources: PanelSource[], widthsMm: number[], heightMm: number): Promise<string> {
+  const images = await Promise.all(
+    sources.map(async ({ url }) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      return image
+    }),
+  )
+  const totalMm = widthsMm.reduce((a, b) => a + b, 0)
+  const tallest = Math.max(...images.map((i) => i.naturalHeight || 1200))
+  const heightPx = Math.max(1, Math.round(Math.min(tallest, 2400, (MAX_WHOLE_PX * heightMm) / totalMm)))
+  const slots = panelSlots(widthsMm, heightMm, heightPx)
+  const canvas = document.createElement('canvas')
+  canvas.width = slots.reduce((a, b) => a + b, 0)
+  canvas.height = heightPx
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas is unavailable.')
+  let x = 0
+  images.forEach((image, i) => {
+    const { from, to } = sources[i]
+    const w = image.naturalWidth || canvas.width
+    const h = image.naturalHeight || heightPx
+    context.drawImage(image, from * w, 0, Math.max(1, (to - from) * w), h, x, 0, slots[i], heightPx)
+    x += slots[i]
+  })
+  return canvas.toDataURL('image/png')
 }

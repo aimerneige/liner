@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Tagliato in 2: retro e fronte del libretto. Va bene anche la scansione di uno solo dei due. Senza fronte si usa la copertina dell’album.',
       inlay: 'Tagliato in 3: dorso sinistro, retro, dorso destro. Imposta anche la larghezza del dorso. Va bene anche la scansione di una sola parte.',
       inlayInside: 'Tagliato in 3: dorso sinistro, interno, dorso destro. Si vede attraverso un vassoio trasparente a custodia aperta. Va bene anche la scansione di una sola parte.',
-      jacket: 'Tagliata in 3: retro, dorso, fronte. Imposta anche lo spessore della custodia. Senza fronte si usa la copertina dell’album.',
+      jacket: 'Tagliata in 3: retro, dorso, fronte. Imposta anche lo spessore della custodia. Senza fronte si usa la copertina dell’album. Va bene anche la scansione di una sola parte.',
       jacketInside: 'Tagliata in 2: lato sinistro e destro della custodia aperta.',
-      obi: 'Tagliata in 3: retro, dorso, fronte. Generata se non c’è una scansione.',
-      slipcase: 'Tagliato in 3: retro, dorso, fronte. Solo alcuni album ne hanno uno; avvolge l’intera custodia.',
+      obi: 'Tagliata in 3: retro, dorso, fronte. Generata se non c’è una scansione. Va bene anche la scansione di una sola parte.',
+      slipcase: 'Tagliato in 3: retro, dorso, fronte. Solo alcuni album ne hanno uno; avvolge l’intera custodia. Va bene anche la scansione di una sola parte.',
     },
     panels: {
       cover: 'Copertina',

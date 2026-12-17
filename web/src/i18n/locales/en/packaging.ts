@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Cut into 2: booklet back and front. Scanning just one of them works too. Without a front, the album cover is used.',
       inlay: 'Cut into 3: left spine, back, right spine. Also sets the spine width. Scanning just one part works too.',
       inlayInside: 'Cut into 3: left spine, inside, right spine. Seen through a clear tray when the case is open. Scanning just one part works too.',
-      jacket: 'Cut into 3: back, spine, front. Also sets the case thickness. Without a front, the album cover is used.',
+      jacket: 'Cut into 3: back, spine, front. Also sets the case thickness. Without a front, the album cover is used. Scanning just one part works too.',
       jacketInside: 'Cut into 2: the left and right side of the opened case.',
-      obi: 'Cut into 3: back, spine, front. Generated when there is no scan.',
-      slipcase: 'Cut into 3: back, spine, front. Only some albums have one; it goes around the whole case.',
+      obi: 'Cut into 3: back, spine, front. Generated when there is no scan. Scanning just one part works too.',
+      slipcase: 'Cut into 3: back, spine, front. Only some albums have one; it goes around the whole case. Scanning just one part works too.',
     },
     panels: {
       cover: 'Cover',

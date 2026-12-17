@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Cortada em 2: verso e frente do encarte. Digitalizar só um deles também funciona. Sem frente, usa-se a capa do álbum.',
       inlay: 'Cortado em 3: lombada esquerda, verso, lombada direita. Também define a largura da lombada. Digitalizar só uma parte também funciona.',
       inlayInside: 'Cortado em 3: lombada esquerda, interior, lombada direita. Aparece através de uma bandeja transparente com a caixa aberta. Digitalizar só uma parte também funciona.',
-      jacket: 'Cortada em 3: verso, lombada, frente. Também define a espessura da caixa. Sem frente, usa-se a capa do álbum.',
+      jacket: 'Cortada em 3: verso, lombada, frente. Também define a espessura da caixa. Sem frente, usa-se a capa do álbum. Digitalizar só uma parte também funciona.',
       jacketInside: 'Cortada em 2: os lados esquerdo e direito da caixa aberta.',
-      obi: 'Cortada em 3: verso, lombada, frente. Gerada quando não há digitalização.',
-      slipcase: 'Cortada em 3: verso, lombada, frente. Só alguns álbuns têm; ela envolve a caixa inteira.',
+      obi: 'Cortada em 3: verso, lombada, frente. Gerada quando não há digitalização. Digitalizar só uma parte também funciona.',
+      slipcase: 'Cortada em 3: verso, lombada, frente. Só alguns álbuns têm; ela envolve a caixa inteira. Digitalizar só uma parte também funciona.',
     },
     panels: {
       cover: 'Capa',

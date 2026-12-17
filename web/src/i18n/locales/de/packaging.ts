@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Wird in 2 geteilt: Booklet-Rückseite und Vorderseite. Ein Scan von nur einer Seite geht auch. Ohne Vorderseite wird das Albumcover verwendet.',
       inlay: 'Wird in 3 geteilt: linker Rücken, Rückseite, rechter Rücken. Legt auch die Rückenbreite fest. Ein Scan von nur einem Teil geht auch.',
       inlayInside: 'Wird in 3 geteilt: linker Rücken, Innenseite, rechter Rücken. In der geöffneten Hülle durch ein klares Tray zu sehen. Ein Scan von nur einem Teil geht auch.',
-      jacket: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Legt auch die Hüllendicke fest. Ohne Vorderseite wird das Albumcover verwendet.',
+      jacket: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Legt auch die Hüllendicke fest. Ohne Vorderseite wird das Albumcover verwendet. Ein Scan von nur einem Teil geht auch.',
       jacketInside: 'Wird in 2 geteilt: linke und rechte Seite der geöffneten Hülle.',
-      obi: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Ohne Scan wird er erzeugt.',
-      slipcase: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Nur manche Alben haben einen; er umschließt die ganze Hülle.',
+      obi: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Ohne Scan wird er erzeugt. Ein Scan von nur einem Teil geht auch.',
+      slipcase: 'Wird in 3 geteilt: Rückseite, Rücken, Vorderseite. Nur manche Alben haben einen; er umschließt die ganze Hülle. Ein Scan von nur einem Teil geht auch.',
     },
     panels: {
       cover: 'Cover',

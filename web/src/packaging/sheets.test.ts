@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Album } from '../api/client'
 import { caseArt } from './caseArt'
 import { packAlbum } from './liner'
-import { estimateLines, getSheet, guessLayout, initialLines, measurePanels, moveLine, panelBackground, sheetPackaging, type SheetCut, type SheetKind } from './sheets'
+import { estimateLines, getSheet, guessLayout, initialLines, measurePanels, moveLine, panelBackground, panelSlots, sheetPackaging, type SheetCut, type SheetKind } from './sheets'
 
 const cutOf = (kind: SheetKind, widthsMm: number[], heightMm: number, album = {}): SheetCut => {
   const total = widthsMm.reduce((a, b) => a + b, 0)
@@ -33,9 +33,9 @@ describe('printed sheets', () => {
     }
   })
 
-  it('offers every panel of the back insert on its own, on both sides', () => {
-    for (const kind of ['inlay', 'inlayInside'] as const) {
-      const sheet = getSheet(kind, {})
+  it('offers every panel of the back insert, OBI, outer case and paper case on its own', () => {
+    for (const kind of ['inlay', 'inlayInside', 'obi', 'slipcase', 'jacket'] as const) {
+      const sheet = getSheet(kind, kind === 'jacket' ? { caseType: 'digipak' } : {})
       const singles = sheet.layouts.filter((l) => l.length === 1).map((l) => l[0].id)
       expect(singles.sort()).toEqual([...sheet.layouts[0].map((p) => p.id)].sort())
     }
@@ -72,6 +72,11 @@ describe('printed sheets', () => {
     expect(moveLine(lines, 2, 0.1)[2]).toBeGreaterThan(0.4)
     expect(moveLine(lines, 0, -1)[0]).toBe(0)
     expect(moveLine(lines, 3, 2)[3]).toBe(1)
+  })
+
+  it('sets panels pasted into a whole sheet side by side at their real widths', () => {
+    expect(panelSlots([25, 10, 60], 121, 1210)).toEqual([250, 100, 600])
+    expect(panelSlots([0.01], 121, 100)).toEqual([1])
   })
 
   it('measures panels in mm from the height of the sheet', () => {

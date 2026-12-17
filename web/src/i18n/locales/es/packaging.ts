@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Se corta en 2: trasera y frente del libreto. También vale escanear solo una de ellas. Sin frente se usa la portada del álbum.',
       inlay: 'Se corta en 3: lomo izquierdo, trasera, lomo derecho. También fija el ancho del lomo. También vale escanear solo una parte.',
       inlayInside: 'Se corta en 3: lomo izquierdo, interior, lomo derecho. Se ve a través de una bandeja transparente con la caja abierta. También vale escanear solo una parte.',
-      jacket: 'Se corta en 3: trasera, lomo, frente. También fija el grosor de la caja. Sin frente se usa la portada del álbum.',
+      jacket: 'Se corta en 3: trasera, lomo, frente. También fija el grosor de la caja. Sin frente se usa la portada del álbum. También vale escanear solo una parte.',
       jacketInside: 'Se corta en 2: los lados izquierdo y derecho de la caja abierta.',
-      obi: 'Se corta en 3: trasera, lomo, frontal. Se genera si no hay escaneo.',
-      slipcase: 'Se corta en 3: trasera, lomo, frontal. Solo algunos álbumes tienen una; rodea toda la caja.',
+      obi: 'Se corta en 3: trasera, lomo, frontal. Se genera si no hay escaneo. También vale escanear solo una parte.',
+      slipcase: 'Se corta en 3: trasera, lomo, frontal. Solo algunos álbumes tienen una; rodea toda la caja. También vale escanear solo una parte.',
     },
     panels: {
       cover: 'Portada',

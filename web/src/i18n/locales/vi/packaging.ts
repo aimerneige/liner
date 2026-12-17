@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Cắt thành 2 phần: bìa sau và bìa trước sách lời nhạc. Cũng có thể chỉ quét một mặt. Nếu không có bìa trước, ảnh bìa album sẽ được dùng.',
       inlay: 'Cắt thành 3 phần: gáy hộp trái, mặt sau, gáy hộp phải. Độ rộng gáy hộp cũng được đặt theo đây. Cũng có thể chỉ quét một phần.',
       inlayInside: 'Cắt thành 3 phần: gáy hộp trái, mặt trong hộp, gáy hộp phải. Nhìn thấy qua khay đĩa trong suốt khi mở hộp. Cũng có thể chỉ quét một phần.',
-      jacket: 'Cắt thành 3 phần: mặt sau, gáy hộp, bìa trước. Độ dày hộp cũng được đặt theo đây. Nếu không có bìa trước, ảnh bìa album sẽ được dùng.',
+      jacket: 'Cắt thành 3 phần: mặt sau, gáy hộp, bìa trước. Độ dày hộp cũng được đặt theo đây. Nếu không có bìa trước, ảnh bìa album sẽ được dùng. Cũng có thể chỉ quét một phần.',
       jacketInside: 'Cắt thành 2 phần: mặt trái và mặt phải khi mở hộp.',
-      obi: 'Cắt thành 3 phần: mặt sau, gáy hộp, mặt trước. Tự động tạo khi chưa có bản quét.',
-      slipcase: 'Cắt thành 3 phần: mặt sau, gáy hộp, mặt trước. Chỉ một số album mới có, bọc ngoài toàn bộ hộp đĩa.',
+      obi: 'Cắt thành 3 phần: mặt sau, gáy hộp, mặt trước. Tự động tạo khi chưa có bản quét. Cũng có thể chỉ quét một phần.',
+      slipcase: 'Cắt thành 3 phần: mặt sau, gáy hộp, mặt trước. Chỉ một số album mới có, bọc ngoài toàn bộ hộp đĩa. Cũng có thể chỉ quét một phần.',
     },
     panels: {
       cover: 'Ảnh bìa',

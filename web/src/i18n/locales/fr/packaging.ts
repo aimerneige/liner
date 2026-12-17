@@ -293,10 +293,10 @@ export const packaging = {
       booklet: 'Coupée en 2 : dos et couverture du livret. Un scan d’un seul des deux convient aussi. Sans couverture, la pochette de l’album est utilisée.',
       inlay: 'Coupée en 3 : tranche gauche, dos, tranche droite. Définit aussi la largeur de la tranche. Un scan d’une seule partie convient aussi.',
       inlayInside: 'Coupée en 3 : tranche gauche, intérieur, tranche droite. Visible à travers un plateau transparent, boîtier ouvert. Un scan d’une seule partie convient aussi.',
-      jacket: 'Coupé en 3 : dos, tranche, couverture. Définit aussi l’épaisseur du boîtier. Sans couverture, la pochette de l’album est utilisée.',
+      jacket: 'Coupé en 3 : dos, tranche, couverture. Définit aussi l’épaisseur du boîtier. Sans couverture, la pochette de l’album est utilisée. Un scan d’une seule partie convient aussi.',
       jacketInside: 'Coupé en 2 : les côtés gauche et droit du boîtier ouvert.',
-      obi: 'Coupée en 3 : dos, tranche, face. Générée en l’absence de scan.',
-      slipcase: 'Coupé en 3 : dos, tranche, face. Seuls certains albums en ont un ; il entoure tout le boîtier.',
+      obi: 'Coupée en 3 : dos, tranche, face. Générée en l’absence de scan. Un scan d’une seule partie convient aussi.',
+      slipcase: 'Coupé en 3 : dos, tranche, face. Seuls certains albums en ont un ; il entoure tout le boîtier. Un scan d’une seule partie convient aussi.',
     },
     panels: {
       cover: 'Pochette',

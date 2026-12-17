@@ -192,6 +192,15 @@ await step('obi-and-slipcase', async () => {
   await apply()
   const obi = (await detail()).packaging.obiDimensions
   assert.ok(Math.abs(obi.backWidthMm - 25) < 1 && Math.abs(obi.spineWidthMm - 10) < 1 && Math.abs(obi.frontWidthMm - 45) < 1, JSON.stringify(obi))
+  // the front flap alone: pasted into the strip, the back flap stays
+  await choose('obi', await scan(page, [[50, '#aa00aa', 'NEW']], 121))
+  await page.click('.cut-layouts button >> nth=3')
+  await page.waitForTimeout(300)
+  await apply()
+  const strip = await sample((await asset('obi')).url)
+  assert.deepEqual([strip.left, strip.right], ['#f2e3a0', '#aa00aa'])
+  const obi2 = (await detail()).packaging.obiDimensions
+  assert.ok(Math.abs(obi2.frontWidthMm - 50) < 1.5 && Math.abs(obi2.backWidthMm - 25) < 1, JSON.stringify(obi2))
 
   await page.click('.ed-sheet[data-sheet=slipcase] .ed-check')
   await page.waitForSelector('.ed-sheet[data-sheet=slipcase] .ed-sheet-art')
@@ -204,6 +213,15 @@ await step('obi-and-slipcase', async () => {
   assert.equal(p.slipcaseEnabled, true)
   assert.ok(Math.abs(p.slipcaseFolds[0] - 143 / 298) < 0.01, JSON.stringify(p.slipcaseFolds))
   assert.ok(Math.abs(p.spineWidthMm - 8) < 0.6, 'other settings kept')
+  // the front alone
+  await choose('slipcase', await scan(page, [[143, '#123456', 'NEW FRONT']], 126))
+  await page.click('.cut-layouts button >> nth=3')
+  await page.waitForTimeout(300)
+  await apply()
+  const slip = await sample((await asset('slipcase')).url)
+  assert.deepEqual([slip.left, slip.right], ['#551133', '#123456'])
+  const folds = (await detail()).packaging.slipcaseFolds
+  assert.ok(Math.abs(folds[0] - 143 / 298) < 0.01, JSON.stringify(folds))
   await page.waitForTimeout(700)
   await shot('8-editor-done')
 })

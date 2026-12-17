@@ -40,6 +40,7 @@ import { discTag, packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
 import {
+  composePanels,
   getSheet,
   joinPanels,
   panelBackground,
@@ -398,8 +399,49 @@ function ArtworkSheets({ album, onChanged }: { album: AlbumDetail; onChanged: ()
     spine_right_inside: art.spineRightInsideUpload ?? '',
   }
 
+  /**
+   * One panel of an OBI or outer case scanned alone takes its place in the
+   * unfolded strip; the other panels stay as they are (uploaded or generated).
+   */
+  const replacePanel = async (kind: 'obi' | 'slipcase', res: SheetCut): Promise<{ whole: string; patch: Packaging }> => {
+    const full = getSheet(kind, pack).layouts[0]
+    const at = full.findIndex((p) => p.id === res.layout[0].id)
+    const part = { url: res.whole!, from: 0, to: 1 }
+    if (kind === 'obi') {
+      const obi = art.obi!
+      const mm = [obi.backMm, obi.depthMm, obi.frontMm]
+      const total = mm[0] + mm[1] + mm[2]
+      const lines = [0, mm[0] / total, (mm[0] + mm[1]) / total, 1]
+      const keys = ['backWidthMm', 'spineWidthMm', 'frontWidthMm'] as const
+      const limits = OBI_DIMENSION_LIMITS[keys[at]]
+      mm[at] = Math.round(Math.max(limits.min, Math.min(limits.max, res.widthsMm[0])) * 10) / 10
+      const sources = mm.map((_, i) => (i === at ? part : { url: obi.url, from: lines[i], to: lines[i + 1] }))
+      const dims = getObiDimensions(pack)
+      return {
+        whole: await composePanels(sources, mm, obi.heightMm),
+        patch: { obiDimensions: { backWidthMm: dims.backWidthMm, spineWidthMm: dims.spineWidthMm, frontWidthMm: dims.frontWidthMm, heightMm: dims.heightMm, [keys[at]]: mm[at] } },
+      }
+    }
+    const slip = art.slipcase!
+    const [a, b] = slip.folds
+    const spans = [[0, a], [a, b], [b, 1]]
+    const totalMm = full.reduce((sum, p) => sum + p.mm, 0)
+    // without a scan the outer case repeats the back, spine and front of the case
+    const same = [art.backInlay, art.spineInlay, art.frontCover]
+    const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
+    return {
+      whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),
+      patch: { slipcaseFolds: [a, b] },
+    }
+  }
+
   const saveCut = async (kind: SheetKind, res: SheetCut) => {
-    const patch = sheetPackaging(kind, res, pack)
+    let patch = sheetPackaging(kind, res, pack)
+    if (res.whole && res.layout.length === 1 && (kind === 'obi' || kind === 'slipcase')) {
+      const replaced = await replacePanel(kind, res)
+      res = { ...res, whole: replaced.whole }
+      patch = replaced.patch
+    }
     if (res.whole) await api.uploadAsset(album.id, kind as 'obi' | 'slipcase', await dataBlob(res.whole))
     for (const [i, part] of res.parts.entries()) {
       await api.uploadAsset(album.id, res.layout[i].id as SlicedPanel, await dataBlob(part))
