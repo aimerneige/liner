@@ -63,7 +63,8 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
   const base = stack ? -90 : 0
   const rotation = base + turn + tilt
   const bounds = useMemo(() => natural && getRotatedSize(natural.width, natural.height, rotation), [natural, rotation])
-  const layout = sheet.layouts[layoutIndex]
+  const layouts = (stack && sheet.stackedLayouts) || sheet.layouts
+  const layout = layouts[layoutIndex]
   const panelName = (id: PanelId) => t(`packaging.sheets.panels.${stack ? stackedPanel(id) : id}`)
 
   useEffect(() => {
@@ -86,9 +87,10 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
   /** start over for the picture as it stands after a quarter turn */
   const restart = (size: Box, quarter: number, chosen?: number, stacked = stack) => {
     const b = getRotatedSize(size.width, size.height, quarter + (stacked ? -90 : 0))
-    const next = chosen ?? guessLayout(sheet, b.width / b.height)
+    const active = stacked && sheet.stackedLayouts ? { ...sheet, layouts: sheet.stackedLayouts } : sheet
+    const next = chosen ?? guessLayout(active, b.width / b.height)
     setLayoutIndex(next)
-    setLines(initialLines(sheet, next, b.width / b.height))
+    setLines(initialLines(active, next, b.width / b.height))
     setEdges({ top: 0, bottom: 1 })
     setPlaced(false)
   }
@@ -240,10 +242,10 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
         </button>
       </header>
 
-      {sheet.layouts.length > 1 && (
+      {layouts.length > 1 && (
         <div className="cut-layouts" role="group" aria-label={t('packaging.cutter.layout')}>
           <span>{t('packaging.cutter.layout')}</span>
-          {sheet.layouts.map((l, i) => (
+          {layouts.map((l, i) => (
             <button
               key={i}
               type="button"
@@ -255,7 +257,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
               {l.map((p) => panelName(p.id)).join(stack ? ' / ' : ' | ')}
             </button>
           ))}
-          {sheet.stackable && (
+          {!!sheet.stackedLayouts && (
             <span className="seg cut-arrange" role="group" aria-label={t('packaging.cutter.arrange')}>
               {[false, true].map((on) => (
                 <button
@@ -293,7 +295,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
               if (initial) return
               // tall scans are stacked; so are squarish ones of a booklet that opens upward
               const aspect = size.width / size.height
-              const stacked = !!sheet.stackable && (aspect < 0.8 || (likelyStacked && aspect < 1.25))
+              const stacked = !!sheet.stackedLayouts && (aspect < 0.8 || (likelyStacked && aspect < 1.25))
               setStack(stacked)
               restart(size, 0, undefined, stacked)
             }}

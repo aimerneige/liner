@@ -273,22 +273,24 @@
 @media (max-width: 900px) {
   .bk.embedded .bk-book { --page: min(88vw, calc(100vh - 230px)); }
 }
-/* bound at the top: the spread stacks, leaves turn up over the fold */
+/* creased along the bottom of the cover: the spread stacks, page 2s above
+   2s-1, and leaves swing down over the fold */
 .bk-book.top.wide {
   --page: min(60vw, 38vh);
   width: var(--page);
   height: calc(var(--page) * 2);
 }
 .bk.embedded .bk-book.top.wide { --page: min(60vw, calc((100vh - 230px) / 2)); }
-.top .bk-spread { flex-direction: column; }
-.top .bk-spread.closed-left { transform: translateY(-25%); }
-.top .bk-spread.closed-right { transform: translateY(25%); }
+.top .bk-spread { flex-direction: column-reverse; }
+/* closed on its cover (upper half) or on its back (lower half) */
+.top .bk-spread.closed-left { transform: translateY(25%); }
+.top .bk-spread.closed-right { transform: translateY(-25%); }
 .top .bk-half { width: 100%; height: 50%; }
-.top .bk-left .bk-page {
+.top .bk-right .bk-page {
   border-radius: 4px 4px 0 0;
   box-shadow: inset 0 -24px 30px -24px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
 }
-.top .bk-right .bk-page {
+.top .bk-left .bk-page {
   border-radius: 0 0 4px 4px;
   box-shadow: inset 0 24px 30px -24px rgba(0, 0, 0, 0.45), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
 }
@@ -312,14 +314,14 @@
 .top .bk-gutter::after { left: 71%; top: calc(50% - 1.5px); }
 .top .bk-leaf {
   left: 0;
-  top: 50%;
+  top: 0;
   width: 100%;
   height: 50%;
-  transform-origin: center top;
+  transform-origin: center bottom;
 }
 .top .bk-leaf-face.back { transform: rotateX(180deg); }
 .top .bk-leaf-shade {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 30%, rgba(255, 255, 255, 0.06) 70%, rgba(0, 0, 0, 0.1));
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.18), transparent 30%, rgba(255, 255, 255, 0.06) 70%, rgba(0, 0, 0, 0.1));
 }
 @media (prefers-reduced-motion: reduce) {
   .bk-paper, .bk-spread { transition: none; }

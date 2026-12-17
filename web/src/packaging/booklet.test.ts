@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookletBackTurn, foldGrid, getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
+import { bookletBackTurn, foldGrid, swapSpreadPairs, getBookletLayout, getSpread, getSpreadIndex, getSpreadPages } from './booklet'
 
 describe('booklet layout', () => {
   it('keeps an even page count by adding a blank inside back cover', () => {
@@ -45,5 +45,14 @@ describe('booklet back in the lid', () => {
     expect(bookletBackTurn({ bookletOpens: 'top', bookletBackTurn: 0 })).toBe(0)
     expect(bookletBackTurn({ bookletBackTurn: -90 })).toBe(270)
     expect(bookletBackTurn({ bookletBackTurn: 450 })).toBe(90)
+  })
+})
+
+describe('booklet opening top to bottom', () => {
+  it('puts the earlier page of each spread above the later one', () => {
+    // cover, two lyric pages (upper, lower), back
+    expect(swapSpreadPairs([0, 1, 2, 3])).toEqual([0, 2, 1, 3])
+    expect(swapSpreadPairs([0, 1, 2, 3, null, 4])).toEqual([0, 2, 1, null, 3, 4])
+    expect(swapSpreadPairs([0, 1, 2])).toEqual([0, 2, 1])
   })
 })

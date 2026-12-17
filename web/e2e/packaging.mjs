@@ -251,8 +251,8 @@ await step('pages', async () => {
 })
 
 await step('pages from the top', async () => {
-  // a booklet bound at the top: its spread is scanned one page above the other,
-  // each page two-tone so a page turned the wrong way would show
+  // a booklet opening top to bottom: its inside (the lyrics) is scanned unfolded,
+  // one page above the other, each two-tone so a page turned the wrong way would show
   await page.locator('#ed-booklet button[aria-label="翻开方向"]').click()
   await page.getByRole('option', { name: '上下翻开' }).click()
   await page.waitForTimeout(600)
@@ -305,7 +305,8 @@ await step('pages from the top', async () => {
 })
 
 await step('booklet sheet from the top', async () => {
-  // the booklet's outer sheet scanned unfolded: back above front, each two-tone
+  // the booklet's outer sheet scanned unfolded: creased below the cover, so the
+  // front is above the back; each two-tone
   await page.click('.edit-preview-ctl .seg button:has-text("正面")')
   const sheet = await page
     .evaluate(() => {
@@ -313,7 +314,7 @@ await step('booklet sheet from the top', async () => {
       c.width = 960
       c.height = 1920
       const g = c.getContext('2d')
-      ;['#884400', '#cc8844', '#330066', '#7744aa'].forEach((colour, i) => {
+      ;['#330066', '#7744aa', '#884400', '#cc8844'].forEach((colour, i) => {
         g.fillStyle = colour
         g.fillRect(0, i * 480, 960, 480)
       })

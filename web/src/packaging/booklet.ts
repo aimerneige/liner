@@ -46,6 +46,18 @@ export function getSpreadIndex(layout: BookletLayout, spread: number): number {
 }
 
 /**
+ * A booklet that opens top to bottom is creased along the bottom of its cover:
+ * the cover swings down, so in each open spread the leaf just turned lies below
+ * (physical page 2s-1) and the next page above (2s). Read top to bottom, the
+ * upper page comes first: swap each pair of physical pages after the cover so
+ * that pages in reading order land that way round.
+ */
+export function swapSpreadPairs<T>(physical: T[]): T[] {
+  const n = physical.length
+  return physical.map((_, i) => physical[i === 0 ? 0 : i % 2 ? (i + 1 < n ? i + 1 : i) : i - 1])
+}
+
+/**
  * A single scan spans all folds. Otherwise each upload occupies one panel.
  * An accordion that opens from the top unfolds downward, one panel per row.
  */
@@ -67,9 +79,9 @@ export function foldGrid(format: 'accordion' | 'sheet', count: number, top = fal
 
 /**
  * How far (degrees, clockwise) the booklet's back is turned where it shows
- * inside the lid. A booklet that opens upward still lies upright in the case,
- * so its back, printed to be read after turning the cover up, shows upside
- * down there. A turn set by hand takes precedence.
+ * inside the lid. Unfolded, a booklet that opens top to bottom has its front
+ * above its back, both upright; folded and lying upright in the case, its back
+ * seen inside the lid is upside down. A turn set by hand takes precedence.
  */
 export function bookletBackTurn(p: { bookletFormat?: string; bookletOpens?: string; bookletBackTurn?: number }): number {
   const auto = p.bookletOpens === 'top' && p.bookletFormat !== 'sheet' ? 180 : 0

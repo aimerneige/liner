@@ -30,8 +30,11 @@ export interface Sheet {
   layouts: Panel[][]
   /** stored as one picture plus its fold positions, not panel by panel */
   whole?: boolean
-  /** may also be scanned with its panels one above the other (a booklet that opens upward) */
-  stackable?: boolean
+  /**
+   * how it is laid out when scanned with its panels one above the other (a
+   * booklet that opens top to bottom), first panel on top; none: never so
+   */
+  stackedLayouts?: Panel[][]
 }
 
 /** what a panel is called when the panels lie one above the other */
@@ -49,7 +52,9 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
   switch (kind) {
     case 'booklet': {
       const [back, front]: Panel[] = [{ id: 'booklet_back', mm: 120 }, { id: 'front', mm: 120 }]
-      return { kind, heightMm: 120, stackable: true, layouts: [[back, front], [front], [back]] }
+      // Unfolded top to bottom (creased along the bottom of the cover) its
+      // outside has the front above the back.
+      return { kind, heightMm: 120, layouts: [[back, front], [front], [back]], stackedLayouts: [[front, back], [front], [back]] }
     }
     // both sides of the back insert: the inside one is seen through a clear tray
     case 'inlay':
@@ -88,8 +93,8 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
       return {
         kind,
         heightMm: 120,
-        stackable: true,
         layouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
+        stackedLayouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
       }
   }
 }

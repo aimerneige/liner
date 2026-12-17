@@ -54,7 +54,8 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
   }
 
-  // booklets that open upward: a stacked spread, and an accordion unfolding downward
+  // booklets that open top to bottom: creased below the cover, which swings down;
+  // the spread stacks with the earlier page above. An accordion unfolds downward.
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const opens = page.locator('#ed-booklet button[aria-label="翻开方向"]')
@@ -70,12 +71,21 @@ try {
   await preview.click()
   await expect(page.locator('.bk-book.top.wide')).toHaveCount(1)
   await expect(page.locator('.bk-spread')).toHaveClass(/closed-left/)
+  // closed, the cover sits above the crease
+  await page.waitForTimeout(900) // the book settles in
+  const closed = await page.locator('.bk-right').boundingBox()
+  const book = await page.locator('.bk-book').boundingBox()
+  expect(Math.abs(closed.y + closed.height / 2 - (book.y + book.height / 2))).toBeLessThan(2)
   await page.keyboard.press('ArrowDown')
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: (process.argv[2] ?? '.') + '/booklet-top-opening.png' })
   await expect(page.locator('.bk-count')).toHaveText('2–3 / 7')
   await page.waitForTimeout(900)
-  const [upper, lower] = await Promise.all([page.locator('.bk-left').boundingBox(), page.locator('.bk-right').boundingBox()])
+  const [upper, lower] = await Promise.all([page.locator('.bk-right').boundingBox(), page.locator('.bk-left').boundingBox()])
   expect(Math.abs(upper.x - lower.x)).toBeLessThan(1)
   expect(Math.abs(upper.y + upper.height - lower.y)).toBeLessThan(1)
+  await expect(page.locator('.bk-right h3')).toHaveText('Panel 0')
+  await expect(page.locator('.bk-left h3')).toHaveText('Panel 1')
   await page.keyboard.press('ArrowDown')
   await page.waitForTimeout(250)
   await page.screenshot({ path: (process.argv[2] ?? '.') + '/booklet-top.png' })
