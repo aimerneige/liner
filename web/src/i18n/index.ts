@@ -4,9 +4,13 @@ import { de } from './locales/de'
 import { en } from './locales/en'
 import { es } from './locales/es'
 import { fr } from './locales/fr'
+import { id } from './locales/id'
 import { it } from './locales/it'
 import { ja } from './locales/ja'
 import { ko } from './locales/ko'
+import { pt } from './locales/pt'
+import { ru } from './locales/ru'
+import { th } from './locales/th'
 import { vi } from './locales/vi'
 import { zhCN } from './locales/zh-CN'
 import { zhHK } from './locales/zh-HK'
@@ -32,12 +36,16 @@ export const MESSAGES: Record<Locale, TranslationSchema> = {
   'zh-TW': zhTW,
   ja,
   ko,
+  th,
   vi,
+  id,
   en,
   de,
   fr,
   it,
   es,
+  pt,
+  ru,
 }
 
 function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, string> = {}): Record<string, string> {
@@ -55,12 +63,16 @@ const FLAT: Record<Locale, Record<string, string>> = {
   'zh-TW': flatten(zhTW),
   ja: flatten(ja),
   ko: flatten(ko),
+  th: flatten(th),
   vi: flatten(vi),
+  id: flatten(id),
   en: flatten(en),
   de: flatten(de),
   fr: flatten(fr),
   it: flatten(it),
   es: flatten(es),
+  pt: flatten(pt),
+  ru: flatten(ru),
 }
 
 export function isSupportedLocale(value: unknown): value is Locale {
@@ -79,9 +91,9 @@ export function normalizeLocale(tag: string | undefined | null): Locale | null {
   }
   if (lower === 'ja' || lower.startsWith('ja-')) return 'ja'
   if (lower === 'ko' || lower.startsWith('ko-')) return 'ko'
-  if (lower === 'vi' || lower.startsWith('vi-')) return 'vi'
-  if (lower === 'en' || lower.startsWith('en-')) return 'en'
-  for (const code of ['de', 'fr', 'it', 'es'] as const) {
+  // 'in' is the code Indonesian had before ISO 639 changed it to 'id'
+  if (lower === 'in' || lower.startsWith('in-')) return 'id'
+  for (const code of ['th', 'vi', 'id', 'en', 'de', 'fr', 'it', 'es', 'pt', 'ru'] as const) {
     if (lower === code || lower.startsWith(`${code}-`)) return code
   }
   return null

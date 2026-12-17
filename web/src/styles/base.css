@@ -48,6 +48,11 @@
     'Malgun Gothic', system-ui, sans-serif;
   --serif: 'Libre Caslon Display', 'AppleMyungjo', 'Noto Serif CJK KR', 'Noto Serif KR', 'Batang', Georgia, serif;
 }
+:root:lang(th) {
+  --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Thonburi', 'Sukhumvit Set', 'Noto Sans Thai',
+    'Noto Sans Thai UI', 'Leelawadee UI', 'Tahoma', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'Noto Serif Thai', 'Thonburi', Georgia, serif;
+}
 
 /* ---------- themes ----------
    lib/theme.ts sets data-theme on <html>. Now Playing, the booklet reader and

@@ -1,6 +1,6 @@
 import type { zhCN } from './locales/zh-CN'
 
-export const SUPPORTED_LOCALES = ['zh-CN', 'zh-HK', 'zh-TW', 'ja', 'ko', 'vi', 'en', 'de', 'fr', 'it', 'es'] as const
+export const SUPPORTED_LOCALES = ['zh-CN', 'zh-HK', 'zh-TW', 'ja', 'ko', 'th', 'vi', 'id', 'en', 'de', 'fr', 'it', 'es', 'pt', 'ru'] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 
@@ -17,12 +17,16 @@ export const LOCALE_LIST: readonly LocaleMeta[] = [
   { code: 'zh-TW', label: '繁體中文（台灣）', shortLabel: '台', htmlLang: 'zh-TW' },
   { code: 'ja', label: '日本語', shortLabel: '日', htmlLang: 'ja' },
   { code: 'ko', label: '한국어', shortLabel: '한', htmlLang: 'ko' },
+  { code: 'th', label: 'ไทย', shortLabel: 'TH', htmlLang: 'th' },
   { code: 'vi', label: 'Tiếng Việt', shortLabel: 'VI', htmlLang: 'vi' },
+  { code: 'id', label: 'Bahasa Indonesia', shortLabel: 'ID', htmlLang: 'id' },
   { code: 'en', label: 'English', shortLabel: 'EN', htmlLang: 'en' },
   { code: 'de', label: 'Deutsch', shortLabel: 'DE', htmlLang: 'de' },
   { code: 'fr', label: 'Français', shortLabel: 'FR', htmlLang: 'fr' },
   { code: 'it', label: 'Italiano', shortLabel: 'IT', htmlLang: 'it' },
   { code: 'es', label: 'Español', shortLabel: 'ES', htmlLang: 'es' },
+  { code: 'pt', label: 'Português', shortLabel: 'PT', htmlLang: 'pt' },
+  { code: 'ru', label: 'Русский', shortLabel: 'RU', htmlLang: 'ru' },
 ] as const
 
 export type DeepStringRecord<T> = {

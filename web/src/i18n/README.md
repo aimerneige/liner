@@ -15,12 +15,16 @@ src/i18n/
     ├── zh-TW/        # Traditional Chinese (Taiwan)
     ├── ja/           # Japanese
     ├── ko/           # Korean
+    ├── th/           # Thai
     ├── vi/           # Vietnamese
+    ├── id/           # Indonesian
     ├── en/           # English
     ├── de/           # German
     ├── fr/           # French
     ├── it/           # Italian
-    └── es/           # Spanish
+    ├── es/           # Spanish
+    ├── pt/           # Portuguese (Brazil)
+    └── ru/           # Russian
 ```
 
 Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`, `settings`, `stats`) to keep files small and avoid merge conflicts.
