@@ -11,10 +11,15 @@ export interface TranslationConfig {
   target: Locale
 }
 
+export const translationPresets = [
+  { name: 'OpenAI', endpoint: 'https://api.openai.com/v1/chat/completions', model: '' },
+  { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/chat/completions', model: 'deepseek-flash' },
+]
+
 export const configKey = (username: string) => 'liner.lyrics.ai.' + username
 
 export function readConfig(username: string, locale: Locale): TranslationConfig {
-  const defaults = { endpoint: 'https://api.openai.com/v1/chat/completions', model: '', token: '', auto: false, target: locale }
+  const defaults = { endpoint: translationPresets[0].endpoint, model: '', token: '', auto: false, target: locale }
   try {
     const value = JSON.parse(localStorage.getItem(configKey(username)) ?? 'null')
     if (typeof value?.endpoint === 'string' && typeof value.model === 'string' && typeof value.token === 'string' && isSupportedLocale(value.target)) {

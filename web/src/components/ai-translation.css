@@ -57,3 +57,14 @@
 .ai-error {
   color: var(--danger-text);
 }
+.ai-presets {
+  display: flex;
+  gap: 8px;
+}
+.ai-presets button {
+  flex: 1;
+}
+.ai-presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}

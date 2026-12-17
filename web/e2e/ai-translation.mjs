@@ -16,7 +16,7 @@ for (let i = 0; i < 3; i++) {
   assert.ok((await page.request.put(base + '/api/' + lyricsPath(i), { data })).ok())
 }
 
-const endpoint = 'https://example.invalid/v1/chat/completions'
+const endpoint = 'https://api.deepseek.com/chat/completions'
 const token = 'test-token-not-a-real-key'
 const apiCalls = []
 const leaks = []
@@ -80,8 +80,12 @@ try {
 
   await page.click('.lp-edit button:has-text("AI 翻译")')
   await page.click('button:has-text("API 设置")')
-  await page.fill('.ai-settings input[type=url]', endpoint)
-  await page.fill('.ai-fields input:not([type])', 'local-test')
+  await expect(page.locator('.ai-presets [aria-pressed=true]')).toHaveText('OpenAI')
+  await page.fill('.ai-settings input[type=password]', 'old-openai-key')
+  await page.click('.ai-presets button:has-text("DeepSeek")')
+  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue('')
+  await expect(page.locator('.ai-settings input[type=url]')).toHaveValue(endpoint)
+  await expect(page.locator('.ai-fields input:not([type])')).toHaveValue('deepseek-flash')
   await page.fill('.ai-settings input[type=password]', token)
   await page.check('.ai-auto input')
   await shot('configuration')
@@ -99,7 +103,7 @@ try {
   assert.equal(apiCalls.length, 1)
   assert.equal(apiCalls[0].headers.authorization, 'Bearer ' + token)
   assert.equal(apiCalls[0].headers.cookie, undefined)
-  assert.equal(apiCalls[0].body.model, 'local-test')
+  assert.equal(apiCalls[0].body.model, 'deepseek-flash')
   assert.match(apiCalls[0].body.messages[0].content, /\[1\] Line 1/)
   assert.equal((await get(lyricsPath(1))).translationAI, true)
 
@@ -119,6 +123,10 @@ try {
 
   await page.goto(base + '/settings/playback')
   await expect(page.locator('.ai-settings input[type=password]')).toHaveValue(token)
+  await expect(page.locator('.ai-presets [aria-pressed=true]')).toHaveText('DeepSeek')
+  await page.click('.ai-presets button:has-text("OpenAI")')
+  await expect(page.locator('.ai-settings input[type=password]')).toHaveValue('')
+  await expect(page.locator('.ai-settings input[type=url]')).toHaveValue('https://api.openai.com/v1/chat/completions')
   await page.click('.ai-settings .btn.ghost')
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('test-token-not-a-real-key')), false)
   assert.deepEqual(leaks, [])

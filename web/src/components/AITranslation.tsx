@@ -1,8 +1,8 @@
 import { ArrowLeft, Check, ChevronDown, Copy, Settings2, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { LyricsPayload } from '../api/client'
 import { LOCALE_LIST, useI18n, useT, type Locale } from '../i18n'
-import { configKey, readConfig, translationPrompt, validEndpoint, type TranslationConfig } from '../lyrics/ai'
+import { configKey, readConfig, translationPresets, translationPrompt, validEndpoint, type TranslationConfig } from '../lyrics/ai'
 import { translateSong, useTranslating } from '../lyrics/translate'
 import type { Lyrics } from '../lyrics/types'
 import { toast, useUI } from '../store/ui'
@@ -23,8 +23,10 @@ function Target({ value, onChange }: { value: Locale; onChange: (target: Locale)
 export function TranslationSettings({ initial, onSaved }: { initial?: TranslationConfig; onSaved?: (config: TranslationConfig) => void }) {
   const { t, locale } = useI18n()
   const username = useUI((s) => s.me?.username ?? '')
+  const modelsId = useId()
   const [draft, setDraft] = useState(() => initial ?? readConfig(username, locale))
   const [error, setError] = useState('')
+  const preset = translationPresets.find((p) => p.endpoint === draft.endpoint)
   const save = (clear = false) => {
     const config = { ...draft, endpoint: draft.endpoint.trim(), model: draft.model.trim(), token: draft.token.trim() }
     if (!clear && (!validEndpoint(config.endpoint) || !config.model || !config.token)) {
@@ -48,6 +50,17 @@ export function TranslationSettings({ initial, onSaved }: { initial?: Translatio
     <div className="ai-settings">
       <div className="ai-note">{t('lyrics.ai.privacy')}</div>
       <Target value={draft.target} onChange={(target) => setDraft({ ...draft, target })} />
+      <div className="ai-presets">
+        {translationPresets.map(({ name, endpoint, model }) => (
+          <button key={name} type="button" className="btn sm" aria-pressed={preset?.name === name}
+            onClick={() => {
+              if (draft.endpoint !== endpoint) setDraft({ ...draft, endpoint, model, token: '' })
+              setError('')
+            }}>
+            {name}
+          </button>
+        ))}
+      </div>
       <label className="field">
         {t('lyrics.ai.endpoint')}
         <input className="input" type="url" value={draft.endpoint} spellCheck={false} autoComplete="off"
@@ -56,8 +69,12 @@ export function TranslationSettings({ initial, onSaved }: { initial?: Translatio
       <div className="ai-fields">
         <label className="field">
           {t('lyrics.ai.model')}
-          <input className="input" value={draft.model} autoComplete="off" spellCheck={false}
+          <input className="input" value={draft.model} list={preset?.name === 'DeepSeek' ? modelsId : undefined} autoComplete="off" spellCheck={false}
             onChange={(e) => setDraft({ ...draft, model: e.target.value })} />
+          <datalist id={modelsId}>
+            <option value="deepseek-flash" />
+            <option value="deepseek-v4-pro" />
+          </datalist>
         </label>
         <label className="field">
           API Token
