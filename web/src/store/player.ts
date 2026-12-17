@@ -1,14 +1,15 @@
 import { create } from 'zustand'
-import { api, sized, streamUrl, type AccompanimentPayload, type LyricsPayload, type Song } from '../api/client'
+import { api, sized, streamUrl, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
 import { fallbackSource, forgetFallback, playableSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { endPlay, heard, type PlaySource } from '../lib/history'
 import { shuffled } from '../lib/format'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
+import { pickTranslation } from '../lyrics/langs'
 import { useStore as useLumina } from '../lumina/core/store'
 import type { Lyrics } from '../lyrics/types'
-import { t } from '../i18n'
+import { t, useI18nStore } from '../i18n'
 import { toast } from './ui'
 
 export type Repeat = 'off' | 'all' | 'one'
@@ -45,6 +46,8 @@ interface PlayerState {
   palette: Palette
   lyrics?: Lyrics
   lyricsPayload?: LyricsPayload
+  /** which of the payload's translations is on the lyrics' lines */
+  lyricsTranslation?: LyricTranslation
   lyricsStatus: LyricsStatus
   /** lyrics shown temporarily (preview of a search candidate), not saved */
   previewing: boolean
@@ -119,6 +122,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
         playing: false,
         lyrics: undefined,
         lyricsPayload: undefined,
+        lyricsTranslation: undefined,
         lyricsStatus: 'idle',
         accompaniment: undefined,
         accompanimentStatus: 'idle',
@@ -172,7 +176,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     lyricAbort?.abort()
     const ctrl = new AbortController()
     lyricAbort = ctrl
-    set({ lyrics: undefined, lyricsPayload: undefined, lyricsStatus: 'loading', previewing: false })
+    set({ lyrics: undefined, lyricsPayload: undefined, lyricsTranslation: undefined, lyricsStatus: 'loading', previewing: false })
     useLumina.getState().setTrackOffset(s.id, 0)
     try {
       const p = await api.lyrics(s.id, ctrl.signal)
@@ -187,10 +191,20 @@ export const usePlayer = create<PlayerState>((set, get) => {
   }
 
   const applyLyrics = (p: LyricsPayload | undefined, preview: boolean) => {
-    const ly = buildLyrics(p, get().duration)
+    const tr = pickTranslation(p?.translations, useLumina.getState().settings.translationPref, useI18nStore.getState().locale)
+    const ly = buildLyrics(p, get().duration, tr)
     useLumina.getState().setTrackOffset(get().current()?.id ?? null, lyricOffset(p, ly))
-    set({ lyricsPayload: p, lyrics: ly, lyricsStatus: ly ? 'ready' : 'none', previewing: preview })
+    set({ lyricsPayload: p, lyricsTranslation: tr, lyrics: ly, lyricsStatus: ly ? 'ready' : 'none', previewing: preview })
   }
+  // another translation language (chosen, or the interface's) redraws the lines
+  const reapply = () => {
+    const { lyricsPayload: p, lyricsStatus, previewing } = get()
+    if (!p?.translations?.length || lyricsStatus !== 'ready') return
+    const tr = pickTranslation(p.translations, useLumina.getState().settings.translationPref, useI18nStore.getState().locale)
+    if (tr !== get().lyricsTranslation) applyLyrics(p, previewing)
+  }
+  useLumina.subscribe((s, prev) => s.settings.translationPref !== prev.settings.translationPref && reapply())
+  useI18nStore.subscribe((s, prev) => s.locale !== prev.locale && reapply())
 
   const loadPalette = async (s: Song) => {
     const url = sized(s.coverUrl, 200)

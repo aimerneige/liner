@@ -260,3 +260,34 @@
     flex-basis: 100%;
   }
 }
+
+/* translations, one tab per language */
+.lp-translations {
+  display: grid;
+  gap: 8px;
+}
+.lp-tr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.lp-tr-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lp-tr-tab:hover {
+  color: var(--text);
+}
+.lp-tr-tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: color-mix(in srgb, var(--accent) 50%, var(--mix));
+}

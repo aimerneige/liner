@@ -150,7 +150,7 @@ await reader.click('.drawer button:has-text("更多设置")') // closes Now Play
 await reader.waitForURL('**/settings/playback')
 await reader.waitForSelector('.np', { state: 'detached' })
 assert.equal(await reader.locator('.ai-settings').count(), 0)
-assert.equal(await status(reader, 'PATCH', '/songs/test/lyrics/ai-translation', {}), 403)
+assert.equal(await status(reader, 'POST', '/songs/test/lyrics/translations/en/ai', {}), 403)
 await reader.goto(`${base}/cabinet`)
 await reader.waitForSelector('.spine')
 assert.equal(await reader.locator('button:has-text("整理唱片柜")').count(), 0)

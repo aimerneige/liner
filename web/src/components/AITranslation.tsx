@@ -1,21 +1,29 @@
 import { ArrowLeft, Check, ChevronDown, Copy, Settings2, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { LyricsPayload } from '../api/client'
-import { LOCALE_LIST, useI18n, useT, type Locale } from '../i18n'
+import { useI18n } from '../i18n'
 import { configKey, readConfig, translationPresets, translationPrompt, validEndpoint, type TranslationConfig } from '../lyrics/ai'
+import { COMMON_LANGS, langName } from '../lyrics/langs'
 import { translateSong, useTranslating } from '../lyrics/translate'
 import type { Lyrics } from '../lyrics/types'
 import { toast, useUI } from '../store/ui'
 import { Select } from './Select'
 import './ai-translation.css'
 
-function Target({ value, onChange }: { value: Locale; onChange: (target: Locale) => void }) {
-  const t = useT()
+/** the language to translate into; `taken` ones the song already has */
+function Target({ value, onChange, taken = [] }: { value: string; onChange: (target: string) => void; taken?: readonly string[] }) {
+  const { t, locale } = useI18n()
+  const langs = COMMON_LANGS.includes(value) ? COMMON_LANGS : [value, ...COMMON_LANGS]
   return (
     <div className="ai-row">
       <span>{t('lyrics.ai.target')}</span>
       <Select value={value} onChange={onChange} aria-label={t('lyrics.ai.target')}
-        options={LOCALE_LIST.map(({ code, label }) => ({ value: code, label }))} />
+        options={langs.map((code) => ({
+          value: code,
+          label: taken.includes(code) ? `${langName(code, locale)} · ${t('lyrics.translations.exists')}` : langName(code, locale),
+          text: langName(code, locale),
+          disabled: taken.includes(code),
+        }))} />
     </div>
   )
 }
@@ -106,7 +114,11 @@ interface Props {
 export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props) {
   const { t, locale } = useI18n()
   const username = useUI((s) => s.me?.username ?? '')
+  const taken = (source.translations ?? []).map((tr) => tr.lang)
   const [config, setConfig] = useState(() => readConfig(username, locale))
+  // the configured language, unless the song already has it
+  const [target, setTarget] = useState(() =>
+    [config.target, locale, 'en', ...COMMON_LANGS].find((l) => !taken.includes(l)) ?? config.target)
   const [settings, setSettings] = useState(false)
   const [result, setResult] = useState('')
   const [error, setError] = useState('')
@@ -114,7 +126,7 @@ export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props
   const busy = useTranslating(songId)
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(translationPrompt(lyrics, config.target))
+      await navigator.clipboard.writeText(translationPrompt(lyrics, target))
       toast(t('lyrics.ai.copied'), 'success')
     } catch {
       setShowPrompt(true)
@@ -123,7 +135,7 @@ export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props
   const translate = async (input: string | TranslationConfig) => {
     setError('')
     try {
-      const p = await translateSong(songId, source, lyrics, input)
+      const p = await translateSong(songId, source, lyrics, target, input)
       if (p) {
         onSaved(p)
         toast(t('lyrics.panel.saved'), 'success')
@@ -139,7 +151,7 @@ export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props
         <strong><Sparkles size={16} />{t('lyrics.ai.title')}</strong>
       </div>
       <div className="ai-note">{t('lyrics.ai.shared')}</div>
-      {!settings && <Target value={config.target} onChange={(target) => setConfig({ ...config, target })} />}
+      {!settings && <Target value={target} taken={taken} onChange={(l) => { setTarget(l); setError('') }} />}
       <div className="ai-api">
         <div className="ai-row">
           <button className="btn sm ghost ai-toggle" aria-expanded={settings} disabled={busy} onClick={() => setSettings(!settings)}>
@@ -152,7 +164,12 @@ export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props
             </button>
           )}
         </div>
-        {settings ? <TranslationSettings initial={config} onSaved={(saved) => { setConfig(saved); setSettings(false); setError('') }} />
+        {settings ? <TranslationSettings initial={config} onSaved={(saved) => {
+          setConfig(saved)
+          if (!taken.includes(saved.target)) setTarget(saved.target)
+          setSettings(false)
+          setError('')
+        }} />
           : config.token && <div className="ai-note">{config.model} · {config.endpoint}</div>}
       </div>
       {busy && <div role="status"><span className="spinner" /> {t('lyrics.ai.busy')}</div>}
@@ -163,7 +180,7 @@ export function AITranslation({ songId, source, lyrics, onSaved, onBack }: Props
       </div>
       {showPrompt && <label className="field">
         {t('lyrics.ai.fallback')}
-        <textarea className="textarea" readOnly onFocus={(e) => e.target.select()} value={translationPrompt(lyrics, config.target)} />
+        <textarea className="textarea" readOnly onFocus={(e) => e.target.select()} value={translationPrompt(lyrics, target)} />
       </label>}
       <textarea className="textarea" rows={7} aria-label={t('lyrics.ai.paste')} placeholder={t('lyrics.ai.paste')}
         value={result} spellCheck={false} disabled={busy} onChange={(e) => { setResult(e.target.value); setError('') }} />

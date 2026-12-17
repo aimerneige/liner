@@ -262,3 +262,13 @@ button.chip {
 .bg-photo-hint {
   margin: -4px 0 2px;
 }
+/* the shown translation's language, beside the translation toggle */
+.ib.tr-lang {
+  width: auto;
+  min-width: 34px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}

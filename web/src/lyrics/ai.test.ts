@@ -17,25 +17,31 @@ describe('AI lyric translation', () => {
     vi.unstubAllGlobals()
   })
 
-  it('skips existing, embedded, unavailable, borrowed and instrumental lyrics', () => {
-    expect(canTranslate(source, lyrics)).toBe(true)
-    for (const patch of [{ translation: 'words' }, { borrowedFrom: 'voice' }, { instrumental: true }, { found: false }, { content: '' }]) {
-      expect(canTranslate({ ...source, ...patch }, lyrics)).toBe(false)
+  it('translates into each language once, and skips unavailable, borrowed and instrumental lyrics', () => {
+    expect(canTranslate(source, lyrics, 'zh-CN')).toBe(true)
+    // a NetEase Chinese translation leaves English open
+    const netease = { ...source, translations: [{ lang: 'zh-CN', content: '[00:01.12]你好' }] }
+    expect(canTranslate(netease, lyrics, 'zh-CN')).toBe(false)
+    expect(canTranslate(netease, lyrics, 'en')).toBe(true)
+    expect(canTranslate(source, lyrics, 'und')).toBe(false)
+    expect(canTranslate(source, lyrics, 'not a tag')).toBe(false)
+    for (const patch of [{ borrowedFrom: 'voice' }, { instrumental: true }, { found: false }, { content: '' }]) {
+      expect(canTranslate({ ...source, ...patch }, lyrics, 'en')).toBe(false)
     }
+    // a translation inside the lyric file is of no known language
     const bilingual = { ...source, content: '[00:01]Hello\n[00:01]你好' }
-    expect(canTranslate(bilingual, buildLyrics(bilingual))).toBe(false)
-    const ttml = { ...source, content: '<tt><p begin="1s">Hi<span role="x-translation">你好</span></p></tt>' }
-    expect(canTranslate(ttml, buildLyrics(ttml))).toBe(false)
+    expect(canTranslate(bilingual, buildLyrics(bilingual), 'en')).toBe(true)
   })
 
   it('omits metadata, retains repeats and restores millisecond timing and original offsets', () => {
     const prompt = translationPrompt(lyrics, 'zh-CN')
     expect(prompt).toContain('简体中文')
+    expect(translationPrompt(lyrics, 'pt-BR')).toContain('into Brazilian Portuguese (pt-BR)')
     expect(prompt).toContain('[1] Hello world\n[2] Again\n[3] Again')
     expect(prompt).not.toMatch(/00:|offset|roman/)
     const translation = translationResult(lyrics, '```text\r\n' + result + '\n```')
     expect(translation).toBe('[00:01.123]你好，世界\n[01:00.400]再次\n[01:02.120]再次')
-    const saved = buildLyrics({ ...source, translation, translationAI: true })!
+    const saved = buildLyrics(source, 0, { lang: 'zh-CN', content: translation, ai: true })!
     expect(saved.hasTranslation).toBe(true)
     expect(saved.lines[0].romanization).toBe('roman')
     expect(saved.lines[0].words).toEqual(lyrics.lines[0].words)
@@ -50,7 +56,7 @@ describe('AI lyric translation', () => {
   it.each(['one\ntwo', '<tt><p begin="2s">one</p><p begin="2s">two</p></tt>'])('aligns plain and simultaneous lines %s', (content) => {
     const original = { ...source, content }
     const translation = translationResult(buildLyrics(original, 90)!, '[1] 一\n[2] 二')
-    const saved = buildLyrics({ ...original, translation, translationAI: true }, 120)!
+    const saved = buildLyrics(original, 120, { lang: 'zh-CN', content: translation, ai: true })!
     expect(saved.lines.map((l) => l.translation)).toEqual(['一', '二'])
   })
 

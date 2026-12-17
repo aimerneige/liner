@@ -44,6 +44,7 @@ export function NowPlaying() {
   const lyrics = usePlayer((s) => s.lyrics)
   const status = usePlayer((s) => s.lyricsStatus)
   const payload = usePlayer((s) => s.lyricsPayload)
+  const shownTranslation = usePlayer((s) => s.lyricsTranslation)
   const translating = useTranslating(song?.id)
   const previewing = usePlayer((s) => s.previewing)
   const canEdit = useUI((s) => s.me?.canEdit ?? false)
@@ -359,7 +360,7 @@ export function NowPlaying() {
           {!artwork && <div className="np-badges">
             {previewing && <span className="np-badge warn">{t('player.nowPlaying.previewing')}</span>}
             {!bookletOpen && !previewing && translating && <span className="np-badge" role="status">{t('lyrics.ai.busy')}</span>}
-            {!bookletOpen && payload?.translationAI && settings.showTranslation && lyrics?.hasTranslation && (
+            {!bookletOpen && shownTranslation?.ai && settings.showTranslation && lyrics?.hasTranslation && (
               <span className="np-badge">{t('lyrics.ai.title')}</span>
             )}
             {!bookletOpen && status === 'loading' && <span className="np-badge">{t('player.nowPlaying.loadingLyrics')}</span>}

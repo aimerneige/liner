@@ -18,6 +18,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react'
+import { useTranslationChoice } from '../lyrics/useTranslationChoice'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { sized } from '../api/client'
@@ -78,6 +79,7 @@ export function MobileControls({
   const { style, showTranslation } = useStore((s) => s.settings)
   const set = useStore((s) => s.set)
   const setSetting = useStore((s) => s.setSetting)
+  const translations = useTranslationChoice()
   const navigate = useNavigate()
   const location = useLocation()
   const [tools, setTools] = useState(false)
@@ -188,6 +190,12 @@ export function MobileControls({
             <Languages />
             {t('lyrics.lumina.settings.showTranslation')}
           </button>
+          {translations.list.length > 1 && showTranslation && (
+            <button className="sheet-action" onClick={translations.next}>
+              <Languages />
+              {t('lyrics.translations.switch', { lang: translations.name })}
+            </button>
+          )}
           <button className="sheet-action" onClick={() => open('settings')}>
             <Settings />
             {t('common.nav.settings')}

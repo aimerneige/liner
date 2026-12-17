@@ -105,6 +105,8 @@ export interface Settings {
   bgMode: BgMode
   bgDim: number
   showTranslation: boolean
+  /** which translation to show: a language tag, or 'auto' for the interface language */
+  translationPref: string
   showRoman: boolean
   showSpectrum: boolean
   pangu: boolean
@@ -137,6 +139,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bgMode: 'auto',
   bgDim: 0.35,
   showTranslation: true,
+  translationPref: 'auto',
   showRoman: true,
   showSpectrum: true,
   pangu: true,

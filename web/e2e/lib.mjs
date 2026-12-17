@@ -88,7 +88,7 @@ export async function mockLyrics(page) {
             source: 'manual',
             format: 'lrc',
             content: lines(['夜の街に光が落ちる', '静かな風が頬を撫でた', 'まだ見ぬ朝を待ちながら', '僕らは歩き続ける']),
-            translation: lines(['光落在夜晚的街道', '静静的风拂过脸颊', '等待着未曾见过的清晨', '我们继续前行']),
+            translations: [{ lang: 'zh-CN', content: lines(['光落在夜晚的街道', '静静的风拂过脸颊', '等待着未曾见过的清晨', '我们继续前行']) }],
             romaji: lines(['yoru no machi ni hikari ga ochiru', 'shizuka na kaze ga hoo o nadeta', 'mada minu asa o machinagara', 'bokura wa arukitsuzukeru']),
             offsetMs: 0,
             instrumental: false,

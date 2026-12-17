@@ -10,6 +10,7 @@ import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
 import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume, StyleLogo } from './Icons'
+import { useTranslationChoice } from '../../lyrics/useTranslationChoice'
 
 export function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen()
@@ -108,6 +109,7 @@ export function Controls({
   const P = usePlayer.getState()
   const settings = useStore((s) => s.settings)
   const set = useStore((s) => s.set)
+  const translations = useTranslationChoice()
   const setSetting = useStore((s) => s.setSetting)
   const panel = useStore((s) => s.panel)
   const setOffset = useStore((s) => s.setOffset)
@@ -221,6 +223,16 @@ export function Controls({
           >
             <ITrans />
           </button>
+          {translations.list.length > 1 && settings.showTranslation && (
+            <button
+              className="ib tr-lang"
+              onClick={translations.next}
+              title={t('lyrics.translations.switch', { lang: translations.name })}
+              aria-label={t('lyrics.translations.switch', { lang: translations.name })}
+            >
+              {translations.shown?.lang}
+            </button>
+          )}
           <button
             className={'ib style-btn' + (panel === 'styles' ? ' on' : '')}
             onClick={() => togglePanel('styles')}

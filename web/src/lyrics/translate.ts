@@ -13,18 +13,19 @@ const useJobs = create<{ pending: Set<string> }>(() => ({ pending: new Set() }))
 export const useTranslating = (id?: string) => useJobs((s) => !!id && s.pending.has(id))
 const attempted = new WeakSet<LyricsPayload>()
 
-export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, input: TranslationConfig | string) {
+/** Translate the song's lyric into `target` (by API, or from a pasted reply) and save it beside its other translations. */
+export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, target: string, input: TranslationConfig | string) {
   const user = useUI.getState().me
-  if (!user?.canEdit || !canTranslate(source, lyrics) || useJobs.getState().pending.has(id)) return
+  if (!user?.canEdit || !canTranslate(source, lyrics, target) || useJobs.getState().pending.has(id)) return
   attempted.add(source)
   useJobs.setState((s) => ({ pending: new Set(s.pending).add(id) }))
   try {
     const translation = typeof input === 'string'
       ? translationResult(lyrics, input)
-      : await requestTranslation(input, lyrics, AbortSignal.timeout(120000))
+      : await requestTranslation({ ...input, target }, lyrics, AbortSignal.timeout(120000))
     const me = useUI.getState().me
     if (!me?.canEdit || me.username !== user.username) return
-    return await api.addAITranslation(id, source, translation)
+    return await api.addAITranslation(id, target, source, translation)
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) throw new Error(t('lyrics.ai.conflict'))
     throw e
@@ -50,8 +51,8 @@ export function useAutoTranslation() {
       if (!player.playing || player.previewing || song?.id !== id || player.lyricsPayload !== source || attempted.has(source)) return
       if (useUI.getState().me?.username !== username || useLumina.getState().panel === 'lyrics') return
       const config = readConfig(username, useI18nStore.getState().locale)
-      if (!config.auto || !canTranslate(source, player.lyrics)) return
-      void translateSong(id, source, player.lyrics, config).then((saved) => {
+      if (!config.auto || !canTranslate(source, player.lyrics, config.target)) return
+      void translateSong(id, source, player.lyrics, config.target, config).then((saved) => {
         if (!saved) return
         const current = usePlayer.getState()
         if (current.current()?.id === id && !current.previewing && current.lyricsPayload?.content === source.content) {

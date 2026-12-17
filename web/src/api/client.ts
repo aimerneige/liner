@@ -407,8 +407,8 @@ export interface LyricsPayload {
   sourceId?: string
   format?: string
   content?: string
-  translation?: string
-  translationAI?: boolean
+  /** one per language, ordered by tag */
+  translations?: LyricTranslation[]
   romaji?: string
   offsetMs: number
   credits?: string
@@ -419,6 +419,21 @@ export interface LyricsPayload {
   borrowedFrom?: string
   updatedAt?: string
   updatedBy?: string
+}
+
+export interface LyricTranslation {
+  /** BCP 47 tag; 'und' when nobody said which language it is */
+  lang: string
+  /** line-synced LRC, aligned to the lyric by timestamp */
+  content: string
+  ai?: boolean
+  updatedAt?: string
+  updatedBy?: string
+}
+
+/** what saving lyrics takes: all translations, which replace the song's */
+export type LyricsInput = Partial<Omit<LyricsPayload, 'translations'>> & {
+  translations?: Pick<LyricTranslation, 'lang' | 'content' | 'ai'>[]
 }
 
 export interface VocalLink {
@@ -454,6 +469,8 @@ export interface LyricsCandidate {
   plain?: string
   wordSynced: boolean
   translation?: string
+  /** the translation's language, when the provider says */
+  translationLang?: string
   romaji?: string
   credits?: string
   score: number
@@ -738,10 +755,10 @@ export const api = {
 
   lyrics: (songId: string, signal?: AbortSignal) =>
     request<LyricsPayload>('GET', `/songs/${encodeURIComponent(songId)}/lyrics`, undefined, signal),
-  saveLyrics: (songId: string, body: Partial<LyricsPayload>) =>
+  saveLyrics: (songId: string, body: LyricsInput) =>
     request<LyricsPayload>('PUT', `/songs/${encodeURIComponent(songId)}/lyrics`, body),
-  addAITranslation: (songId: string, source: LyricsPayload, translation: string) =>
-    request<LyricsPayload>('PATCH', `/songs/${encodeURIComponent(songId)}/lyrics/ai-translation`, {
+  addAITranslation: (songId: string, lang: string, source: LyricsPayload, translation: string) =>
+    request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/translations/${encodeURIComponent(lang)}/ai`, {
       content: source.content, stored: source.stored, translation,
     }),
   deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),

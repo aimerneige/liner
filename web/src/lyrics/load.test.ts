@@ -6,18 +6,25 @@ const base = { found: true, stored: true, offsetMs: 0, instrumental: false }
 
 describe('buildLyrics', () => {
   it('merges translation and romaji by timestamp', () => {
+    const translation = { lang: 'zh-CN', content: '[00:01.02]如果是梦\n[00:05.00]该有多好' }
     const ly = buildLyrics({
       ...base,
       format: 'lrc',
       content: '[00:01.00]夢ならば\n[00:05.00]どれほど',
-      translation: '[00:01.02]如果是梦\n[00:05.00]该有多好',
+      translations: [translation],
       romaji: '[00:01.00]yume naraba',
-    })!
+    }, 0, translation)!
     expect(ly.lines).toHaveLength(2)
     expect(ly.lines[0].translation).toBe('如果是梦')
     expect(ly.lines[1].translation).toBe('该有多好')
     expect(ly.lines[0].romanization).toBe('yume naraba')
     expect(ly.lines[1].romanization).toBeUndefined()
+  })
+
+  it('shows a saved translation in place of the one inside the lyric file', () => {
+    const content = '[00:01.00]Hello\n[00:01.00]你好'
+    expect(buildLyrics({ ...base, content })!.lines[0].translation).toBe('你好')
+    expect(buildLyrics({ ...base, content }, 0, { lang: 'ja', content: '[00:01.00]こんにちは' })!.lines[0].translation).toBe('こんにちは')
   })
 
   it('parses enhanced LRC word timing with a closing tag', () => {

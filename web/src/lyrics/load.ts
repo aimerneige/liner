@@ -1,4 +1,4 @@
-import type { LyricsPayload } from '../api/client'
+import type { LyricTranslation, LyricsPayload } from '../api/client'
 import { parseLyrics } from './parsers'
 import type { LyricLine, Lyrics } from './types'
 
@@ -42,7 +42,11 @@ export function mergeSecondary(base: Lyrics, src: string, field: 'translation' |
   return { ...base, lines, hasTranslation: base.hasTranslation || field === 'translation' }
 }
 
-export function buildLyrics(p: LyricsPayload | undefined, duration = 0): Lyrics | undefined {
+/**
+ * The lyric to show, with `translation` (one of p.translations) on its lines.
+ * A saved translation takes the place of any the lyric file carries itself.
+ */
+export function buildLyrics(p: LyricsPayload | undefined, duration = 0, translation?: LyricTranslation): Lyrics | undefined {
   if (!p?.found || !p.content?.trim()) return undefined
   let ly: Lyrics
   try {
@@ -51,7 +55,10 @@ export function buildLyrics(p: LyricsPayload | undefined, duration = 0): Lyrics 
     console.warn('[lyrics] parse failed', e)
     return undefined
   }
-  if (p.translation) ly = p.translationAI ? mergeAI(ly, p.translation) : mergeSecondary(ly, p.translation, 'translation')
+  if (translation?.content.trim()) {
+    ly = { ...ly, lines: ly.lines.map((l) => ({ ...l, translation: undefined })), hasTranslation: false }
+    ly = translation.ai ? mergeAI(ly, translation.content) : mergeSecondary(ly, translation.content, 'translation')
+  }
   if (p.romaji) ly = mergeSecondary(ly, p.romaji, 'romanization')
   return ly.lines.length ? ly : undefined
 }
