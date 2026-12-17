@@ -169,6 +169,9 @@ export const settings = {
       confirm: '切り替える',
     },
   },
+  files: {
+    title: '音楽ファイル',
+  },
   users: {
     title: 'ユーザー',
     you: 'あなた',

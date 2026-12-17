@@ -169,6 +169,9 @@ export const settings = {
       confirm: 'Changer',
     },
   },
+  files: {
+    title: 'Fichiers musicaux',
+  },
   users: {
     title: 'Utilisateurs',
     you: 'Vous',

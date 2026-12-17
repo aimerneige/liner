@@ -22,6 +22,9 @@ type Config struct {
 	DataDir string
 	// FontDir holds fonts served to signed-in users (default <DataDir>/fonts).
 	FontDir string
+	// MusicDir is the music folder, mounted writable, for the tag editor that
+	// rewrites the tags inside the files. Empty turns the tag editor off.
+	MusicDir string
 
 	// Navidrome (Subsonic API) base URL, e.g. http://localhost:4533, and the
 	// account Liner uses there. Defaults for the connection on the settings page.
@@ -63,6 +66,7 @@ func Load() Config {
 		DBDSN:                dsn,
 		DataDir:              dataDir,
 		FontDir:              env("LINER_FONT_DIR", filepath.Join(dataDir, "fonts")),
+		MusicDir:             env("LINER_MUSIC_DIR", ""),
 		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
 		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),
 		NavidromeUser:        env("LINER_NAVIDROME_USER", ""),

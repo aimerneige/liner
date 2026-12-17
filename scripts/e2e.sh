@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots mobile cabinet packaging styles visuals vinyl cd offset alac artist-refresh song-titles artist-split library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots mobile cabinet packaging styles visuals vinyl cd offset alac artist-refresh song-titles artist-split library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales tags)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
@@ -96,6 +96,11 @@ for t in "${TESTS[@]}"; do
   # settings.mjs goes through the first-run setup itself
   PRESET=(LINER_ADMIN_USER=admin LINER_ADMIN_PASSWORD="$PASS" LINER_NAVIDROME_USER=admin LINER_NAVIDROME_PASSWORD="$PASS")
   [ "$t" != settings ] || PRESET=()
+  # the tag editor writes into a copy of the library, never into dev/music
+  if [ "$t" = tags ]; then
+    rm -rf "$WORK/tags-music" && cp -r dev/music "$WORK/tags-music"
+    PRESET+=(LINER_MUSIC_DIR="$WORK/tags-music")
+  fi
   case $t in
     *-fixture) ;; # brings its own server
     *)

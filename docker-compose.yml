@@ -24,6 +24,10 @@ services:
       # First Liner administrator, instead of creating it in the browser
       # LINER_ADMIN_USER: admin
       # LINER_ADMIN_PASSWORD: ...
+      # Tag editor (Settings > Music files) rewrites the tags inside the music
+      # files: uncomment, mount ./music writable below, and make PUID/PGID the
+      # owner of the music files (0 with rootless Docker)
+      # LINER_MUSIC_DIR: /music
       # Owner of ./liner-data on the host (run `id` to see yours); default 1000
       # PUID: 1000
       # PGID: 1000
@@ -36,6 +40,8 @@ services:
       # LINER_DB_DSN: liner:liner@tcp(mysql:3306)/liner
     volumes:
       - ./liner-data:/data
+      # for the tag editor, with LINER_MUSIC_DIR; not :ro
+      # - ./music:/music
       # Fonts for Liner's users only (e.g. commercial ones): TTF / OTF / WOFF / WOFF2
       - ./fonts:/fonts:ro
     depends_on:

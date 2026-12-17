@@ -169,6 +169,9 @@ export const settings = {
       confirm: 'Switch',
     },
   },
+  files: {
+    title: 'Music files',
+  },
   users: {
     title: 'Users',
     you: 'You',

@@ -169,6 +169,9 @@ export const settings = {
       confirm: 'Переключить',
     },
   },
+  files: {
+    title: 'Музыкальные файлы',
+  },
   users: {
     title: 'Пользователи',
     you: 'Вы',

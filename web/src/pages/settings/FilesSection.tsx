@@ -1,0 +1,47 @@
+import { ArrowRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { tagsApi, type TagsStatus } from '../../api/client'
+import { useT } from '../../i18n'
+import { TagsStatusNote } from '../tags/TagsStatusNote'
+import { Group, Row } from './parts'
+import '../tags/tags.css'
+
+/** The way into the tag editor, which writes into the music files. */
+export function FilesSection() {
+  const t = useT()
+  const [status, setStatus] = useState<TagsStatus>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    tagsApi.status().then(setStatus, (e) => setError((e as Error).message))
+  }, [])
+
+  return (
+    <>
+      <Group>
+        <Row label={t('tags.title')} hint={t('tags.section.intro')}>
+          {status?.ready && status.writable ? (
+            <Link className="btn primary" to="/tags">
+              {t('tags.section.open')} <ArrowRight size={16} />
+            </Link>
+          ) : (
+            <button className="btn" disabled>
+              {t('tags.section.open')}
+            </button>
+          )}
+        </Row>
+        <div className="tg-notice in-card" role="note">
+          <span>{t('tags.warning')}</span>
+        </div>
+      </Group>
+      <Group title={t('tags.section.folder')}>
+        <div className="tg-status-card">
+          {error && <div className="tg-err">{error}</div>}
+          {!status && !error && <div className="skel" style={{ height: 40 }} />}
+          {status && <TagsStatusNote status={status} />}
+          <p className="faint tg-small">{t('tags.section.rescan')}</p>
+        </div>
+      </Group>
+    </>
+  )
+}

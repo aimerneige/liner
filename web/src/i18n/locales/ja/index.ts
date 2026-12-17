@@ -6,6 +6,7 @@ import { packaging } from './packaging'
 import { player } from './player'
 import { settings } from './settings'
 import { stats } from './stats'
+import { tags } from './tags'
 
 export const ja = {
   common,
@@ -15,4 +16,5 @@ export const ja = {
   lyrics,
   settings,
   stats,
+  tags,
 } satisfies TranslationSchema

@@ -939,3 +939,99 @@ export function sized(url: string | undefined, size: number): string | undefined
   if (url.startsWith('/api/cover/') || (url.startsWith('/api/assets/') && size <= MAX_ASSET_COPY)) return `${url}${url.includes('?') ? '&' : '?'}size=${size}`
   return url
 }
+
+// --- tag editor: the tags inside the music files (administrators) ---
+
+/** a tag's values; most tags have one */
+export type FileTags = Record<string, string[]>
+
+export interface TagFile {
+  name: string
+  /** relative to the music folder */
+  path: string
+  size: number
+  modTime: string
+  format: string
+  duration: number
+  bitrate: number
+  sampleRate: number
+  channels: number
+  bitDepth: number
+  /** embedded pictures */
+  images: number
+  tags: FileTags
+  error?: string
+}
+
+export interface TagFolder {
+  path: string
+  dirs: { name: string; path: string }[]
+  files: TagFile[]
+}
+
+export interface TagsStatus {
+  /** LINER_MUSIC_DIR is set */
+  configured: boolean
+  ready: boolean
+  writable: boolean
+  folder?: string
+  problem?: string
+}
+
+export interface EncodingResult {
+  id: string
+  valid: number
+  invalid: number
+  score: number
+  gain: number
+  texts: string[]
+  /** characters were lost ("?") before the tag was written */
+  lossy: boolean
+}
+
+export interface EncodingAnalysis {
+  suspects: boolean[]
+  results: EncodingResult[]
+}
+
+/** new values for some tags of one file; [] removes a tag */
+export interface TagChange {
+  path: string
+  tags: FileTags
+}
+
+export interface TagSaveResult {
+  files: TagFile[]
+  errors: { path: string; error: string; code: string }[]
+  history?: string
+  historyError?: string
+  /** Navidrome was asked to rescan */
+  scan?: boolean
+}
+
+export interface TagHistorySummary {
+  id: string
+  time: string
+  user: string
+  folder: string
+  note?: string
+  count: number
+  undoOf?: string
+  undoneBy?: string
+}
+
+export interface TagHistoryEntry extends Omit<TagHistorySummary, 'count'> {
+  files: { path: string; before: FileTags; after: FileTags }[]
+}
+
+export const tagsApi = {
+  status: () => request<TagsStatus>('GET', '/tags/status'),
+  dir: (path: string, signal?: AbortSignal) => request<TagFolder>('GET', '/tags/dir' + q({ path }), undefined, signal),
+  folders: (query: string) => request<{ folders: { path: string; audio: number }[] }>('GET', '/tags/folders' + q({ q: query })),
+  imageUrl: (path: string, version: string) => '/api/tags/image' + q({ path, v: version }),
+  encoding: (texts: string[]) => request<EncodingAnalysis>('POST', '/tags/encoding', { texts }),
+  save: (folder: string, changes: TagChange[]) => request<TagSaveResult>('POST', '/tags/save', { folder, changes }),
+  history: () => request<{ entries: TagHistorySummary[] }>('GET', '/tags/history'),
+  historyEntry: (id: string) => request<TagHistoryEntry>('GET', `/tags/history/${encodeURIComponent(id)}`),
+  undo: (id: string, force = false) => request<TagSaveResult>('POST', `/tags/history/${encodeURIComponent(id)}/undo` + q({ force: force ? 1 : undefined })),
+}

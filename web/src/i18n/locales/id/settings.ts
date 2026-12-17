@@ -169,6 +169,9 @@ export const settings = {
       confirm: 'Beralih',
     },
   },
+  files: {
+    title: 'File musik',
+  },
   users: {
     title: 'Pengguna',
     you: 'Anda',

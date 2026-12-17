@@ -169,6 +169,9 @@ export const settings = {
       confirm: 'Xác nhận chuyển',
     },
   },
+  files: {
+    title: 'Tệp nhạc',
+  },
   users: {
     title: 'Người dùng',
     you: 'Bạn',

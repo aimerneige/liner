@@ -169,6 +169,9 @@ export const settings = {
       confirm: '確認切換',
     },
   },
+  files: {
+    title: '音樂檔案',
+  },
   users: {
     title: '使用者',
     you: '你',

@@ -217,6 +217,11 @@ func (c *Client) ScanStatus(ctx context.Context, cr Creds) (*ScanStatus, error) 
 	return &r.Status, err
 }
 
+// StartScan asks Navidrome to look for changed files; it needs an admin account.
+func (c *Client) StartScan(ctx context.Context, cr Creds) error {
+	return c.Call(ctx, cr, "startScan", nil, nil)
+}
+
 // LyricsBySongID returns embedded/sidecar lyrics known to Navidrome
 // (OpenSubsonic extension). Returns nil when unsupported or absent.
 func (c *Client) LyricsBySongID(ctx context.Context, cr Creds, id string) ([]StructuredLyrics, error) {

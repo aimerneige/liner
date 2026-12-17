@@ -5,6 +5,7 @@ import { packaging } from './packaging'
 import { player } from './player'
 import { settings } from './settings'
 import { stats } from './stats'
+import { tags } from './tags'
 
 export const zhCN = {
   common,
@@ -14,4 +15,5 @@ export const zhCN = {
   lyrics,
   settings,
   stats,
+  tags,
 } as const

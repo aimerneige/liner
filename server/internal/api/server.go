@@ -54,6 +54,8 @@ type Server struct {
 	resizing chan struct{}
 
 	library librarySync
+	// tags is the tag editor; nil when no music folder is configured
+	tags *tagEditor
 	// albumShelf: the library's albums for the statistics page
 	albumShelf albumShelf
 }
@@ -74,6 +76,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		users:     newUserCache(),
 		limiter:   newFailLimiter(10),
 		library:   librarySync{wake: make(chan struct{}, 1)},
+		tags:      newTagEditor(cfg.MusicDir, cfg.DataDir),
 	}
 	s.loadSettings()
 	s.createFirstAdmin()
@@ -190,6 +193,18 @@ func (s *Server) Router() *gin.Engine {
 	adm.POST("/users", s.createUser)
 	adm.PATCH("/users", s.updateUser)
 	adm.DELETE("/users", s.deleteUser)
+
+	// the tag editor writes into the music files
+	adm.GET("/tags/status", s.tagsStatus)
+	tg := adm.Group("/tags", s.requireTags)
+	tg.GET("/dir", s.tagsDir)
+	tg.GET("/folders", s.tagsFolders)
+	tg.GET("/image", s.tagsImage)
+	tg.POST("/encoding", s.tagsEncoding)
+	tg.POST("/save", s.tagsSave)
+	tg.GET("/history", s.tagsHistoryList)
+	tg.GET("/history/:id", s.tagsHistoryGet)
+	tg.POST("/history/:id/undo", s.tagsUndo)
 
 	s.mountWeb(r)
 	return r

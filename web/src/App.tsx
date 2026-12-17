@@ -25,6 +25,7 @@ import SearchPage from './pages/SearchPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
+import TagsPage from './pages/tags/TagsPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
@@ -177,7 +178,7 @@ function Shell() {
           </div>
         </nav>}
         <main key={location.pathname} className="main" id="main-scroll">
-          {!me.connected && !location.pathname.startsWith('/settings') ? (
+          {!me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (
             <NotConnected />
           ) : (
             <Routes location={location}>
@@ -190,6 +191,7 @@ function Shell() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/stats" element={<StatsPage />} />
               {me.canEdit && <Route path="/lyrics/:songId" element={<LyricsEditorPage />} />}
+              {me.isAdmin && <Route path="/tags" element={<TagsPage />} />}
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/:section" element={<SettingsPage />} />
               <Route path="*" element={<div className="empty">{t('common.nav.notFound')}</div>} />

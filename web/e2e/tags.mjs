@@ -1,0 +1,129 @@
+// The tag editor against a writable copy of the test library (scripts/e2e.sh
+// sets LINER_MUSIC_DIR to it): settings entry, mojibake repair, file names,
+// bulk fill, the confirmation before writing, history and undo.
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+import { base, confirmYes, login, start } from './lib.mjs'
+
+const { page, open, step, shot, finish } = await start()
+await login(page)
+
+const FOLDER = '周杰倫/范特西'
+const dir = async (p = FOLDER) => (await page.request.get(base + '/api/tags/dir?path=' + encodeURIComponent(p))).json()
+const tagsOf = async (name) => (await dir()).files.find((f) => f.name === name).tags
+const cell = (col, row) => page.locator(`.tg-grid input[data-col=${col}][data-row="${row}"]`)
+const write = async () => {
+  await page.click('.tg-savebar .btn.primary')
+  await expect(page.locator('.confirm-modal')).toContainText('改写')
+  await shot('confirm-write')
+  await confirmYes(page)
+  await page.locator('.tg-savebar').waitFor({ state: 'detached' })
+}
+
+await step('settings entry', async () => {
+  await page.goto(base + '/settings/files')
+  await expect(page.locator('.settings-nav a.on')).toHaveText('音乐文件')
+  await expect(page.locator('.tg-notice')).toContainText('直接修改音乐文件')
+  await expect(page.locator('.tg-status.ok')).toBeVisible()
+  await shot('settings')
+  await page.click('a:has-text("打开标签编辑器")')
+  await page.waitForURL(/\/tags/)
+  await expect(page.locator('.tg-page .tg-notice')).toContainText('直接修改音乐文件')
+})
+
+await step('open a folder', async () => {
+  await page.locator('.tg-tree-name', { hasText: '周杰倫' }).click()
+  await page.locator('.tg-subdir', { hasText: '范特西' }).click()
+  await expect(cell('TITLE', 0)).toBeVisible()
+  await shot('folder')
+})
+
+await step('mojibake', async () => {
+  // what CP949 のぶなが looks like read as Latin-1, written straight into the files
+  const files = (await dir()).files
+  const res = await page.request.post(base + '/api/tags/save', {
+    data: { folder: FOLDER, changes: files.map((f) => ({ path: f.path, tags: { ARTIST: ['ªÎªÖªÊª¬'] } })) },
+  })
+  assert.equal((await res.json()).files.length, files.length)
+  await page.click('.tg-toolbar [aria-label="重新读取文件"]')
+  await expect(page.locator('.tg-banner')).toContainText('CP949')
+  await expect(page.locator('.tg-grid td.bad').first()).toBeVisible()
+  await page.click('.tg-banner button')
+  await expect(page.locator('.tg-enc.on')).toContainText('CP949')
+  await shot('encoding')
+  await page.click('.tg-modal-foot .btn.primary')
+  await expect(cell('ARTIST', 0)).toHaveValue('のぶなが')
+  await expect(page.locator('.tg-banner')).toHaveCount(0)
+})
+
+await step('file names', async () => {
+  await cell('TITLE', 0).fill('x')
+  await page.click('.tg-toolbar button:has-text("从文件名提取")')
+  await page.fill('#tg-pattern', '%disc%-%track% %title%')
+  await shot('filename')
+  await page.click('.tg-modal-foot .btn.primary')
+  await expect(cell('TITLE', 0)).toHaveValue('简单爱')
+  await cell('ALBUM', 0).fill('范特西 (Remaster)')
+  await expect(page.locator('.tg-savebar')).toContainText('2 个文件')
+  await write()
+  const tags = await tagsOf('1-01 简单爱.wav')
+  assert.deepEqual([tags.TITLE, tags.ARTIST, tags.ALBUM], [['简单爱'], ['のぶなが'], ['范特西 (Remaster)']])
+})
+
+let beforeBulk
+await step('bulk fill', async () => {
+  beforeBulk = await tagsOf('1-02 双截棍.wav')
+  await page.click('.tg-toolbar button:has-text("批量填写")')
+  await page.locator('.tg-batch-row', { hasText: '专辑艺术家' }).locator('input.input').fill('Various Artists')
+  await page.selectOption('.tg-batch select', 'yes')
+  await page.click('.tg-modal-foot .btn.primary')
+  await expect(cell('ALBUMARTIST', 1)).toHaveValue('Various Artists')
+  await write()
+  const tags = await tagsOf('1-02 双截棍.wav')
+  assert.deepEqual([tags.ALBUMARTIST, tags.COMPILATION], [['Various Artists'], ['1']])
+})
+
+await step('details', async () => {
+  await page.click('.tg-fname >> nth=0')
+  await expect(page.locator('.tg-details')).toBeVisible()
+  await shot('details')
+  await page.click('.tg-fname >> nth=0')
+})
+
+await step('history and undo', async () => {
+  await page.locator('.tg-head .seg button', { hasText: '历史' }).click()
+  await expect(page.locator('.tg-hist-list > li')).toHaveCount(3)
+  await page.click('.tg-hist-main >> nth=0')
+  await expect(page.locator('.tg-hist-diff')).toContainText('Various Artists')
+  await shot('history')
+  await page.click('.tg-hist-row button:has-text("撤销") >> nth=0')
+  await confirmYes(page)
+  await expect(page.locator('.toast', { hasText: '已撤销' })).toBeVisible()
+  const tags = await tagsOf('1-02 双截棍.wav')
+  assert.deepEqual(tags, beforeBulk)
+  assert.deepEqual(tags.ARTIST, ['のぶなが'])
+  await expect(page.locator('.tg-hist-list > li')).toHaveCount(4)
+})
+
+await step('unsaved edits are kept until confirmed', async () => {
+  await page.locator('.tg-head .seg button', { hasText: '编辑' }).click()
+  await cell('GENRE', 0).fill('Liner 测试流派')
+  await page.locator('.tg-tree-name', { hasText: '音乐库' }).click()
+  await expect(page.locator('.confirm-modal')).toContainText('未写入的修改')
+  await page.locator('.confirm-modal .confirm-actions .btn').first().click()
+  await expect(cell('GENRE', 0)).toHaveValue('Liner 测试流派')
+  await expect(page.locator('.tg-savebar')).toBeVisible()
+})
+
+await step('phone', async () => {
+  const phone = await open({ width: 390, height: 844 })
+  await login(phone)
+  await phone.goto(base + '/tags?p=' + encodeURIComponent(FOLDER))
+  await expect(phone.locator('.tg-grid')).toBeVisible()
+  await shot('phone', phone)
+  await phone.click('.tg-head [aria-label="文件夹"]')
+  await expect(phone.locator('.tg-side')).toBeVisible()
+  await shot('phone-folders', phone)
+})
+
+await finish()
