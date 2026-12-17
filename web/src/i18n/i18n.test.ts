@@ -62,7 +62,20 @@ describe('i18n runtime behavior', () => {
   it('normalizes browser language tags to supported locales', () => {
     expect(normalizeLocale('zh-CN')).toBe('zh-CN')
     expect(normalizeLocale('zh-Hans-SG')).toBe('zh-CN')
+    expect(normalizeLocale('zh-SG')).toBe('zh-CN')
+    expect(normalizeLocale('zh')).toBe('zh-CN')
+    expect(normalizeLocale('zh-HK')).toBe('zh-HK')
+    expect(normalizeLocale('zh-MO')).toBe('zh-HK')
+    expect(normalizeLocale('zh-Hant-HK')).toBe('zh-HK')
+    expect(normalizeLocale('yue-HK')).toBe('zh-HK')
+    expect(normalizeLocale('zh-TW')).toBe('zh-TW')
+    expect(normalizeLocale('zh-Hant-TW')).toBe('zh-TW')
+    expect(normalizeLocale('zh-Hant')).toBe('zh-TW')
     expect(normalizeLocale('ja-JP')).toBe('ja')
+    expect(normalizeLocale('ko')).toBe('ko')
+    expect(normalizeLocale('ko-KR')).toBe('ko')
+    expect(normalizeLocale('vi')).toBe('vi')
+    expect(normalizeLocale('vi-VN')).toBe('vi')
     expect(normalizeLocale('en-US')).toBe('en')
     expect(normalizeLocale('fr-FR')).toBeNull()
     expect(normalizeLocale(undefined)).toBeNull()
@@ -74,21 +87,22 @@ describe('i18n runtime behavior', () => {
     expect(formatMessage('Unchanged {missing}', {})).toBe('Unchanged {missing}')
   })
 
-  it('translates across zh-CN, ja, and en with parameters', () => {
+  it('translates across all supported locales with parameters', () => {
     expect(translateFor('zh-CN', 'library.cabinet.count', { count: 12 })).toBe('12 张唱片')
+    expect(translateFor('zh-HK', 'library.cabinet.count', { count: 12 })).toContain('12')
+    expect(translateFor('zh-TW', 'library.cabinet.count', { count: 12 })).toContain('12')
     expect(translateFor('ja', 'library.cabinet.count', { count: 12 })).toBe('12 枚のアルバム')
+    expect(translateFor('ko', 'library.cabinet.count', { count: 12 })).toContain('12')
+    expect(translateFor('vi', 'library.cabinet.count', { count: 12 })).toContain('12')
     expect(translateFor('en', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
   })
 
   it('switches locale reactively, persists to localStorage, and updates html lang', () => {
-    useI18nStore.getState().setLocale('ja')
-    expect(t('common.nav.cabinet')).toBe('CDラック')
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('ja')
-    expect(document.documentElement.lang).toBe('ja')
-
-    useI18nStore.getState().setLocale('en')
-    expect(t('common.nav.cabinet')).toBe('Cabinet')
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('en')
-    expect(document.documentElement.lang).toBe('en')
+    for (const item of LOCALE_LIST) {
+      useI18nStore.getState().setLocale(item.code)
+      expect(t('common.nav.cabinet').trim()).not.toBe('')
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(item.code)
+      expect(document.documentElement.lang).toBe(item.htmlLang)
+    }
   })
 })

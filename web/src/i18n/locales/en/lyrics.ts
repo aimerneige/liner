@@ -35,6 +35,7 @@ export const lyrics = {
     lyricsLabel: 'Lyrics',
     lyricsFormats: 'LRC / Enhanced LRC / TTML / YRC / SRT / VTT / Plain text',
     importFile: 'Import file',
+    ttmlParseError: 'Failed to parse TTML: invalid XML format',
     translationHint: 'Timestamp-aligned LRC',
     instrumentalCheck: 'Instrumental (no lyrics)',
     offsetNeedLyrics: 'Search or import lyrics first before adjusting sync offset',

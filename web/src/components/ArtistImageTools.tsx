@@ -1,7 +1,7 @@
 import { ImagePlus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { api, ApiError, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
-import { useT } from '../i18n'
+import { useI18n } from '../i18n'
 import { readArtwork } from '../packaging/readArtwork'
 import { toast } from '../store/ui'
 import { PickDialog } from './PickDialog'
@@ -14,11 +14,14 @@ interface Props {
 
 /** Editors' controls for an artist's picture: upload, fetch from Deezer, pick a match, remove. */
 export function ArtistImageTools({ artist, onChanged }: Props) {
-  const t = useT()
+  const { t, locale } = useI18n()
+  const usesMyriad = locale.startsWith('zh') || locale === 'ja' || locale === 'ko'
   const fans = (n: number) =>
     n >= 10000
-      ? t('library.artists.tools.fansTenK', { count: (n / 10000).toFixed(n >= 100000 ? 0 : 1) })
-      : t('library.artists.tools.fans', { count: n })
+      ? usesMyriad
+        ? t('library.artists.tools.fansTenK', { count: (n / 10000).toFixed(n >= 100000 ? 0 : 1) })
+        : t('library.artists.tools.fans', { count: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n) })
+      : t('library.artists.tools.fans', { count: new Intl.NumberFormat(locale).format(n) })
   const [busy, setBusy] = useState<string | null>(null)
   const [picking, setPicking] = useState<ArtistCandidate[] | null>(null)
   const [crop, cropper] = useCropper()

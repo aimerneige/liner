@@ -10,9 +10,13 @@ src/i18n/
 ├── types.ts          # Locale list, TranslationSchema, TranslationKey, TranslationParams
 ├── i18n.test.ts      # Key parity, placeholder parity, and runtime tests
 └── locales/
-    ├── zh-CN/        # Source of truth (canonical keys & placeholder types)
-    ├── ja/           # Japanese (satisfies TranslationSchema)
-    └── en/           # English (satisfies TranslationSchema)
+    ├── zh-CN/        # Simplified Chinese — source of truth (canonical keys & placeholder types)
+    ├── zh-HK/        # Traditional Chinese (Hong Kong)
+    ├── zh-TW/        # Traditional Chinese (Taiwan)
+    ├── ja/           # Japanese
+    ├── ko/           # Korean
+    ├── vi/           # Vietnamese
+    └── en/           # English
 ```
 
 Each locale is split into domain modules (`common`, `library`, `player`, `packaging`, `lyrics`, `settings`) to keep files small and avoid merge conflicts.

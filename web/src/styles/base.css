@@ -11,8 +11,8 @@
 
 :root {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans', 'Noto Sans CJK SC',
-    'Microsoft YaHei', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+    'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --accent: #8b5cf6;
   --accent-dark: #0d0b1a;
@@ -25,6 +25,28 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+:root:lang(zh-HK) {
+  --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang HK', 'PingFang TC', 'Noto Sans CJK HK',
+    'Noto Sans HK', 'Noto Sans CJK TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'Songti TC', 'Noto Serif CJK HK', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU',
+    Georgia, serif;
+}
+:root:lang(zh-TW) {
+  --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC',
+    'Microsoft JhengHei', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU', Georgia, serif;
+}
+:root:lang(ja) {
+  --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
+    'Noto Sans CJK JP', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', 'Yu Mincho', Georgia,
+    serif;
+}
+:root:lang(ko) {
+  --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR',
+    'Malgun Gothic', system-ui, sans-serif;
+  --serif: 'Libre Caslon Display', 'AppleMyungjo', 'Noto Serif CJK KR', 'Noto Serif KR', 'Batang', Georgia, serif;
 }
 
 /* ---------- themes ----------

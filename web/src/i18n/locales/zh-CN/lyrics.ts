@@ -33,6 +33,7 @@ export const lyrics = {
     lyricsLabel: '歌词',
     lyricsFormats: 'LRC / 增强 LRC / TTML / YRC / SRT / VTT / 纯文本',
     importFile: '导入文件',
+    ttmlParseError: 'TTML 解析失败：XML 格式错误',
     translationHint: '按时间戳对齐的 LRC',
     instrumentalCheck: '纯音乐（无歌词）',
     offsetNeedLyrics: '先搜索或导入歌词，再校准时间',

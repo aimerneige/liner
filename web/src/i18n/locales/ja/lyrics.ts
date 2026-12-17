@@ -35,6 +35,7 @@ export const lyrics = {
     lyricsLabel: '歌詞',
     lyricsFormats: 'LRC / 拡張 LRC / TTML / YRC / SRT / VTT / テキスト',
     importFile: 'ファイル読込',
+    ttmlParseError: 'TTML の解析に失敗しました：XML 形式が正しくありません',
     translationHint: 'タイムスタンプ同期 LRC',
     instrumentalCheck: 'インストゥルメンタル（歌詞なし）',
     offsetNeedLyrics: '先に歌詞を検索またはインポートしてからタイミングを調整してください',

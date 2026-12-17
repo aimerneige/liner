@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import type { Agent, LyricFormat, LyricLine, LyricMeta, Lyrics, VocalPart, Word } from './types'
 import { detectLang, lineWords } from './text'
 
@@ -256,7 +257,7 @@ export function parseYRC(src: string): Lyrics {
 
 export function parseTTML(src: string): Lyrics {
   const doc = new DOMParser().parseFromString(src, 'application/xml')
-  if (doc.querySelector('parsererror')) throw new Error('TTML 解析失败：XML 格式错误')
+  if (doc.querySelector('parsererror')) throw new Error(t('lyrics.panel.ttmlParseError'))
   const meta: LyricMeta = {}
   const attr = (el: Element, qname: string) => {
     if (el.hasAttribute(qname)) return el.getAttribute(qname)

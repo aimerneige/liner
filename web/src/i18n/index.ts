@@ -2,7 +2,11 @@ import { useCallback } from 'react'
 import { create } from 'zustand'
 import { en } from './locales/en'
 import { ja } from './locales/ja'
+import { ko } from './locales/ko'
+import { vi } from './locales/vi'
 import { zhCN } from './locales/zh-CN'
+import { zhHK } from './locales/zh-HK'
+import { zhTW } from './locales/zh-TW'
 import {
   LOCALE_LIST,
   SUPPORTED_LOCALES,
@@ -20,7 +24,11 @@ export const STORAGE_KEY = 'liner.locale'
 
 export const MESSAGES: Record<Locale, TranslationSchema> = {
   'zh-CN': zhCN,
+  'zh-HK': zhHK,
+  'zh-TW': zhTW,
   ja,
+  ko,
+  vi,
   en,
 }
 
@@ -35,7 +43,11 @@ function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, 
 
 const FLAT: Record<Locale, Record<string, string>> = {
   'zh-CN': flatten(zhCN),
+  'zh-HK': flatten(zhHK),
+  'zh-TW': flatten(zhTW),
   ja: flatten(ja),
+  ko: flatten(ko),
+  vi: flatten(vi),
   en: flatten(en),
 }
 
@@ -45,10 +57,18 @@ export function isSupportedLocale(value: unknown): value is Locale {
 
 export function normalizeLocale(tag: string | undefined | null): Locale | null {
   if (!tag) return null
-  const lower = tag.trim().toLowerCase()
-  if (lower.startsWith('zh')) return 'zh-CN'
-  if (lower.startsWith('ja')) return 'ja'
-  if (lower.startsWith('en')) return 'en'
+  const lower = tag.trim().toLowerCase().replace(/_/g, '-')
+  if (lower === 'yue' || lower.startsWith('yue-')) return 'zh-HK'
+  if (lower === 'zh' || lower.startsWith('zh-')) {
+    const parts = lower.split('-')
+    if (parts.includes('hk') || parts.includes('mo')) return 'zh-HK'
+    if (parts.includes('tw') || parts.includes('hant')) return 'zh-TW'
+    return 'zh-CN'
+  }
+  if (lower === 'ja' || lower.startsWith('ja-')) return 'ja'
+  if (lower === 'ko' || lower.startsWith('ko-')) return 'ko'
+  if (lower === 'vi' || lower.startsWith('vi-')) return 'vi'
+  if (lower === 'en' || lower.startsWith('en-')) return 'en'
   return null
 }
 

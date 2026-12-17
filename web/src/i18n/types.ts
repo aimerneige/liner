@@ -1,6 +1,6 @@
 import type { zhCN } from './locales/zh-CN'
 
-export const SUPPORTED_LOCALES = ['zh-CN', 'ja', 'en'] as const
+export const SUPPORTED_LOCALES = ['zh-CN', 'zh-HK', 'zh-TW', 'ja', 'ko', 'vi', 'en'] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 
@@ -12,8 +12,12 @@ export interface LocaleMeta {
 }
 
 export const LOCALE_LIST: readonly LocaleMeta[] = [
-  { code: 'zh-CN', label: '简体中文', shortLabel: '中', htmlLang: 'zh-CN' },
+  { code: 'zh-CN', label: '简体中文', shortLabel: '简', htmlLang: 'zh-CN' },
+  { code: 'zh-HK', label: '繁體中文（香港）', shortLabel: '港', htmlLang: 'zh-HK' },
+  { code: 'zh-TW', label: '繁體中文（台灣）', shortLabel: '台', htmlLang: 'zh-TW' },
   { code: 'ja', label: '日本語', shortLabel: '日', htmlLang: 'ja' },
+  { code: 'ko', label: '한국어', shortLabel: '한', htmlLang: 'ko' },
+  { code: 'vi', label: 'Tiếng Việt', shortLabel: 'VI', htmlLang: 'vi' },
   { code: 'en', label: 'English', shortLabel: 'EN', htmlLang: 'en' },
 ] as const
 

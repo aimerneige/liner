@@ -32,7 +32,7 @@ import {
 import { FONT_LANGS, type FontLang } from '../core/fontLang'
 import { useStore, type BuiltinFontId } from '../core/store'
 import type { SongLang } from '../core/songLang'
-import { useT } from '../../i18n'
+import { useI18n } from '../../i18n'
 
 const SAMPLE = '光の歌 Lumina'
 /** the sample in the language the font is picked for */
@@ -77,7 +77,8 @@ export function FontPicker({
   lang?: SongLang | null
   forTranslation?: boolean
 }) {
-  const t = useT()
+  const { t, locale } = useI18n()
+  const listSep = locale.startsWith('zh') || locale === 'ja' ? '、' : ', '
   const style = useStore((s) => s.settings.style)
   const lyricFont = useStore((s) => s.settings.font)
   const sample = lang ? SAMPLES[lang] : SAMPLE
@@ -112,10 +113,10 @@ export function FontPicker({
       const r = await addLocalFonts(files)
       if (r.added.length) {
         const fams = useCustomFonts.getState().local ?? []
-        toast(t('lyrics.lumina.settings.fontAdded', { names: r.added.map((k) => customLabel(fams.find((f) => f.key === k) ?? { family: k.slice(6) })).join('、') }))
+        toast(t('lyrics.lumina.settings.fontAdded', { names: r.added.map((k) => customLabel(fams.find((f) => f.key === k) ?? { family: k.slice(6) })).join(listSep) }))
         onChange(r.added[0])
       }
-      if (r.failed.length) toast(t('lyrics.lumina.settings.fontAddFailed', { files: r.failed.join('、') }))
+      if (r.failed.length) toast(t('lyrics.lumina.settings.fontAddFailed', { files: r.failed.join(listSep) }))
     } catch {
       toast(t('lyrics.lumina.settings.fontQuota'))
     }
