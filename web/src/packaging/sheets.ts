@@ -12,7 +12,7 @@ import { getObiDimensions, OBI_DIMENSION_LIMITS, type ObiAlbum } from './obi'
 export type SheetKind = 'booklet' | 'inlay' | 'inlayInside' | 'jacket' | 'jacketInside' | 'obi' | 'slipcase' | 'page'
 /** panels stored as pictures of their own are named after their asset kind */
 export type SlicedPanel = 'front' | 'booklet_back' | 'back' | 'back_inside' | 'spine' | 'spine_right' | 'spine_inside' | 'spine_right_inside'
-export type PanelId = SlicedPanel | 'flap_back' | 'flap_spine' | 'flap_front' | 'page' | 'page_left' | 'page_right'
+export type PanelId = SlicedPanel | 'flap_back' | 'flap_spine' | 'flap_front' | 'page' | 'page_left' | 'page_right' | 'page_top' | 'page_bottom'
 
 export interface Panel {
   id: PanelId
@@ -35,7 +35,12 @@ export interface Sheet {
 /** board thickness of the paper outer case, with the play around the case in it */
 export const SLIPCASE_WALL_MM = 0.8
 
-export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
+/**
+ * `top`: booklet pages from a booklet that opens upward. The cutter only cuts
+ * across, so such scans are turned a quarter first (see turnPicture): their
+ * top page then lies on the left.
+ */
+export function getSheet(kind: SheetKind, album: ObiAlbum, top = false): Sheet {
   const spec = getCaseSpec(album)
   const spineMm = getSpineWidthMm(album)
   const spine = (id: PanelId, mm = spineMm): Panel => ({ id, mm, flex: true, maxMm: Math.max(16, mm * 2.5) })
@@ -83,7 +88,7 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
       return {
         kind,
         heightMm: 120,
-        layouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
+        layouts: [[{ id: top ? 'page_top' : 'page_left', mm: 120 }, { id: top ? 'page_bottom' : 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
       }
   }
 }

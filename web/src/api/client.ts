@@ -1,4 +1,4 @@
-import type { BookletFormat, TrayConfig } from '../packaging/types'
+import type { BookletFormat, BookletOpening, TrayConfig } from '../packaging/types'
 import { serverErrorMessage } from '../i18n'
 
 export interface Me {
@@ -282,6 +282,8 @@ export interface Packaging extends Partial<TrayConfig> {
   /** Older albums stored both the material and its colour in this field. */
   trayStyle?: 'auto' | 'clear' | 'dark' | 'white' | 'colored'
   bookletFormat?: BookletFormat
+  /** booklet and accordion: which way it opens; absent = 'side' */
+  bookletOpens?: BookletOpening
   spineWidthMm?: number
   obiEnabled?: boolean
   obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }

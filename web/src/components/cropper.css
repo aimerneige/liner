@@ -319,3 +319,7 @@
     width: 64px;
   }
 }
+.artwork-cropper header p.cut-note {
+  white-space: normal;
+  color: var(--text-2);
+}

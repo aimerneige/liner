@@ -12,6 +12,8 @@ import './cropper.css'
 export interface CutRequest {
   source: string
   name: string
+  /** shown under the name, e.g. that the scan was turned */
+  note?: string
   sheet: Sheet
   /** where the lines were last time, when an uploaded sheet is cut again */
   initial?: { layout: number; lines: number[] }
@@ -33,7 +35,7 @@ const MIN_HEIGHT = 0.05
  * The one way printed sheets are cut: the whole scan stays in view, solid lines
  * go on the edges of the paper and dashed lines on its folds.
  */
-export function SheetCutter({ source, name, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
+export function SheetCutter({ source, name, note, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
   onComplete: (cut: SheetCut | null) => void
 }) {
   const t = useT()
@@ -212,6 +214,7 @@ export function SheetCutter({ source, name, sheet, initial, current = 1, total =
         <div>
           <h2 id="cut-title">{t('packaging.cutter.title', { sheet: t(`packaging.sheets.names.${sheet.kind}`) })}</h2>
           <p title={name}>{name}</p>
+          {note && <p className="cut-note">{note}</p>}
         </div>
         {total > 1 && (
           <span className="chip accent" role="status">

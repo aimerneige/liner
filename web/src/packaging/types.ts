@@ -55,6 +55,8 @@ export interface BookletPage {
   imageUrl?: string
 }
 export type BookletFormat = 'booklet' | 'accordion' | 'sheet'
+/** 'side': bound / folded at a vertical edge (default); 'top': pages turn up, panels unfold downward */
+export type BookletOpening = 'side' | 'top'
 export interface ObiDimensions {
   frontWidthMm?: number
   backWidthMm?: number

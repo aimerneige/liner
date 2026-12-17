@@ -52,7 +52,8 @@ import {
   type SlicedPanel,
 } from '../packaging/sheets'
 import { BookletReader } from './BookletReader'
-import type { BookletFormat, CaseType } from '../packaging/types'
+import type { BookletFormat, BookletOpening, CaseType } from '../packaging/types'
+import { turnPicture } from '../packaging/cropArtwork'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -1199,6 +1200,9 @@ function MmRange({
 
 function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packaging) => void }) {
   const format = album.packaging?.bookletFormat ?? 'booklet'
+  const opens = album.packaging?.bookletOpens ?? 'side'
+  /** pages turn up / panels unfold downward (a poster has no single direction) */
+  const top = opens === 'top' && format !== 'sheet'
   const [preview, setPreview] = useState(false)
   const latest = useRef(album)
   latest.current = album
@@ -1245,14 +1249,19 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
       let last: BookletPage[] = pages
       let added = 0
       for (const [i, f] of files.entries()) {
+        const source = await readArtwork(f)
+        // The cutter cuts across only: a spread from a booklet that opens
+        // upward is cut lying on its side, and its pages stood up again.
         const res = await cut({
-          source: await readArtwork(f),
+          source: top ? await turnPicture(source, -90) : source,
           name: f.name,
-          sheet: getSheet('page', pack),
+          note: top ? t('packaging.cutter.turned') : undefined,
+          sheet: getSheet('page', pack, top),
           current: i + 1,
           total: files.length,
         })
-        for (const part of res?.parts ?? []) {
+        for (const cutPart of res?.parts ?? []) {
+          const part = top ? await turnPicture(cutPart, 90) : cutPart
           last = (await api.addBookletPage(album.id, { file: await dataBlob(part) })).booklet
           apply(last)
           added++
@@ -1303,11 +1312,21 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
             value, label: t(`packaging.editor.booklet.${value}`),
           }))}
         />
+        {format !== 'sheet' && (
+          <Select<BookletOpening>
+            aria-label={t('packaging.editor.booklet.opens')}
+            value={opens}
+            onChange={(bookletOpens) => set({ bookletOpens })}
+            options={(['side', 'top'] as const).map((value) => ({
+              value, label: t(value === 'top' ? 'packaging.editor.booklet.opensTop' : 'packaging.editor.booklet.opensSide'),
+            }))}
+          />
+        )}
         <button className="btn sm ghost" onClick={() => setPreview(true)} disabled={busy}>
           {t('packaging.editor.booklet.preview')}
         </button>
       </div>
-      {format !== 'booklet' && <p className="faint ed-hint">{t(format === 'sheet' ? 'packaging.editor.booklet.sheetHint' : 'packaging.editor.booklet.accordionHint')}</p>}
+      {format !== 'booklet' && <p className="faint ed-hint">{t(format === 'sheet' ? 'packaging.editor.booklet.sheetHint' : top ? 'packaging.editor.booklet.accordionHintTop' : 'packaging.editor.booklet.accordionHint')}</p>}
       {preview && <BookletReader album={{ ...album, booklet: pages }} onClose={() => setPreview(false)} />}
       <div className="ed-row">
         <button className="btn sm" onClick={() => input.current?.click()} disabled={busy}>

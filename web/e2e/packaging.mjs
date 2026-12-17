@@ -44,7 +44,7 @@ const sample = (url) =>
     const g = c.getContext('2d')
     g.drawImage(i, 0, 0)
     const at = (x, y) => '#' + [...g.getImageData(Math.round(x * (c.width - 1)), Math.round(y * (c.height - 1)), 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')
-    return { left: at(0.08, 0.1), right: at(0.92, 0.1), top: at(0.5, 0.02), aspect: c.width / c.height }
+    return { left: at(0.08, 0.1), right: at(0.92, 0.1), top: at(0.5, 0.02), bottom: at(0.5, 0.98), aspect: c.width / c.height }
   }, url)
 
 const detail = () => page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
@@ -248,6 +248,47 @@ await step('pages', async () => {
   const colours = []
   for (const x of pages) colours.push((await sample(x.imageUrl)).top)
   assert.deepEqual(colours, ['#aa0000', '#0000aa', '#00aa00'])
+})
+
+await step('pages from the top', async () => {
+  // a booklet bound at the top: its spread is scanned one page above the other,
+  // each page two-tone so a page turned the wrong way would show
+  await page.locator('#ed-booklet button[aria-label="翻开方向"]').click()
+  await page.getByRole('option', { name: '上下翻开' }).click()
+  await page.waitForTimeout(600)
+  const spread = await page
+    .evaluate(() => {
+      const c = document.createElement('canvas')
+      c.width = 960
+      c.height = 1920
+      const g = c.getContext('2d')
+      ;['#aa0000', '#ffaa00', '#0000aa', '#00aaaa'].forEach((colour, i) => {
+        g.fillStyle = colour
+        g.fillRect(0, i * 480, 960, 480)
+      })
+      return c.toDataURL('image/png').split(',')[1]
+    })
+    .then((s) => Buffer.from(s, 'base64'))
+  const before = (await detail()).booklet.length
+  await page.locator('#ed-booklet input[type=file]').setInputFiles({ name: 'top.png', mimeType: 'image/png', buffer: spread })
+  await page.waitForSelector('.cutter .cut-line.fold')
+  await page.waitForSelector('.cutter .cut-note')
+  await page.waitForTimeout(400)
+  await shot('9b-cut-pages-top')
+  await page.click('.cutter .crop-apply')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+  await page.waitForTimeout(800)
+  const pages = (await detail()).booklet.slice(before)
+  assert.equal(pages.length, 2)
+  const seen = []
+  for (const x of pages) {
+    const s = await sample(x.imageUrl)
+    seen.push([s.top, s.bottom, Math.round(s.aspect * 10) / 10])
+  }
+  assert.deepEqual(seen, [['#aa0000', '#ffaa00', 1], ['#0000aa', '#00aaaa', 1]])
+  await page.locator('#ed-booklet button[aria-label="翻开方向"]').click()
+  await page.getByRole('option', { name: '左右翻开' }).click()
+  await page.waitForTimeout(600)
 })
 
 await step('cabinet', async () => {

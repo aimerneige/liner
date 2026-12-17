@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { ChevronLeft, ChevronRight, Disc3, Grid2X2, RotateCcw, ZoomIn, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Disc3, Grid2X2, RotateCcw, ZoomIn, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail } from '../api/client'
@@ -48,6 +48,9 @@ function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
  * Square CD booklet with real page turns. Wide screens show a two-page spread:
  * spread s has page 2s-1 on the left and 2s on the right; a turning leaf carries
  * the old right page on its front and the next left page on its back.
+ * A booklet bound at the top stacks the spread instead: 2s-1 above, 2s below,
+ * and its leaves turn up over the fold. An accordion that opens from the top
+ * unfolds downward.
  */
 export function BookletReader({
   album,
@@ -69,6 +72,8 @@ export function BookletReader({
   const turned = useLastingLook(album, 'booklet', lookFrom)
   const format = album.packaging?.bookletFormat
   const folded = format === 'accordion' || format === 'sheet'
+  /** opens upward: pages turn over the top, panels unfold downward */
+  const top = album.packaging?.bookletOpens === 'top' && format !== 'sheet'
   const reduced = useReducedMotion()
   const pages = useMemo<Page[]>(() => {
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
@@ -92,7 +97,7 @@ export function BookletReader({
   }, [])
   const wide = desktop && !folded
   const singleScan = folded && pages.length === 1 && !!pages[0].image
-  const grid = singleScan ? foldGrid(format, 1) : null
+  const grid = singleScan ? foldGrid(format, 1, top) : null
   const count = grid ? grid.columns * grid.rows : pages.length
   const layout = useMemo(() => {
     if (!wide || pages.at(-1)?.kind !== 'back') return pages
@@ -148,12 +153,15 @@ export function BookletReader({
       const t = e.target as HTMLElement | null
       if (t?.closest('input, textarea, select, .ui-select, [contenteditable]')) return
       if (e.key === 'Escape' && !embedded) onClose()
-      else if (e.key === 'ArrowRight' && !e.shiftKey) void flip('next')
-      else if (e.key === 'ArrowLeft' && !e.shiftKey) void flip('prev')
+      else if (e.shiftKey) return
+      else if (e.key === 'ArrowRight' || (top && e.key === 'ArrowDown')) void flip('next')
+      else if (e.key === 'ArrowLeft' || (top && e.key === 'ArrowUp')) void flip('prev')
+      else return
+      if (top) e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [embedded, flip, onClose])
+  }, [embedded, flip, onClose, top])
 
   const P = (i: number) => (i >= 0 && i < layout.length ? layout[i] : undefined)
 
@@ -205,6 +213,7 @@ export function BookletReader({
         <Foldout
           key={album.id}
           format={format}
+          top={top}
           count={pages.length}
           singleScan={singleScan}
           focus={overview ? null : target}
@@ -218,7 +227,7 @@ export function BookletReader({
         />
       ) : (
         <motion.div
-          className={'bk-book' + (wide ? ' wide' : '')}
+          className={'bk-book' + (wide ? ' wide' : '') + (top ? ' top' : '')}
           onClick={(e) => e.stopPropagation()}
           initial={reduced ? false : { scale: 0.85, y: 40, rotateX: 12 }}
           animate={{ scale: 1, y: 0, rotateX: 0 }}
@@ -237,8 +246,9 @@ export function BookletReader({
                 <motion.div
                   key={spread}
                   className="bk-leaf"
-                  initial={{ rotateY: turn === 'next' ? 0 : -180 }}
-                  animate={{ rotateY: turn === 'next' ? -180 : 0 }}
+                  // a side-bound leaf swings left, a top-bound one up, both towards the reader
+                  initial={top ? { rotateX: turn === 'next' ? 0 : 180 } : { rotateY: turn === 'next' ? 0 : -180 }}
+                  animate={top ? { rotateX: turn === 'next' ? 180 : 0 } : { rotateY: turn === 'next' ? -180 : 0 }}
                   transition={{ duration: Math.abs(target - spread) > 1 ? 0.18 : 0.62, ease: 'easeInOut' }}
                   onAnimationComplete={() => setSpread(spread + (turn === 'next' ? 1 : -1))}
                 >
@@ -258,17 +268,18 @@ export function BookletReader({
             <div className="bk-single">
               <motion.div
                 key={target}
-                initial={reduced ? false : { opacity: 0, rotateY: turn === 'prev' ? -88 : 88 }}
-                animate={{ x: 0, opacity: 1, rotateY: 0 }}
+                initial={reduced ? false : top ? { opacity: 0, rotateX: turn === 'prev' ? 88 : -88 } : { opacity: 0, rotateY: turn === 'prev' ? -88 : 88 }}
+                animate={top ? { y: 0, opacity: 1, rotateX: 0 } : { x: 0, opacity: 1, rotateY: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-                drag="x"
-                dragConstraints={{ left: 0, right: 0 }}
+                drag={top ? 'y' : 'x'}
+                dragConstraints={top ? { top: 0, bottom: 0 } : { left: 0, right: 0 }}
                 dragElastic={0.4}
                 onDragEnd={(_, i) => {
-                  if (i.offset.x < -60) void flip('next')
-                  else if (i.offset.x > 60) void flip('prev')
+                  const d = top ? i.offset.y : i.offset.x
+                  if (d < -60) void flip('next')
+                  else if (d > 60) void flip('prev')
                 }}
-                style={{ width: '100%', height: '100%', transformOrigin: 'left center' }}
+                style={{ width: '100%', height: '100%', transformOrigin: top ? 'center top' : 'left center' }}
               >
                 <PageFace page={pages[target]} album={album} />
               </motion.div>
@@ -283,7 +294,7 @@ export function BookletReader({
           disabled={count === 1 || (!all && target <= 0)}
           aria-label={t('player.booklet.prevPage')}
         >
-          <ChevronLeft size={22} />
+          {top ? <ChevronUp size={22} /> : <ChevronLeft size={22} />}
         </button>
         <span className="bk-count">
           {pageNo} / {count}
@@ -294,7 +305,7 @@ export function BookletReader({
           disabled={count === 1 || (!all && target >= spreads - 1)}
           aria-label={t('player.booklet.nextPage')}
         >
-          <ChevronRight size={22} />
+          {top ? <ChevronDown size={22} /> : <ChevronRight size={22} />}
         </button>
         {folded && count > 1 && (
           <button className="icon-btn" aria-label={toggleLabel} title={toggleLabel} onClick={() => setOverview(!overview)}>

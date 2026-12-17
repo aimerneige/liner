@@ -45,9 +45,15 @@ export function getSpreadIndex(layout: BookletLayout, spread: number): number {
   return 0
 }
 
-/** A single scan spans all folds. Otherwise each upload occupies one panel. */
-export function foldGrid(format: 'accordion' | 'sheet', count: number) {
-  if (format === 'accordion') return { columns: count === 1 ? 3 : count, rows: 1 }
+/**
+ * A single scan spans all folds. Otherwise each upload occupies one panel.
+ * An accordion that opens from the top unfolds downward, one panel per row.
+ */
+export function foldGrid(format: 'accordion' | 'sheet', count: number, top = false) {
+  if (format === 'accordion') {
+    const n = count === 1 ? 3 : count
+    return top ? { columns: 1, rows: n } : { columns: n, rows: 1 }
+  }
   if (count === 1) return { columns: 2, rows: 2 }
   if (count === 2) return { columns: 1, rows: 2 }
   // Prefer a complete rectangle when a moderately wider sheet fits.

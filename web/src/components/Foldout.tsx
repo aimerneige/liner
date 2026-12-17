@@ -4,6 +4,8 @@ import { foldGrid } from '../packaging/booklet'
 
 interface Props {
   format: 'accordion' | 'sheet'
+  /** an accordion that unfolds downward */
+  top?: boolean
   count: number
   focus: number | null
   singleScan: boolean
@@ -12,8 +14,10 @@ interface Props {
   replay: number
 }
 
-export function Foldout({ format, count, focus, singleScan, renderPage, select, replay }: Props) {
-  const { columns, rows } = foldGrid(format, count)
+export function Foldout({ format, top = false, count, focus, singleScan, renderPage, select, replay }: Props) {
+  const { columns, rows } = foldGrid(format, count, top)
+  /** a single column is read by swiping up and down */
+  const column = columns === 1 && rows > 1
   const stage = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState({ width: 0, height: 0 })
   const reduced = useReducedMotion()
@@ -60,13 +64,13 @@ export function Foldout({ format, count, focus, singleScan, renderPage, select, 
 
   return (
     <div
-      className="bk-stage"
+      className={'bk-stage' + (column ? ' column' : '')}
       ref={stage}
       onTouchStart={(e) => {
-        touch.current = e.touches[0].clientX
+        touch.current = column ? e.touches[0].clientY : e.touches[0].clientX
       }}
       onTouchEnd={(e) => {
-        const dx = touch.current - e.changedTouches[0].clientX
+        const dx = touch.current - (column ? e.changedTouches[0].clientY : e.changedTouches[0].clientX)
         if (Math.abs(dx) <= 55 || total === 1) return
         const next = focus === null ? (dx > 0 ? 0 : total - 1) : index + Math.sign(dx)
         if (next >= 0 && next < total) select(next)

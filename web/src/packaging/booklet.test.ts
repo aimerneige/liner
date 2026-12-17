@@ -29,4 +29,9 @@ describe('folded inserts', () => {
     expect(foldGrid('sheet', 5)).toEqual({ columns: 3, rows: 2 })
     expect(foldGrid('sheet', 2)).toEqual({ columns: 1, rows: 2 })
   })
+  it('stacks an accordion that opens from the top into one column', () => {
+    expect(foldGrid('accordion', 1, true)).toEqual({ columns: 1, rows: 3 })
+    expect(foldGrid('accordion', 5, true)).toEqual({ columns: 1, rows: 5 })
+    expect(foldGrid('sheet', 5, true)).toEqual({ columns: 3, rows: 2 })
+  })
 })
