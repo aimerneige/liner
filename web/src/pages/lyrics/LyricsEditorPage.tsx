@@ -79,10 +79,12 @@ export default function LyricsEditorPage() {
 
   return (
     <div className="page lyrics-editor">
-      <Link className="btn sm ghost le-back" to="/lyrics"><ArrowLeft size={15} /> {t('lyrics.manager.title')}</Link>
+      <Link className="btn sm ghost le-back" to={'/album/' + encodeURIComponent(song.albumId)}>
+        <ArrowLeft size={15} /> {song.album}
+      </Link>
       <div className="page-head">
         <div>
-          <div className="page-sub">{song.artist} · <Link to={'/album/' + encodeURIComponent(song.albumId)}>{song.album}</Link></div>
+          <div className="page-sub">{song.artist}</div>
           <h1 className="page-title">{song.title}</h1>
         </div>
         <span className="spacer" />

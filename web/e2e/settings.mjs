@@ -38,7 +38,7 @@ const status = (page, method, path, body) =>
       (await fetch('/api' + p, { method: m, body: b && JSON.stringify(b), headers: { 'Content-Type': 'application/json' } })).status,
     [method, path, body],
   )
-const editLinks = (page) => page.locator('button:has-text("编辑"), button:has-text("匹配歌词")').count()
+const editLinks = (page) => page.locator('button:has-text("编辑"), button:has-text("匹配歌词"), .album-actions button:has-text("歌词")').count()
 
 const ADMIN = 'liner-admin-pass'
 const READER = 'mika-password'
@@ -133,6 +133,7 @@ await shot(admin, 'account')
 await reader.click('.acard-art >> nth=0')
 await reader.waitForSelector('.track')
 assert.equal(await editLinks(reader), 0)
+assert.equal(await reader.locator('.track [aria-label^="编辑《"]').count(), 0)
 assert.equal(await reader.locator('button[aria-label="收藏"]').count(), 0)
 const album = reader.url().split('/').pop()
 await shot(reader, 'reader-album')
@@ -140,24 +141,26 @@ await reader.click('.track >> nth=0')
 await reader.click('.sidebar button:has-text("正在播放")')
 await reader.waitForSelector('.dock')
 assert.equal(await reader.locator('.dock [title="编辑歌词 (L)"]').count(), 0)
-// A slow first render can leave the idle player controls hidden.
-await reader.mouse.move(720, 830)
-await reader.click('.dock [title="设置 (S)"]')
+// A slow first render can leave the idle player controls hidden: wake them
+// with real movement, then click once they are shown.
+await reader.mouse.move(700, 600)
+await reader.mouse.move(720, 830, { steps: 4 })
+await reader.locator('.dock [title="设置 (S)"]').click({ trial: true })
+await reader.locator('.dock [title="设置 (S)"]').click()
 // the drawer holds lyric effects only; timing and karaoke live on the settings page
 assert.equal(await reader.locator('.drawer .sec-title:has-text("同步校准")').count(), 0)
 assert.equal(await reader.locator('.drawer button:has-text("优先伴奏音轨")').count(), 0)
 await reader.click('.drawer button:has-text("更多设置")') // closes Now Playing
 await reader.waitForURL('**/settings/playback')
 await reader.waitForSelector('.np', { state: 'detached' })
-// no lyrics manager, no AI translation, no model settings
-assert.equal(await reader.locator('.sidebar a[href="/lyrics"]').count(), 0)
+// no lyrics editor, no AI translation, no model settings
 assert.equal(await status(reader, 'POST', '/songs/test/lyrics/translations/en/ai', {}), 403)
 assert.equal(await status(reader, 'POST', '/lyrics/translate', { lines: ['a'], lang: 'en' }), 403)
 assert.equal(await status(reader, 'GET', '/lyrics/library'), 403)
 assert.equal(await status(reader, 'PUT', '/settings/llm', {}), 403)
-await reader.goto(`${base}/lyrics`)
+await reader.goto(`${base}/lyrics/test`)
 await reader.waitForSelector('.empty')
-assert.equal(await reader.locator('.lyrics-manager').count(), 0)
+assert.equal(await reader.locator('.lyrics-editor').count(), 0)
 await reader.goto(`${base}/cabinet`)
 await reader.waitForSelector('.spine')
 assert.equal(await reader.locator('button:has-text("整理唱片柜")').count(), 0)

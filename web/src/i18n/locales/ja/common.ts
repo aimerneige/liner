@@ -2,7 +2,6 @@ import type { TranslationSchema } from '../../types'
 
 export const common = {
   nav: {
-    lyrics: '歌詞',
     albums: 'アルバム',
     cabinet: 'CDラック',
     artists: 'アーティスト',

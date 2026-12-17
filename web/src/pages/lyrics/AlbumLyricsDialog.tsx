@@ -1,0 +1,261 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { Check, ListChecks, Search, Sparkles, SquarePen, Square, SquareCheck, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import { api, ApiError, type LibraryLyricSong, type LyricsLibrary } from '../../api/client'
+import { Select } from '../../components/Select'
+import { providerLabel } from '../../components/LyricsPanel'
+import { useI18n } from '../../i18n'
+import { canTranslate } from '../../lyrics/ai'
+import { COMMON_LANGS, langName, UNKNOWN_LANG } from '../../lyrics/langs'
+import { buildLyrics } from '../../lyrics/load'
+import { translateSong } from '../../lyrics/translate'
+import { usePlayer } from '../../store/player'
+import './lyrics.css'
+
+interface Job {
+  kind: 'match' | 'translate'
+  done: number
+  total: number
+  ok: number
+  skipped: number
+  failed: { title: string; error: string }[]
+  running: boolean
+}
+
+const hasLang = (s: LibraryLyricSong, lang: string) => !!s.translations?.some((tr) => tr.lang === lang)
+const translatable = (s: LibraryLyricSong) => !!s.lyrics && !s.kind && !s.lyrics.instrumental
+const matchable = (s: LibraryLyricSong) => !s.lyrics && !s.kind
+
+/**
+ * One album's lyrics: what each song has, and work on several at once —
+ * matching missing lyrics and AI translation into one language.
+ */
+export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
+  albumId: string
+  title: string
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const { t, locale } = useI18n()
+  const [lib, setLib] = useState<LyricsLibrary>()
+  const [error, setError] = useState('')
+  const [lang, setLang] = useState<string>(locale)
+  const [selected, setSelected] = useState<Set<string>>()
+  const [llmReady, setLlmReady] = useState<boolean>()
+  const [job, setJob] = useState<Job | null>(null)
+  const stop = useRef(false)
+
+  const load = () => api.lyricsLibrary(albumId).then(setLib, (e) => setError((e as Error).message))
+  useEffect(() => {
+    void load()
+    api.settings().then((s) => setLlmReady(s.llm.ready), () => setLlmReady(false))
+    return () => void (stop.current = true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [albumId])
+
+  const songs = useMemo(() => lib?.songs ?? [], [lib])
+  // until chosen by hand, the songs that still need work in this language
+  const picked = useMemo(
+    () => (selected ? songs.filter((s) => selected.has(s.id)) : songs.filter((s) => matchable(s) || (translatable(s) && !hasLang(s, lang)))),
+    [songs, selected, lang],
+  )
+  const pickedIds = new Set(picked.map((s) => s.id))
+  const toggle = (ids: string[], on: boolean) => {
+    const next = new Set(pickedIds)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
+    setSelected(next)
+  }
+
+  /** two at a time, like the server's own limit; stops when asked */
+  const run = async (kind: Job['kind'], list: LibraryLyricSong[], one: (s: LibraryLyricSong) => Promise<'ok' | 'skip'>) => {
+    stop.current = false
+    let state: Job = { kind, done: 0, total: list.length, ok: 0, skipped: 0, failed: [], running: true }
+    setJob(state)
+    const queue = [...list]
+    const worker = async () => {
+      for (let s = queue.shift(); s && !stop.current; s = queue.shift()) {
+        const song = s
+        let patch: Partial<Job>
+        try {
+          patch = (await one(song)) === 'ok' ? { ok: state.ok + 1 } : { skipped: state.skipped + 1 }
+        } catch (e) {
+          if (e instanceof ApiError && e.code === 'llmNotConfigured') stop.current = true
+          patch = { failed: [...state.failed, { title: song.title, error: (e as Error).message }] }
+        }
+        state = { ...state, ...patch, done: state.done + 1 }
+        setJob(state)
+      }
+    }
+    await Promise.all([worker(), worker()])
+    setJob({ ...state, running: false })
+    setSelected(undefined)
+    await load()
+    onChanged()
+    if (state.ok && list.some((s) => s.id === usePlayer.getState().queue[usePlayer.getState().index]?.id))
+      await usePlayer.getState().reloadLyrics()
+  }
+
+  const match = () =>
+    void run('match', picked.filter(matchable), async (s) => ((await api.autoLyrics(s.id)).result.status === 'saved' ? 'ok' : 'skip'))
+
+  const translate = () =>
+    void run('translate', picked.filter((s) => translatable(s) && !hasLang(s, lang)), async (s) => {
+      const payload = await api.lyrics(s.id)
+      const lyrics = buildLyrics(payload, s.duration)
+      if (!canTranslate(payload, lyrics, lang)) return 'skip'
+      return (await translateSong(s.id, payload, lyrics, lang)) ? 'ok' : 'skip'
+    })
+
+  const langs = COMMON_LANGS.includes(lang) ? COMMON_LANGS : [lang, ...COMMON_LANGS]
+  const all = songs.length > 0 && songs.every((s) => pickedIds.has(s.id))
+  const busy = !!job?.running
+  const close = () => {
+    stop.current = true
+    onClose()
+  }
+
+  return createPortal(
+    <AnimatePresence>
+      <motion.div className="pick-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <div className="scrim" onClick={busy ? undefined : close} />
+        <motion.div
+          className="pick-modal album-lyrics"
+          role="dialog"
+          aria-label={t('lyrics.album.title')}
+          initial={{ opacity: 0, y: 20, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+        >
+          <div className="pick-head">
+            <div>
+              <h2>{t('lyrics.album.title')}</h2>
+              <div className="faint">{title}</div>
+            </div>
+            <span className="spacer" />
+            <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
+              <X size={18} />
+            </button>
+          </div>
+
+          {error ? (
+            <div className="empty">{error}</div>
+          ) : !lib ? (
+            <div className="skel" style={{ height: 200 }} />
+          ) : (
+            <>
+              <div className="lm-actions" role="toolbar" aria-label={t('lyrics.manager.batch')}>
+                <button className="btn sm ghost" disabled={busy || !songs.length} onClick={() => toggle(songs.map((s) => s.id), !all)}>
+                  <ListChecks size={15} /> {t(all ? 'lyrics.manager.selectNone' : 'lyrics.manager.selectShown')}
+                </button>
+                <span className="faint">{t('lyrics.manager.selected', { count: picked.length })}</span>
+                <span className="spacer" />
+                <button className="btn sm" disabled={busy || !picked.some(matchable)} onClick={match}>
+                  <Search size={15} /> {t('lyrics.manager.match')}
+                </button>
+                <Select<string>
+                  value={lang}
+                  aria-label={t('lyrics.ai.target')}
+                  disabled={busy}
+                  onChange={setLang}
+                  options={langs.map((l) => ({ value: l, label: langName(l, locale) }))}
+                />
+                <button
+                  className="btn sm primary"
+                  disabled={busy || !llmReady || !picked.some((s) => translatable(s) && !hasLang(s, lang))}
+                  onClick={translate}
+                >
+                  <Sparkles size={15} /> {t('lyrics.manager.translate', { lang: langName(lang, locale) })}
+                </button>
+              </div>
+
+              {llmReady === false && (
+                <div className="lm-note">
+                  {t('lyrics.ai.notConfigured')} <Link to="/settings/server">{t('lyrics.manager.configure')}</Link>
+                </div>
+              )}
+
+              {job && (
+                <div className="lm-job" role="status">
+                  <div className="lm-job-head">
+                    {job.running && <strong>{t(job.kind === 'match' ? 'lyrics.manager.matching' : 'lyrics.manager.translating')}</strong>}
+                    <span className="faint">
+                      {t('lyrics.manager.progress', { done: job.done, total: job.total, ok: job.ok, skipped: job.skipped, failed: job.failed.length })}
+                    </span>
+                    <span className="spacer" />
+                    {job.running ? (
+                      <button className="btn sm ghost" onClick={() => void (stop.current = true)}>
+                        <Square size={13} /> {t('lyrics.manager.stop')}
+                      </button>
+                    ) : (
+                      <button className="icon-btn sm" onClick={() => setJob(null)} aria-label={t('common.actions.close')}>
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="lm-bar">
+                    <span style={{ width: `${job.total ? (job.done / job.total) * 100 : 100}%` }} />
+                  </div>
+                  {job.failed.length > 0 && (
+                    <ul className="lm-failed">
+                      {job.failed.map((f, i) => (
+                        <li key={i}>
+                          <strong>{f.title}</strong> · {f.error}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <div className="lm-list">
+                {songs.map((s) => {
+                  const on = pickedIds.has(s.id)
+                  return (
+                    <div key={s.id} className={'lm-row' + (on ? ' on' : '')}>
+                      <button className="icon-btn sm" disabled={busy} aria-pressed={on} aria-label={s.title} onClick={() => toggle([s.id], !on)}>
+                        {on ? <SquareCheck size={16} /> : <Square size={16} />}
+                      </button>
+                      <span className="lm-track faint">{s.track || ''}</span>
+                      <span className="lm-title">{s.title}</span>
+                      <span className="lm-chips">
+                        {s.kind ? (
+                          <span className="chip">{t(`player.songKind.${s.kind}`)}</span>
+                        ) : s.lyrics ? (
+                          <>
+                            <span className="chip">
+                              {s.lyrics.source === 'navidrome' ? t('lyrics.panel.sourceEmbedded') : providerLabel(s.lyrics.source, t)}
+                            </span>
+                            {s.lyrics.instrumental && <span className="chip">{t('lyrics.panel.instrumental')}</span>}
+                            {s.lyrics.romaji && <span className="chip">{t('lyrics.panel.romaji')}</span>}
+                            {s.translations?.map((tr) => (
+                              <span key={tr.lang} className={'chip' + (tr.lang === lang ? ' accent' : '')} title={langName(tr.lang, locale)}>
+                                {tr.lang === UNKNOWN_LANG ? '?' : tr.lang}
+                                {tr.ai && <Sparkles size={11} aria-label={t('lyrics.ai.title')} />}
+                              </span>
+                            ))}
+                          </>
+                        ) : (
+                          <span className="faint lm-none">{t('lyrics.manager.noneSaved')}</span>
+                        )}
+                      </span>
+                      {hasLang(s, lang) ? <Check size={14} className="lm-ok" aria-hidden /> : <span />}
+                      <Link className="icon-btn sm" to={'/lyrics/' + encodeURIComponent(s.id)} aria-label={t('lyrics.editor.edit', { title: s.title })}>
+                        <SquarePen size={15} />
+                      </Link>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>,
+    document.body,
+  )
+}

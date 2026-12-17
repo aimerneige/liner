@@ -824,7 +824,8 @@ export const api = {
       signal,
     ),
   song: (id: string, signal?: AbortSignal) => request<Song>('GET', `/songs/${encodeURIComponent(id)}`, undefined, signal),
-  lyricsLibrary: (signal?: AbortSignal) => request<LyricsLibrary>('GET', '/lyrics/library', undefined, signal),
+  lyricsLibrary: (album: string, signal?: AbortSignal) =>
+    request<LyricsLibrary>('GET', '/lyrics/library?album=' + encodeURIComponent(album), undefined, signal),
   /**
    * Lyric lines in another language, by the server's LLM, or read from a
    * reply pasted back (`reply`); `promptOnly` gives the prompt to paste. Saves nothing.

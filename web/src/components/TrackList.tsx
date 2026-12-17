@@ -1,7 +1,8 @@
 import { SongActions } from './SongActions'
 import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
-import { AudioLines, ListPlus, ListStart, MicVocal } from 'lucide-react'
+import { AudioLines, ListPlus, ListStart, MicVocal, SquarePen } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import type { AlbumDetail, Song } from '../api/client'
 import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
@@ -15,6 +16,7 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
   const currentId = usePlayer((s) => s.queue[s.index]?.id)
   const playing = usePlayer((s) => s.playing)
   const P = usePlayer.getState()
+  const navigate = useNavigate()
   let n = 0
   return (
     <div className="tracks">
@@ -89,9 +91,22 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                   >
                     <ListPlus size={15} />
                   </button>
+                  {album.canEdit && (
+                    <button
+                      className="icon-btn sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        navigate('/lyrics/' + encodeURIComponent(s.id))
+                      }}
+                      aria-label={t('lyrics.editor.edit', { title: s.title })}
+                      title={t('lyrics.editor.open')}
+                    >
+                      <SquarePen size={15} />
+                    </button>
+                  )}
                 </span>}
                 <span className="track-dur">{fmtTime(s.duration)}</span>
-                {mobile && <SongActions song={s} />}
+                {mobile && <SongActions song={s} canEdit={album.canEdit} />}
               </motion.div>
             )
           })}

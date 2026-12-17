@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { ChevronRight, ChartNoAxesColumn, FileText } from 'lucide-react'
+import { ChevronRight, ChartNoAxesColumn } from 'lucide-react'
 import { useMobile } from '../../lib/mobile'
 import { Avatar } from '../../components/Avatar'
 import { MobileBack } from '../../components/MobileNavigation'
@@ -41,13 +41,6 @@ export default function SettingsPage() {
               <Link to="/stats">
                 <ChartNoAxesColumn />
                 {t('common.nav.stats')}
-                <ChevronRight />
-              </Link>
-            )}
-            {me.canEdit && me.connected && (
-              <Link to="/lyrics">
-                <FileText />
-                {t('common.nav.lyrics')}
                 <ChevronRight />
               </Link>
             )}

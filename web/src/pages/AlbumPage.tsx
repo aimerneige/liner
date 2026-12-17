@@ -3,7 +3,7 @@ import { MobileSheet } from '../components/MobileSheet'
 import { QueueActions } from '../components/SongActions'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle, Sparkles } from 'lucide-react'
+import { Archive, BookOpen, Ellipsis, FileText, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
@@ -13,6 +13,7 @@ import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { TrackList } from '../components/TrackList'
+import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useT } from '../i18n'
 import { discTag } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
@@ -34,7 +35,7 @@ export default function AlbumPage() {
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [inspect, setInspect] = useState(false)
-  const [autoBusy, setAutoBusy] = useState(false)
+  const [lyricsOpen, setLyricsOpen] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
@@ -93,26 +94,6 @@ export default function AlbumPage() {
     }
   }
 
-  const autoLyrics = async () => {
-    if (!album) return
-    setAutoBusy(true)
-    try {
-      const r = await api.autoAlbumLyrics(album.id)
-      const saved = r.results.filter((x) => x.status === 'saved').length
-      const miss = r.results.filter((x) => x.status === 'nomatch' || x.status === 'error').length
-      toast(
-        miss ? t('library.album.autoLyricsDoneWithMiss', { saved, miss }) : t('library.album.autoLyricsDone', { saved }),
-        saved ? 'success' : 'info',
-      )
-      await load()
-      if (playingAlbum) await P.reloadLyrics()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setAutoBusy(false)
-    }
-  }
-
   // the disc that slides out of the sleeve: its uploaded label, else the cover
   const discArt =
     album?.discs.find((d) => d.no === discNo)?.artUrl ?? (album ? album.discs[0]?.artUrl : summary?.discUrl) ?? sized(base?.coverUrl, 500)
@@ -150,14 +131,13 @@ export default function AlbumPage() {
                 <>
                   <button
                     className="sheet-action"
-                    disabled={autoBusy}
                     onClick={() => {
                       close()
-                      void autoLyrics()
+                      setLyricsOpen(true)
                     }}
                   >
-                    {autoBusy ? <span className="spinner" /> : <Sparkles />}
-                    {t('library.album.matchLyrics')}
+                    <FileText />
+                    {t('lyrics.album.title')}
                   </button>
                   <button className="sheet-action" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                     <Pencil />
@@ -279,8 +259,8 @@ export default function AlbumPage() {
                     {album?.canEdit && (
                       <>
                         <span className="spacer" />
-                        <button className="btn ghost sm" onClick={() => void autoLyrics()} disabled={autoBusy}>
-                          {autoBusy ? <span className="spinner" /> : <Sparkles size={15} />} {t('library.album.matchLyrics')}
+                        <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
+                          <FileText size={15} /> {t('lyrics.album.button')}
                         </button>
                         <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                           <Pencil size={15} /> {t('common.actions.edit')}
@@ -313,6 +293,9 @@ export default function AlbumPage() {
 
       <AnimatePresence>
         {booklet !== null && album && <BookletReader album={album} start={booklet} lookFrom="album" onClose={() => setBooklet(null)} />}
+        {lyricsOpen && album && (
+          <AlbumLyricsDialog albumId={album.id} title={album.name} onClose={() => setLyricsOpen(false)} onChanged={() => void load()} />
+        )}
         {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} lookFrom="album" onClose={() => setInspect(false)} />}
       </AnimatePresence>
     </motion.div>

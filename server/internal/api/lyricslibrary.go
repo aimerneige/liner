@@ -44,11 +44,15 @@ type libraryAlbum struct {
 	Year   int    `json:"year,omitempty"`
 }
 
-// lyricsLibrary is the lyric status of every song in the library, without
-// any lyric text, for the lyrics manager.
+// lyricsLibrary is the lyric status of the songs of one album (?album=),
+// or of the whole library, without any lyric text.
 func (s *Server) lyricsLibrary(c *gin.Context) {
 	var albums []store.AlbumRef
 	var songs []store.SongRef
+	albumQ, songQ := s.db.Where("gone_at IS NULL"), s.db.Where("gone_at IS NULL")
+	if id := c.Query("album"); id != "" {
+		albumQ, songQ = albumQ.Where("album_id = ?", id), songQ.Where("album_id = ?", id)
+	}
 	var lyrics []struct {
 		SongID, Source, Format  string
 		Instrumental, HasRomaji bool
@@ -58,8 +62,8 @@ func (s *Server) lyricsLibrary(c *gin.Context) {
 	var translations []store.LyricTranslation
 	var marks []store.SongMark
 	for _, err := range []error{
-		s.db.Where("gone_at IS NULL").Find(&albums).Error,
-		s.db.Where("gone_at IS NULL").Order("album_id, disc_no, track, title").Find(&songs).Error,
+		albumQ.Find(&albums).Error,
+		songQ.Order("album_id, disc_no, track, title").Find(&songs).Error,
 		s.db.Model(&store.Lyric{}).Select("song_id, source, format, instrumental, romaji <> '' AS has_romaji, offset_ms, updated_at").Scan(&lyrics).Error,
 		s.db.Select("song_id, lang, ai").Order("song_id, lang").Find(&translations).Error,
 		s.db.Select("song_id, kind").Find(&marks).Error,

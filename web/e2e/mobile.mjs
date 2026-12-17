@@ -56,7 +56,9 @@ try {
   await snap('swipe')
   await page.locator('.song-actions').first().tap()
   await snap('actions')
-  await page.locator('.sheet-action').last().tap()
+  // administrators also get the song's lyrics editor
+  assert.equal(await page.locator('.sheet-action:has-text("编辑歌词")').count(), 1)
+  await page.locator('.sheet-action:has-text("加入队列")').tap()
   await page.tap('.mini-player [aria-label="播放队列"]')
   await snap('queue')
   assert.equal(await page.locator('.q-item').count(), (await page.locator('.track').count()) + 1)

@@ -1,4 +1,4 @@
-import { Disc3, Ellipsis, ListPlus, ListStart } from 'lucide-react'
+import { Disc3, Ellipsis, ListPlus, ListStart, SquarePen } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Song } from '../api/client'
@@ -37,7 +37,8 @@ export function QueueActions({ songs, onClose }: { songs: Song[]; onClose: () =>
   )
 }
 
-export function SongActions({ song, showAlbum }: { song: Song; showAlbum?: boolean }) {
+/** canEdit: also open the song's lyrics editor */
+export function SongActions({ song, showAlbum, canEdit }: { song: Song; showAlbum?: boolean; canEdit?: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
@@ -53,6 +54,12 @@ export function SongActions({ song, showAlbum }: { song: Song; showAlbum?: boole
             <Link className="sheet-action" to={`/album/${song.albumId}`}>
               <Disc3 />
               {song.album}
+            </Link>
+          )}
+          {canEdit && (
+            <Link className="sheet-action" to={'/lyrics/' + encodeURIComponent(song.id)}>
+              <SquarePen />
+              {t('lyrics.editor.open')}
             </Link>
           )}
         </MobileSheet>

@@ -170,4 +170,10 @@ func TestLyricsLibrary(t *testing.T) {
 	if two.Lyrics != nil || two.Kind != store.SongKindInstrumental || strings.Contains(w.Body.String(), `"x"`) {
 		t.Fatalf("two: %+v", two)
 	}
+	s.db.Create(&store.AlbumRef{AlbumID: "B", Name: "Other"})
+	s.db.Create(&store.SongRef{SongID: "3", AlbumID: "B", Title: "Three"})
+	w = do(r, "GET", "/lyrics/library?album=B", "")
+	if json.Unmarshal(w.Body.Bytes(), &v) != nil || len(v.Albums) != 1 || len(v.Songs) != 1 || v.Songs[0].ID != "3" {
+		t.Fatalf("one album: %s", w.Body)
+	}
 }

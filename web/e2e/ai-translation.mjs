@@ -60,19 +60,20 @@ try {
   assert.doesNotMatch(JSON.stringify(await get('settings')), /sk-e2e/)
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('sk-e2e')), false)
 
-  // --- the manager: translate a whole album into English ---
-  await page.click('.sidebar a[href="/lyrics"]')
-  await page.waitForSelector('.lm-album')
-  await choose(page.locator('[aria-label="语言"]'), 'en')
-  await choose(page.locator('[aria-label="显示"]'), 'missingLang')
-  const group = page.locator('.lm-album', { has: page.locator(`a[href="/album/${album.id}"]`) })
-  await expect(group.locator('.lm-row')).toHaveCount(3)
-  await group.locator('header .icon-btn').click()
-  await expect(page.locator('.lm-actions')).toContainText('已选 3 首')
-  await shot('manager')
-  await page.click('.lm-actions button:has-text("翻译成")')
-  await expect(page.locator('.lm-job')).toContainText('完成 3')
-  await shot('manager-done')
+  // --- the album's lyrics: translate the whole album into English ---
+  await page.goto(`${base}/album/${album.id}`)
+  await page.waitForSelector('.track')
+  await page.click('.album-actions button:has-text("歌词")')
+  const dialog = page.locator('.album-lyrics')
+  await expect(dialog.locator('.lm-row')).toHaveCount(3)
+  // only this album, and until chosen by hand the songs still missing the language
+  await expect(dialog.locator('.lm-actions')).toContainText('已选 2 首') // the first has NetEase's Chinese
+  await choose(dialog.locator('[aria-label="译为"]'), 'en')
+  await expect(dialog.locator('.lm-actions')).toContainText('已选 3 首')
+  await shot('album-lyrics')
+  await dialog.locator('.lm-actions button:has-text("翻译成")').click()
+  await expect(dialog.locator('.lm-job')).toContainText('完成 3')
+  await shot('album-lyrics-done')
   assert.equal(await langs(0), 'en* zh-CN')
   assert.equal(await langs(1), 'en*')
   assert.equal(await langs(2), 'en*')
@@ -83,11 +84,14 @@ try {
   assert.match(prompt, /into English \(en\)/)
   assert.doesNotMatch(prompt, /roman|00:01/)
   // nothing left to translate into English here
-  await expect(group).toHaveCount(0)
+  await expect(dialog.locator('.lm-actions')).toContainText('已选 0 首')
+  await expect(dialog.locator('.lm-row .lm-ok')).toHaveCount(3)
+  await dialog.locator('[aria-label="关闭"]').first().click()
+  await expect(dialog).toHaveCount(0)
 
-  // --- one song, line by line: AI fills a column to check before saving ---
-  await choose(page.locator('[aria-label="显示"]'), 'all')
-  await group.locator('.lm-title').first().click()
+  // --- one song, line by line, from its row on the album page ---
+  await page.locator('.track').first().hover()
+  await page.click(`.track [aria-label="编辑《${tracks[0].title}》的歌词"]`)
   await page.waitForSelector('.le-grid')
   await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', /English|英语/, /中文/])
   const cell = page.locator('.le-cell[aria-label="英语 2"]')
@@ -128,6 +132,7 @@ try {
 
   // --- Now Playing shows the chosen language and switches ---
   await page.click('.page-head button:has-text("播放")')
+  await expect(page.locator('.le-back')).toHaveText(album.name)
   await page.click('.pb-art')
   await expect(page.locator('.lumina .stage')).toContainText('网易翻译')
   await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
