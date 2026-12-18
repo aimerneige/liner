@@ -1,26 +1,42 @@
 import { LibraryHeader } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
-import { Sparkles } from 'lucide-react'
+import { Check, Merge, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, sized, type Artist } from '../api/client'
 import { Cover } from '../components/Cover'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
+import { Switch } from './settings/parts'
 
 let cached: Artist[] | null = null
+
+const ALBUMS_ONLY = 'liner.albumArtistsOnly'
+/** cards drawn at first, and more each time the end comes near */
+const PAGE = 200
 
 /** drop the cached list after an artist's picture changed elsewhere */
 export function forgetArtists() {
   cached = null
 }
 
+/** how many albums the artist has, or songs when they are all on others' */
+export const artistCount = (t: ReturnType<typeof useT>, a: Artist) =>
+  a.albumArtist ? t('library.artists.albumCount', { count: a.albumCount }) : t('library.artists.songCount', { count: a.songCount ?? 0 })
+
 export default function ArtistsPage() {
   const t = useT()
   const mobile = useMobile()
   const [artists, setArtists] = useState<Artist[] | null>(cached)
   const [filter, setFilter] = useState('')
+  const [albumsOnly, setAlbumsOnly] = useState(() => localStorage.getItem(ALBUMS_ONLY) === 'true')
+  const [count, setCount] = useState(PAGE)
+  // the artists picked to be merged, the one with the main name first in `main`
+  const [picked, setPicked] = useState<Artist[] | null>(null)
+  const [main, setMain] = useState('')
+  const [merging, setMerging] = useState(false)
+  const sentinel = useRef<HTMLDivElement>(null)
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [fetching, setFetching] = useState<{ done: number; total: number } | null>(null)
   const stop = useRef(false)
@@ -28,7 +44,7 @@ export default function ArtistsPage() {
 
   // fetch pictures for every artist without one of Liner's own, two at a time
   const fetchAll = async () => {
-    const todo = (artists ?? []).filter((a) => !a.imageSource)
+    const todo = (artists ?? []).filter((a) => !a.imageSource && (a.albumArtist || !albumsOnly))
     if (!todo.length) return toast(t('library.artists.allHaveImages'), 'info')
     stop.current = false
     let done = 0
@@ -67,7 +83,7 @@ export default function ArtistsPage() {
       found ? 'success' : 'info',
     )
   }
-  useEffect(() => {
+  const reload = () =>
     api
       .artists()
       .then((r) => {
@@ -75,11 +91,44 @@ export default function ArtistsPage() {
         setArtists(r.artists)
       })
       .catch((e) => toast((e as Error).message, 'error'))
-  }, [])
+  useEffect(() => void reload(), [])
+
+  const pick = (a: Artist) => {
+    if (!picked || merging) return
+    const next = picked.some((x) => x.id === a.id) ? picked.filter((x) => x.id !== a.id) : [...picked, a]
+    setPicked(next)
+    if (!next.some((x) => x.id === main)) setMain(next[0]?.id ?? '')
+  }
+  const merge = async () => {
+    const a = picked?.find((x) => x.id === main)
+    if (!picked || !a) return
+    setMerging(true)
+    try {
+      const names = picked.flatMap((x) => [x.name, ...(x.aliases ?? [])])
+      const done = await api.saveArtistNames(a.id, a.name, names)
+      toast(t('library.artists.merged', { name: done.name }), 'success')
+      setPicked(null)
+      await reload()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setMerging(false)
+    }
+  }
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase()
-    return (artists ?? []).filter((a) => !f || a.name.toLowerCase().includes(f))
-  }, [artists, filter])
+    return (artists ?? []).filter(
+      (a) => (a.albumArtist || !albumsOnly) && (!f || [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(f))),
+    )
+  }, [artists, filter, albumsOnly])
+  useEffect(() => setCount(PAGE), [filter, albumsOnly])
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || count >= shown.length) return
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setCount((n) => n + PAGE), { rootMargin: '800px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [count, shown.length])
 
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -87,6 +136,17 @@ export default function ArtistsPage() {
       <div className="page-head artists-head">
         {!mobile && <h1 className="page-title">{t('library.artists.title')}</h1>}
         <span className="spacer" />
+        {canEdit && !picked && (
+          <button
+            className="btn ghost sm"
+            onClick={() => {
+              setPicked([])
+              setMain('')
+            }}
+          >
+            <Merge size={15} /> {t('library.artists.merge')}
+          </button>
+        )}
         {canEdit && (
           <button
             className="btn ghost sm"
@@ -104,26 +164,77 @@ export default function ArtistsPage() {
             )}
           </button>
         )}
+        <label className="artists-only">
+          <Switch
+            label={t('library.artists.albumArtistsOnly')}
+            on={albumsOnly}
+            onChange={(on) => {
+              localStorage.setItem(ALBUMS_ONLY, String(on))
+              setAlbumsOnly(on)
+            }}
+          />
+          <span aria-hidden="true">{t('library.artists.albumArtistsOnly')}</span>
+        </label>
         <input className="input" style={{ width: 220 }} placeholder={t('library.artists.filterPlaceholder')} value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
+      {picked && (
+        <div className="merge-bar">
+          <div className="merge-picked">
+            {picked.length < 2 && <span className="muted">{t('library.artists.mergeHint')}</span>}
+            {picked.map((a) => (
+              <span key={a.id} className={'name-chip' + (a.id === main ? ' on' : '')}>
+                <button
+                  aria-pressed={a.id === main}
+                  disabled={merging}
+                  title={t('library.artists.makeMain', { name: a.name })}
+                  onClick={() => setMain(a.id)}
+                >
+                  {a.id === main && <Check size={14} />}
+                  {a.name}
+                </button>
+                <button aria-label={`${t('common.actions.remove')} ${a.name}`} disabled={merging} onClick={() => pick(a)}>
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+            {picked.length > 1 && <small className="faint">{t('library.artists.mergeHint')}</small>}
+          </div>
+          <button className="btn sm" disabled={merging} onClick={() => setPicked(null)}>
+            {t('common.actions.cancel')}
+          </button>
+          <button className="btn primary sm" disabled={merging || picked.length < 2} onClick={() => void merge()}>
+            {merging && <span className="spinner" />} {t('library.artists.mergeDo')}
+          </button>
+        </div>
+      )}
       <div className="artist-grid">
-        {shown.map((a, i) => (
+        {shown.slice(0, count).map((a, i) => (
           <motion.div
             key={a.id}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: Math.min(i, 30) * 0.015, type: 'spring', stiffness: 300, damping: 26 }}
+            transition={{ delay: Math.min(i % PAGE, 30) * 0.015, type: 'spring', stiffness: 300, damping: 26 }}
           >
-            <Link to={`/artist/${a.id}`} className="artist-card">
+            <Link
+              to={`/artist/${a.id}`}
+              className={'artist-card' + (picked?.some((x) => x.id === a.id) ? ' picked' : '')}
+              {...(picked && { role: 'checkbox', 'aria-checked': picked.some((x) => x.id === a.id) })}
+              onClick={(e) => {
+                if (!picked) return
+                e.preventDefault()
+                pick(a)
+              }}
+            >
               <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} />
               <div className="artist-name">{a.name}</div>
               <div className="faint" style={{ fontSize: 12.5 }}>
-                {t('library.artists.albumCount', { count: a.albumCount })}
+                {artistCount(t, a)}
               </div>
             </Link>
           </motion.div>
         ))}
       </div>
+      <div ref={sentinel} style={{ height: 1 }} />
       {artists && !shown.length && <div className="empty">{t('library.artists.empty')}</div>}
     </motion.div>
   )

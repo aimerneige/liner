@@ -1,25 +1,28 @@
 import { MobileBack } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
-import { Play, Shuffle } from 'lucide-react'
+import { Play, Shuffle, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { api, sized, type Album, type Artist, type Photo } from '../api/client'
+import { useNavigate, useParams } from 'react-router-dom'
+import { api, sized, type ArtistDetail } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
 import { PhotoManager } from '../components/PhotoManager'
+import { SongRows } from '../components/SongRows'
 import { useT } from '../i18n'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
-import { forgetArtists } from './ArtistsPage'
+import { artistCount, forgetArtists } from './ArtistsPage'
 
 export default function ArtistPage() {
   const t = useT()
   const mobile = useMobile()
   const { id = '' } = useParams()
   const canEdit = useUI((s) => !!s.me?.canEdit)
-  const [data, setData] = useState<{ artist: Artist; albums: Album[]; photos: Photo[] }>()
+  const [data, setData] = useState<ArtistDetail>()
+  const [renaming, setRenaming] = useState(false)
+  const navigate = useNavigate()
   useEffect(() => {
     setData(undefined)
     api
@@ -32,7 +35,7 @@ export default function ArtistPage() {
     if (!data) return
     try {
       const details = await Promise.all(data.albums.map((a) => api.album(a.id)))
-      const songs = details.flatMap((d) => d.discs.flatMap((x) => x.tracks))
+      const songs = [...details.flatMap((d) => d.discs.flatMap((x) => x.tracks)), ...data.songs]
       usePlayer.getState().playList(songs, 0, { shuffle, source: 'artist' })
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -40,6 +43,23 @@ export default function ArtistPage() {
   }
 
   const a = data?.artist
+  const aliases = a?.aliases ?? []
+  const saveNames = async (main: string, names: string[], done?: string) => {
+    if (!a) return
+    setRenaming(true)
+    try {
+      const saved = await api.saveArtistNames(a.id, main, names)
+      forgetArtists()
+      if (done) toast(done, 'success')
+      // the page goes by the main name's id
+      if (saved.id !== id) navigate(`/artist/${encodeURIComponent(saved.id)}`, { replace: true })
+      else setData(await api.artist(id))
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setRenaming(false)
+    }
+  }
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       {mobile && <MobileBack fallback="/artists" />}
@@ -50,7 +70,44 @@ export default function ArtistPage() {
           <h1 className="page-title" style={{ fontSize: 44 }}>
             {a?.name ?? ' '}
           </h1>
-          <div className="faint">{a ? t('library.artists.albumCount', { count: a.albumCount }) : ''}</div>
+          {a && aliases.length > 0 && (
+            <div className="artist-aliases">
+              <span className="faint">{t('library.artists.aliases')}</span>
+              {aliases.map((n) =>
+                canEdit ? (
+                  <span key={n} className="name-chip">
+                    <button
+                      disabled={renaming}
+                      title={t('library.artists.makeMain', { name: n })}
+                      aria-label={t('library.artists.makeMain', { name: n })}
+                      onClick={() => void saveNames(n, [a.name, ...aliases])}
+                    >
+                      {n}
+                    </button>
+                    <button
+                      disabled={renaming}
+                      title={t('library.artists.splitOff', { name: n })}
+                      aria-label={t('library.artists.splitOff', { name: n })}
+                      onClick={() =>
+                        void saveNames(
+                          a.name,
+                          aliases.filter((x) => x !== n),
+                          t('library.artists.splitDone', { name: n }),
+                        )
+                      }
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ) : (
+                  <span key={n} className="name-chip plain">
+                    {n}
+                  </span>
+                ),
+              )}
+            </div>
+          )}
+          <div className="faint">{a ? artistCount(t, a) : ''}</div>
           <div className="album-actions">
             <button className="btn primary" onClick={() => void playAll(false)} disabled={!data}>
               <Play size={16} fill="currentColor" /> {t('common.actions.playAll')}
@@ -78,6 +135,12 @@ export default function ArtistPage() {
           <AlbumCard key={al.id} album={al} index={i} source="artist" />
         ))}
       </div>
+      {!!data?.songs.length && (
+        <section className="artist-songs">
+          {data.albums.length > 0 && <div className="section-title">{t('library.artists.otherSongs')}</div>}
+          <SongRows songs={data.songs} source="artist" />
+        </section>
+      )}
       {canEdit && a && data && (
         <section className="artist-photos">
           <h2>{t('library.photos.artistTitle')}</h2>

@@ -14,6 +14,10 @@ export const library = {
     starred: 'お気に入り',
     random: 'ランダム',
   },
+  sortOrder: {
+    asc: '昇順',
+    desc: '降順',
+  },
   covers: {
     fetchAll: 'ジャケットを補完',
     fetchAllTitle: 'ジャケットがないアルバムの画像を Deezer と iTunes から取得',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'すべてのアーティストに画像が設定されています',
     fetchResult: '{found} 名のアーティスト画像を取得しました',
     fetchResultWithMissed: '{found} 名のアーティスト画像を取得しました（{missed} 名は一致する候補が見つかりませんでした。アーティストページで選択またはアップロードできます）',
+    albumArtistsOnly: 'アルバムアーティストのみ',
+    songCount: '{count} 曲',
+    otherSongs: 'ほかのアルバムの曲',
+    merge: 'アーティストを統合',
+    mergeHint: '同じアーティストの別名義を選び、メインの名前をタップしてください',
+    mergeDo: '統合',
+    merged: '{name} に統合しました',
+    aliases: '別名義',
+    makeMain: '{name} をメインの名前にする',
+    splitOff: '{name} を切り離す',
+    splitDone: '{name} を切り離しました',
     tools: {
       upload: '画像をアップロード',
       autoFetch: '自動取得',

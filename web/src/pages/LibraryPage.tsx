@@ -2,46 +2,41 @@ import { motion } from 'motion/react'
 import { LibraryHeader } from '../components/MobileNavigation'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
-import { ArrowDownWideNarrow, Check, LayoutGrid, Library, List } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, LayoutGrid, Library, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, type Album, type AlbumListType, type Asset } from '../api/client'
+import { api, type Album, type AlbumListType, type Asset, type SortOrder } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
+import { ALBUM_SORTS, savedOrder, savedSort, saveSort } from '../lib/albumSort'
 import { toast, useUI } from '../store/ui'
+import { Choice } from './settings/parts'
 import { Select } from '../components/Select'
 import { LibraryIssues } from '../components/LibraryIssues'
 import { SearchField, SearchResults, useSearch } from '../components/SearchResults'
 
-const SORTS: { value: AlbumListType; labelKey: `library.sort.${AlbumListType}` }[] = [
-  { value: 'newest', labelKey: 'library.sort.newest' },
-  { value: 'alphabeticalByName', labelKey: 'library.sort.alphabeticalByName' },
-  { value: 'alphabeticalByArtist', labelKey: 'library.sort.alphabeticalByArtist' },
-  { value: 'byYear', labelKey: 'library.sort.byYear' },
-  { value: 'recent', labelKey: 'library.sort.recent' },
-  { value: 'frequent', labelKey: 'library.sort.frequent' },
-  { value: 'starred', labelKey: 'library.sort.starred' },
-  { value: 'random', labelKey: 'library.sort.random' },
-]
-
 const PAGE = 80
 
 /** Kept across navigations so returning to the library is instant. */
-const memo: { type?: AlbumListType; albums: Album[]; hasMore: boolean; scroll: number } = { albums: [], hasMore: true, scroll: 0 }
+const memo: { key?: string; albums: Album[]; hasMore: boolean; scroll: number } = { albums: [], hasMore: true, scroll: 0 }
 
 export default function LibraryPage() {
   const t = useT()
   const mobile = useMobile()
   const [sorting, setSorting] = useState(false)
   const [list, setList] = useState(() => localStorage.getItem('liner.mobileList') === 'true')
-  const [type, setType] = useState<AlbumListType>(() => memo.type ?? ((localStorage.getItem('liner.sort') as AlbumListType) || 'newest'))
-  const [albums, setAlbums] = useState<Album[]>(() => (memo.type === type ? memo.albums : []))
-  const [hasMore, setHasMore] = useState(memo.type === type ? memo.hasMore : true)
-  const [loading, setLoading] = useState(false)
+  const [{ type, order }, setSort] = useState(() => ({ type: savedSort(), order: savedOrder(savedSort()) }))
+  const key = type + ' ' + order
+  const [albums, setAlbums] = useState<Album[]>(() => (memo.key === key ? memo.albums : []))
+  const [hasMore, setHasMore] = useState(memo.key === key ? memo.hasMore : true)
+  const [busy, setBusy] = useState(false)
+  const setType = (type: AlbumListType) => setSort({ type, order: savedOrder(type) })
+  const setOrder = (order: SortOrder) => setSort({ type, order })
+  const OrderIcon = order === 'asc' ? ArrowUpNarrowWide : ArrowDownWideNarrow
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const sentinel = useRef<HTMLDivElement>(null)
-  const loadingRef = useRef(false)
+  const loading = useRef<object | null>(null)
   const navigate = useNavigate()
 
   // the search lives in the address (?q=), so back and reload keep it
@@ -65,36 +60,42 @@ export default function LibraryPage() {
 
   const load = useCallback(
     async (reset: boolean) => {
-      if (loadingRef.current) return
-      loadingRef.current = true
-      setLoading(true)
+      if (!reset && loading.current) return
+      // a new list takes over from one still on its way
+      const run = (loading.current = {})
+      setBusy(true)
       try {
-        const offset = reset ? 0 : memo.albums.length
-        const r = await api.albums(type, PAGE, offset)
+        const r = await api.albums(type, PAGE, reset ? 0 : memo.albums.length, order)
+        if (loading.current !== run) return
         const next = reset ? r.albums : [...memo.albums, ...r.albums.filter((a) => !memo.albums.some((b) => b.id === a.id))]
-        Object.assign(memo, { type, albums: next, hasMore: r.hasMore })
+        Object.assign(memo, { key, albums: next, hasMore: r.hasMore })
         setAlbums(next)
         setHasMore(r.hasMore)
       } catch (e) {
+        if (loading.current !== run) return
         toast((e as Error).message, 'error')
         setHasMore(false)
       } finally {
-        loadingRef.current = false
-        setLoading(false)
+        if (loading.current === run) {
+          loading.current = null
+          setBusy(false)
+        }
       }
     },
-    [type],
+    [type, order, key],
   )
+  // a list on its way when the page is left must not land in the memo
+  useEffect(() => () => void (loading.current = null), [])
 
   // returning with a cached list: show it at once, refresh it quietly
   // (covers, disc photos and names may have been edited meanwhile)
   useEffect(() => {
-    if (memo.type !== type || !memo.albums.length) return
+    if (memo.key !== key || !memo.albums.length) return
     let alive = true
     api
-      .albums(type, Math.min(500, memo.albums.length), 0)
+      .albums(type, Math.min(500, memo.albums.length), 0, order)
       .then((r) => {
-        if (!alive || memo.type !== type) return
+        if (!alive || memo.key !== key) return
         const fresh = new Map(r.albums.map((a) => [a.id, a]))
         const next = memo.albums.map((a) => fresh.get(a.id) ?? a)
         memo.albums = next
@@ -108,14 +109,14 @@ export default function LibraryPage() {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem('liner.sort', type)
-    if (memo.type !== type) {
+    saveSort(type, order)
+    if (memo.key !== key) {
       memo.albums = []
       memo.scroll = 0
       setAlbums([])
       void load(true)
     }
-  }, [type, load])
+  }, [type, order, key, load])
 
   const coverFetched = (albumId: string, cover: Asset) => {
     memo.albums = memo.albums.map((a) => (a.id === albumId ? { ...a, coverUrl: cover.url } : a))
@@ -144,7 +145,7 @@ export default function LibraryPage() {
       {mobile ? (
         <LibraryHeader actions={canEdit && <FetchCoversButton onFetched={coverFetched} />}>
           <button className="sort-button" onClick={() => setSorting(true)} aria-label={t('common.actions.sort')}>
-            <ArrowDownWideNarrow size={18} />
+            <OrderIcon size={18} />
             <span>{t(`library.sort.${type}`)}</span>
           </button>
           <button
@@ -159,18 +160,27 @@ export default function LibraryPage() {
           </button>
           {sorting && (
             <MobileSheet title={t('common.actions.sort')} onClose={() => setSorting(false)}>
-              {SORTS.map((s) => (
+              {type !== 'random' && (
+                <Choice
+                  value={order}
+                  options={[
+                    ['asc', t('library.sortOrder.asc')],
+                    ['desc', t('library.sortOrder.desc')],
+                  ]}
+                  onChange={setOrder}
+                />
+              )}
+              {ALBUM_SORTS.map((s) => (
                 <button
-                  key={s.value}
+                  key={s}
                   className="sheet-action"
-                  aria-pressed={type === s.value}
-                  disabled={loading}
+                  aria-pressed={type === s}
                   onClick={() => {
-                    setType(s.value)
+                    setType(s)
                     setSorting(false)
                   }}
                 >
-                  {t(s.labelKey)} {type === s.value && <Check size={19} />}
+                  {t(`library.sort.${s}`)} {type === s && <Check size={19} />}
                 </button>
               ))}
             </MobileSheet>
@@ -187,12 +197,24 @@ export default function LibraryPage() {
           <span className="spacer" />
           <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}
-          <Select
-            style={{ width: 150 }}
-            value={type}
-            onChange={setType}
-            options={SORTS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
-          />
+          <div className="sort-pick">
+            <Select
+              style={{ width: 150 }}
+              value={type}
+              onChange={setType}
+              aria-label={t('common.actions.sort')}
+              options={ALBUM_SORTS.map((s) => ({ value: s, label: t(`library.sort.${s}`) }))}
+            />
+            <button
+              className="icon-btn sort-order"
+              disabled={type === 'random'}
+              aria-label={t(`library.sortOrder.${order}`)}
+              title={t(`library.sortOrder.${order}`)}
+              onClick={() => setOrder(order === 'asc' ? 'desc' : 'asc')}
+            >
+              <OrderIcon size={18} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -211,7 +233,7 @@ export default function LibraryPage() {
             {albums.map((a, i) => (
               <AlbumCard key={a.id} album={a} index={i} />
             ))}
-            {loading &&
+            {busy &&
               Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
                 <div key={'s' + i} className="acard">
                   <div className="skel" style={{ aspectRatio: '1' }} />
@@ -219,7 +241,7 @@ export default function LibraryPage() {
                 </div>
               ))}
           </div>
-          {!loading && !albums.length && <div className="empty">{t('library.empty')}</div>}
+          {!busy && !albums.length && <div className="empty">{t('library.empty')}</div>}
           <div ref={sentinel} style={{ height: 1 }} />
         </>
       )}

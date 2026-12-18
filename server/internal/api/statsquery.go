@@ -38,6 +38,8 @@ type playKeys struct {
 	byName          map[string]string // nameKey -> album id
 	// marks split joint credits as the artists page does
 	marks creditMarks
+	// aliases merge the names of one artist, like the artists page
+	aliases artistAliases
 }
 
 func nameKey(album, artist string) string { return foldName(album) + "\x00" + foldName(artist) }
@@ -62,7 +64,7 @@ func (s *Server) loadPlayKeys() playKeys {
 			k.byName[nameKey(r.Name, r.Artist)] = r.AlbumID
 		}
 	}
-	k.marks = s.creditMarks()
+	k.marks, k.aliases = s.creditMarks(), s.artistAliases()
 	return k
 }
 
@@ -642,7 +644,7 @@ func (k playKeys) artists(p *store.Play) []string {
 	for _, n := range playArtists(p) {
 		for _, x := range k.marks.split(n) {
 			if !isUnknownArtist(x) {
-				out = append(out, x)
+				out = append(out, k.aliases.main(x))
 			}
 		}
 	}
@@ -705,9 +707,9 @@ func (s *Server) artistPictures(ctx context.Context, as []artistStat) {
 	vs := make([]ArtistView, len(as))
 	for i, a := range as {
 		if g := by[foldName(a.Name)]; g != nil {
-			vs[i] = artistView(g.Artist)
+			vs[i] = g.view()
 		} else {
-			vs[i] = ArtistView{ID: nameID(a.Name), Name: a.Name}
+			vs[i] = artistView(subsonic.Artist{ID: nameID(a.Name), Name: a.Name})
 		}
 	}
 	s.withArtistImages(vs)

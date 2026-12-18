@@ -14,6 +14,10 @@ export const library = {
     starred: 'Избранное',
     random: 'Случайно',
   },
+  sortOrder: {
+    asc: 'По возрастанию',
+    desc: 'По убыванию',
+  },
   covers: {
     fetchAll: 'Дополнить обложки',
     fetchAllTitle: 'Найти в Deezer и iTunes обложки для альбомов без них',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'У всех исполнителей уже есть фото',
     fetchResult: 'Найдены фото для исполнителей: {found}',
     fetchResultWithMissed: 'Найдены фото для исполнителей: {found} (для {missed} нет уверенного совпадения — выберите или загрузите на их странице)',
+    albumArtistsOnly: 'Только исполнители альбомов',
+    songCount: 'Песен: {count}',
+    otherSongs: 'Песни на других альбомах',
+    merge: 'Объединить исполнителей',
+    mergeHint: 'Выберите разные имена одного исполнителя, затем нажмите на то, которое станет основным',
+    mergeDo: 'Объединить',
+    merged: 'Объединено под именем {name}',
+    aliases: 'Другие имена',
+    makeMain: 'Сделать {name} основным именем',
+    splitOff: 'Отделить {name}',
+    splitDone: '{name} теперь отдельно',
     tools: {
       upload: 'Загрузить фото',
       autoFetch: 'Найти автоматически',

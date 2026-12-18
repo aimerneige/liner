@@ -12,6 +12,10 @@ export const library = {
     starred: '收藏',
     random: '随机',
   },
+  sortOrder: {
+    asc: '升序',
+    desc: '降序',
+  },
   covers: {
     fetchAll: '补全封面',
     fetchAllTitle: '从 Deezer 和 iTunes 为没有封面的专辑获取封面',
@@ -55,6 +59,17 @@ export const library = {
     allHaveImages: '每位艺术家都已经有图片了',
     fetchResult: '获取了 {found} 位艺术家的图片',
     fetchResultWithMissed: '获取了 {found} 位艺术家的图片，{missed} 位没有找到可靠匹配（可在艺术家页挑选或上传）',
+    albumArtistsOnly: '仅专辑艺术家',
+    songCount: '{count} 首歌曲',
+    otherSongs: '其他专辑中的歌曲',
+    merge: '合并艺术家',
+    mergeHint: '选择同一位艺术家的不同名字，再点其中一个作为主要名字',
+    mergeDo: '合并',
+    merged: '已合并为 {name}',
+    aliases: '又名',
+    makeMain: '以 {name} 为主要名字',
+    splitOff: '将 {name} 拆分出去',
+    splitDone: '已拆分出 {name}',
     tools: {
       upload: '上传图片',
       autoFetch: '自动获取',

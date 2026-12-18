@@ -14,6 +14,10 @@ export const library = {
     starred: 'Berbintang',
     random: 'Acak',
   },
+  sortOrder: {
+    asc: 'Menaik',
+    desc: 'Menurun',
+  },
   covers: {
     fetchAll: 'Lengkapi sampul',
     fetchAllTitle: 'Ambil sampul dari Deezer dan iTunes untuk album yang belum punya',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'Semua artis sudah punya gambar',
     fetchResult: 'Foto diambil untuk {found} artis',
     fetchResultWithMissed: 'Foto diambil untuk {found} artis ({missed} tidak punya kecocokan yang meyakinkan — pilih atau unggah di halamannya)',
+    albumArtistsOnly: 'Hanya artis album',
+    songCount: '{count} lagu',
+    otherSongs: 'Lagu di album lain',
+    merge: 'Gabungkan artis',
+    mergeHint: 'Pilih nama-nama berbeda dari artis yang sama, lalu klik nama yang dijadikan nama utama',
+    mergeDo: 'Gabungkan',
+    merged: 'Digabungkan menjadi {name}',
+    aliases: 'Nama lain',
+    makeMain: 'Jadikan {name} nama utama',
+    splitOff: 'Pisahkan {name}',
+    splitDone: '{name} telah dipisahkan',
     tools: {
       upload: 'Unggah foto',
       autoFetch: 'Ambil otomatis',

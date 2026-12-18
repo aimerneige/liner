@@ -15,8 +15,8 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots mobile cabinet packaging styles visuals vinyl cd offset alac artist-refresh song-titles artist-split library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales tags)
-ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} LINER_PORT=${LINER_PORT:-28080}
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots mobile cabinet packaging styles visuals vinyl cd offset alac artist-refresh song-titles artist-split artist-names library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales tags)
+ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
 IMAGE=mcr.microsoft.com/playwright:v$VERSION-noble
@@ -35,7 +35,7 @@ stop_liner() {
 }
 cleanup() {
   stop_liner
-  docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-pw" >/dev/null 2>&1 || true
+  docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-nd3" "$TAG-pw" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -83,6 +83,11 @@ if [[ " ${TESTS[*]} " == *" library-links "* ]]; then
   start_navidrome nd2 "$ND2_PORT" "$WORK/music2"
 fi
 
+if [[ " ${TESTS[*]} " == *" artist-names "* ]]; then
+  python3 scripts/gen-test-library.py "$WORK/music3" --names >/dev/null
+  start_navidrome nd3 "$ND3_PORT" "$WORK/music3"
+fi
+
 if [[ " ${TESTS[*]} " == *" fonts "* ]]; then
   # a family with four faces for the server's font folder, from the Playwright image
   mkdir -p "$WORK/fonts"
@@ -101,10 +106,12 @@ for t in "${TESTS[@]}"; do
     rm -rf "$WORK/tags-music" && cp -r dev/music "$WORK/tags-music"
     PRESET+=(LINER_MUSIC_DIR="$WORK/tags-music")
   fi
+  url=$ND
+  [ "$t" != artist-names ] || url=http://127.0.0.1:$ND3_PORT
   case $t in
     *-fixture) ;; # brings its own server
     *)
-      (cd "$WORK" && exec env "${PRESET[@]}" LINER_ADDR="127.0.0.1:$LINER_PORT" LINER_NAVIDROME_URL="$ND" \
+      (cd "$WORK" && exec env "${PRESET[@]}" LINER_ADDR="127.0.0.1:$LINER_PORT" LINER_NAVIDROME_URL="$url" \
         LINER_DB_DRIVER=sqlite LINER_DB_DSN="$WORK/$t.db" LINER_FONT_DIR="$WORK/fonts" LINER_WEB_DIR="$ROOT/web/dist" ./liner) >"$OUT/$t/liner.log" 2>&1 &
       LINER_PID=$!
       wait_http "http://127.0.0.1:$LINER_PORT/api/health"

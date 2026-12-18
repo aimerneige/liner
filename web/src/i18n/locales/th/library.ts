@@ -14,6 +14,10 @@ export const library = {
     starred: 'ติดดาว',
     random: 'สุ่ม',
   },
+  sortOrder: {
+    asc: 'น้อยไปมาก',
+    desc: 'มากไปน้อย',
+  },
   covers: {
     fetchAll: 'เติมปกอัลบั้ม',
     fetchAllTitle: 'ดึงปกจาก Deezer และ iTunes ให้อัลบั้มที่ยังไม่มีปก',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'ศิลปินทุกคนมีรูปแล้ว',
     fetchResult: 'ดึงรูปให้ศิลปิน {found} คน',
     fetchResultWithMissed: 'ดึงรูปให้ศิลปิน {found} คน ({missed} คนไม่พบที่ตรงอย่างมั่นใจ — เลือกหรืออัปโหลดในหน้าของศิลปิน)',
+    albumArtistsOnly: 'เฉพาะศิลปินของอัลบั้ม',
+    songCount: '{count} เพลง',
+    otherSongs: 'เพลงในอัลบั้มอื่น',
+    merge: 'รวมศิลปิน',
+    mergeHint: 'เลือกชื่อต่าง ๆ ของศิลปินคนเดียวกัน แล้วแตะชื่อที่จะใช้เป็นชื่อหลัก',
+    mergeDo: 'รวม',
+    merged: 'รวมเป็น {name} แล้ว',
+    aliases: 'ชื่ออื่น',
+    makeMain: 'ใช้ {name} เป็นชื่อหลัก',
+    splitOff: 'แยก {name} ออก',
+    splitDone: 'แยก {name} ออกแล้ว',
     tools: {
       upload: 'อัปโหลดรูป',
       autoFetch: 'ดึงอัตโนมัติ',

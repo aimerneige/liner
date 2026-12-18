@@ -2,14 +2,11 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Search, X } from 'lucide-react'
 import { forwardRef, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, sized, type Album, type Artist, type Song } from '../api/client'
+import { api, type Album, type Artist, type Song } from '../api/client'
 import { useT } from '../i18n'
-import { fmtTime } from '../lib/format'
 import { useMobile } from '../lib/mobile'
-import { usePlayer } from '../store/player'
 import { AlbumCard } from './AlbumCard'
-import { Cover } from './Cover'
-import { SongActions } from './SongActions'
+import { SongRows } from './SongRows'
 
 export type SearchHits = { artists: Artist[]; albums: Album[]; songs: Song[] }
 type Filter = 'all' | 'songs' | 'albums' | 'artists'
@@ -89,7 +86,6 @@ export function SearchResults({ query, res }: { query: string; res: SearchHits }
   const mobile = useMobile()
   const [filter, setFilter] = useState<Filter>('all')
   useEffect(() => setFilter('all'), [res])
-  const P = usePlayer.getState()
   const empty = !res.artists.length && !res.albums.length && !res.songs.length
   const shows = (key: Filter) => !mobile || filter === 'all' || filter === key
 
@@ -128,28 +124,7 @@ export function SearchResults({ query, res }: { query: string; res: SearchHits }
         {shows('songs') && !!res.songs.length && (
           <>
             <div className="section-title">{t('library.search.songs')}</div>
-            <div className="song-rows">
-              {res.songs.map((s, i) => (
-                <div key={s.id} className="song-row" onClick={() => P.playList(res.songs, i, { source: 'search' })}>
-                  <Cover src={sized(s.coverUrl, 80)} className="song-row-cover" />
-                  <div className="song-row-main">
-                    <div className="song-row-title">{s.title}</div>
-                    <div className="faint song-row-sub">
-                      {s.artist} ·{' '}
-                      {mobile ? (
-                        s.album
-                      ) : (
-                        <Link to={`/album/${s.albumId}`} onClick={(e) => e.stopPropagation()}>
-                          {s.album}
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                  <span className="faint">{fmtTime(s.duration)}</span>
-                  {mobile && <SongActions song={s} showAlbum />}
-                </div>
-              ))}
-            </div>
+            <SongRows songs={res.songs} source="search" />
           </>
         )}
         {shows('artists') && !!res.artists.length && (

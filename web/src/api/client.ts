@@ -431,11 +431,24 @@ export interface Artist {
   id: string
   name: string
   albumCount: number
+  /** has albums, rather than only songs on those of others */
+  albumArtist: boolean
+  /** songs performed */
+  songCount?: number
+  /** the other names merged into this artist */
+  aliases?: string[]
   coverUrl?: string
   imageUrl?: string
   /** Liner's own picture: uploaded, or fetched from Deezer; unset = Navidrome's */
   imageSource?: 'upload' | 'deezer'
   starred: boolean
+}
+
+export interface ArtistDetail {
+  artist: Artist
+  albums: Album[]
+  songs: Song[]
+  photos: Photo[]
 }
 
 export interface ArtistCandidate {
@@ -537,6 +550,8 @@ export interface AutoResult {
   score?: number
   error?: string
 }
+
+export type SortOrder = 'asc' | 'desc'
 
 export type AlbumListType =
   | 'newest'
@@ -785,14 +800,18 @@ export const api = {
     request<User>('PATCH', '/users', { username, ...change }),
   deleteUser: (username: string) => request<void>('DELETE', '/users' + q({ username })),
 
-  albums: (type: AlbumListType, size = 60, offset = 0, signal?: AbortSignal) =>
-    request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset }), undefined, signal),
+  albums: (type: AlbumListType, size = 60, offset = 0, order?: SortOrder, signal?: AbortSignal) =>
+    request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
   saveSongTitles: (id: string, titles: Record<string, string>) =>
     request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { titles }).then(withExtraDiscs),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
-  artist: (id: string) => request<{ artist: Artist; albums: Album[]; photos: Photo[] }>('GET', `/artists/${encodeURIComponent(id)}`),
+  /** `songs` are the artist's on albums other than `albums` */
+  artist: (id: string) => request<ArtistDetail>('GET', `/artists/${encodeURIComponent(id)}`),
+  /** every name the artist goes by; names left out become artists of their own again */
+  saveArtistNames: (id: string, main: string, names: string[]) =>
+    request<{ artist: Artist }>('PUT', `/artists/${encodeURIComponent(id)}/names`, { main, names }).then((r) => r.artist),
   /** the album's photos first, then each artist's in the order given */
   photos: (albumIds: string[], artistIds: string[], signal?: AbortSignal) => {
     const u = new URLSearchParams()

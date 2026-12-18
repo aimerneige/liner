@@ -14,6 +14,10 @@ export const library = {
     starred: '收藏',
     random: '隨機',
   },
+  sortOrder: {
+    asc: '升冪',
+    desc: '降冪',
+  },
   covers: {
     fetchAll: '補齊封面',
     fetchAllTitle: '從 Deezer 和 iTunes 為缺少封面的專輯取得封面',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: '每位藝人都已經有圖片了',
     fetchResult: '已取得 {found} 位藝人的圖片',
     fetchResultWithMissed: '已取得 {found} 位藝人的圖片，{missed} 位沒有找到可靠配對（可在藝人頁面挑選或上傳）',
+    albumArtistsOnly: '僅專輯藝人',
+    songCount: '{count} 首歌曲',
+    otherSongs: '其他專輯中的歌曲',
+    merge: '合併藝人',
+    mergeHint: '選取同一位藝人的不同名字，再點其中一個作為主要名字',
+    mergeDo: '合併',
+    merged: '已合併為 {name}',
+    aliases: '又名',
+    makeMain: '以 {name} 為主要名字',
+    splitOff: '將 {name} 拆分出去',
+    splitDone: '已拆分出 {name}',
     tools: {
       upload: '上傳圖片',
       autoFetch: '自動取得',

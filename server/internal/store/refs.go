@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -48,9 +49,11 @@ type SongRef struct {
 	// PrevAlbumID is the album the song was in until MovedAt. Files are often
 	// retagged one by one, with scans in between.
 	PrevAlbumID string `gorm:"size:64"`
-	MovedAt     *time.Time
-	Since       *time.Time // like AlbumRef's
-	GoneAt      *time.Time
+	// ArtistIDs are the artists who perform it, see JoinIDs.
+	ArtistIDs string `gorm:"type:text"`
+	MovedAt   *time.Time
+	Since     *time.Time // like AlbumRef's
+	GoneAt    *time.Time
 }
 
 // NameIDPrefix starts the ids Liner itself gives to artists it knows by name
@@ -61,8 +64,38 @@ const NameIDPrefix = "liner-"
 type ArtistRef struct {
 	ArtistID string `gorm:"primaryKey;size:64"`
 	Name     string `gorm:"type:text"`
-	Since    *time.Time
-	GoneAt   *time.Time
+	// Songs is how many songs the artist performs.
+	Songs  int
+	Since  *time.Time
+	GoneAt *time.Time
+}
+
+// JoinIDs puts a space around every id, so that LIKE '% id %' finds one.
+func JoinIDs(ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	return " " + strings.Join(ids, " ") + " "
+}
+
+// SongsBy are the songs Navidrome has that any of these artists performs.
+func SongsBy(db *gorm.DB, artistIDs []string) ([]SongRef, error) {
+	var out []SongRef
+	seen := map[string]bool{}
+	for _, id := range artistIDs {
+		var rows []SongRef
+		if err := db.Where("gone_at IS NULL AND artist_ids LIKE ?", "% "+id+" %").Order("song_id").Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			// LIKE ignores case, and has wildcards
+			if !seen[r.SongID] && slices.Contains(strings.Fields(r.ArtistIDs), id) {
+				seen[r.SongID] = true
+				out = append(out, r)
+			}
+		}
+	}
+	return out, nil
 }
 
 // Library is everything Navidrome has at one moment.
@@ -357,7 +390,7 @@ func (st *linkState) save() error {
 		return err
 	}
 	return saveRefs(st.tx, "artist_id", st.oldArtists, st.artists, func(a, b ArtistRef) bool {
-		return a.ArtistID == b.ArtistID && a.Name == b.Name && sameTime(a.GoneAt, b.GoneAt) && sameTime(a.Since, b.Since)
+		return a.ArtistID == b.ArtistID && a.Name == b.Name && a.Songs == b.Songs && sameTime(a.GoneAt, b.GoneAt) && sameTime(a.Since, b.Since)
 	})
 }
 

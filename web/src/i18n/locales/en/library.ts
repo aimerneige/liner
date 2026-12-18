@@ -14,6 +14,10 @@ export const library = {
     starred: 'Starred',
     random: 'Random',
   },
+  sortOrder: {
+    asc: 'Ascending',
+    desc: 'Descending',
+  },
   covers: {
     fetchAll: 'Fill in covers',
     fetchAllTitle: 'Fetch covers from Deezer and iTunes for albums that have none',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'Every artist already has an image',
     fetchResult: 'Fetched photos for {found} artists',
     fetchResultWithMissed: 'Fetched photos for {found} artists ({missed} had no confident match — pick or upload on their page)',
+    albumArtistsOnly: 'Album artists only',
+    songCount: 'Songs: {count}',
+    otherSongs: 'Songs on other albums',
+    merge: 'Merge artists',
+    mergeHint: 'Pick the different names of one artist, then click the one to use as the main name',
+    mergeDo: 'Merge',
+    merged: 'Merged into {name}',
+    aliases: 'Also known as',
+    makeMain: 'Make {name} the main name',
+    splitOff: 'Split off {name}',
+    splitDone: '{name} is split off',
     tools: {
       upload: 'Upload photo',
       autoFetch: 'Auto-fetch',

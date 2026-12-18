@@ -283,7 +283,22 @@ func (s *Server) listAlbums(c *gin.Context) {
 		extra.Set("fromYear", "0")
 		extra.Set("toYear", "3000")
 	}
-	albums, err := s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
+	order := c.DefaultQuery("order", listOrder(typ))
+	if order != "asc" && order != "desc" {
+		bad(c, "order must be asc or desc")
+		return
+	}
+	var albums []subsonic.Album
+	var err error
+	if order == listOrder(typ) || typ == "random" {
+		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
+	} else if typ == "byYear" {
+		// Navidrome turns the years around when the first is the later one
+		extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
+		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
+	} else {
+		albums, err = s.reversedAlbums(c, typ, size, max(offset, 0), extra)
+	}
 	if err != nil {
 		fail(c, err)
 		return
@@ -432,10 +447,24 @@ type ArtistView struct {
 	// empty when it comes from Navidrome (or there is none).
 	ImageSource string `json:"imageSource,omitempty"`
 	Starred     bool   `json:"starred"`
+	// AlbumArtist: has albums, rather than only songs on those of others
+	AlbumArtist bool `json:"albumArtist"`
+	// SongCount is how many songs the artist performs, as far as known
+	SongCount int `json:"songCount,omitempty"`
+	// Aliases are the other names merged into this artist
+	Aliases []string `json:"aliases,omitempty"`
+	// ids, besides ID, the artist's pictures may be filed under
+	ids []string
+}
+
+func (g *artistGroup) view() ArtistView {
+	v := artistView(g.Artist)
+	v.AlbumArtist, v.SongCount, v.Aliases, v.ids = len(g.sources) > 0, g.songs, g.aliases, g.ids
+	return v
 }
 
 func artistView(a subsonic.Artist) ArtistView {
-	v := ArtistView{ID: a.ID, Name: a.Name, AlbumCount: a.AlbumCount, CoverURL: coverURL(a.CoverArt), Starred: a.Starred != ""}
+	v := ArtistView{ID: a.ID, AlbumArtist: a.AlbumCount > 0, Name: a.Name, AlbumCount: a.AlbumCount, CoverURL: coverURL(a.CoverArt), Starred: a.Starred != ""}
 	if v.CoverURL == "" {
 		// Navidrome builds this URL from the address Liner reaches it under,
 		// often one the browser cannot (http://navidrome:4533), so it is only
@@ -451,9 +480,10 @@ func (s *Server) listArtists(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	sortArtists(as)
 	out := make([]ArtistView, len(as))
 	for i, a := range as {
-		out[i] = artistView(a.Artist)
+		out[i] = a.view()
 	}
 	s.withArtistImages(out)
 	c.JSON(200, gin.H{"artists": out})
@@ -484,9 +514,14 @@ func (s *Server) getArtist(c *gin.Context) {
 		albums[i] = x.view(al)
 	}
 	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
-	av := []ArtistView{artistView(a.Artist)}
+	songs, err := s.artistSongs(c, a, ids)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	av := []ArtistView{a.view()}
 	s.withArtistImages(av)
-	c.JSON(200, gin.H{"artist": av[0], "albums": albums, "photos": s.ownerPhotos("artist_id", av[0].ID)})
+	c.JSON(200, gin.H{"artist": av[0], "albums": albums, "songs": songs, "photos": s.ownerPhotos("artist_id", a.ids...)})
 }
 
 func (s *Server) search(c *gin.Context) {
@@ -502,13 +537,10 @@ func (s *Server) search(c *gin.Context) {
 		return
 	}
 	r.Album, r.Song, r.Artist = knownAlbums(r.Album), knownSongs(r.Song), knownArtists(r.Artist)
-	if r.Artist, err = s.splitArtistHits(c, q, r.Artist); err != nil {
+	artists, err := s.artistHits(c, q, r.Artist)
+	if err != nil {
 		fail(c, err)
 		return
-	}
-	artists := make([]ArtistView, len(r.Artist))
-	for i, a := range r.Artist {
-		artists[i] = artistView(a)
 	}
 	s.withArtistImages(artists)
 	ids := make([]string, len(r.Album))

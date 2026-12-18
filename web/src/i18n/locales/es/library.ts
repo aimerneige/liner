@@ -14,6 +14,10 @@ export const library = {
     starred: 'Favoritos',
     random: 'Aleatorio',
   },
+  sortOrder: {
+    asc: 'Ascendente',
+    desc: 'Descendente',
+  },
   covers: {
     fetchAll: 'Completar portadas',
     fetchAllTitle: 'Obtener de Deezer e iTunes las portadas de los álbumes que no tienen',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'Todos los artistas ya tienen imagen',
     fetchResult: 'Fotos obtenidas para {found} artistas',
     fetchResultWithMissed: 'Fotos obtenidas para {found} artistas ({missed} sin coincidencia segura: elige o sube una en su página)',
+    albumArtistsOnly: 'Solo artistas de álbum',
+    songCount: 'Canciones: {count}',
+    otherSongs: 'Canciones en otros álbumes',
+    merge: 'Combinar artistas',
+    mergeHint: 'Elige los distintos nombres de un mismo artista y haz clic en el que será el nombre principal',
+    mergeDo: 'Combinar',
+    merged: 'Combinados como {name}',
+    aliases: 'También conocido como',
+    makeMain: 'Usar {name} como nombre principal',
+    splitOff: 'Separar {name}',
+    splitDone: '{name} se ha separado',
     tools: {
       upload: 'Subir foto',
       autoFetch: 'Obtener automáticamente',

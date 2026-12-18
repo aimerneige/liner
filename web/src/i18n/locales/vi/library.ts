@@ -14,6 +14,10 @@ export const library = {
     starred: 'Yêu thích',
     random: 'Ngẫu nhiên',
   },
+  sortOrder: {
+    asc: 'Tăng dần',
+    desc: 'Giảm dần',
+  },
   covers: {
     fetchAll: 'Bổ sung ảnh bìa',
     fetchAllTitle: 'Tải ảnh bìa từ Deezer và iTunes cho những album chưa có bìa',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: 'Tất cả nghệ sĩ đều đã có ảnh',
     fetchResult: 'Đã tải ảnh cho {found} nghệ sĩ',
     fetchResultWithMissed: 'Đã tải ảnh cho {found} nghệ sĩ ({missed} nghệ sĩ chưa tìm thấy kết quả khớp chắc chắn — có thể chọn hoặc tải lên tại trang nghệ sĩ)',
+    albumArtistsOnly: 'Chỉ nghệ sĩ album',
+    songCount: '{count} bài hát',
+    otherSongs: 'Bài hát trong album khác',
+    merge: 'Gộp nghệ sĩ',
+    mergeHint: 'Chọn các tên khác nhau của cùng một nghệ sĩ, rồi nhấn vào tên dùng làm tên chính',
+    mergeDo: 'Gộp',
+    merged: 'Đã gộp thành {name}',
+    aliases: 'Tên khác',
+    makeMain: 'Dùng {name} làm tên chính',
+    splitOff: 'Tách {name}',
+    splitDone: 'Đã tách {name}',
     tools: {
       upload: 'Tải ảnh lên',
       autoFetch: 'Tự động tải',

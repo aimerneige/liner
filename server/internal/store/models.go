@@ -178,6 +178,16 @@ func ArtistCreditKey(credit string) string {
 	return cacheKey(strings.ToLower(strings.TrimSpace(credit)))
 }
 
+// ArtistAlias is another name of an artist, set by hand: whoever is credited as
+// Name is the artist called Main. Main is never an alias itself.
+type ArtistAlias struct {
+	Key       string `gorm:"primaryKey;column:alias_key;size:64"` // ArtistCreditKey(Name)
+	Name      string `gorm:"type:text"`
+	Main      string `gorm:"type:text"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}
+
 // Song kinds a user can mark by hand. A marked song has no vocals to sing
 // along to, so Liner shows no lyrics for it and never fetches any.
 const (

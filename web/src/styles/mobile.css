@@ -182,6 +182,14 @@
   .artists-head .input { order: -1; flex: 1; height: 44px }
   .artists-head .btn { height: 44px; padding: 0 6px; white-space: normal; max-width: 48% }
   .artists-head .spacer { display: none }
+  .artists-head .input { flex-basis: 100% }
+  .artists-only { min-height: 44px; order: 1 }
+  .merge-bar { flex-wrap: wrap; top: 8px }
+  .merge-picked { flex-basis: 100% }
+  .merge-bar .btn { flex: 1; height: 44px }
+  .name-chip button { min-height: 40px }
+  .artist-aliases { justify-content: center }
+  .sheet-content > .seg { margin: 4px 0 10px }
   .cabinet-head :is(.cab-search, .ui-select) { order: 1; flex: 1 1 35%; min-width: 0 }
   .cabinet-head .cab-search { flex-basis: 55% }
   .cabinet-head .cab-search input { width: 100%; height: 44px }

@@ -16,22 +16,30 @@ func (s *Server) withArtistImages(vs []ArtistView) {
 	if len(vs) == 0 {
 		return
 	}
-	ids := make([]string, len(vs))
-	for i, v := range vs {
-		ids[i] = v.ID
+	var ids []string
+	for _, v := range vs {
+		ids = append(append(ids, v.ID), v.ids...)
 	}
 	var rows []store.Asset
-	s.db.Select("id", "artist_id", "source").Where("kind = ? AND artist_id IN ?", store.KindArtist, ids).Find(&rows)
+	q := s.db.Select("id", "artist_id", "source").Where("kind = ?", store.KindArtist)
+	if len(ids) <= 1000 { // databases limit how many a query may name
+		q = q.Where("artist_id IN ?", ids)
+	}
+	q.Find(&rows)
 	by := make(map[string]store.Asset, len(rows))
 	for _, r := range rows {
 		by[r.ArtistID] = r
 	}
 	for i := range vs {
-		if a, ok := by[vs[i].ID]; ok {
-			vs[i].ImageURL = assetURL(a.ID)
-			vs[i].ImageSource = "upload"
-			if a.Source != "" {
-				vs[i].ImageSource = a.Source
+		// a merged artist shows the main name's picture, or else another name's
+		for _, id := range append([]string{vs[i].ID}, vs[i].ids...) {
+			if a, ok := by[id]; ok {
+				vs[i].ImageURL = assetURL(a.ID)
+				vs[i].ImageSource = "upload"
+				if a.Source != "" {
+					vs[i].ImageSource = a.Source
+				}
+				break
 			}
 		}
 	}
@@ -76,10 +84,13 @@ func (s *Server) uploadArtistImage(c *gin.Context) {
 	c.JSON(201, artistImageJSON(a))
 }
 
+// deleteArtistImage removes the pictures of every name of the artist, so that
+// none shows up in place of the one removed.
 func (s *Server) deleteArtistImage(c *gin.Context) {
+	owners := s.artistIDs(c, c.Param("id"))[0]
 	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		var ids []uint
-		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id = ?", store.KindArtist, c.Param("id")).Pluck("id", &ids)
+		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id IN ?", store.KindArtist, owners).Pluck("id", &ids)
 		return tx.deleteAssets(ids...)
 	})
 	if err != nil {

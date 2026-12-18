@@ -31,10 +31,11 @@ func photoView(a store.Asset) PhotoView {
 	return PhotoView{ID: a.ID, URL: assetURL(a.ID), Width: a.Width, Height: a.Height, AlbumID: a.AlbumID, ArtistID: a.ArtistID}
 }
 
-// ownerPhotos lists the photos of an album or an artist, oldest first.
-func (s *Server) ownerPhotos(column, id string) []PhotoView {
+// ownerPhotos lists the photos of an album or an artist, oldest first; a
+// merged artist has several ids.
+func (s *Server) ownerPhotos(column string, ids ...string) []PhotoView {
 	var rows []store.Asset
-	s.db.Where("kind = ? AND "+column+" = ?", store.KindPhoto, id).Order("id").Find(&rows)
+	s.db.Where("kind = ? AND "+column+" IN ?", store.KindPhoto, ids).Order("id").Find(&rows)
 	out := make([]PhotoView, len(rows))
 	for i, r := range rows {
 		out[i] = photoView(r)
@@ -52,17 +53,27 @@ func (s *Server) listPhotos(c *gin.Context) {
 		return
 	}
 	out := []PhotoView{}
-	seen := map[string]bool{}
-	for _, q := range []struct {
-		column string
-		ids    []string
-	}{{"album_id", albums}, {"artist_id", artists}} {
-		for _, id := range q.ids {
-			if id == "" || seen[q.column+id] {
-				continue
+	seen := map[uint]bool{}
+	add := func(p PhotoView) {
+		if !seen[p.ID] {
+			seen[p.ID] = true
+			out = append(out, p)
+		}
+	}
+	for _, id := range albums {
+		if id != "" {
+			for _, p := range s.ownerPhotos("album_id", id) {
+				add(p)
 			}
-			seen[q.column+id] = true
-			out = append(out, s.ownerPhotos(q.column, id)...)
+		}
+	}
+	for i, ids := range s.artistIDs(c, artists...) {
+		if artists[i] == "" {
+			continue
+		}
+		for _, p := range s.ownerPhotos("artist_id", ids...) {
+			p.ArtistID = artists[i] // the player knows the artist by this id
+			add(p)
 		}
 	}
 	c.JSON(200, gin.H{"photos": out})

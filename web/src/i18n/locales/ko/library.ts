@@ -14,6 +14,10 @@ export const library = {
     starred: '즐겨찾기',
     random: '무작위',
   },
+  sortOrder: {
+    asc: '오름차순',
+    desc: '내림차순',
+  },
   covers: {
     fetchAll: '커버 자동 채우기',
     fetchAllTitle: '커버가 없는 앨범의 아트워크를 Deezer와 iTunes에서 가져옵니다',
@@ -57,6 +61,17 @@ export const library = {
     allHaveImages: '모든 아티스트에 이미 사진이 설정되어 있습니다',
     fetchResult: '아티스트 {found}명의 사진을 가져왔습니다',
     fetchResultWithMissed: '아티스트 {found}명의 사진을 가져왔습니다 ({missed}명은 확실한 일치 항목이 없어 아티스트 페이지에서 직접 선택하거나 업로드할 수 있습니다)',
+    albumArtistsOnly: '앨범 아티스트만',
+    songCount: '{count}곡',
+    otherSongs: '다른 앨범의 곡',
+    merge: '아티스트 병합',
+    mergeHint: '같은 아티스트의 다른 이름들을 고른 뒤, 대표 이름으로 쓸 것을 누르세요',
+    mergeDo: '병합',
+    merged: '{name}(으)로 병합했습니다',
+    aliases: '다른 이름',
+    makeMain: '{name}을(를) 대표 이름으로',
+    splitOff: '{name} 분리',
+    splitDone: '{name}을(를) 분리했습니다',
     tools: {
       upload: '사진 업로드',
       autoFetch: '자동 가져오기',

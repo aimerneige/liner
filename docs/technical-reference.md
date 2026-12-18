@@ -169,6 +169,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | --- | --- |
 | `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
 | `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
+| `artist-names` | 单曲艺术家与「仅专辑艺术家」开关、合并与拆分同一艺术家的不同名字、专辑正序 / 逆序（会多启动一个 Navidrome） |
 | `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
 | `ai-translation` | 服务器端模型设置、专辑歌词对话框批量翻译、从曲目行进入单曲逐行编辑（AI 预览后保存、手动粘贴、删除语言）、播放页语言切换。使用测试内启动的模拟 LLM 和临时歌词库 |
@@ -184,7 +185,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`song-titles`、`artist-split`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`song-titles`、`artist-split`、`artist-names`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -291,7 +292,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
 | PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
-| GET | `/api/albums?type=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据） |
+| GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序 |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
 | GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 一档，更大则为原图） |
@@ -301,6 +302,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
 | PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
+| PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字拆分出去，只留 `main` 即取消合并 |
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 专辑封面（`cover`）、盒子正面（`front`）、歌词本背面、背卡正反面与侧脊（含 `spine_inside` / `spine_right_inside`）、碟面、OBI、纸质外壳 |

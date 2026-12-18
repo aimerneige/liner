@@ -189,11 +189,19 @@ func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Libr
 			Artist: noNUL(a.Artist), ArtistID: a.ArtistID, Year: a.Year,
 		})
 	}
+	performs := map[string]int{}
 	for _, so := range songs {
 		disc, _ := so.Disc()
+		by := performers(so)
+		if strings.TrimSpace(so.Album) != unknownAlbum { // those are not shown
+			for _, id := range by {
+				performs[id]++
+			}
+		}
 		lib.Songs = append(lib.Songs, store.SongRef{
 			SongID: so.ID, AlbumID: so.AlbumID, MusicBrainzID: noNUL(so.MusicBrainzID), Title: noNUL(so.Title),
 			Artist: noNUL(so.Artist), DiscNo: disc, Track: so.Track, Duration: so.Duration, Path: noNUL(so.Path),
+			ArtistIDs: store.JoinIDs(by),
 		})
 	}
 	// the list of artists has only those of albums, but others have a page too
@@ -201,7 +209,7 @@ func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Libr
 	add := func(id, name string) {
 		if id != "" && !known[id] {
 			known[id] = true
-			lib.Artists = append(lib.Artists, store.ArtistRef{ArtistID: id, Name: noNUL(name)})
+			lib.Artists = append(lib.Artists, store.ArtistRef{ArtistID: id, Name: noNUL(name), Songs: performs[id]})
 		}
 	}
 	for _, a := range artists {
@@ -217,6 +225,20 @@ func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Libr
 		add(so.ArtistID, so.Artist)
 	}
 	return lib, nil
+}
+
+// performers are the ids of the artists a song is by, as its tags say.
+func performers(so subsonic.Song) []string {
+	var ids []string
+	for _, a := range so.Artists {
+		if a.ID != "" && !slices.Contains(ids, a.ID) {
+			ids = append(ids, a.ID)
+		}
+	}
+	if len(ids) == 0 && so.ArtistID != "" {
+		ids = []string{so.ArtistID}
+	}
+	return ids
 }
 
 // allPages reads until an empty page. An id seen twice means the order changed

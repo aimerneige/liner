@@ -494,6 +494,92 @@
   font-weight: 650;
   font-size: 14.5px;
 }
+.artist-card.picked .artist-pic {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.artists-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sort-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.icon-btn.sort-order:disabled {
+  opacity: 0.35;
+}
+/* the artists picked to be merged; stays in view while more are looked for */
+.merge-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgb(var(--surface));
+}
+.merge-picked {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.name-chip {
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.name-chip button,
+.name-chip.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 4px 3px 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.name-chip.plain {
+  padding-inline: 12px;
+}
+.name-chip button + button {
+  padding: 3px 9px 3px 5px;
+  color: var(--text-3);
+}
+.name-chip button:hover {
+  color: var(--accent-fg);
+}
+.name-chip.on {
+  border-color: var(--accent);
+}
+.artist-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.artist-songs {
+  margin-top: 30px;
+}
 .artist-hero {
   display: flex;
   align-items: flex-end;

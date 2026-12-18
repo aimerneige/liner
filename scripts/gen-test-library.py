@@ -6,11 +6,12 @@ disc, year, genre) and, but for one album, an embedded PNG cover, so Navidrome c
 Two files in Untagged/Intaglio have no tags at all.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
-    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved]
+    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved | --names]
 
 The optional second argument adds that many synthetic albums (10 short
 tracks each) for load testing. With --moved instead, one album has another
-name and one is missing, for trying out a change of servers.
+name and one is missing, for trying out a change of servers; --names writes
+only the NAMES albums.
 """
 import functools
 import math
@@ -57,6 +58,15 @@ ALBUMS = [
     },
 ]
 
+# One artist under three names, the last only on a compilation, and a singer
+# without an album. A library of its own (--names): other tests count artists.
+NAMES = [
+    {"album": "Alpha", "artist": "majiko", "year": 2019, "genre": "J-Pop", "color": (150, 60, 90), "tracks": [(1, 1, "One", 20)]},
+    {"album": "Beta", "artist": "まじ娘", "year": 2015, "genre": "J-Pop", "color": (70, 60, 150), "tracks": [(1, 1, "Two", 20)]},
+    {"album": "Compilation", "artist": "Various Artists", "year": 2020, "genre": "J-Pop", "color": (60, 130, 90),
+     "tracks": [(1, 1, "Three", 20), (1, 2, "Four", 20)], "performers": ["majiko (まじ娘)", "Guest Singer"]},
+]
+
 
 def png(w, h, rgb):
     """A simple diagonal-gradient PNG."""
@@ -91,7 +101,7 @@ def syncsafe(n):
 
 def id3(meta, cover):
     frames = b"".join([
-        text_frame("TIT2", meta["title"]), text_frame("TPE1", meta["artist"]),
+        text_frame("TIT2", meta["title"]), text_frame("TPE1", meta.get("performer", meta["artist"])),
         text_frame("TPE2", meta["artist"]), text_frame("TALB", meta["album"]),
         text_frame("TRCK", str(meta["track"])), text_frame("TPOS", str(meta["disc"])),
         text_frame("TYER", str(meta["year"])), text_frame("TCON", meta["genre"]),
@@ -129,8 +139,9 @@ def synthetic(n):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "dev/music"
     moved = sys.argv[2:] == ["--moved"]
-    extra = int(sys.argv[2]) if len(sys.argv) > 2 and not moved else 0
-    albums = ALBUMS + list(synthetic(extra))
+    names = sys.argv[2:] == ["--names"]
+    extra = int(sys.argv[2]) if len(sys.argv) > 2 and not moved and not names else 0
+    albums = NAMES if names else ALBUMS + list(synthetic(extra))
     if moved:
         albums = [dict(a, album={"范特西": "Fantasy"}.get(a["album"], a["album"])) for a in albums if a["artist"] != "fripSide"]
     for a in albums:
@@ -139,6 +150,8 @@ def main():
         os.makedirs(d, exist_ok=True)
         for i, (disc, track, title, secs) in enumerate(a["tracks"]):
             meta = dict(a, title=title, track=track, disc=disc)
+            if "performers" in a:
+                meta["performer"] = a["performers"][i]
             path = os.path.join(d, f"{disc}-{track:02d} {title}.wav")
             if os.path.exists(path):
                 continue
@@ -146,6 +159,8 @@ def main():
                 f.write(wav(secs, 220 + 55 * i, id3(meta, cover)))
             if not a["album"].startswith("Synthetic"):
                 print("wrote", path)
+    if names:
+        return
     # files without any tags: Navidrome files them under "[Unknown Album]",
     # which Liner lists as tags to fill in
     d = os.path.join(out, "Untagged", "Intaglio")
