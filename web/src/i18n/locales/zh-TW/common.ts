@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: '無法讀取這張圖片',
     artistLookupOff: '設定中已關閉藝人圖片搜尋',
     coverLookupOff: '設定中已關閉專輯封面搜尋',
+    releaseLookupOff: '設定中已關閉 MusicBrainz',
+    noRelease: 'MusicBrainz 上沒有這個發行版本',
     noExactArtist: '找不到名稱完全相同的藝人，可以從候選中挑選或手動上傳',
     uploadedCover: '這張專輯有上傳的封面，請先移除',
     noCoverMatch: '找不到確定符合這張專輯的封面',

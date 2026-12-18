@@ -16,6 +16,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"liner/internal/pace"
 )
 
 const userAgent = "cover-art-client/1.0"
@@ -51,7 +53,7 @@ type Finder struct {
 	HTTP *http.Client
 	// MaxBytes caps a downloaded picture.
 	MaxBytes int64
-	itunes   *pace
+	itunes   *pace.Pace
 }
 
 func New() *Finder {
@@ -68,7 +70,7 @@ func New() *Finder {
 		},
 		MaxBytes: 20 << 20,
 		// Apple allows about 20 searches a minute
-		itunes: &pace{every: 3 * time.Second, burst: 6},
+		itunes: &pace.Pace{Every: 3 * time.Second, Burst: 6},
 	}
 }
 
@@ -143,7 +145,7 @@ func Storefronts(query string) []string {
 // ITunes searches one storefront. Searches are paced to Apple's limit, so it
 // may wait a few seconds.
 func (f *Finder) ITunes(ctx context.Context, store, query string) ([]Candidate, error) {
-	if err := f.itunes.wait(ctx); err != nil {
+	if err := f.itunes.Wait(ctx); err != nil {
 		return nil, err
 	}
 	var res struct {

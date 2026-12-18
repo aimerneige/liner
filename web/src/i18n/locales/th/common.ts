@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'อ่านรูปภาพนี้ไม่ได้',
     artistLookupOff: 'การค้นหารูปศิลปินถูกปิดไว้ในการตั้งค่า',
     coverLookupOff: 'การค้นหาปกอัลบั้มถูกปิดไว้ในการตั้งค่า',
+    releaseLookupOff: 'MusicBrainz ถูกปิดอยู่ในการตั้งค่า',
+    noRelease: 'MusicBrainz ไม่มีฉบับนี้',
     noExactArtist: 'ไม่มีศิลปินที่ชื่อตรงกันทุกตัวอักษร เลือกจากตัวเลือกหรืออัปโหลดรูปเอง',
     uploadedCover: 'อัลบั้มนี้มีปกที่อัปโหลดไว้ โปรดนำออกก่อน',
     noCoverMatch: 'ไม่พบปกที่ตรงกับอัลบั้มนี้อย่างแน่ชัด',

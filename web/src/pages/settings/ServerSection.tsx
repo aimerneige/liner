@@ -7,7 +7,7 @@ import { LLMForm } from './LLMForm'
 import { PreviewTable } from './PreviewTable'
 import { Group, Row, Switch } from './parts'
 
-type BoolKey = 'netease' | 'artistImages' | 'albumCovers'
+type BoolKey = 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz'
 
 export function ServerSection() {
   const t = useT()
@@ -63,6 +63,7 @@ export function ServerSection() {
         {toggle('netease', t('settings.server.netease'), t('settings.server.neteaseHint'))}
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
         {toggle('albumCovers', t('settings.server.albumCovers'), t('settings.server.albumCoversHint'))}
+        {toggle('musicbrainz', 'MusicBrainz', t('settings.server.musicbrainzHint'))}
       </Group>
       <Group title={t('settings.llm.group')}>
         <LLMForm llm={settings.llm} onSaved={setSettings} />

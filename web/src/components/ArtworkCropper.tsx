@@ -14,13 +14,18 @@ export interface CropRequest {
   name: string
   /** a disc label: shows the disc's rim and centre hole */
   round?: boolean
+  /** position in a batch of scans */
+  current?: number
+  total?: number
+  /** closing the dialog ends the batch; skipping goes on with the next picture */
+  onStop?: () => void
 }
 
 const MAX_ZOOM = 12
 const SQUARE = { width: 1, height: 1 }
 
 /** Square pictures (disc labels, avatars, artists): move and zoom. Printed sheets go to SheetCutter. */
-export function ArtworkCropper({ source, name, round = false, onComplete }: CropRequest & { onComplete: (source: string | null) => void }) {
+export function ArtworkCropper({ source, name, round = false, current = 1, total = 1, onStop, onComplete }: CropRequest & { onComplete: (source: string | null) => void }) {
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<HTMLImageElement | null>(null)
@@ -62,6 +67,7 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
       onCancel={(event) => {
         event.preventDefault()
         event.stopPropagation()
+        onStop?.()
         onComplete(null)
       }}
     >
@@ -70,7 +76,15 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
           <h2 id="crop-title">{t('packaging.cropper.title')}</h2>
           <p title={name}>{name}</p>
         </div>
-        <button type="button" className="icon-btn sm" aria-label={t('packaging.cropper.closeAria')} onClick={() => onComplete(null)}>
+        {total > 1 && (
+          <span className="chip accent" role="status">
+            {t('packaging.cropper.batchProgress', { current, total })}
+          </span>
+        )}
+        <button type="button" className="icon-btn sm" aria-label={t('packaging.cropper.closeAria')} onClick={() => {
+          onStop?.()
+          onComplete(null)
+        }}>
           <X size={18} />
         </button>
       </header>
@@ -149,7 +163,7 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
         </button>
         <div>
           <button type="button" className="btn" onClick={() => onComplete(null)}>
-            {t('packaging.cropper.cancelUpload')}
+            {total > 1 ? t('packaging.cropper.skipImage') : t('packaging.cropper.cancelUpload')}
           </button>
           <button type="button" className="btn primary crop-apply" disabled={!ready} onClick={apply}>
             {t('packaging.cropper.applyCrop')}

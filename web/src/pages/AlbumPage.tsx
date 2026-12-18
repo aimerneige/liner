@@ -12,6 +12,7 @@ import { CaseInspector } from '../components/CaseInspector'
 import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
+import { ReleaseCredits } from '../components/ReleaseCredits'
 import { TrackList } from '../components/TrackList'
 import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useT } from '../i18n'
@@ -313,6 +314,7 @@ export default function AlbumPage() {
                 <p>{album.notes}</p>
               </motion.div>
             )}
+            {album?.releaseId && <ReleaseCredits album={album} />}
           </section>
         </div>
       )}

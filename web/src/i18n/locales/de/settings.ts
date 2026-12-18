@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Abrufen von Fotos bei Deezer erlauben. Künstlernamen werden an Deezer gesendet.',
     albumCovers: 'Online-Albumcover',
     albumCoversHint: 'Abrufen von Covern bei Deezer und iTunes erlauben. Album- und Künstlernamen werden an Deezer und Apple gesendet.',
+    musicbrainzHint: 'Erlaubt die Suche nach Veröffentlichungen in MusicBrainz und nach Scans im Cover Art Archive. Album- und Künstlernamen sowie Titellängen werden an MusicBrainz gesendet.',
     precedence: 'Die Compose-Datei / Umgebung liefert die Standardwerte. Ein hier gespeicherter Wert hat Vorrang.',
     errors: {
       wrongCredentials: 'Navidrome-Benutzername oder -Passwort falsch. Es wurde nichts geändert.',

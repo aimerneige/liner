@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Izinkan mengambil foto dari Deezer. Nama artis dikirim ke Deezer.',
     albumCovers: 'Sampul album online',
     albumCoversHint: 'Izinkan mengambil sampul dari Deezer dan iTunes. Nama album dan artis dikirim ke Deezer dan Apple.',
+    musicbrainzHint: 'Izinkan pencarian rilisan di MusicBrainz dan pindaian di Cover Art Archive. Nama album, nama artis, dan durasi lagu dikirim ke MusicBrainz.',
     precedence: 'File compose / lingkungan memberikan nilai bawaan. Nilai yang disimpan di sini lebih diutamakan.',
     errors: {
       wrongCredentials: 'Nama pengguna atau kata sandi Navidrome salah. Tidak ada yang diubah.',

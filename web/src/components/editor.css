@@ -687,3 +687,140 @@
   margin-bottom: 6px;
   border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
 }
+
+/* ---------- the MusicBrainz release (ReleaseTools) ---------- */
+.rel,
+.rel-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rel-part {
+  width: 100%;
+}
+.rel-part .section-title {
+  margin: 10px 0 0;
+}
+.rel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+}
+.rel-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.rel-text b {
+  font-size: 14px;
+}
+.rel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rel-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger-text);
+}
+.rel-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  border-radius: 12px;
+  text-align: start;
+  transition: background 0.2s;
+}
+.rel-row:hover {
+  background: rgb(var(--fg) / 0.06);
+}
+.rel-row + .rel-row {
+  margin-top: -14px;
+}
+.rel-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--well);
+}
+.rel-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rel-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 34%;
+  font-size: 12px;
+  text-align: end;
+}
+.rel-match {
+  color: var(--text-2);
+}
+.rel-match.sure {
+  font-weight: 600;
+  color: var(--ok);
+}
+.rel-songs {
+  max-height: 220px;
+  margin: 0;
+  padding-inline-start: 46px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.rel-scans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+.rel-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rel-scan > a {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--well);
+}
+.rel-scan.on > a {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rel-scan img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.rel-scan .ui-select {
+  width: 100%;
+  margin-top: auto;
+}
+.rel-vgmdb a {
+  color: var(--accent-fg);
+}

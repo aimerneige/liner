@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'No se pudo leer esta imagen',
     artistLookupOff: 'La búsqueda de imágenes de artistas está desactivada en los ajustes',
     coverLookupOff: 'La búsqueda de portadas está desactivada en los ajustes',
+    releaseLookupOff: 'MusicBrainz está desactivado en los ajustes',
+    noRelease: 'MusicBrainz no tiene esta edición',
     noExactArtist: 'Ningún artista se llama exactamente así; elige un candidato o sube una imagen',
     uploadedCover: 'Este álbum tiene una portada subida; elimínala primero',
     noCoverMatch: 'No hay una portada que coincida con certeza con este álbum',

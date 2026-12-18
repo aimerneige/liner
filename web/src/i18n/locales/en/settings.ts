@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Allow fetching photos from Deezer. Artist names are sent to Deezer.',
     albumCovers: 'Online album covers',
     albumCoversHint: 'Allow fetching covers from Deezer and iTunes. Album and artist names are sent to Deezer and Apple.',
+    musicbrainzHint: 'Allow finding releases in MusicBrainz and scans in the Cover Art Archive. Album and artist names and track lengths are sent to MusicBrainz.',
     precedence: 'The compose file / environment provides defaults. A value saved here takes precedence.',
     errors: {
       wrongCredentials: 'Wrong Navidrome username or password. Nothing was changed.',

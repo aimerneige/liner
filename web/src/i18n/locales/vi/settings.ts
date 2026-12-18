@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Cho phép tải ảnh nghệ sĩ từ Deezer. Tên nghệ sĩ sẽ được gửi tới Deezer.',
     albumCovers: 'Ảnh bìa album trực tuyến',
     albumCoversHint: 'Cho phép tải ảnh bìa từ Deezer và iTunes. Tên album và nghệ sĩ sẽ được gửi tới Deezer và Apple.',
+    musicbrainzHint: 'Cho phép tìm bản phát hành trên MusicBrainz và lấy ảnh quét từ Cover Art Archive. Tên album, tên nghệ sĩ và thời lượng bài hát được gửi đến MusicBrainz.',
     precedence: 'Tệp compose / biến môi trường cung cấp giá trị mặc định; giá trị lưu tại đây sẽ được ưu tiên.',
     errors: {
       wrongCredentials: 'Sai tên đăng nhập hoặc mật khẩu Navidrome. Chưa có thay đổi nào được lưu.',

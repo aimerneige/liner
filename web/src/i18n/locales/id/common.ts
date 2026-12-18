@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'Gambar ini tidak dapat dibaca',
     artistLookupOff: 'Pencarian foto artis dimatikan di pengaturan',
     coverLookupOff: 'Pencarian sampul album dimatikan di pengaturan',
+    releaseLookupOff: 'MusicBrainz dimatikan di pengaturan',
+    noRelease: 'MusicBrainz tidak memiliki rilisan ini',
     noExactArtist: 'Tidak ada artis dengan nama yang persis sama; pilih kandidat atau unggah gambar',
     uploadedCover: 'Album ini punya sampul unggahan; hapus dulu',
     noCoverMatch: 'Tidak ada sampul yang pasti cocok dengan album ini',

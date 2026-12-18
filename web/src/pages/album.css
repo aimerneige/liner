@@ -156,6 +156,31 @@
   line-height: 1.75;
 }
 
+.album-credits {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.album-credits dl {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.album-credits dl > div {
+  display: grid;
+  grid-template-columns: minmax(72px, max-content) 1fr;
+  gap: 14px;
+}
+.album-credits dt {
+  color: var(--text-3);
+}
+.album-credits dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  color: var(--text-2);
+}
+
 /* ---------- track list ---------- */
 .tracks {
   display: flex;

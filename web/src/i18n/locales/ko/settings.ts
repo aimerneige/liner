@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Deezer에서 아티스트 사진을 가져오도록 허용합니다. 아티스트 이름이 Deezer로 전송됩니다.',
     albumCovers: '온라인 앨범 커버',
     albumCoversHint: 'Deezer와 iTunes에서 커버를 가져오도록 허용합니다. 앨범명과 아티스트 이름이 Deezer와 Apple로 전송됩니다.',
+    musicbrainzHint: 'MusicBrainz에서 발매반을 찾고 Cover Art Archive에서 스캔을 가져오도록 허용합니다. 앨범명, 아티스트명, 곡 길이가 MusicBrainz로 전송됩니다.',
     precedence: 'compose / 환경 변수가 기본값으로 제공되며, 여기서 저장한 값이 우선 적용됩니다.',
     errors: {
       wrongCredentials: 'Navidrome 사용자 이름 또는 비밀번호가 올바르지 않습니다. 변경 사항이 적용되지 않았습니다.',

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, Reorder } from 'motion/react'
 import { AudioLines, Check, ChevronLeft, ChevronRight, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, Scissors, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
@@ -60,6 +60,8 @@ import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { CoverFinder } from './CoverFinder'
 import { PhotoManager } from './PhotoManager'
+import { ReleaseTools, type Batch, type ImportScan, type MetaPatch } from './ReleaseTools'
+import { targetDisc } from '../lib/release'
 import './editor.css'
 import { Select } from './Select'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
@@ -68,6 +70,7 @@ import { SONG_LANGS, isSongLang, type SongLang } from '../lumina/core/songLang'
 export interface EditorSection {
   id: string
   titleKey:
+    | 'packaging.editor.sections.release'
     | 'packaging.editor.sections.meta'
     | 'packaging.editor.sections.titles'
     | 'packaging.editor.sections.art'
@@ -81,6 +84,7 @@ export interface EditorSection {
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
+  { id: 'ed-release', titleKey: 'packaging.editor.sections.release' },
   { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
   { id: 'ed-titles', titleKey: 'packaging.editor.sections.titles' },
   { id: 'ed-langs', titleKey: 'packaging.editor.sections.langs' },
@@ -118,13 +122,47 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     )
   }
 
+  // scans of the MusicBrainz release go through the same cutting as uploads
+  const art = useRef<ArtHandle>(null)
+  const booklet = useRef<BookletHandle>(null)
+  const importScan: ImportScan = async (target, file, batch) => {
+    if (target === 'page') return booklet.current!.add([file], batch)
+    const optional = target === 'obi' || target === 'slipcase' ? target : undefined
+    const turnOn = optional && !album.packaging?.[optional === 'obi' ? 'obiEnabled' : 'slipcaseEnabled']
+    if (turnOn) {
+      await art.current!.toggle(optional, true)
+      // cutting needs the part drawn
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    const saved = await art.current!.add(target, file, batch)
+    if (turnOn && !saved) await art.current!.toggle(optional, false)
+    return saved
+  }
+  const applyDetails = async (meta: MetaPatch, titles: Record<string, string>) => {
+    const o = album.original
+    const same = (key: keyof MetaPatch) => meta[key] === String({ title: o.name, artist: o.artist, year: o.year ?? '' }[key])
+    if (Object.keys(meta).length) {
+      const f = { ...metaOverrides(album), ...meta }
+      for (const key of ['title', 'artist', 'year'] as const) if (same(key)) f[key] = ''
+      await api.saveAlbumMeta(album.id, { ...f, year: Number(f.year) || 0 })
+    }
+    if (Object.keys(titles).length) {
+      const songs = album.discs.flatMap((d) => d.tracks)
+      const original = new Map(songs.map((s) => [s.id, s.originalTitle ?? s.title]))
+      await api.saveSongTitles(album.id, Object.fromEntries(Object.entries(titles).map(([id, x]) => [id, x === original.get(id) ? '' : x])))
+    }
+    await refresh()
+  }
+
   const parts: Record<string, React.ReactNode> = {
-    'ed-meta': <MetaForm album={album} onSaved={refresh} />,
+    'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} />,
+    // the form starts over when its values were changed elsewhere
+    'ed-meta': <MetaForm key={`${album.name}\n${album.artist}\n${album.year}`} album={album} onSaved={refresh} />,
     'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
-    'ed-art': <ArtworkSheets album={album} onChanged={refresh} onShowCase={onShowCase} />,
+    'ed-art': <ArtworkSheets handle={art} album={album} onChanged={refresh} onShowCase={onShowCase} />,
     'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
-    'ed-booklet': <BookletEditor album={album} set={setPackaging} onChanged={onChanged} />,
+    'ed-booklet': <BookletEditor handle={booklet} album={album} set={setPackaging} onChanged={onChanged} />,
     'ed-photos': (
       <PhotoManager
         owner="albums"
@@ -150,10 +188,10 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   )
 }
 
-function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promise<void> }) {
-  const t = useT()
+/** The details corrected in Liner, '' where the file's own are used. */
+const metaOverrides = (album: AlbumDetail) => {
   const o = album.original
-  const [f, setF] = useState({
+  return {
     title: album.name !== o.name ? album.name : '',
     artist: album.artist !== o.artist ? album.artist : '',
     year: album.year && album.year !== o.year ? String(album.year) : '',
@@ -162,7 +200,13 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
     ink: album.ink ?? '',
     notes: album.notes,
     obiText: album.obiText,
-  })
+  }
+}
+
+function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promise<void> }) {
+  const t = useT()
+  const o = album.original
+  const [f, setF] = useState(() => metaOverrides(album))
   // the artists the credit names, one per line; undefined until edited
   const [names, setNames] = useState<string>()
   const split = (album.artists ?? []).map((a) => a.name).join('\n')
@@ -367,7 +411,13 @@ type ArtCardKind = CardKind | 'cover'
 const PLASTIC_SHEETS: CardKind[] = ['booklet', 'inlay', 'inlayInside']
 const PAPER_SHEETS: CardKind[] = ['jacket', 'jacketInside']
 
-function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
+interface ArtHandle {
+  /** cuts and saves a picture; false when that was cancelled or failed */
+  add: ImportScan
+  toggle: (key: 'obi' | 'slipcase', on: boolean) => Promise<boolean>
+}
+
+function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefObject<ArtHandle | null>; album: AlbumDetail; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
   const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const [crop, cropper] = useCropper()
@@ -377,12 +427,14 @@ function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; o
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
 
   const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
-  const run = async (key: string, fn: () => Promise<void>) => {
+  /** false when fn says so or failed */
+  const run = async (key: string, fn: () => Promise<boolean | void>) => {
     setBusy(key)
     try {
-      await fn()
+      return (await fn()) !== false
     } catch (e) {
       toast((e as Error).message, 'error')
+      return false
     } finally {
       setBusy(null)
     }
@@ -465,21 +517,31 @@ function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; o
     await onChanged()
   }
 
-  const uploadCover = (file: File) =>
+  const uploadCover = (file: File, batch?: Batch) =>
     run('cover', async () => {
-      const res = await crop({ source: await readArtwork(file), name: file.name })
-      if (!res) return
+      const res = await crop({ source: await readArtwork(file), name: file.name, ...batch })
+      if (!res) return false
       await api.uploadAsset(album.id, 'cover', await dataBlob(res))
       await coverChanged(res)
     })
 
-  const upload = (kind: SheetKind, file: File) =>
+  const uploadDisc = (no: number, file: File, batch?: Batch) =>
+    run('disc' + no, async () => {
+      const res = await crop({ source: await readArtwork(file), name: file.name, round: true, ...batch })
+      if (!res) return false
+      await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
+      if (album.packaging?.discCoverFill?.[String(no)]) await setDiscCoverFill(no, false)
+      await onChanged()
+    })
+
+  const upload = (kind: SheetKind, file: File, batch?: Batch) =>
     run(kind, async () => {
       const source = await readArtwork(file)
       const sheet = getSheet(kind, pack)
       const stacked = kind === 'booklet' && album.packaging?.bookletOpens === 'top' && album.packaging.bookletFormat !== 'sheet'
-      const res = await cut({ source, name: file.name, sheet, stacked })
-      if (res) await saveCut(kind, res)
+      const res = await cut({ source, name: file.name, sheet, stacked, ...batch })
+      if (!res) return false
+      await saveCut(kind, res)
     })
 
   /** a sheet can be cut again when all panels of one of its layouts were uploaded */
@@ -515,6 +577,15 @@ function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; o
       await savePack(key === 'obi' ? { obiEnabled: on } : { slipcaseEnabled: on })
       await onChanged()
     })
+
+  useImperativeHandle(handle, () => ({
+    add: (target, file, batch) => {
+      const no = targetDisc(target)
+      if (no !== undefined) return uploadDisc(no, file, batch)
+      return target === 'cover' ? uploadCover(file, batch) : upload(target as SheetKind, file, batch)
+    },
+    toggle,
+  }))
 
   const coverFetched = (cover: Asset) => coverChanged(cover.url)
 
@@ -655,15 +726,7 @@ function ArtworkSheets({ album, onChanged, onShowCase }: { album: AlbumDetail; o
               custom={!!asset}
               coverFill={coverFill}
               busy={busy === key}
-              onFile={(file) =>
-                void run(key, async () => {
-                  const res = await crop({ source: await readArtwork(file), name: file.name, round: true })
-                  if (!res) return
-                  await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
-                  if (filled) await setDiscCoverFill(no, false)
-                  await onChanged()
-                })
-              }
+              onFile={(file) => void uploadDisc(no, file)}
               onUseCover={
                 album.coverUrl && !coverFill
                   ? () =>
@@ -1225,7 +1288,12 @@ function MmRange({
   )
 }
 
-function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packaging) => void }) {
+interface BookletHandle {
+  /** cuts scans into pages and adds them; false when none was */
+  add: (files: File[], batch: Batch) => Promise<boolean>
+}
+
+function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefObject<BookletHandle | null>; set: (patch: Packaging) => void }) {
   const format = album.packaging?.bookletFormat ?? 'booklet'
   const opens = album.packaging?.bookletOpens ?? 'side'
   /** pages turn up / panels unfold downward (a poster has no single direction) */
@@ -1269,12 +1337,11 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
     }
   }
 
-  const addImages = async (list: FileList) => {
-    const files = Array.from(list)
+  const addImages = async (files: File[], batch?: Batch) => {
     setBusy(true)
+    let added = 0
     try {
       let last: BookletPage[] = pages
-      let added = 0
       for (const [i, f] of files.entries()) {
         const res = await cut({
           source: await readArtwork(f),
@@ -1283,6 +1350,7 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
           stacked: top,
           current: i + 1,
           total: files.length,
+          ...batch,
         })
         for (const part of res?.parts ?? []) {
           last = (await api.addBookletPage(album.id, { file: await dataBlob(part) })).booklet
@@ -1290,13 +1358,15 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
           added++
         }
       }
-      if (added) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
+      if (added && !batch) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
       setBusy(false)
     }
+    return added > 0
   }
+  useImperativeHandle(handle, () => ({ add: addImages }))
 
   /** asks first: an uploaded scan is gone for good once deleted */
   const remove = async (p: BookletPage) => {
@@ -1377,7 +1447,7 @@ function BookletEditor({ album, onChanged, set }: Props & { set: (patch: Packagi
           multiple
           hidden
           onChange={(e) => {
-            if (e.target.files?.length) void addImages(e.target.files)
+            if (e.target.files?.length) void addImages(Array.from(e.target.files))
             e.target.value = ''
           }}
         />

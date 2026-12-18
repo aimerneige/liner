@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'Impossible de lire cette image',
     artistLookupOff: 'La recherche d’images d’artistes est désactivée dans les réglages',
     coverLookupOff: 'La recherche de pochettes est désactivée dans les réglages',
+    releaseLookupOff: 'MusicBrainz est désactivé dans les paramètres',
+    noRelease: 'MusicBrainz n’a pas cette édition',
     noExactArtist: 'Aucun artiste ne porte exactement ce nom ; choisissez un candidat ou importez une image',
     uploadedCover: 'Cet album a une pochette importée ; supprimez-la d’abord',
     noCoverMatch: 'Aucune pochette ne correspond avec certitude à cet album',

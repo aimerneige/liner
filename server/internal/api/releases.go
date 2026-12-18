@@ -1,0 +1,200 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm/clause"
+
+	"liner/internal/musicbrainz"
+	"liner/internal/store"
+	"liner/internal/subsonic"
+)
+
+// The MusicBrainz release an album is. An editor picks it from the candidates;
+// only its id is saved, and what MusicBrainz says about it is cached. Its scans
+// come from the Cover Art Archive and are cut in the browser like uploads.
+
+// releaseView is an album's release as the client gets it.
+type releaseView struct {
+	musicbrainz.Release
+	// Songs are the release's tracks by the ids of the album's songs.
+	Songs map[string]musicbrainz.Track `json:"songs"`
+	// Images are only listed for editors.
+	Images []musicbrainz.Image `json:"images,omitempty"`
+	// ImagesFailed: the archive could not be asked.
+	ImagesFailed bool `json:"imagesFailed,omitempty"`
+}
+
+func (s *Server) releasesOn(c *gin.Context) bool {
+	if !s.settingOn(setReleases) {
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "MusicBrainz is turned off in the settings", "code": "releaseLookupOff"})
+		return false
+	}
+	return true
+}
+
+// releaseAlbum describes the album to look for, with the names corrected in
+// Liner, if any.
+func (s *Server) releaseAlbum(a *subsonic.Album) musicbrainz.Album {
+	v := s.loadExtras([]string{a.ID}).view(*a)
+	al := musicbrainz.Album{Title: v.Name, Artist: v.Artist}
+	for _, so := range a.Song {
+		no, _ := so.Disc()
+		al.Songs = append(al.Songs, musicbrainz.Song{ID: so.ID, Disc: no, No: so.Track, Title: so.Title, Length: float64(so.Duration)})
+	}
+	return al
+}
+
+func releaseFailed(c *gin.Context, err error) {
+	if errors.Is(err, musicbrainz.ErrNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error(), "code": "noRelease"})
+		return
+	}
+	c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+}
+
+func (s *Server) releaseCandidates(c *gin.Context) {
+	if !s.releasesOn(c) {
+		return
+	}
+	text := strings.TrimSpace(c.Query("q"))
+	if len(text) > 500 {
+		bad(c, "search text too long")
+		return
+	}
+	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	al := s.releaseAlbum(a)
+	// the answer depends on all of the album
+	key, _ := json.Marshal([]any{text, al})
+	cs, err := cachedSearch(s, "mb-find", string(key), func() ([]musicbrainz.Candidate, error) { return s.releases.Find(c, al, text) })
+	if err != nil {
+		releaseFailed(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"candidates": cs})
+}
+
+// release answers from the cache when it can. An expired answer is better than none.
+func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, error) {
+	rs, err := cachedSearch(s, "mb-release", id, func() ([]musicbrainz.Release, error) {
+		r, err := s.releases.Release(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		return []musicbrainz.Release{*r}, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(rs) == 0 {
+		return nil, musicbrainz.ErrNotFound
+	}
+	return &rs[0], nil
+}
+
+func (s *Server) writeRelease(c *gin.Context, a *subsonic.Album, id string) {
+	r, err := s.release(c, id)
+	if err != nil {
+		releaseFailed(c, err)
+		return
+	}
+	v := releaseView{Release: *r, Songs: r.Tracks(s.releaseAlbum(a))}
+	if s.canEdit(session(c)) {
+		v.Images, err = cachedSearch(s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+		if err != nil {
+			log.Printf("scans of release %s: %v", id, err)
+			v.ImagesFailed = true
+		}
+	}
+	c.JSON(200, gin.H{"release": v})
+}
+
+// getAlbumRelease answers {"release": null} for an album without one.
+func (s *Server) getAlbumRelease(c *gin.Context) {
+	var m store.AlbumMeta
+	if err := s.db.Select("release_id").Where("album_id = ?", c.Param("id")).Limit(1).Find(&m).Error; err != nil {
+		fail(c, err)
+		return
+	}
+	if m.ReleaseID == "" || !s.settingOn(setReleases) {
+		c.JSON(200, gin.H{"release": nil})
+		return
+	}
+	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	s.writeRelease(c, a, m.ReleaseID)
+}
+
+// putAlbumRelease says which release the album is; an empty id takes it back.
+func (s *Server) putAlbumRelease(c *gin.Context) {
+	var body struct {
+		ID string `json:"id"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.ID != "" && !musicbrainz.IsID(body.ID) {
+		bad(c, "id must be a MusicBrainz release id or empty")
+		return
+	}
+	if body.ID != "" && !s.releasesOn(c) {
+		return
+	}
+	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	if body.ID != "" {
+		// an id that does not exist must not be saved
+		if _, err := s.release(c, body.ID); err != nil {
+			releaseFailed(c, err)
+			return
+		}
+	}
+	m := store.AlbumMeta{AlbumID: a.ID, ReleaseID: body.ID, UpdatedBy: session(c).Username, UpdatedAt: time.Now()}
+	err = s.db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "album_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"release_id", "updated_at", "updated_by"}),
+	}).Create(&m).Error
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	if body.ID == "" {
+		c.JSON(200, gin.H{"release": nil})
+		return
+	}
+	s.writeRelease(c, a, body.ID)
+}
+
+// serveReleaseScan passes on a scan. Thumbnails are cached; whole scans are
+// asked for once, to be cut and uploaded.
+func (s *Server) serveReleaseScan(c *gin.Context) {
+	if !s.releasesOn(c) {
+		return
+	}
+	u, ok := s.releases.ScanURL(c.Param("release"), c.Param("file"))
+	if !ok {
+		bad(c, "no such scan")
+		return
+	}
+	if strings.Contains(c.Param("file"), "-") {
+		data, mime, err := s.cachedPicture(c, u, s.releases.Download)
+		writeRemotePicture(c, data, mime, err)
+		return
+	}
+	data, err := s.releases.Download(c, u)
+	writeRemotePicture(c, data, http.DetectContentType(data), err)
+}

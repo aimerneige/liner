@@ -64,6 +64,7 @@ export interface ServerSettings {
   netease: ServerSwitch
   artistImages: ServerSwitch
   albumCovers: ServerSwitch
+  musicbrainz: ServerSwitch
   llm: LLMSettings
 }
 
@@ -353,6 +354,61 @@ export interface CoverCandidate {
   exact: boolean
 }
 
+/** a MusicBrainz release that may be the album */
+export interface ReleaseCandidate {
+  id: string
+  title: string
+  artist: string
+  date?: string
+  country?: string
+  catalogNo: string[]
+  formats: string[]
+  tracks: number
+  /** scans in the Cover Art Archive */
+  images: number
+  /** sure: lengths and names fit; name / length: only those do; '': neither */
+  match: 'sure' | 'name' | 'length' | ''
+}
+
+export type CreditRole = 'composer' | 'lyricist' | 'arranger' | 'vocal' | 'producer'
+
+export interface ReleaseTrack {
+  no: number
+  title: string
+  artist?: string
+  length?: number
+  credits?: Partial<Record<CreditRole, string[]>>
+}
+
+/** a scan in the Cover Art Archive; `file` and `thumb` are names for scanUrl */
+export interface ReleaseImage {
+  file: string
+  thumb: string
+  types: string[]
+  comment?: string
+}
+
+/** the edition of an album MusicBrainz describes */
+export interface Release {
+  id: string
+  title: string
+  artist: string
+  date?: string
+  country?: string
+  labels: string[]
+  catalogNo: string[]
+  barcode?: string
+  vgmdb?: string
+  media: { no: number; format?: string; title?: string; tracks: ReleaseTrack[] }[]
+  /** its tracks by the ids of the album's songs */
+  songs: Record<string, ReleaseTrack>
+  /** for editors only */
+  images?: ReleaseImage[]
+  imagesFailed?: boolean
+}
+
+export const scanUrl = (releaseId: string, file: string) => `/api/releases/${releaseId}/scans/${file}`
+
 export interface BookletPage {
   id: number
   position: number
@@ -403,6 +459,8 @@ export interface AlbumDetail extends Album {
   /** `artists` comes from the file's tags and cannot be changed in Liner */
   artistsTagged?: boolean
   original: { name: string; artist: string; year?: number; genre?: string }
+  /** the MusicBrainz release the album was matched to */
+  releaseId?: string
   notes: string
   obiText: string
   backUrl?: string
@@ -782,7 +840,7 @@ export const api = {
   saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
   clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),
   testLLM: () => request<{ ok: boolean; reply: string }>('POST', '/settings/llm/test'),
-  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
@@ -918,6 +976,14 @@ export const api = {
     request<Asset | { skipped: true }>('POST', `/albums/${encodeURIComponent(albumId)}/cover/fetch`, { onlyMissing: true }).then((r) =>
       'skipped' in r ? null : r,
     ),
+  /** text replaces title and artist: words, a catalogue number, a barcode or a release's address */
+  releaseCandidates: (albumId: string, text?: string) =>
+    request<{ candidates: ReleaseCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/release/candidates` + q({ q: text })).then((r) => r.candidates),
+  release: (albumId: string, signal?: AbortSignal) =>
+    request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release`, undefined, signal).then((r) => r.release),
+  /** '' takes the match back */
+  saveRelease: (albumId: string, id: string) =>
+    request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
   addBookletPage: (albumId: string, p: { title?: string; text?: string; songId?: string; file?: Blob; position?: number }) => {
     const f = new FormData()

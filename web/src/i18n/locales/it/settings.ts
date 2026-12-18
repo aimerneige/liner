@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Consenti di recuperare foto da Deezer. I nomi degli artisti vengono inviati a Deezer.',
     albumCovers: 'Copertine online',
     albumCoversHint: 'Consenti di recuperare copertine da Deezer e iTunes. I nomi di album e artisti vengono inviati a Deezer e Apple.',
+    musicbrainzHint: 'Consenti di cercare edizioni su MusicBrainz e scansioni nel Cover Art Archive. I nomi di album e artisti e le durate dei brani vengono inviati a MusicBrainz.',
     precedence: 'Il file compose / l’ambiente fornisce i valori predefiniti. Un valore salvato qui ha la precedenza.',
     errors: {
       wrongCredentials: 'Nome utente o password Navidrome errati. Non è stato cambiato nulla.',

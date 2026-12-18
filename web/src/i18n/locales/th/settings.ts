@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'อนุญาตให้ดึงรูปจาก Deezer ชื่อศิลปินจะถูกส่งไปยัง Deezer',
     albumCovers: 'ปกอัลบั้มออนไลน์',
     albumCoversHint: 'อนุญาตให้ดึงปกจาก Deezer และ iTunes ชื่ออัลบั้มและศิลปินจะถูกส่งไปยัง Deezer และ Apple',
+    musicbrainzHint: 'อนุญาตให้ค้นหาฉบับใน MusicBrainz และดึงภาพสแกนจาก Cover Art Archive ชื่ออัลบั้ม ชื่อศิลปิน และความยาวเพลงจะถูกส่งไปยัง MusicBrainz',
     precedence: 'ไฟล์ compose / สภาพแวดล้อมให้ค่าเริ่มต้น ค่าที่บันทึกไว้ที่นี่มีลำดับความสำคัญสูงกว่า',
     errors: {
       wrongCredentials: 'ชื่อผู้ใช้หรือรหัสผ่าน Navidrome ไม่ถูกต้อง ไม่มีการเปลี่ยนแปลงใด ๆ',

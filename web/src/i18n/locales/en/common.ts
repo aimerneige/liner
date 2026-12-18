@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'This picture could not be read',
     artistLookupOff: 'Artist picture lookup is turned off in the settings',
     coverLookupOff: 'Album cover lookup is turned off in the settings',
+    releaseLookupOff: 'MusicBrainz is turned off in the settings',
+    noRelease: 'MusicBrainz does not have this release',
     noExactArtist: 'No artist has exactly this name; pick a candidate or upload a picture',
     uploadedCover: 'This album has an uploaded cover; remove it first',
     noCoverMatch: 'No certain cover match for this album',

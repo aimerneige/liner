@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: '允許從 Deezer 取得相片，藝人名稱會傳送至 Deezer。',
     albumCovers: '網上專輯封面',
     albumCoversHint: '允許從 Deezer 和 iTunes 取得封面，專輯名稱和藝人名稱會傳送至 Deezer 和 Apple。',
+    musicbrainzHint: '允許從 MusicBrainz 尋找發行版本，並從 Cover Art Archive 取得掃描圖。專輯名稱、歌手名稱和曲目長度會傳送給 MusicBrainz。',
     precedence: 'compose / 環境變數提供預設值；在此儲存後，以這裡的設定為準。',
     errors: {
       wrongCredentials: 'Navidrome 用戶名稱或密碼錯誤，未作更改。',

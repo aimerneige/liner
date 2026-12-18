@@ -8,7 +8,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestMatches(t *testing.T) {
@@ -127,23 +126,5 @@ func TestDownloadOnlyFromCatalogues(t *testing.T) {
 		if b, err := f.Download(ctx, u); err != nil || string(b) != "pic" {
 			t.Errorf("%s: %v", u, err)
 		}
-	}
-}
-
-func TestPace(t *testing.T) {
-	p := &pace{every: 40 * time.Millisecond, burst: 2}
-	start := time.Now()
-	for range 4 {
-		if err := p.wait(context.Background()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if d := time.Since(start); d < 75*time.Millisecond {
-		t.Errorf("4 requests in %v", d)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if p.wait(ctx) == nil {
-		t.Error("a cancelled wait must fail")
 	}
 }

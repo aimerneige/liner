@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'Dieses Bild konnte nicht gelesen werden',
     artistLookupOff: 'Die Suche nach Künstlerbildern ist in den Einstellungen ausgeschaltet',
     coverLookupOff: 'Die Suche nach Albumcovern ist in den Einstellungen ausgeschaltet',
+    releaseLookupOff: 'MusicBrainz ist in den Einstellungen ausgeschaltet',
+    noRelease: 'MusicBrainz kennt diese Veröffentlichung nicht',
     noExactArtist: 'Kein Künstler heißt genau so; wähle einen Vorschlag oder lade ein Bild hoch',
     uploadedCover: 'Dieses Album hat ein hochgeladenes Cover; entferne es zuerst',
     noCoverMatch: 'Kein sicher passendes Cover für dieses Album gefunden',

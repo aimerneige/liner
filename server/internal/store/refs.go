@@ -435,7 +435,7 @@ const (
 
 func metaEdited(m AlbumMeta) bool {
 	return m.Title != "" || m.Artist != "" || m.Year != 0 || m.Genre != "" || m.Color != "" || m.Ink != "" ||
-		m.Notes != "" || m.ObiText != "" || m.Packaging != ""
+		m.Notes != "" || m.ObiText != "" || m.Packaging != "" || m.ReleaseID != ""
 }
 
 func loadDataIDs(tx *gorm.DB) (dataIDs, error) {

@@ -56,6 +56,8 @@ export const common = {
     pictureUnreadable: '无法读取这张图片',
     artistLookupOff: '设置中已关闭艺术家图片查找',
     coverLookupOff: '设置中已关闭专辑封面查找',
+    releaseLookupOff: '设置中已关闭 MusicBrainz',
+    noRelease: 'MusicBrainz 上没有这个发行版本',
     noExactArtist: '没有找到名字完全一致的艺术家，可以从候选中挑选或手动上传',
     uploadedCover: '这张专辑有上传的封面，请先移除',
     noCoverMatch: '没有找到确定匹配这张专辑的封面',

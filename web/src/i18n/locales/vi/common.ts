@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'Không đọc được hình ảnh này',
     artistLookupOff: 'Tìm ảnh nghệ sĩ đang tắt trong cài đặt',
     coverLookupOff: 'Tìm bìa album đang tắt trong cài đặt',
+    releaseLookupOff: 'MusicBrainz đang tắt trong phần cài đặt',
+    noRelease: 'MusicBrainz không có bản phát hành này',
     noExactArtist: 'Không có nghệ sĩ nào trùng tên chính xác; hãy chọn một ứng viên hoặc tải ảnh lên',
     uploadedCover: 'Album này có bìa đã tải lên; hãy xóa nó trước',
     noCoverMatch: 'Không tìm thấy bìa chắc chắn khớp với album này',

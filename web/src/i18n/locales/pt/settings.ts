@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Permitir buscar fotos no Deezer. Os nomes dos artistas são enviados ao Deezer.',
     albumCovers: 'Capas de álbuns online',
     albumCoversHint: 'Permitir buscar capas no Deezer e no iTunes. Nomes de álbuns e artistas são enviados ao Deezer e à Apple.',
+    musicbrainzHint: 'Permite buscar edições no MusicBrainz e digitalizações no Cover Art Archive. Nomes de álbuns e artistas e a duração das faixas são enviados ao MusicBrainz.',
     precedence: 'O arquivo compose / ambiente fornece os padrões. Um valor salvo aqui tem prioridade.',
     errors: {
       wrongCredentials: 'Usuário ou senha do Navidrome incorretos. Nada foi alterado.',

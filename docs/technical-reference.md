@@ -184,6 +184,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印正面的细节，接口全部模拟 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
+| `release` | 查找发行版本、导入扫描图、显示制作人员；需要访问 MusicBrainz 和 Cover Art Archive，因此默认不运行 |
 
 也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`song-titles`、`artist-split`、`artist-names`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
@@ -219,6 +220,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions）※ |
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 ※ |
 | `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
+| `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
 
 ## 手机操作
 
@@ -234,6 +236,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **专辑**：封面墙，悬停时 CD 从封套里滑出；多种排序、无限滚动、返回时恢复位置。
 - **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找和按流派筛选，管理员可拖动侧脊调整摆放顺序，对所有人生效。
 - **封面**：没有封面的专辑可以在专辑页一键补全，图片来自 Deezer 和 iTunes。专辑名和艺术家都一致才会自动使用，其他情况在编辑页「挑选封面」中搜索选择。获取的封面只存在 Liner 中，不会改动音乐文件，也不会替换上传的封面，可以随时移除。
+- **发行版本**：编辑页「发行版本」按曲目时长和名称在 MusicBrainz 中查找，也可以输入品番、条码或链接，由编辑者确认。Liner 只保存发行版本的 ID，内容缓存 30 天。专辑名、艺术家、年份和曲名勾选后才会采用；Cover Art Archive 的扫描图按类型预选用途，再逐张经过和上传相同的裁切。音乐文件不会改动。
 - **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
 - 管理员可在「专辑 → 编辑 → 歌曲名」一次修改多首歌的显示名称。所有用户都能看到新名称，原名和新名都能搜索。清空输入框或点右侧的恢复按钮，再点「保存歌曲名」，即可恢复 Navidrome 当前的歌名。修改只保存在 Liner 数据库，不写入音乐文件或 Navidrome。在线歌词匹配默认使用原名。
@@ -337,6 +340,8 @@ server/
   internal/lyrics      LRCLIB、网易云、打分排序
   internal/artistimg   Deezer 艺术家照片
   internal/coverart    Deezer、iTunes 专辑封面
+  internal/musicbrainz MusicBrainz 发行版本的匹配、制作人员，Cover Art Archive 扫描图
+  internal/pace        对外请求限速
   internal/api         Gin 路由：认证、用户、设置、数据关联、资料库、媒体代理、元数据、歌词本、歌词、伴奏
 web/src
   api/                 API 客户端与类型

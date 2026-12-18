@@ -128,16 +128,18 @@ type AlbumDetail struct {
 		Genre  string `json:"genre,omitempty"`
 	} `json:"original"`
 	// ArtistsTagged: Artists comes from the file's tags, not from Liner
-	ArtistsTagged bool              `json:"artistsTagged,omitempty"`
-	Notes         string            `json:"notes"`
-	ObiText       string            `json:"obiText"`
-	BackURL       string            `json:"backUrl,omitempty"`
-	ObiURL        string            `json:"obiUrl,omitempty"`
-	Discs         []DiscView        `json:"discs"`
-	Assets        []AssetView       `json:"assets"`
-	Booklet       []BookletPageView `json:"booklet"`
-	Photos        []PhotoView       `json:"photos"`
-	CanEdit       bool              `json:"canEdit"`
+	ArtistsTagged bool `json:"artistsTagged,omitempty"`
+	// ReleaseID is the MusicBrainz release the album was matched to, see getAlbumRelease
+	ReleaseID string            `json:"releaseId,omitempty"`
+	Notes     string            `json:"notes"`
+	ObiText   string            `json:"obiText"`
+	BackURL   string            `json:"backUrl,omitempty"`
+	ObiURL    string            `json:"obiUrl,omitempty"`
+	Discs     []DiscView        `json:"discs"`
+	Assets    []AssetView       `json:"assets"`
+	Booklet   []BookletPageView `json:"booklet"`
+	Photos    []PhotoView       `json:"photos"`
+	CanEdit   bool              `json:"canEdit"`
 	// the tag editor can open the album's files
 	CanEditFiles bool `json:"canEditFiles,omitempty"`
 }
@@ -336,7 +338,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	d.ArtistsTagged = taggedArtists(a, d.Artist)
 	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
 	if m, ok := x.meta[id]; ok {
-		d.Notes, d.ObiText = m.Notes, m.ObiText
+		d.Notes, d.ObiText, d.ReleaseID = m.Notes, m.ObiText, m.ReleaseID
 	}
 
 	var assets []store.Asset

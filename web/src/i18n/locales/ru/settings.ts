@@ -92,6 +92,7 @@ export const settings = {
     artistImagesHint: 'Разрешить загрузку фото из Deezer. Имена исполнителей отправляются в Deezer.',
     albumCovers: 'Обложки альбомов из сети',
     albumCoversHint: 'Разрешить загрузку обложек из Deezer и iTunes. Названия альбомов и имена исполнителей отправляются в Deezer и Apple.',
+    musicbrainzHint: 'Разрешить поиск изданий в MusicBrainz и сканов в Cover Art Archive. Названия альбомов, имена исполнителей и длительность треков отправляются в MusicBrainz.',
     precedence: 'Compose-файл / окружение задают значения по умолчанию. Значение, сохранённое здесь, имеет приоритет.',
     errors: {
       wrongCredentials: 'Неверное имя пользователя или пароль Navidrome. Ничего не изменено.',

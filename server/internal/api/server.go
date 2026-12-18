@@ -20,6 +20,7 @@ import (
 	"liner/internal/fonts"
 	"liner/internal/llm"
 	"liner/internal/lyrics"
+	"liner/internal/musicbrainz"
 	"liner/internal/store"
 	"liner/internal/subsonic"
 )
@@ -33,6 +34,7 @@ type Server struct {
 	llmClient *llm.Client
 	artistImg *artistimg.Deezer
 	covers    *coverart.Finder
+	releases  *musicbrainz.Client
 	fonts     *fonts.Dir
 	sessions  *sessionCache
 	users     *userCache
@@ -72,6 +74,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		llmClient: llm.New(),
 		artistImg: artistimg.NewDeezer(),
 		covers:    coverart.New(),
+		releases:  musicbrainz.New(cfg.MaxUploadMB << 20),
 		fonts:     fonts.NewDir(cfg.FontDir),
 		sessions:  newSessionCache(),
 		users:     newUserCache(),
@@ -113,6 +116,7 @@ func (s *Server) Router() *gin.Engine {
 
 	a.GET("/albums", s.listAlbums)
 	a.GET("/albums/:id", s.getAlbum)
+	a.GET("/albums/:id/release", s.getAlbumRelease)
 	a.GET("/artists", s.listArtists)
 	a.GET("/artists/:id", s.getArtist)
 	a.GET("/search", s.search)
@@ -147,6 +151,9 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/albums/:id/cover/candidates", s.albumCoverCandidates)
 	e.POST("/albums/:id/cover/fetch", s.fetchAlbumCover)
 	e.GET("/album-covers/remote", s.serveRemoteCover)
+	e.GET("/albums/:id/release/candidates", s.releaseCandidates)
+	e.PUT("/albums/:id/release", s.putAlbumRelease)
+	e.GET("/releases/:release/scans/:file", s.serveReleaseScan)
 	e.POST("/albums/:id/booklet", s.createBookletPage)
 	e.PATCH("/booklet/:pageId", s.updateBookletPage)
 	e.DELETE("/booklet/:pageId", s.deleteBookletPage)

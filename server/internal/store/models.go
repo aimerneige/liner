@@ -31,6 +31,8 @@ type AlbumMeta struct {
 	// Packaging holds the cd-cabinet packaging settings as a JSON object
 	// (booklet format, spine width, OBI, generated artwork style, disc formats).
 	Packaging string `gorm:"type:text" json:"packaging"`
+	// ReleaseID is the MusicBrainz release an editor said the album is.
+	ReleaseID string `gorm:"size:36" json:"releaseId"`
 	// ShelfOrder is the album's position in the cabinet; nil = not arranged.
 	ShelfOrder *int `json:"shelfOrder"`
 	// ShelfFlat lays the case on its side in the cabinet; neighbouring flat

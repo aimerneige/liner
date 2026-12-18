@@ -58,6 +58,8 @@ export const common = {
     pictureUnreadable: 'Impossibile leggere questa immagine',
     artistLookupOff: 'La ricerca delle immagini degli artisti è disattivata nelle impostazioni',
     coverLookupOff: 'La ricerca delle copertine è disattivata nelle impostazioni',
+    releaseLookupOff: 'MusicBrainz è disattivato nelle impostazioni',
+    noRelease: 'MusicBrainz non ha questa edizione',
     noExactArtist: 'Nessun artista ha esattamente questo nome; scegli un candidato o carica un’immagine',
     uploadedCover: 'Questo album ha una copertina caricata; rimuovila prima',
     noCoverMatch: 'Nessuna copertina corrisponde con certezza a questo album',

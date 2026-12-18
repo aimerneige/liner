@@ -5,6 +5,7 @@
 #   scripts/e2e.sh settings cabinet   # only these (names in web/e2e/)
 #   THEME=light scripts/e2e.sh shots  # in the light theme
 #   scripts/e2e.sh artists covers     # also ask Deezer and iTunes for pictures
+#   scripts/e2e.sh release            # also ask MusicBrainz and the Cover Art Archive
 #
 # Builds Liner and the web client, generates the test library in dev/music if
 # missing, and runs the scripts in the Playwright image (the host needs no
