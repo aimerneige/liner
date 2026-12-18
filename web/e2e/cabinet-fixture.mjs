@@ -401,8 +401,6 @@ try {
   await shot('mobile-open')
   await checkOrbitEntry('.jc-tray')
   await shot('mobile-orbit')
-  const play = await page.locator('.pb-play').boundingBox()
-  assert.ok(play.y + play.height <= (await page.locator('.sidebar').boundingBox()).y)
   for (const face of ['.jc-lid-in', '.jc-tray', '.cv-panel']) {
     const box = await page.locator(face).boundingBox()
     assert.ok(box.x >= 0 && box.x + box.width <= 390, face + ' fits the viewport')
@@ -425,6 +423,9 @@ try {
     usePlayer.setState({ queue: [song], index: 0 })
   }, { ...tracks[0], albumId: '1' })
   await readSide.waitFor()
+  // the player appears with the first song, above the navigation
+  const player = await page.locator('.mini-player').boundingBox()
+  assert.ok(player.y + player.height <= (await page.locator('.mobile-nav').boundingBox()).y + 1)
   assert.equal(await readSide.getAttribute('data-format'), 'bd')
   assert.equal(await readSide.locator('img').count(), 0)
   await shot('multi-read-side')

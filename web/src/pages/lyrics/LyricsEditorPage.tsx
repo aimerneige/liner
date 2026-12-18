@@ -256,6 +256,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
           className="btn sm ghost"
           value=""
           aria-label={t('lyrics.translations.add')}
+          disabled={busy === 'save'}
           display={<><Plus size={14} /> {t('lyrics.translations.add')}</>}
           options={TRANSLATION_LANGS.filter((l) => !has(l)).map((l) => ({ value: l, label: langName(l, locale) }))}
           onChange={(lang) => fill(lang, lyrics.lines.map(() => ''), false)}
@@ -298,7 +299,8 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
       )}
       {error && <div className="set-error" role="alert">{error}</div>}
       <div className="le-note faint">{t('lyrics.editor.note')}</div>
-      <div className="le-scroll">
+      {/* the saved lyric replaces the grid, and with it whatever was changed meanwhile */}
+      <div className="le-scroll" inert={busy === 'save'}>
         <table className="le-grid">
           <thead>
             <tr>

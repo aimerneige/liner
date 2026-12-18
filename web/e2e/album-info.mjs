@@ -4,7 +4,7 @@
 import { expect } from '@playwright/test'
 import { base, choose, login, start } from './lib.mjs'
 
-const { page, step, shot, finish } = await start()
+const { page, errors, step, shot, finish } = await start()
 await login(page)
 const names = page.locator('.acard-name')
 const sort = page.locator('.sort-pick .ui-select')
@@ -30,15 +30,12 @@ await step('date', async () => {
   await expect(date).toHaveAttribute('placeholder', '2009')
   // a day that does not exist is refused, and stays to be corrected
   await date.fill('2021-02-30')
-  await page.route('**/api/albums/*/meta', async (route) => {
-    const response = await route.fetch()
-    // a refusal is expected here: keep the browser from logging it as an error
-    await route.fulfill({ status: response.status() === 400 ? 422 : response.status(), body: await response.text(), contentType: 'application/json' })
-  })
   await saveInfo()
   await expect(page.getByText('发行日期的格式应为')).toBeVisible()
   await expect(date).toHaveValue('2021-02-30')
-  await page.unroute('**/api/albums/*/meta')
+  // the browser logs the refusal
+  await expect.poll(() => errors.findIndex((e) => e.includes('status of 400'))).toBeGreaterThanOrEqual(0)
+  errors.splice(errors.findIndex((e) => e.includes('status of 400')), 1)
   expect((await detail(railgun)).releaseDate).toBe('2009')
   await date.fill('2021.1.6')
   await saveInfo()

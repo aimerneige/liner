@@ -105,7 +105,11 @@ function Shell() {
     if (marker !== before.marker) {
       if (marker !== npOpen) usePlayer.getState().setNowPlaying(marker)
     } else if (npOpen !== before.open) {
-      if (npOpen && mobile && !marker) navigate(location, { state: { nowPlaying: true } })
+      if (npOpen && mobile && !marker) {
+        navigate(location, { state: { nowPlaying: true } })
+        // Back may come before the new entry was ever rendered
+        previous.current.marker = true
+      }
       if (!npOpen && marker) navigate(-1)
     }
   }, [location, mobile, navigate, npOpen])
