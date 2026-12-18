@@ -85,7 +85,7 @@ await step('cards and a ticket', async () => {
   await expect(card).toContainText('2 正面')
   await add('抽选券', 'ticket')
   await item('ticket').locator('label:has-text("上传前裁切") input').uncheck()
-  await item('ticket').locator('label:has-text("双面") input').uncheck()
+  await item('ticket').locator('label:has-text("双面") input').click() // changes once it is saved
   await expect.poll(async () => (await extras())[2].singleSided).toBe(true)
   await item('ticket').locator('input[type=file]').setInputFiles([await picture('t.png', 1200, 500, ['#886611', 'TICKET'])])
   await expect.poll(async () => (await extras())[2].pages.length).toBe(1)
@@ -93,9 +93,16 @@ await step('cards and a ticket', async () => {
   // the ticket before the cards
   await item('ticket').locator('button[aria-label="上移"]').click()
   await expect.poll(async () => (await extras()).map((x) => x.kind)).toEqual(['photobook', 'ticket', 'card'])
-  await item('photobook').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(1200)
+  // the rows of pages stay inside their own card
+  for (const kind of ['photobook', 'ticket', 'card']) {
+    const [box, row] = [await item(kind).boundingBox(), await item(kind).locator('.ed-page').first().boundingBox()]
+    assert.ok(row.y > box.y && row.y + row.height < box.y + box.height, kind)
+  }
+  await page.evaluate(() => document.querySelector('#ed-extras').scrollIntoView())
   await shot('2-editor')
-  await card.scrollIntoViewIfNeeded()
+  await card.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(500)
   await shot('2b-editor-cards')
   assert.equal((await (await page.request.get(`${base}/api/albums/${id}`)).json()).booklet.length, 0, 'none of it is in the booklet')
 })
@@ -162,6 +169,8 @@ await step('phone', async () => {
   assert.ok(off <= 1, 'does not scroll sideways: ' + off)
   await phone.goto(`${base}/album/${id}/edit`)
   await phone.waitForSelector('.ed-sheet')
+  await phone.evaluate(() => document.querySelector('#ed-extras').scrollIntoView())
+  await phone.waitForTimeout(600)
   await shot('11-phone-editor', phone)
   await phone.close()
 })

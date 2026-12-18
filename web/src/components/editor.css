@@ -873,6 +873,10 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+.ed-extra-item .ed-row > .select {
+  flex: 0 1 auto;
+  width: auto;
+}
 .ed-extra-tools {
   display: inline-flex;
   margin-left: auto;

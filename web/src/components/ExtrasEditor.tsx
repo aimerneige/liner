@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, Eye, Plus, Trash2 } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { api, type AlbumDetail, type Extra, type ExtraFormat, type ExtraKind } from '../api/client'
 import { useT } from '../i18n'
@@ -93,7 +94,8 @@ function ExtraCard({ extra: x, busy, onChange, onPages, onPreview, onUp, onDown,
     onChange({ kind, ...(x.format === usualFormat(x.kind) ? { format: usualFormat(kind) } : {}) })
 
   return (
-    <div className="ed-extra-item" data-kind={x.kind}>
+    // moves as one: without it the rows of pages, which can be dragged, would slide on their own
+    <motion.div layout="position" className="ed-extra-item" data-kind={x.kind}>
       <div className="ed-row">
         <Select<ExtraKind>
           aria-label={t('packaging.extras.kind')}
@@ -157,6 +159,6 @@ function ExtraCard({ extra: x, busy, onChange, onPages, onPreview, onUp, onDown,
         pick={(reply) => reply.extras?.find((y) => y.id === x.id)?.pages}
         onPages={onPages}
       />
-    </div>
+    </motion.div>
   )
 }

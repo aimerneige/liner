@@ -50,7 +50,8 @@ const sample = (url) =>
 const detail = () => page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
 const asset = async (kind) => (await detail()).assets.find((a) => a.kind === kind)
 const choose = async (kind, buffer, p = page) => {
-  await p.locator(`.ed-sheet[data-sheet=${kind}] input[type=file]`).setInputFiles({ name: kind + '.png', mimeType: 'image/png', buffer })
+  // not the inputs of the outer case's top and bottom
+  await p.locator(`.ed-sheet[data-sheet=${kind}] input[type=file]:not(.ed-slip-side *)`).setInputFiles({ name: kind + '.png', mimeType: 'image/png', buffer })
   await p.waitForSelector('.cutter .cut-line')
   await p.waitForTimeout(400)
 }
