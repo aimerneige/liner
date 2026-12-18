@@ -34,6 +34,7 @@ await step('default style', async () => {
     const [r, g, b] = (document.querySelector('.edit-preview .jc-stage').style.getPropertyValue('--case-bg').match(/[\da-f]{2}/gi) ?? []).map((v) => parseInt(v, 16))
     return r > g + 40 && r > b + 40
   })
+})
 
 await step('screen and own style', async () => {
   await select('网屏', '线条')
