@@ -1,5 +1,5 @@
 import { Check, ClipboardList, Plus, Search, Star, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type AlbumDetail, type Song, type TitleSet } from '../api/client'
 import { useI18n, useT } from '../i18n'
 import { fileTitle, namesOf, parseTitleList, sameNames, sortLangs, tidyNames, TITLE_LANGS, titleLangName, type SongNames } from '../lib/songTitles'
@@ -30,6 +30,13 @@ export function TitlesEditor({ album, onChanged }: { album: AlbumDetail; onChang
   })
   // the picked column may have gone with the titles in it
   const lang = picked === FILE || langs.includes(picked) ? picked : UNKNOWN_LANG
+  // on a phone the columns do not all fit
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = tabs.current
+    const on = row?.querySelector<HTMLElement>('[aria-selected=true]')
+    if (row && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
+  }, [lang])
   const name = (l: string) => (l === FILE ? t('packaging.editor.titles.file') : titleLangName(l, locale))
   const has = (s: Song, l: string) => l === FILE || l in tidyNames(names(s), fileTitle(s)).titles
 
@@ -111,7 +118,7 @@ export function TitlesEditor({ album, onChanged }: { album: AlbumDetail; onChang
     >
       <p className="muted ed-hint">{t('packaging.editor.titles.hint')}</p>
       <div className="ed-langs">
-        <div className="ed-lang-tabs" role="tablist" aria-label={t('packaging.editor.titles.languages')}>
+        <div ref={tabs} className="ed-lang-tabs" role="tablist" aria-label={t('packaging.editor.titles.languages')}>
           {[FILE, ...langs].map((l) => {
             const count = songs.filter((s) => has(s, l)).length
             const shown = songs.some((s) => tidyNames(names(s), fileTitle(s)).main === l)

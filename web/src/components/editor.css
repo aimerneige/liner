@@ -889,7 +889,11 @@
   align-items: center;
   gap: 8px;
 }
+.ed-lang-add svg {
+  vertical-align: -2px;
+}
 .ed-lang-tabs {
+  position: relative;
   display: flex;
   max-width: 100%;
   overflow-x: auto;
