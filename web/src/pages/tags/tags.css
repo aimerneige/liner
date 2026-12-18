@@ -372,6 +372,51 @@
 .tg-grid td.center.dirty {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
+/* a tag Navidrome needs is empty */
+.tg-grid td.missing:not(.dirty) input:not([type='checkbox']) {
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  border-style: dashed;
+}
+.tg-grid td input::placeholder {
+  color: var(--text-3);
+  font-style: italic;
+  opacity: 0.8;
+}
+/* the tick box and file name stay in view while the wide table scrolls sideways */
+.tg-grid tr:not(.tg-details-tr) > :is(td, th):nth-child(-n + 2) {
+  position: sticky;
+  z-index: 1;
+  background-color: rgb(var(--surface));
+}
+.tg-grid tr > :is(td, th):nth-child(1) {
+  left: 0;
+}
+.tg-grid tr > :is(td, th):nth-child(2) {
+  left: 34px;
+  box-shadow: inset -1px 0 0 var(--line);
+}
+.tg-grid thead th:nth-child(-n + 2) {
+  z-index: 2;
+}
+.tg-grid tbody tr.sel:not(.tg-details-tr) > td:nth-child(-n + 2) {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 8%, transparent)) rgb(var(--surface));
+}
+.tg-grid tbody tr:not(.tg-details-tr):hover > td:nth-child(-n + 2) {
+  background: linear-gradient(var(--panel-2), var(--panel-2)) rgb(var(--surface));
+}
+.tg-count {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.tg-banner.info {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.tg-banner.info > svg {
+  color: var(--accent-fg);
+}
+.tg-editor .lib-issues {
+  margin-bottom: 12px;
+}
 .tg-grid td.bad input {
   text-decoration: underline wavy color-mix(in srgb, var(--warn) 80%, transparent);
   text-underline-offset: 3px;

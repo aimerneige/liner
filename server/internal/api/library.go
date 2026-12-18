@@ -288,6 +288,9 @@ func (s *Server) listAlbums(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	// the page counts Navidrome's albums; offsets stay Navidrome's too
+	hasMore := len(albums) == size
+	albums = knownAlbums(albums)
 	ids := make([]string, len(albums))
 	for i, a := range albums {
 		ids[i] = a.ID
@@ -297,7 +300,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 	for i, a := range albums {
 		out[i] = x.view(a)
 	}
-	c.JSON(200, gin.H{"albums": out, "hasMore": len(albums) == size})
+	c.JSON(200, gin.H{"albums": out, "hasMore": hasMore})
 }
 
 func (s *Server) getAlbum(c *gin.Context) {
@@ -467,6 +470,7 @@ func (s *Server) getArtist(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	list = knownAlbums(list)
 	if len(a.sources) > 1 {
 		a.AlbumCount = len(list)
 	}
@@ -497,6 +501,7 @@ func (s *Server) search(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	r.Album, r.Song, r.Artist = knownAlbums(r.Album), knownSongs(r.Song), knownArtists(r.Artist)
 	if r.Artist, err = s.splitArtistHits(c, q, r.Artist); err != nil {
 		fail(c, err)
 		return
@@ -515,7 +520,7 @@ func (s *Server) search(c *gin.Context) {
 	for i, a := range r.Album {
 		albums[i] = x.view(a)
 	}
-	r.Song = s.mergeTitleMatches(c.Request.Context(), q, r.Song, limit)
+	r.Song = knownSongs(s.mergeTitleMatches(c.Request.Context(), q, r.Song, limit))
 	songs := make([]SongView, len(r.Song))
 	for i, so := range r.Song {
 		songs[i] = songView(so)

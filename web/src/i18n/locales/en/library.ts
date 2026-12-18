@@ -86,6 +86,16 @@ export const library = {
     artists: 'Artists',
     empty: 'No results for "{query}"',
   },
+  issues: {
+    title: '{count} songs are not in the library',
+    explain: 'Their tags lack an album or an artist, so Navidrome files them under "[Unknown Album]" / "[Unknown Artist]". Fill in the tags to bring them in.',
+    noAlbum: 'No album tag',
+    noArtist: 'No artist tag · {album}',
+    songs: '{count} songs',
+    fix: 'Fill in tags',
+    notFound: 'Not found in the music folder',
+    editorOff: 'Turn on the tag editor under Settings › Music files to fill them in here.',
+  },
   album: {
     loadError: 'Failed to load album: {error}',
     playDisc: 'Play this disc',

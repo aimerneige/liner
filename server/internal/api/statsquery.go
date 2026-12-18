@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -35,6 +36,8 @@ type playKeys struct {
 	albumTo, songTo map[string]string
 	live            map[string]bool   // albums Navidrome has
 	byName          map[string]string // nameKey -> album id
+	// marks split joint credits as the artists page does
+	marks creditMarks
 }
 
 func nameKey(album, artist string) string { return foldName(album) + "\x00" + foldName(artist) }
@@ -59,6 +62,7 @@ func (s *Server) loadPlayKeys() playKeys {
 			k.byName[nameKey(r.Name, r.Artist)] = r.AlbumID
 		}
 	}
+	k.marks = s.creditMarks()
 	return k
 }
 
@@ -109,30 +113,49 @@ func (k playKeys) lookAlbum(l *store.CaseLook) string {
 // albumShelf is Navidrome's albums with Liner's covers, read again after a
 // while; the page asks for it on every range picked.
 type albumShelf struct {
-	mu    sync.Mutex
-	key   string
-	at    time.Time
-	list  []AlbumView
-	views map[string]AlbumView
+	mu     sync.Mutex
+	key    string
+	at     time.Time
+	list   []AlbumView
+	views  map[string]AlbumView
+	issues []subsonic.Album
 }
 
 const albumShelfAge = 2 * time.Minute
 
 func (s *Server) statsAlbums(ctx context.Context) ([]AlbumView, map[string]AlbumView, error) {
+	list, views, _, err := s.libraryAlbums(ctx)
+	return list, views, err
+}
+
+// libraryAlbums are the library's albums, read now and then: the real ones,
+// and those whose tags lack the album or its artist (see placeholders.go).
+func (s *Server) libraryAlbums(ctx context.Context) ([]AlbumView, map[string]AlbumView, []subsonic.Album, error) {
 	cr := s.creds()
 	key := cr.Base + "\x00" + cr.User
+	// a scan, say after the tag editor wrote, makes the list old at once
+	if st, err := s.scanStatus(ctx, cr); err == nil {
+		key += "\x00" + st.LastScan
+	}
 	sh := &s.albumShelf
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
 	if sh.key == key && time.Since(sh.at) < albumShelfAge {
-		return sh.list, sh.views, nil
+		return sh.list, sh.views, sh.issues, nil
 	}
 	albums, err := allPages(func(offset int) ([]subsonic.Album, error) {
 		return s.sub.AlbumList(ctx, cr, "alphabeticalByName", libraryPage, offset, nil)
 	}, func(a subsonic.Album) string { return a.ID })
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	var issues []subsonic.Album
+	for _, a := range albums {
+		if isUnknownAlbum(a) || isUnknownArtist(a.Artist) {
+			issues = append(issues, a)
+		}
+	}
+	albums = knownAlbums(albums)
 	ids := make([]string, len(albums))
 	for i, a := range albums {
 		ids[i] = a.ID
@@ -144,8 +167,8 @@ func (s *Server) statsAlbums(ctx context.Context) ([]AlbumView, map[string]Album
 		list[i] = x.view(a)
 		views[a.ID] = list[i]
 	}
-	sh.key, sh.at, sh.list, sh.views = key, time.Now(), list, views
-	return list, views, nil
+	sh.key, sh.at, sh.list, sh.views, sh.issues = key, time.Now(), list, views, issues
+	return list, views, issues, nil
 }
 
 /* ---- the answer -------------------------------------------------------- */
@@ -438,7 +461,7 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 		so.SongID, so.Title, so.Artist, so.Album = follow(keys.songTo, p.SongID), p.Title, p.Artist, a.Album.Name
 		so.AlbumID, so.CoverURL = a.Album.ID, a.Album.CoverURL
 		so.Seconds += p.Listened
-		names := playArtists(p)
+		names := keys.artists(p)
 		for _, n := range names {
 			ar := artists[foldName(n)]
 			if ar == nil {
@@ -491,6 +514,9 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 	res.Totals.Streak = longestStreak(res.Days)
 
 	for _, a := range albums {
+		if strings.TrimSpace(a.Album.Name) == unknownAlbum {
+			continue // songs without an album tag are no album
+		}
 		if a.Plays > 0 {
 			res.Totals.Albums++
 			res.Albums = append(res.Albums, *a)
@@ -596,7 +622,7 @@ func summarizeLooks(looks []store.CaseLook, keys playKeys, views map[string]Albu
 	return t, top(out)
 }
 
-// playArtists are the people a play credits.
+// playArtists are the people a play credits, as the file's tags name them.
 func playArtists(p *store.Play) []string {
 	var names []string
 	if p.Artists != "" && json.Unmarshal([]byte(p.Artists), &names) == nil && len(names) > 0 {
@@ -606,6 +632,21 @@ func playArtists(p *store.Play) []string {
 		return nil
 	}
 	return []string{p.Artist}
+}
+
+// artists are the people a play credits as the artists page lists them: a
+// joint credit split by hand gives its artists, and Navidrome's stand-in for
+// a missing artist is nobody.
+func (k playKeys) artists(p *store.Play) []string {
+	var out []string
+	for _, n := range playArtists(p) {
+		for _, x := range k.marks.split(n) {
+			if !isUnknownArtist(x) {
+				out = append(out, x)
+			}
+		}
+	}
+	return uniqueNames(out)
 }
 
 func longestStreak(days []statsBucket) int {

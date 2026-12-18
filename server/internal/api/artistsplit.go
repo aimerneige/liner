@@ -175,7 +175,7 @@ func (s *Server) artistGroups(ctx context.Context) ([]*artistGroup, error) {
 	if err != nil {
 		return nil, err
 	}
-	return groupArtists(as, s.creditMarks()), nil
+	return groupArtists(knownArtists(as), s.creditMarks()), nil
 }
 
 // findArtist finds an artist by Navidrome's id or by nameID. Navidrome's

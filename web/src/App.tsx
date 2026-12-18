@@ -1,9 +1,9 @@
 import { MiniPlayer } from './components/MiniPlayer'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Search as SearchIcon, Settings, Users } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Settings, Users } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { onUnauthorized, setOnForbidden } from './api/client'
 import { useMobile } from './lib/mobile'
 import { MobileNavigation } from './components/MobileNavigation'
@@ -21,7 +21,6 @@ import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
 import LoginPage from './pages/LoginPage'
-import SearchPage from './pages/SearchPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
@@ -31,14 +30,13 @@ import { useUI } from './store/ui'
 
 const NAV: readonly {
   to: string
-  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.search' | 'common.nav.stats'
+  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.stats'
   icon: typeof Disc3
   end?: boolean
 }[] = [
   { to: '/', labelKey: 'common.nav.albums', icon: Disc3, end: true },
   { to: '/cabinet', labelKey: 'common.nav.cabinet', icon: Archive },
   { to: '/artists', labelKey: 'common.nav.artists', icon: Users },
-  { to: '/search', labelKey: 'common.nav.search', icon: SearchIcon },
   { to: '/stats', labelKey: 'common.nav.stats', icon: ChartNoAxesColumn },
 ]
 
@@ -188,7 +186,8 @@ function Shell() {
               <Route path="/album/:id/edit" element={<AlbumEditPage />} />
               <Route path="/artists" element={<ArtistsPage />} />
               <Route path="/artist/:id" element={<ArtistPage />} />
-              <Route path="/search" element={<SearchPage />} />
+              {/* the search is on the albums page */}
+              <Route path="/search" element={<Navigate to={'/' + location.search} replace />} />
               <Route path="/stats" element={<StatsPage />} />
               {me.canEdit && <Route path="/lyrics/:songId" element={<LyricsEditorPage />} />}
               {me.isAdmin && <Route path="/tags" element={<TagsPage />} />}

@@ -86,6 +86,16 @@ export const library = {
     artists: 'Artis',
     empty: 'Tidak ada hasil untuk “{query}”',
   },
+  issues: {
+    title: '{count} lagu tidak ada di pustaka',
+    explain: 'Tag-nya tidak memiliki album atau artis, jadi Navidrome mengelompokkannya ke "[Unknown Album]" / "[Unknown Artist]". Lengkapi tag-nya agar masuk ke pustaka.',
+    noAlbum: 'Tanpa tag album',
+    noArtist: 'Tanpa tag artis · {album}',
+    songs: '{count} lagu',
+    fix: 'Lengkapi tag',
+    notFound: 'Tidak ditemukan di folder musik',
+    editorOff: 'Aktifkan editor tag di Pengaturan › File musik untuk melengkapinya di sini.',
+  },
   album: {
     loadError: 'Gagal memuat album: {error}',
     playDisc: 'Putar disk ini',

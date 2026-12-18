@@ -1,17 +1,37 @@
-import { AlertTriangle, ChevronRight, FileAudio, Folder, Languages, ListOrdered, RefreshCw, Save, TextCursorInput, Undo2 } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
+import { AlertTriangle, ChevronRight, FileAudio, Folder, Languages, ListOrdered, RefreshCw, Save, TextCursorInput, Undo2, Wand2, X } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { tagsApi, type EncodingResult, type FileTags, type TagFile, type TagFolder, type TagSaveResult } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { LibraryIssues } from '../../components/LibraryIssues'
 import { serverErrorMessage, useT } from '../../i18n'
 import { toast } from '../../store/ui'
 import { BatchDialog } from './BatchDialog'
 import { EncodingDialog } from './EncodingDialog'
 import { entries } from './entries'
-import { COLUMNS, diff, encodingName, fieldName, parse, same, setTag, show } from './fields'
+import { COLUMNS, diff, encodingName, fieldName, parse, same, setTag, show, stem } from './fields'
 import { FileDetails } from './FileDetails'
 import { FilenameDialog } from './FilenameDialog'
+import { guessFromName } from './pattern'
 
 type Dialog = 'enc' | 'name' | 'batch' | null
+
+/** Tags without which Navidrome cannot file a song: empty ones are marked. */
+const NEEDED = new Set(['TITLE', 'ARTIST', 'ALBUM'])
+
+/** What a file without a title most likely is, from its name. */
+const guessOf = (f: TagFile) => (show(f.tags.TITLE) ? null : guessFromName(stem(f.name)))
+
+/**
+ * A file without a title gets the track and title its name gives as soon as
+ * anything of it is edited; only tags still empty are filled.
+ */
+function withGuess(f: TagFile, tags: FileTags): FileTags {
+  const g = guessOf(f)
+  if (!g) return tags
+  let out = tags
+  for (const [k, v] of Object.entries(g)) if (v && !show(out[k])) out = setTag(out, k, [v])
+  return out
+}
 
 /** Tells how a write went: written files, failures, history. */
 export function reportSave(t: ReturnType<typeof useT>, r: TagSaveResult, done: string, showHistory?: () => void) {
@@ -92,7 +112,8 @@ export function Editor({
     ? files.flatMap((f) => Object.keys(f.tags).filter((k) => hint.bad.has(f.path + '\0' + k) && same(f.tags[k], tagsOf(f)[k]))).length
     : 0
 
-  const set = (f: TagFile, key: string, values: string[]) => setDrafts((d) => ({ ...d, [f.path]: setTag(d[f.path] ?? f.tags, key, values) }))
+  const set = (f: TagFile, key: string, values: string[]) =>
+    setDrafts((d) => ({ ...d, [f.path]: setTag(d[f.path] ?? withGuess(f, f.tags), key, values) }))
 
   const applyUpdates = (up: Record<string, FileTags>) =>
     setDrafts((d) => {
@@ -100,12 +121,20 @@ export function Editor({
       for (const f of files) {
         const u = up[f.path]
         if (!u) continue
-        let tags = next[f.path] ?? f.tags
+        let tags = next[f.path] ?? withGuess(f, f.tags)
         for (const [k, v] of Object.entries(u)) tags = setTag(tags, k, v)
         next[f.path] = tags
       }
       return next
     })
+
+  // files still without a title: their names can give one
+  const untitled = files.filter((f) => guessOf(f) && !show(tagsOf(f).TITLE))
+  const fillFromNames = () => {
+    const up: Record<string, FileTags> = {}
+    for (const f of untitled) up[f.path] = {}
+    applyUpdates(up)
+  }
 
   const targets = selected.size ? files.filter((f) => selected.has(f.path)) : files
   const common = (key: string) => {
@@ -155,6 +184,23 @@ export function Editor({
     else n.add(p)
     return n
   }
+  // shift-click ticks every row from the last one clicked
+  const lastTicked = useRef(-1)
+  const tick = (e: MouseEvent<HTMLInputElement>, row: number) => {
+    const p = files[row].path
+    const from = lastTicked.current
+    lastTicked.current = row
+    if (!e.shiftKey || from < 0 || from === row) return setSelected((s) => toggleIn(s, p))
+    const on = !selected.has(p)
+    setSelected((s) => {
+      const n = new Set(s)
+      for (let i = Math.min(from, row); i <= Math.max(from, row); i++) {
+        if (on) n.add(files[i].path)
+        else n.delete(files[i].path)
+      }
+      return n
+    })
+  }
 
   return (
     <div className="tg-editor">
@@ -182,6 +228,14 @@ export function Editor({
               <ListOrdered size={15} /> {selected.size ? t('tags.tools.batchCount', { count: selected.size }) : t('tags.tools.batch')}
             </button>
             <span className="spacer" />
+            <span className="faint tg-count">
+              {selected.size ? t('tags.selected', { count: selected.size, total: files.length }) : t('tags.fileCount', { count: files.length })}
+            </span>
+            {selected.size > 0 && (
+              <button className="icon-btn sm" title={t('tags.clearSelection')} aria-label={t('tags.clearSelection')} onClick={() => setSelected(new Set())}>
+                <X size={16} />
+              </button>
+            )}
             <button
               className="icon-btn sm"
               title={t('tags.tools.reload')}
@@ -206,6 +260,18 @@ export function Editor({
           </button>
         </div>
       )}
+
+      {untitled.length > 0 && (
+        <div className="tg-banner info">
+          <Wand2 size={17} />
+          <span>{t('tags.guess.banner', { count: untitled.length })}</span>
+          <button className="btn sm" onClick={fillFromNames}>
+            {t('tags.guess.apply')}
+          </button>
+        </div>
+      )}
+
+      {!path && folder && <LibraryIssues open onOpen={onOpen} />}
 
       {folder && folder.dirs.length > 0 && (
         <div className="tg-subdirs">
@@ -255,7 +321,7 @@ export function Editor({
                   <Fragment key={f.path}>
                     <tr className={(selected.has(f.path) ? 'sel ' : '') + (rowDirty ? 'dirty-row' : '')}>
                       <td>
-                        <input type="checkbox" checked={selected.has(f.path)} onChange={() => setSelected((s) => toggleIn(s, f.path))} aria-label={f.name} />
+                        <input type="checkbox" checked={selected.has(f.path)} onClick={(e) => tick(e, row)} onChange={() => {}} aria-label={f.name} />
                       </td>
                       <td>
                         <button className={'tg-fname' + (isOpen ? ' open' : '')} title={f.error ?? f.name} onClick={() => setOpen((s) => toggleIn(s, f.path))}>
@@ -267,12 +333,15 @@ export function Editor({
                       {COLUMNS.map((c) => {
                         const dirty = !same(f.tags[c.key], tags[c.key])
                         const bad = !dirty && hint?.bad.has(f.path + '\0' + c.key)
+                        const missing = NEEDED.has(c.key) && !show(tags[c.key])
+                        const guess = guessOf(f)
                         return (
-                          <td key={c.key} className={(dirty ? 'dirty ' : '') + (bad ? 'bad' : '')}>
+                          <td key={c.key} className={(dirty ? 'dirty ' : '') + (bad ? 'bad ' : '') + (missing ? 'missing' : '')}>
                             <input
                               data-row={row}
                               data-col={c.key}
                               value={show(tags[c.key])}
+                              placeholder={missing ? (c.key === 'TITLE' && guess ? guess.TITLE : t('tags.missing')) : undefined}
                               aria-label={fieldName(t, c.key)}
                               onChange={(e) => set(f, c.key, parse(e.target.value))}
                               onKeyDown={onKey}

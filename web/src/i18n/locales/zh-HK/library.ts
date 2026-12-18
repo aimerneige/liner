@@ -86,6 +86,16 @@ export const library = {
     artists: '藝人',
     empty: '找不到「{query}」',
   },
+  issues: {
+    title: '{count} 首歌曲不在資料庫中',
+    explain: '它們的標籤缺少專輯或藝人，Navidrome 只能把它們歸到「[Unknown Album]」/「[Unknown Artist]」下。補全標籤後就會出現在資料庫裏。',
+    noAlbum: '缺少專輯標籤',
+    noArtist: '缺少藝人標籤 · {album}',
+    songs: '{count} 首',
+    fix: '補全標籤',
+    notFound: '在音樂資料夾中找不到',
+    editorOff: '在 設定 › 音樂檔案 中開啟標籤編輯器後即可在這裏補全。',
+  },
   album: {
     loadError: '無法載入專輯：{error}',
     playDisc: '播放這張光碟',

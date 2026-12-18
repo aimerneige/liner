@@ -86,6 +86,16 @@ export const library = {
     artists: 'Artistes',
     empty: 'Aucun résultat pour « {query} »',
   },
+  issues: {
+    title: '{count} morceaux ne sont pas dans la bibliothèque',
+    explain: 'Leurs tags n’ont ni album ni artiste, donc Navidrome les range sous « [Unknown Album] » / « [Unknown Artist] ». Complétez les tags pour les y faire entrer.',
+    noAlbum: 'Pas de tag album',
+    noArtist: 'Pas de tag artiste · {album}',
+    songs: '{count} morceaux',
+    fix: 'Compléter les tags',
+    notFound: 'Introuvable dans le dossier de musique',
+    editorOff: 'Activez l’éditeur de tags dans Réglages › Fichiers musicaux pour les compléter ici.',
+  },
   album: {
     loadError: 'Échec du chargement de l’album : {error}',
     playDisc: 'Lire ce disque',

@@ -84,6 +84,16 @@ export const library = {
     artists: '艺术家',
     empty: '没有找到「{query}」',
   },
+  issues: {
+    title: '{count} 首歌曲不在资料库中',
+    explain: '它们的标签缺少专辑或艺术家，Navidrome 只能把它们归到「[Unknown Album]」/「[Unknown Artist]」下。补全标签后就会出现在资料库里。',
+    noAlbum: '缺少专辑标签',
+    noArtist: '缺少艺术家标签 · {album}',
+    songs: '{count} 首',
+    fix: '补全标签',
+    notFound: '在音乐文件夹中找不到',
+    editorOff: '在 设置 › 音乐文件 中开启标签编辑器后即可在这里补全。',
+  },
   album: {
     loadError: '无法加载专辑：{error}',
     playDisc: '播放这张光盘',

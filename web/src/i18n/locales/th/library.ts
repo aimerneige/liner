@@ -86,6 +86,16 @@ export const library = {
     artists: 'ศิลปิน',
     empty: 'ไม่พบผลลัพธ์สำหรับ “{query}”',
   },
+  issues: {
+    title: '{count} เพลงไม่อยู่ในคลังเพลง',
+    explain: 'แท็กของเพลงเหล่านี้ไม่มีอัลบั้มหรือศิลปิน Navidrome จึงรวมไว้ใน "[Unknown Album]" / "[Unknown Artist]" เติมแท็กให้ครบแล้วเพลงจะปรากฏในคลัง',
+    noAlbum: 'ไม่มีแท็กอัลบั้ม',
+    noArtist: 'ไม่มีแท็กศิลปิน · {album}',
+    songs: '{count} เพลง',
+    fix: 'เติมแท็ก',
+    notFound: 'ไม่พบในโฟลเดอร์เพลง',
+    editorOff: 'เปิดตัวแก้ไขแท็กใน การตั้งค่า › ไฟล์เพลง เพื่อเติมแท็กจากที่นี่',
+  },
   album: {
     loadError: 'โหลดอัลบั้มไม่สำเร็จ: {error}',
     playDisc: 'เล่นแผ่นนี้',

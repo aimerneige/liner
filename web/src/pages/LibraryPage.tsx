@@ -4,12 +4,15 @@ import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
 import { ArrowDownWideNarrow, Check, LayoutGrid, Library, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Album, type AlbumListType, type Asset } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
 import { Select } from '../components/Select'
+import { LibraryIssues } from '../components/LibraryIssues'
+import { SearchField, SearchResults, useSearch } from '../components/SearchResults'
 
 const SORTS: { value: AlbumListType; labelKey: `library.sort.${AlbumListType}` }[] = [
   { value: 'newest', labelKey: 'library.sort.newest' },
@@ -39,6 +42,26 @@ export default function LibraryPage() {
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const sentinel = useRef<HTMLDivElement>(null)
   const loadingRef = useRef(false)
+  const navigate = useNavigate()
+
+  // the search lives in the address (?q=), so back and reload keep it
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const setQuery = (v: string) => setParams(v ? { q: v } : {}, { replace: true })
+  const searching = !!query.trim()
+  const found = useSearch(query)
+  const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || el.closest('input, textarea, select, [contenteditable], dialog[open]')) return
+      e.preventDefault()
+      searchInput.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const openIssue = (folder: string) => navigate('/tags' + (folder ? '?p=' + encodeURIComponent(folder) : ''), { state: { back: '/' } })
 
   const load = useCallback(
     async (reset: boolean) => {
@@ -110,11 +133,11 @@ export default function LibraryPage() {
 
   useEffect(() => {
     const el = sentinel.current
-    if (!el || !hasMore) return
+    if (!el || !hasMore || searching) return
     const io = new IntersectionObserver(([e]) => e.isIntersecting && void load(false), { rootMargin: '800px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [hasMore, load, albums.length])
+  }, [hasMore, load, albums.length, searching])
 
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
@@ -162,6 +185,7 @@ export default function LibraryPage() {
             <h1 className="page-title">{t('library.title')}</h1>
           </div>
           <span className="spacer" />
+          <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}
           <Select
             style={{ width: 150 }}
@@ -172,20 +196,33 @@ export default function LibraryPage() {
         </div>
       )}
 
-      <div className={mobile && list ? 'agrid album-list' : 'agrid'}>
-        {albums.map((a, i) => (
-          <AlbumCard key={a.id} album={a} index={i} />
-        ))}
-        {loading &&
-          Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
-            <div key={'s' + i} className="acard">
-              <div className="skel" style={{ aspectRatio: '1' }} />
-              <div className="skel" style={{ height: 14, marginTop: 12, width: '70%' }} />
-            </div>
-          ))}
-      </div>
-      {!loading && !albums.length && <div className="empty">{t('library.empty')}</div>}
-      <div ref={sentinel} style={{ height: 1 }} />
+      {mobile && (
+        <div className="search-head">
+          <SearchField ref={searchInput} value={query} onChange={setQuery} loading={found.loading} />
+        </div>
+      )}
+      {!searching && <LibraryIssues onOpen={openIssue} />}
+
+      {searching ? (
+        found.res && <SearchResults query={query.trim()} res={found.res} />
+      ) : (
+        <>
+          <div className={mobile && list ? 'agrid album-list' : 'agrid'}>
+            {albums.map((a, i) => (
+              <AlbumCard key={a.id} album={a} index={i} />
+            ))}
+            {loading &&
+              Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
+                <div key={'s' + i} className="acard">
+                  <div className="skel" style={{ aspectRatio: '1' }} />
+                  <div className="skel" style={{ height: 14, marginTop: 12, width: '70%' }} />
+                </div>
+              ))}
+          </div>
+          {!loading && !albums.length && <div className="empty">{t('library.empty')}</div>}
+          <div ref={sentinel} style={{ height: 1 }} />
+        </>
+      )}
     </motion.div>
   )
 }

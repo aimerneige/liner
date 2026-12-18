@@ -3,6 +3,7 @@
 
 Writes quiet sine-tone WAV files with ID3v2.3 tags (title, artist, album, track,
 disc, year, genre) and, but for one album, an embedded PNG cover, so Navidrome can index them.
+Two files in Untagged/Intaglio have no tags at all.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
     python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved]
@@ -110,8 +111,8 @@ def wav(seconds, freq, tag):
     body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(pcm)) + pcm
     if len(pcm) % 2:
         body += b"\x00"
-    id3chunk = b"id3 " + struct.pack("<I", len(tag)) + tag + (b"\x00" if len(tag) % 2 else b"")
-    body += id3chunk
+    if tag:
+        body += b"id3 " + struct.pack("<I", len(tag)) + tag + (b"\x00" if len(tag) % 2 else b"")
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
@@ -145,6 +146,16 @@ def main():
                 f.write(wav(secs, 220 + 55 * i, id3(meta, cover)))
             if not a["album"].startswith("Synthetic"):
                 print("wrote", path)
+    # files without any tags: Navidrome files them under "[Unknown Album]",
+    # which Liner lists as tags to fill in
+    d = os.path.join(out, "Untagged", "Intaglio")
+    os.makedirs(d, exist_ok=True)
+    for i, name in enumerate(["01. インタリオ", "02. 灰色"]):
+        path = os.path.join(d, name + ".wav")
+        if not os.path.exists(path):
+            with open(path, "wb") as f:
+                f.write(wav(20, 330 + 55 * i, b""))
+            print("wrote", path)
 
 
 if __name__ == "__main__":

@@ -86,6 +86,16 @@ export const library = {
     artists: '아티스트',
     empty: '"{query}" 검색 결과가 없습니다',
   },
+  issues: {
+    title: '{count}곡이 라이브러리에 없습니다',
+    explain: '태그에 앨범이나 아티스트가 없어 Navidrome이 「[Unknown Album]」/「[Unknown Artist]」로 묶었습니다. 태그를 채우면 라이브러리에 나타납니다.',
+    noAlbum: '앨범 태그 없음',
+    noArtist: '아티스트 태그 없음 · {album}',
+    songs: '{count}곡',
+    fix: '태그 채우기',
+    notFound: '음악 폴더에서 찾을 수 없음',
+    editorOff: '설정 › 음악 파일에서 태그 편집기를 켜면 여기서 채울 수 있습니다.',
+  },
   album: {
     loadError: '앨범을 불러올 수 없습니다: {error}',
     playDisc: '이 디스크 재생',

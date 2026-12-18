@@ -86,6 +86,16 @@ export const library = {
     artists: 'Nghệ sĩ',
     empty: 'Không tìm thấy kết quả cho “{query}”',
   },
+  issues: {
+    title: '{count} bài hát không có trong thư viện',
+    explain: 'Thẻ của chúng thiếu album hoặc nghệ sĩ, nên Navidrome xếp chúng vào "[Unknown Album]" / "[Unknown Artist]". Điền đủ thẻ để đưa chúng vào thư viện.',
+    noAlbum: 'Thiếu thẻ album',
+    noArtist: 'Thiếu thẻ nghệ sĩ · {album}',
+    songs: '{count} bài',
+    fix: 'Điền thẻ',
+    notFound: 'Không tìm thấy trong thư mục nhạc',
+    editorOff: 'Bật trình sửa thẻ trong Cài đặt › Tệp nhạc để điền thẻ tại đây.',
+  },
   album: {
     loadError: 'Không thể tải album: {error}',
     playDisc: 'Phát đĩa này',

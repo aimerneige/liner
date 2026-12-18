@@ -1,4 +1,4 @@
-import { Archive, ChartNoAxesColumn, ChevronLeft, Library, Search, Settings } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, ChevronLeft, Library, Settings } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '../i18n'
@@ -9,19 +9,17 @@ export function MobileNavigation() {
   const t = useT()
   const { pathname, search } = useLocation()
   const [library, setLibrary] = useState('/')
-  const [query, setQuery] = useState('')
   const [tab, setTab] = useState('/')
   useEffect(() => {
-    if (pathname === '/' || pathname === '/artists') setLibrary(pathname)
-    if (pathname === '/search') setQuery(search)
+    // the albums keep their search (?q=) when coming back to the tab
+    if (pathname === '/' || pathname === '/artists') setLibrary(pathname === '/' ? pathname + search : pathname)
     if (pathname === '/stats' || pathname.startsWith('/settings')) setTab('/settings')
-    else if (pathname === '/search' || pathname === '/cabinet') setTab(pathname)
+    else if (pathname === '/cabinet') setTab(pathname)
     else if (!pathname.startsWith('/album/') && !pathname.startsWith('/artist/')) setTab('/')
   }, [pathname, search])
   const tabs = [
     { id: '/', to: library, label: t('library.kicker'), Icon: Library },
     { id: '/cabinet', to: '/cabinet', label: t('common.nav.cabinet'), Icon: Archive },
-    { id: '/search', to: '/search' + query, label: t('common.nav.search'), Icon: Search },
     { id: '/settings', to: '/settings', label: t('common.nav.settings'), Icon: Settings },
   ]
   return (
@@ -35,7 +33,6 @@ export function MobileNavigation() {
             if (pathname + search !== to) return
             e.preventDefault()
             document.getElementById('main-scroll')?.scrollTo({ top: 0, behavior: 'smooth' })
-            if (id === '/search') document.querySelector<HTMLInputElement>('.search-box input')?.focus()
           }}
         >
           <Icon size={23} strokeWidth={tab === id ? 2.5 : 1.8} />

@@ -197,6 +197,8 @@ func (s *Server) Router() *gin.Engine {
 
 	// the tag editor writes into the music files
 	adm.GET("/tags/status", s.tagsStatus)
+	// songs whose tags lack an album or artist
+	adm.GET("/library/issues", s.libraryIssues)
 	tg := adm.Group("/tags", s.requireTags)
 	tg.GET("/dir", s.tagsDir)
 	tg.GET("/folders", s.tagsFolders)

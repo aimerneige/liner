@@ -1028,7 +1028,23 @@ export interface TagHistoryEntry extends Omit<TagHistorySummary, 'count'> {
   files: { path: string; before: FileTags; after: FileTags }[]
 }
 
+/** A folder of songs whose tags lack the album (Navidrome's "[Unknown Album]") or its artist. */
+export interface LibraryIssue {
+  kind: 'album' | 'artist'
+  albumId: string
+  /** the album's name, for an album without an artist */
+  album?: string
+  /** Navidrome's folder of the files */
+  folder: string
+  /** the folder in the tag editor; absent when it cannot be found there */
+  tagFolder?: string
+  songs: number
+  titles: string[]
+}
+
 export const tagsApi = {
+  /** songs left out of the library for missing tags (administrators) */
+  issues: () => request<{ issues: LibraryIssue[]; canFix: boolean }>('GET', '/library/issues'),
   status: () => request<TagsStatus>('GET', '/tags/status'),
   dir: (path: string, signal?: AbortSignal) => request<TagFolder>('GET', '/tags/dir' + q({ path }), undefined, signal),
   /** the folder that holds an album's files */

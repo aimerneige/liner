@@ -86,6 +86,16 @@ export const library = {
     artists: 'アーティスト',
     empty: '「{query}」は見つかりませんでした',
   },
+  issues: {
+    title: '{count} 曲がライブラリにありません',
+    explain: 'タグにアルバムまたはアーティストがないため、Navidrome は「[Unknown Album]」/「[Unknown Artist]」にまとめています。タグを補うとライブラリに表示されます。',
+    noAlbum: 'アルバムタグなし',
+    noArtist: 'アーティストタグなし · {album}',
+    songs: '{count} 曲',
+    fix: 'タグを補う',
+    notFound: '音楽フォルダに見つかりません',
+    editorOff: '設定 › 音楽ファイル でタグエディタを有効にすると、ここで補えます。',
+  },
   album: {
     loadError: 'アルバムを読み込めません：{error}',
     playDisc: 'このディスクを再生',

@@ -74,3 +74,19 @@ export const PRESETS = [
 ]
 
 export const FOLDER_PRESETS = ['%albumartist% - %album%', '%album%', '%albumartist% - %album% (%year%)', '[%skip%][%skip%][%album%][%albumartist%]%skip%']
+
+/**
+ * The track (and disc) and title a file name most likely gives, for files
+ * without tags: "01. Title", "03 - Title", "1-02 Title", "[04] Title". A name
+ * without a number is all title.
+ */
+export function guessFromName(stem: string): { TITLE: string; TRACKNUMBER?: string; DISCNUMBER?: string } {
+  const s = stem.trim()
+  const sep = String.raw`(?:\s*[-–—._)]\s*|\s+)`
+  const num = (v: string) => (parseInt(v, 10) > 0 ? String(parseInt(v, 10)) : undefined)
+  let m = new RegExp(String.raw`^(\d{1,2})-(\d{1,3})${sep}(.+)$`, 'u').exec(s)
+  if (m && num(m[1]) && num(m[2])) return { DISCNUMBER: num(m[1]), TRACKNUMBER: num(m[2]), TITLE: m[3].trim() }
+  m = new RegExp(String.raw`^[[(](\d{1,3})[\])]\s*(?:[-–—._]\s*)?(.+)$`, 'u').exec(s) ?? new RegExp(String.raw`^(\d{1,3})${sep}(.+)$`, 'u').exec(s)
+  if (m && num(m[1]) && m[2].trim()) return { TRACKNUMBER: num(m[1]), TITLE: m[2].trim() }
+  return { TITLE: s }
+}
