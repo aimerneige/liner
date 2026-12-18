@@ -89,6 +89,7 @@ export const common = {
     alreadyUndone: '这次修改已经撤销过了',
     undoConflict: '这些文件之后又被改过，撤销会覆盖之后的修改',
     tagHistoryFailed: '无法读写标签编辑历史',
+    albumFilesNotFound: '在音乐文件夹里找不到这张专辑的文件',
     badRequest: '请求无效',
   },
   format: {

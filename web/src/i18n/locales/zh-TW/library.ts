@@ -91,6 +91,7 @@ export const library = {
     playDisc: '播放這張光碟',
     inspect360: '360° 實體檢視',
     viewInCabinet: '在唱片櫃中檢視',
+    musicFiles: '音樂檔案',
     booklet: '歌詞本',
     stats: '{songs} 首 · {duration}',
     discCount: '{count} 張光碟',

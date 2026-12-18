@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, FolderTree as FolderIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { tagsApi, type TagsStatus } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { useT } from '../../i18n'
@@ -17,6 +17,9 @@ export default function TagsPage() {
   const t = useT()
   const mobile = useMobile()
   const [params, setParams] = useSearchParams()
+  // opened from an album: the arrow leads back there
+  const state = useLocation().state as { back?: string } | null
+  const back = state?.back
   const path = params.get('p') ?? ''
   const view = params.get('view') === 'history' ? 'history' : 'edit'
   const [status, setStatus] = useState<TagsStatus>()
@@ -43,10 +46,10 @@ export default function TagsPage() {
       dirty.current = false
       const p = next.p ?? path
       const v = next.view ?? 'edit'
-      setParams(Object.fromEntries(Object.entries({ p, view: v === 'history' ? 'history' : '' }).filter(([, x]) => x)))
+      setParams(Object.fromEntries(Object.entries({ p, view: v === 'history' ? 'history' : '' }).filter(([, x]) => x)), { state })
       setTreeOpen(false)
     },
-    [path, setParams, t],
+    [path, setParams, state, t],
   )
   const open = useCallback((p: string) => void go({ p }), [go])
 
@@ -54,7 +57,7 @@ export default function TagsPage() {
   return (
     <div className="page tg-page">
       <div className="tg-head">
-        <Link className="icon-btn" to="/settings/files" aria-label={t('tags.backToSettings')} title={t('tags.backToSettings')}>
+        <Link className="icon-btn" to={back ?? '/settings/files'} aria-label={back ? t('common.actions.back') : t('tags.backToSettings')} title={back ? t('common.actions.back') : t('tags.backToSettings')}>
           <ArrowLeft size={20} />
         </Link>
         <h1 className="page-title">{t('tags.title')}</h1>

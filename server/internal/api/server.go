@@ -199,6 +199,7 @@ func (s *Server) Router() *gin.Engine {
 	tg := adm.Group("/tags", s.requireTags)
 	tg.GET("/dir", s.tagsDir)
 	tg.GET("/folders", s.tagsFolders)
+	tg.GET("/album/:id", s.tagsAlbumFolder)
 	tg.GET("/image", s.tagsImage)
 	tg.POST("/encoding", s.tagsEncoding)
 	tg.POST("/save", s.tagsSave)

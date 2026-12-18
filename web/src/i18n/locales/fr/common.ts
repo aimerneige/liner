@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'Cette écriture a déjà été annulée',
     undoConflict: 'Ces fichiers ont été modifiés depuis ; annuler écrasera ces modifications',
     tagHistoryFailed: 'L’historique des modifications de tags ne peut être ni lu ni écrit',
+    albumFilesNotFound: 'Aucun fichier de cet album n’a été trouvé dans le dossier de musique',
     badRequest: 'Requête invalide',
   },
   format: {

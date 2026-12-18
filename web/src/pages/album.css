@@ -137,6 +137,15 @@
 .album-actions .btn.sm {
   padding: 0 10px;
 }
+/* the administrator's tools keep together, at the end of the row or below it */
+.album-tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.album-tools .btn.sm {
+  padding: 0 8px;
+}
 .album-notes {
   margin-top: 24px;
 }

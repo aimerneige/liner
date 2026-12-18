@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: '이 기록은 이미 되돌렸습니다',
     undoConflict: '이 파일들은 그 뒤에 다시 바뀌었습니다. 되돌리면 그 변경을 덮어씁니다',
     tagHistoryFailed: '태그 편집 기록을 읽거나 쓸 수 없습니다',
+    albumFilesNotFound: '음악 폴더에서 이 앨범의 파일을 찾을 수 없습니다',
     badRequest: '잘못된 요청입니다',
   },
   format: {

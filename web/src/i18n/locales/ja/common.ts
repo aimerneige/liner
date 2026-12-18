@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'この書き込みはすでに元に戻されています',
     undoConflict: 'これらのファイルはその後さらに変更されています。元に戻すとその変更は上書きされます',
     tagHistoryFailed: 'タグ編集の履歴を読み書きできません',
+    albumFilesNotFound: '音楽フォルダにこのアルバムのファイルが見つかりません',
     badRequest: '無効なリクエストです',
   },
   format: {

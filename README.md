@@ -120,7 +120,7 @@ docker compose up -d --build
       - ./music:/music
 ```
 
-编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
+标签编辑器从「设置 → 音乐文件」进入；管理员在专辑页点音乐文件图标，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
 
 默认使用 SQLite，也可以换成 PostgreSQL 或 MySQL。备份、字体、环境变量、反向代理等部署细节见 [技术参考](docs/technical-reference.md)。
 

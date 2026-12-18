@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'Esta gravação já foi desfeita',
     undoConflict: 'Estes arquivos foram alterados de novo depois; desfazer sobrescreve essas alterações',
     tagHistoryFailed: 'Não é possível ler nem gravar o histórico de edição de tags',
+    albumFilesNotFound: 'Nenhum arquivo deste álbum foi encontrado na pasta de música',
     badRequest: 'Solicitação inválida',
   },
   format: {

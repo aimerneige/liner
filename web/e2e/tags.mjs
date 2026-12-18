@@ -126,4 +126,22 @@ await step('phone', async () => {
   await shot('phone-folders', phone)
 })
 
+await step('album page entry', async () => {
+  // Navidrome reads dev/music, Liner edits a copy elsewhere: matched by the paths' tails
+  const desk = await open({ width: 1440, height: 900 })
+  await login(desk)
+  const { albums } = await (await desk.request.get(base + '/api/albums?type=alphabeticalByName&size=500')).json()
+  const album = albums.find((a) => a.name === '范特西')
+  assert.ok(album, '范特西 is in the library')
+  await desk.goto(base + '/album/' + encodeURIComponent(album.id))
+  await expect(desk.locator('.album-actions button[aria-label="音乐文件"]')).toBeVisible()
+  await shot('album-entry', desk)
+  await desk.locator('.album-actions button[aria-label="音乐文件"]').click()
+  await desk.waitForURL((u) => u.pathname === '/tags' && u.searchParams.get('p') === FOLDER)
+  await expect(desk.locator('.tg-grid')).toBeVisible()
+  await shot('from-album', desk)
+  await desk.click('.tg-head a.icon-btn[aria-label="返回"]')
+  await desk.waitForURL((u) => u.pathname === '/album/' + album.id)
+})
+
 await finish()

@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'Phát đĩa này',
     inspect360: 'Xem thực tế 360°',
     viewInCabinet: 'Xem trong tủ đĩa',
+    musicFiles: 'Tệp nhạc',
     booklet: 'Sách lời nhạc',
     stats: '{songs} bài · {duration}',
     discCount: '{count} đĩa',

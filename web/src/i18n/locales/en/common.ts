@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'This write was undone already',
     undoConflict: 'These files were changed again since; undoing overwrites those changes',
     tagHistoryFailed: 'The tag edit history cannot be read or written',
+    albumFilesNotFound: 'None of this album’s files was found in the music folder',
     badRequest: 'Invalid request',
   },
   format: {

@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'เล่นแผ่นนี้',
     inspect360: 'ดูแบบ 360°',
     viewInCabinet: 'ดูในชั้นวาง',
+    musicFiles: 'ไฟล์เพลง',
     booklet: 'สมุดเนื้อเพลง',
     stats: '{songs} เพลง · {duration}',
     discCount: '{count} แผ่น',

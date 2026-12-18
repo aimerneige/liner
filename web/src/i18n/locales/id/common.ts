@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'Penulisan ini sudah dibatalkan',
     undoConflict: 'File ini diubah lagi sesudahnya; membatalkan akan menimpa perubahan itu',
     tagHistoryFailed: 'Riwayat edit tag tidak bisa dibaca atau ditulis',
+    albumFilesNotFound: 'Tidak ada file album ini yang ditemukan di folder musik',
     badRequest: 'Permintaan tidak valid',
   },
   format: {

@@ -89,6 +89,7 @@ export const library = {
     playDisc: '播放这张光盘',
     inspect360: '360° 实物检视',
     viewInCabinet: '在唱片柜中查看',
+    musicFiles: '音乐文件',
     booklet: '歌词本',
     stats: '{songs} 首 · {duration}',
     discCount: '{count} 张碟',

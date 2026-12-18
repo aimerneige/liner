@@ -173,6 +173,31 @@ func (l *Library) List(rel string) (*Listing, error) {
 	return out, nil
 }
 
+// Locate finds a file that another program (Navidrome) names by its own
+// path, absolute or not, whose music folder may be mounted elsewhere: the
+// longest tail of that path that is an audio file here wins. It returns the
+// path relative to the root.
+func (l *Library) Locate(p string) (string, bool) {
+	parts := strings.FieldsFunc(strings.ReplaceAll(p, "\\", "/"), func(r rune) bool { return r == '/' })
+	if len(parts) > 0 && len(parts[0]) == 2 && parts[0][1] == ':' { // C:
+		parts = parts[1:]
+	}
+	for i := range parts {
+		rel := Clean(strings.Join(parts[i:], "/"))
+		if rel == "" || !IsAudio(path.Base(rel)) {
+			continue
+		}
+		full, err := l.resolve(rel)
+		if err != nil {
+			continue
+		}
+		if st, err := os.Stat(full); err == nil && st.Mode().IsRegular() {
+			return rel, true
+		}
+	}
+	return "", false
+}
+
 // Read returns one audio file with its tags.
 func (l *Library) Read(rel string) (File, error) {
 	full, err := l.resolve(rel)

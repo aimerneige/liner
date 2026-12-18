@@ -412,6 +412,8 @@ export interface AlbumDetail extends Album {
   /** shown behind the lyrics while the album plays */
   photos: Photo[]
   canEdit: boolean
+  /** an administrator, and the tag editor is on */
+  canEditFiles?: boolean
 }
 
 /** A picture of an album or an artist, shown behind the lyrics. */
@@ -1027,6 +1029,8 @@ export interface TagHistoryEntry extends Omit<TagHistorySummary, 'count'> {
 export const tagsApi = {
   status: () => request<TagsStatus>('GET', '/tags/status'),
   dir: (path: string, signal?: AbortSignal) => request<TagFolder>('GET', '/tags/dir' + q({ path }), undefined, signal),
+  /** the folder that holds an album's files */
+  albumFolder: (id: string) => request<{ folder: string; found: number; songs: number }>('GET', `/tags/album/${encodeURIComponent(id)}`),
   folders: (query: string) => request<{ folders: { path: string; audio: number }[] }>('GET', '/tags/folders' + q({ q: query })),
   imageUrl: (path: string, version: string) => '/api/tags/image' + q({ path, v: version }),
   encoding: (texts: string[]) => request<EncodingAnalysis>('POST', '/tags/encoding', { texts }),

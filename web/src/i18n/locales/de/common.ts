@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'Dieser Schreibvorgang wurde bereits rückgängig gemacht',
     undoConflict: 'Diese Dateien wurden seitdem erneut geändert; Rückgängigmachen überschreibt diese Änderungen',
     tagHistoryFailed: 'Der Verlauf der Tag-Bearbeitung kann nicht gelesen oder geschrieben werden',
+    albumFilesNotFound: 'Keine Datei dieses Albums wurde im Musikordner gefunden',
     badRequest: 'Ungültige Anfrage',
   },
   format: {

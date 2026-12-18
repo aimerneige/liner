@@ -120,3 +120,28 @@ func TestWalk(t *testing.T) {
 		t.Fatalf("walk = %v", got)
 	}
 }
+
+func TestLocate(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "Artist", "Album", "CD1"), 0o755)
+	os.WriteFile(filepath.Join(root, "Artist", "Album", "CD1", "01.flac"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(root, "top.mp3"), []byte("x"), 0o644)
+	l, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for in, want := range map[string]string{
+		"/music/Artist/Album/CD1/01.flac":   "Artist/Album/CD1/01.flac",
+		`D:\Music\Artist\Album\CD1\01.flac`: "Artist/Album/CD1/01.flac",
+		"Artist/Album/CD1/01.flac":          "Artist/Album/CD1/01.flac",
+		"/srv/top.mp3":                      "top.mp3",
+		"/music/Artist/Album/CD1/02.flac":   "",
+		"/music/Artist/Album/CD1":           "",
+		"":                                  "",
+	} {
+		got, ok := l.Locate(in)
+		if got != want || ok != (want != "") {
+			t.Errorf("Locate(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}

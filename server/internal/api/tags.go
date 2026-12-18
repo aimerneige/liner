@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -16,8 +17,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/encfix"
-	"liner/internal/taghistory"
 	"liner/internal/tagfile"
+	"liner/internal/taghistory"
 )
 
 // The tag editor rewrites the tags inside the music files (Navidrome only
@@ -153,6 +154,41 @@ func (s *Server) tagsFolders(c *gin.Context) {
 		return
 	}
 	c.JSON(200, gin.H{"folders": out})
+}
+
+// tagsAlbumFolder finds the folder that holds an album's files, so the
+// album page can open the editor there. Navidrome's paths are its own; they
+// are matched by their tails. Discs in folders of their own give the folder
+// they share.
+func (s *Server) tagsAlbumFolder(c *gin.Context) {
+	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	var dirs [][]string
+	for _, so := range a.Song {
+		if rel, ok := s.tags.lib.Locate(so.Path); ok {
+			dirs = append(dirs, strings.Split(path.Dir(rel), "/"))
+		}
+	}
+	if len(dirs) == 0 {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "none of the album's files is in the music folder", "code": "albumFilesNotFound"})
+		return
+	}
+	common := dirs[0]
+	for _, d := range dirs[1:] {
+		n := 0
+		for n < len(common) && n < len(d) && common[n] == d[n] {
+			n++
+		}
+		common = common[:n]
+	}
+	folder := strings.Join(common, "/")
+	if folder == "." {
+		folder = ""
+	}
+	c.JSON(200, gin.H{"folder": folder, "found": len(dirs), "songs": len(a.Song)})
 }
 
 func (s *Server) tagsImage(c *gin.Context) {

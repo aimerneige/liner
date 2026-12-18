@@ -27,6 +27,15 @@ func tagLiner(t *testing.T) (http.Handler, *browser, string, *atomic.Int32) {
 			w.Write([]byte(`{"subsonic-response":{"status":"ok","scanStatus":{"scanning":true}}}`))
 			return
 		}
+		if strings.HasSuffix(r.URL.Path, "/getAlbum") {
+			// Navidrome's music folder is mounted somewhere else than Liner's
+			songs := `[{"id":"s1","title":"One","path":"/navidrome/music/Album/01.flac"},{"id":"s2","title":"Two","path":"/navidrome/music/Album/02.flac"}]`
+			if r.URL.Query().Get("id") == "gone" {
+				songs = `[{"id":"s3","title":"Three","path":"/navidrome/music/Elsewhere/03.flac"}]`
+			}
+			w.Write([]byte(`{"subsonic-response":{"status":"ok","album":{"id":"a1","name":"Album","song":` + songs + `}}}`))
+			return
+		}
 		accounts.ServeHTTP(w, r)
 	})
 	nd.Config.Handler = scanner
@@ -173,6 +182,25 @@ func TestTagEncoding(t *testing.T) {
 	}
 	if m := root.want(200, "GET", "/api/tags/folders?q=alb", nil); len(m["folders"].([]any)) != 1 {
 		t.Fatalf("folders = %v", m)
+	}
+}
+
+func TestTagAlbumFolder(t *testing.T) {
+	h, root, _, _ := tagLiner(t)
+	if m := root.want(200, "GET", "/api/tags/album/a1", nil); m["folder"] != "Album" || m["found"] != 1.0 || m["songs"] != 2.0 {
+		t.Fatalf("album folder = %v", m)
+	}
+	if m := root.want(404, "GET", "/api/tags/album/gone", nil); m["code"] != "albumFilesNotFound" {
+		t.Fatalf("missing album = %v", m)
+	}
+	if m := root.want(200, "GET", "/api/albums/a1", nil); m["canEditFiles"] != true {
+		t.Fatalf("album = %v", m["canEditFiles"])
+	}
+	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	bob := login(t, h, "bob", "bob-pass")
+	bob.want(403, "GET", "/api/tags/album/a1", nil)
+	if m := bob.want(200, "GET", "/api/albums/a1", nil); m["canEditFiles"] != nil {
+		t.Fatalf("reader album = %v", m["canEditFiles"])
 	}
 }
 

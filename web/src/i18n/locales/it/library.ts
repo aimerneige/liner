@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'Riproduci questo disco',
     inspect360: 'Vista 360°',
     viewInCabinet: 'Vedi nello scaffale',
+    musicFiles: 'File musicali',
     booklet: 'Libretto',
     stats: '{songs} brani · {duration}',
     discCount: '{count} dischi',

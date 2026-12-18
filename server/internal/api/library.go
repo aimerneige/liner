@@ -138,6 +138,8 @@ type AlbumDetail struct {
 	Booklet       []BookletPageView `json:"booklet"`
 	Photos        []PhotoView       `json:"photos"`
 	CanEdit       bool              `json:"canEdit"`
+	// the tag editor can open the album's files
+	CanEditFiles bool `json:"canEditFiles,omitempty"`
 }
 
 func coverURL(id string) string {
@@ -312,6 +314,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	id := c.Param("id")
 	x := s.loadExtras([]string{id})
 	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
+	d.CanEditFiles = s.isAdmin(session(c)) && s.tags.ready()
 	d.ArtistsTagged = taggedArtists(a, d.Artist)
 	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
 	if m, ok := x.meta[id]; ok {

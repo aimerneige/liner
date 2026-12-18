@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'Diese Disc abspielen',
     inspect360: '360°-Ansicht',
     viewInCabinet: 'Im Regal zeigen',
+    musicFiles: 'Musikdateien',
     booklet: 'Booklet',
     stats: '{songs} Titel · {duration}',
     discCount: '{count} Discs',

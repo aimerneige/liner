@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: 'Lần ghi này đã được hoàn tác',
     undoConflict: 'Các tệp này đã bị sửa tiếp sau đó; hoàn tác sẽ ghi đè các thay đổi đó',
     tagHistoryFailed: 'Không đọc hoặc ghi được lịch sử sửa thẻ',
+    albumFilesNotFound: 'Không tìm thấy tệp nào của album này trong thư mục nhạc',
     badRequest: 'Yêu cầu không hợp lệ',
   },
   format: {

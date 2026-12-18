@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'このディスクを再生',
     inspect360: '360° 立体プレビュー',
     viewInCabinet: 'CDラックで見る',
+    musicFiles: '音楽ファイル',
     booklet: 'ブックレット',
     stats: '{songs} 曲 · {duration}',
     discCount: '{count} 枚組',

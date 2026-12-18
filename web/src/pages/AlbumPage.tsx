@@ -3,10 +3,10 @@ import { MobileSheet } from '../components/MobileSheet'
 import { QueueActions } from '../components/SongActions'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, FileText, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
+import { Archive, BookOpen, Ellipsis, FileAudio, FileText, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
+import { api, sized, tagsApi, type Album, type AlbumDetail, type Song } from '../api/client'
 import { BookletReader } from '../components/BookletReader'
 import { CaseInspector } from '../components/CaseInspector'
 import { ArtistLinks } from '../components/ArtistLinks'
@@ -94,6 +94,17 @@ export default function AlbumPage() {
     }
   }
 
+  // the tag editor, in the folder that holds the album's files
+  const openFiles = async () => {
+    setMore(false)
+    try {
+      const { folder } = await tagsApi.albumFolder(id)
+      navigate('/tags' + (folder ? '?p=' + encodeURIComponent(folder) : ''), { state: { back: `/album/${encodeURIComponent(id)}` } })
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+
   // the disc that slides out of the sleeve: its uploaded label, else the cover
   const discArt =
     album?.discs.find((d) => d.no === discNo)?.artUrl ?? (album ? album.discs[0]?.artUrl : summary?.discUrl) ?? sized(base?.coverUrl, 500)
@@ -144,6 +155,12 @@ export default function AlbumPage() {
                     {t('common.actions.edit')}
                   </button>
                 </>
+              )}
+              {album.canEditFiles && (
+                <button className="sheet-action" onClick={() => void openFiles()}>
+                  <FileAudio />
+                  {t('library.album.musicFiles')}
+                </button>
               )}
             </MobileSheet>
           )}
@@ -257,15 +274,24 @@ export default function AlbumPage() {
                       <ListPlus size={18} />
                     </button>
                     {album?.canEdit && (
-                      <>
-                        <span className="spacer" />
+                      <span className="album-tools">
                         <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
                           <FileText size={15} /> {t('lyrics.album.button')}
                         </button>
                         <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                           <Pencil size={15} /> {t('common.actions.edit')}
                         </button>
-                      </>
+                        {album.canEditFiles && (
+                          <button
+                            className="icon-btn"
+                            onClick={() => void openFiles()}
+                            aria-label={t('library.album.musicFiles')}
+                            title={t('library.album.musicFiles')}
+                          >
+                            <FileAudio size={18} />
+                          </button>
+                        )}
+                      </span>
                     )}
                   </>
                 )}

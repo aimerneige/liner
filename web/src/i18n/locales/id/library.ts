@@ -91,6 +91,7 @@ export const library = {
     playDisc: 'Putar disk ini',
     inspect360: 'Lihat 360°',
     viewInCabinet: 'Lihat di Rak',
+    musicFiles: 'File musik',
     booklet: 'Buklet',
     stats: '{songs} trek · {duration}',
     discCount: '{count} disk',

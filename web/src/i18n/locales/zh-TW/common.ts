@@ -91,6 +91,7 @@ export const common = {
     alreadyUndone: '這次修改已經復原過了',
     undoConflict: '這些檔案之後又被改過，復原會覆蓋之後的修改',
     tagHistoryFailed: '無法讀寫標籤編輯歷史',
+    albumFilesNotFound: '在音樂資料夾裡找不到這張專輯的檔案',
     badRequest: '請求無效',
   },
   format: {

@@ -91,6 +91,7 @@ export const library = {
     playDisc: '이 디스크 재생',
     inspect360: '360° 실물 보기',
     viewInCabinet: 'CD장에서 보기',
+    musicFiles: '음악 파일',
     booklet: '북클릿',
     stats: '{songs}곡 · {duration}',
     discCount: '디스크 {count}장',
