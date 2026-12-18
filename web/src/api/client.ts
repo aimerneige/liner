@@ -406,9 +406,6 @@ export interface Release {
   media: { no: number; format?: string; title?: string; tracks: ReleaseTrack[] }[]
   /** its tracks by the ids of the album's songs */
   songs: Record<string, ReleaseTrack>
-  /** for editors only */
-  images?: ReleaseImage[]
-  imagesFailed?: boolean
 }
 
 export const scanUrl = (releaseId: string, file: string) => `/api/releases/${releaseId}/scans/${file}`
@@ -986,6 +983,8 @@ export const api = {
   release: (albumId: string, signal?: AbortSignal) =>
     request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release`, undefined, signal).then((r) => r.release),
   /** '' takes the match back */
+  /** asks the Cover Art Archive; for editors only */
+  releaseScans: (releaseId: string) => request<{ images: ReleaseImage[] }>('GET', `/releases/${releaseId}/scans`).then((r) => r.images),
   saveRelease: (albumId: string, id: string) =>
     request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),

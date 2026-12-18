@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'Album cover lookup is turned off in the settings',
     releaseLookupOff: 'MusicBrainz is turned off in the settings',
     noRelease: 'MusicBrainz does not have this release',
+    scansFailed: 'The scans could not be fetched from the Cover Art Archive. Try again later.',
     noExactArtist: 'No artist has exactly this name; pick a candidate or upload a picture',
     uploadedCover: 'This album has an uploaded cover; remove it first',
     noCoverMatch: 'No certain cover match for this album',

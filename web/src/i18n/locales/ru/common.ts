@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'Поиск обложек альбомов выключен в настройках',
     releaseLookupOff: 'MusicBrainz отключён в настройках',
     noRelease: 'В MusicBrainz нет этого издания',
+    scansFailed: 'Не удалось получить сканы из Cover Art Archive. Попробуйте позже.',
     noExactArtist: 'Нет исполнителя с точно таким именем; выберите вариант или загрузите изображение',
     uploadedCover: 'У альбома есть загруженная обложка; сначала удалите её',
     noCoverMatch: 'Не найдено обложки, точно подходящей к этому альбому',

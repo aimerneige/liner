@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'アルバムカバーの検索は設定でオフになっています',
     releaseLookupOff: 'MusicBrainz は設定でオフになっています',
     noRelease: 'MusicBrainz にこのリリースはありません',
+    scansFailed: 'Cover Art Archive からスキャンを取得できませんでした。後でもう一度お試しください。',
     noExactArtist: '名前が完全に一致するアーティストが見つかりません。候補から選ぶか、画像をアップロードしてください',
     uploadedCover: 'このアルバムにはアップロードしたカバーがあります。先に削除してください',
     noCoverMatch: 'このアルバムに確実に一致するカバーが見つかりません',

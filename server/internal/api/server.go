@@ -153,6 +153,7 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/album-covers/remote", s.serveRemoteCover)
 	e.GET("/albums/:id/release/candidates", s.releaseCandidates)
 	e.PUT("/albums/:id/release", s.putAlbumRelease)
+	e.GET("/releases/:release/scans", s.releaseScans)
 	e.GET("/releases/:release/scans/:file", s.serveReleaseScan)
 	e.POST("/albums/:id/booklet", s.createBookletPage)
 	e.PATCH("/booklet/:pageId", s.updateBookletPage)

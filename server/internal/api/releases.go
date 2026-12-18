@@ -19,17 +19,14 @@ import (
 
 // The MusicBrainz release an album is. An editor picks it from the candidates;
 // only its id is saved, and what MusicBrainz says about it is cached. Its scans
-// come from the Cover Art Archive and are cut in the browser like uploads.
+// come from the Cover Art Archive, which is only asked when the editor wants
+// them, and are cut in the browser like uploads.
 
 // releaseView is an album's release as the client gets it.
 type releaseView struct {
 	musicbrainz.Release
 	// Songs are the release's tracks by the ids of the album's songs.
 	Songs map[string]musicbrainz.Track `json:"songs"`
-	// Images are only listed for editors.
-	Images []musicbrainz.Image `json:"images,omitempty"`
-	// ImagesFailed: the archive could not be asked.
-	ImagesFailed bool `json:"imagesFailed,omitempty"`
 }
 
 func (s *Server) releasesOn(c *gin.Context) bool {
@@ -119,15 +116,26 @@ func (s *Server) writeRelease(c *gin.Context, a *subsonic.Album, id string) {
 		releaseFailed(c, err)
 		return
 	}
-	v := releaseView{Release: *r, Songs: r.Tracks(s.releaseAlbum(a))}
-	if s.canEdit(session(c)) {
-		v.Images, err = cachedSearch(s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
-		if err != nil {
-			log.Printf("scans of release %s: %v", id, err)
-			v.ImagesFailed = true
-		}
+	c.JSON(200, gin.H{"release": releaseView{Release: *r, Songs: r.Tracks(s.releaseAlbum(a))}})
+}
+
+// releaseScans lists a release's scans.
+func (s *Server) releaseScans(c *gin.Context) {
+	if !s.releasesOn(c) {
+		return
 	}
-	c.JSON(200, gin.H{"release": v})
+	id := c.Param("release")
+	if !musicbrainz.IsID(id) {
+		bad(c, "not a MusicBrainz release id")
+		return
+	}
+	images, err := cachedSearch(s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+	if err != nil {
+		log.Printf("scans of release %s: %v", id, err)
+		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error(), "code": "scansFailed"})
+		return
+	}
+	c.JSON(200, gin.H{"images": images})
 }
 
 // getAlbumRelease answers {"release": null} for an album without one.

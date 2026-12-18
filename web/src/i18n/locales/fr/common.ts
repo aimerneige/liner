@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'La recherche de pochettes est désactivée dans les réglages',
     releaseLookupOff: 'MusicBrainz est désactivé dans les paramètres',
     noRelease: 'MusicBrainz n’a pas cette édition',
+    scansFailed: 'Impossible de récupérer les scans du Cover Art Archive. Réessayez plus tard.',
     noExactArtist: 'Aucun artiste ne porte exactement ce nom ; choisissez un candidat ou importez une image',
     uploadedCover: 'Cet album a une pochette importée ; supprimez-la d’abord',
     noCoverMatch: 'Aucune pochette ne correspond avec certitude à cet album',

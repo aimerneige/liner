@@ -1,6 +1,6 @@
-import { Check, Download, ExternalLink, Search, Unlink } from 'lucide-react'
+import { Check, Download, ExternalLink, Images, Search, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate } from '../api/client'
+import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
 import { filledTargets, guessTargets, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { caseArt } from '../packaging/caseArt'
@@ -137,9 +137,6 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
         {found?.length === 0 && <div className="empty pick-empty">{t('packaging.release.none')}</div>}
         {found?.map((c) => (
           <button key={c.id} type="button" className="rel-row" disabled={!!busy} onClick={() => void save(c.id)}>
-            <span className="rel-thumb">
-              {c.images > 0 && <img src={scanUrl(c.id, 'front-250.jpg')} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />}
-            </span>
             <span className="rel-text">
               <b>{c.title}</b>
               <span>{c.artist}</span>
@@ -251,9 +248,53 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
   )
 }
 
+/** The release's scans. None are fetched, nor even listed, before somebody asks for them. */
 function Scans({ album, release, onImport }: { album: AlbumDetail; release: Release; onImport: ImportScan }) {
   const t = useT()
-  const images = useMemo(() => release.images ?? [], [release])
+  const [images, setImages] = useState<ReleaseImage[]>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      setImages(await api.releaseScans(release.id))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rel-part">
+      <div className="section-title">{t('packaging.release.scans')}</div>
+      {!images ? (
+        <>
+          {error ? <p className="rel-error">{error}</p> : <p className="faint ed-hint">{t('packaging.release.scansIdle')}</p>}
+          <button type="button" className="btn sm" disabled={busy} onClick={() => void load()}>
+            {busy ? <span className="spinner" /> : <Images size={14} />} {t('packaging.release.scansLoad')}
+          </button>
+        </>
+      ) : images.length === 0 ? (
+        <p className="faint ed-hint">{t('packaging.release.scansNone')}</p>
+      ) : (
+        <ScanPicker album={album} release={release} images={images} onImport={onImport} />
+      )}
+      <p className="faint ed-hint rel-vgmdb">
+        {t('packaging.release.vgmdbHint')}{' '}
+        <a href={vgmdbUrl(release)} target="_blank" rel="noreferrer">
+          {t('packaging.release.vgmdb')} <ExternalLink size={12} />
+        </a>
+      </p>
+    </div>
+  )
+}
+
+/** Says what each scan is for and imports the chosen ones. */
+function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; release: Release; images: ReleaseImage[]; onImport: ImportScan }) {
+  const t = useT()
   const plastic = useMemo(() => caseArt(packAlbum(album)).hasPlasticShell, [album])
   const discs = album.discs.map((d) => d.no)
   // the guess is made once: importing fills parts, which must not change it
@@ -283,7 +324,7 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
       setProgress(at)
       try {
         const res = await fetch(scanUrl(release.id, images[i].file))
-        if (!res.ok) throw new Error(t('packaging.release.scansFailed'))
+        if (!res.ok) throw new Error(t('common.errors.scansFailed'))
         const data = await res.blob()
         const file = new File([data], `${images[i].types.join(', ') || t('packaging.release.scans')} · ${label(target)}`, { type: data.type })
         if (await onImport(target, file, { ...at, onStop: () => (stopped = true) })) {
@@ -300,44 +341,29 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   }
 
   return (
-    <div className="rel-part">
-      <div className="section-title">{t('packaging.release.scans')}</div>
-      {release.imagesFailed ? (
-        <p className="rel-error">{t('packaging.release.scansFailed')}</p>
-      ) : images.length === 0 ? (
-        <p className="faint ed-hint">{t('packaging.release.scansNone')}</p>
-      ) : (
-        <>
-          <p className="faint ed-hint">{t('packaging.release.scansHint')}</p>
-          <div className="rel-scans">
-            {images.map((im, i) => (
-              <div key={im.file} className={'rel-scan' + (targets[i] ? ' on' : '')}>
-                <a href={scanUrl(release.id, im.file)} target="_blank" rel="noreferrer">
-                  <img src={scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
-                </a>
-                <span className="faint">{[im.types.join(', '), im.comment].filter(Boolean).join(' · ')}</span>
-                <Select<ScanTarget | ''>
-                  aria-label={t('packaging.release.target', { no: i + 1 })}
-                  value={targets[i] ?? ''}
-                  disabled={!!progress}
-                  onChange={(v) => setTargets(targets.map((x, k) => (k === i ? v || undefined : x)))}
-                  options={[{ value: '' as const, label: t('packaging.release.skip') }, ...options.map((value) => ({ value, label: label(value) }))]}
-                />
-              </div>
-            ))}
+    <>
+      <p className="faint ed-hint">{t('packaging.release.scansHint')}</p>
+      <div className="rel-scans">
+        {images.map((im, i) => (
+          <div key={im.file} className={'rel-scan' + (targets[i] ? ' on' : '')}>
+            <a href={scanUrl(release.id, im.file)} target="_blank" rel="noreferrer">
+              <img src={scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
+            </a>
+            <span className="faint">{[im.types.join(', '), im.comment].filter(Boolean).join(' · ')}</span>
+            <Select<ScanTarget | ''>
+              aria-label={t('packaging.release.target', { no: i + 1 })}
+              value={targets[i] ?? ''}
+              disabled={!!progress}
+              onChange={(v) => setTargets(targets.map((x, k) => (k === i ? v || undefined : x)))}
+              options={[{ value: '' as const, label: t('packaging.release.skip') }, ...options.map((value) => ({ value, label: label(value) }))]}
+            />
           </div>
-          <button type="button" className="btn sm primary" disabled={!chosen.length || !!progress} onClick={() => void run()}>
-            {progress ? <span className="spinner" /> : <Download size={14} />}{' '}
-            {progress ? t('packaging.cropper.batchProgress', progress) : t('packaging.release.import', { count: chosen.length })}
-          </button>
-        </>
-      )}
-      <p className="faint ed-hint rel-vgmdb">
-        {t('packaging.release.vgmdbHint')}{' '}
-        <a href={vgmdbUrl(release)} target="_blank" rel="noreferrer">
-          {t('packaging.release.vgmdb')} <ExternalLink size={12} />
-        </a>
-      </p>
-    </div>
+        ))}
+      </div>
+      <button type="button" className="btn sm primary" disabled={!chosen.length || !!progress} onClick={() => void run()}>
+        {progress ? <span className="spinner" /> : <Download size={14} />}{' '}
+        {progress ? t('packaging.cropper.batchProgress', progress) : t('packaging.release.import', { count: chosen.length })}
+      </button>
+    </>
   )
 }

@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'A busca de capas de álbuns está desativada nas configurações',
     releaseLookupOff: 'O MusicBrainz está desativado nas configurações',
     noRelease: 'O MusicBrainz não tem esta edição',
+    scansFailed: 'Não foi possível obter as digitalizações do Cover Art Archive. Tente mais tarde.',
     noExactArtist: 'Nenhum artista tem exatamente este nome; escolha um candidato ou envie uma imagem',
     uploadedCover: 'Este álbum tem uma capa enviada; remova-a primeiro',
     noCoverMatch: 'Nenhuma capa corresponde com certeza a este álbum',

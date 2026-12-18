@@ -12,21 +12,28 @@ const check = (ok, what) => {
 }
 const id = await page.evaluate(() => fetch('/api/albums?size=500').then((r) => r.json()).then((r) => r.albums.find((a) => a.name === 'only my railgun').id))
 const album = () => page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
+const scanRequests = []
+page.on('request', (r) => /\/api\/releases\/[^/]+\/scans/.test(r.url()) && scanRequests.push(r.url()))
 const card = page.locator('#ed-release')
 
 await step('find', async () => {
   await page.goto(`${base}/album/${id}/edit`)
   await card.locator('button:has-text("查找发行版本")').click()
   await page.waitForSelector('.rel-row', { timeout: 60000 })
-  await page.waitForTimeout(2500) // thumbnails
   await shot('r1-candidates')
   await page.fill('.pick-search input', 'GNCA-0151')
   await page.click('.pick-search button')
   const row = page.locator('.rel-row:has-text("GNCA-0151")').first()
   await row.waitFor({ timeout: 60000 })
   await row.click()
-  await card.locator('.rel-scan').first().waitFor({ timeout: 60000 })
+  const load = card.locator('button:has-text("获取扫描图")')
+  await load.waitFor({ timeout: 60000 })
   check((await album()).releaseId, 'release not saved')
+  await page.waitForTimeout(1000)
+  check(!scanRequests.length, 'scans asked for unasked: ' + scanRequests[0])
+  await shot('r2-linked')
+  await load.click()
+  await card.locator('.rel-scan').first().waitFor({ timeout: 60000 })
   await page.waitForFunction(() => [...document.querySelectorAll('.rel-scan img')].slice(0, 4).every((i) => i.complete && i.naturalWidth), undefined, { timeout: 60000 })
   await card.scrollIntoViewIfNeeded()
   await shot('r2-release')
@@ -76,6 +83,7 @@ await step('credits', async () => {
 
 await step('stop-and-unlink', async () => {
   await page.goto(`${base}/album/${id}/edit`)
+  await card.locator('button:has-text("获取扫描图")').click()
   // what is filled is not chosen again
   const button = card.locator('.btn.primary')
   await button.waitFor({ timeout: 30000 })

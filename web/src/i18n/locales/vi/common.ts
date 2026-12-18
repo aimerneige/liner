@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'Tìm bìa album đang tắt trong cài đặt',
     releaseLookupOff: 'MusicBrainz đang tắt trong phần cài đặt',
     noRelease: 'MusicBrainz không có bản phát hành này',
+    scansFailed: 'Không lấy được ảnh quét từ Cover Art Archive. Hãy thử lại sau.',
     noExactArtist: 'Không có nghệ sĩ nào trùng tên chính xác; hãy chọn một ứng viên hoặc tải ảnh lên',
     uploadedCover: 'Album này có bìa đã tải lên; hãy xóa nó trước',
     noCoverMatch: 'Không tìm thấy bìa chắc chắn khớp với album này',

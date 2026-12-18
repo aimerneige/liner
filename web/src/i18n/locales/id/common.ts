@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'Pencarian sampul album dimatikan di pengaturan',
     releaseLookupOff: 'MusicBrainz dimatikan di pengaturan',
     noRelease: 'MusicBrainz tidak memiliki rilisan ini',
+    scansFailed: 'Pindaian tidak dapat diambil dari Cover Art Archive. Coba lagi nanti.',
     noExactArtist: 'Tidak ada artis dengan nama yang persis sama; pilih kandidat atau unggah gambar',
     uploadedCover: 'Album ini punya sampul unggahan; hapus dulu',
     noCoverMatch: 'Tidak ada sampul yang pasti cocok dengan album ini',

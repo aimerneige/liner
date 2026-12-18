@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'การค้นหาปกอัลบั้มถูกปิดไว้ในการตั้งค่า',
     releaseLookupOff: 'MusicBrainz ถูกปิดอยู่ในการตั้งค่า',
     noRelease: 'MusicBrainz ไม่มีฉบับนี้',
+    scansFailed: 'ดึงภาพสแกนจาก Cover Art Archive ไม่ได้ โปรดลองใหม่ภายหลัง',
     noExactArtist: 'ไม่มีศิลปินที่ชื่อตรงกันทุกตัวอักษร เลือกจากตัวเลือกหรืออัปโหลดรูปเอง',
     uploadedCover: 'อัลบั้มนี้มีปกที่อัปโหลดไว้ โปรดนำออกก่อน',
     noCoverMatch: 'ไม่พบปกที่ตรงกับอัลบั้มนี้อย่างแน่ชัด',

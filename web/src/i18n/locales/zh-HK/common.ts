@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: '設定中已關閉專輯封面搜尋',
     releaseLookupOff: '設定中已關閉 MusicBrainz',
     noRelease: 'MusicBrainz 上沒有這個發行版本',
+    scansFailed: '無法從 Cover Art Archive 取得掃描圖，請稍後再試。',
     noExactArtist: '找不到名字完全相同的藝人，可以從候選中挑選或手動上載',
     uploadedCover: '這張專輯有上載的封面，請先移除',
     noCoverMatch: '找不到確定配對這張專輯的封面',

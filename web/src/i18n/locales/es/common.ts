@@ -60,6 +60,7 @@ export const common = {
     coverLookupOff: 'La búsqueda de portadas está desactivada en los ajustes',
     releaseLookupOff: 'MusicBrainz está desactivado en los ajustes',
     noRelease: 'MusicBrainz no tiene esta edición',
+    scansFailed: 'No se pudieron obtener los escaneos de Cover Art Archive. Inténtalo más tarde.',
     noExactArtist: 'Ningún artista se llama exactamente así; elige un candidato o sube una imagen',
     uploadedCover: 'Este álbum tiene una portada subida; elimínala primero',
     noCoverMatch: 'No hay una portada que coincida con certeza con este álbum',

@@ -55,6 +55,7 @@ func TestAlbumRelease(t *testing.T) {
 	s.cfg.EnableReleaseLookup = true
 	r.GET("/albums/:id/release", s.getAlbumRelease)
 	r.PUT("/albums/:id/release", s.putAlbumRelease)
+	r.GET("/releases/:release/scans", s.releaseScans)
 	r.GET("/releases/:release/scans/:file", s.serveReleaseScan)
 
 	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -63,12 +64,19 @@ func TestAlbumRelease(t *testing.T) {
 	}))
 	t.Cleanup(nd.Close)
 	s.sub = subsonic.New(nd.URL, 0)
-	asked := 0
+	asked, archive := 0, 0
 	mb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/mb/release/"+id):
 			asked++
 			fmt.Fprintf(w, `{"id":%q,"title":"nexus","media":[{"position":1,"tracks":[{"position":1,"title":"Nexus!","length":293000}]}]}`, id)
+		case r.URL.Path == "/caa/release/"+id:
+			archive++
+			if archive == 1 {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			fmt.Fprintf(w, `{"images":[{"image":"http://x/release/%s/12.jpg","types":["Front"]}]}`, id)
 		default:
 			http.NotFound(w, r)
 		}
@@ -118,9 +126,31 @@ func TestAlbumRelease(t *testing.T) {
 		t.Errorf("meta %+v", m)
 	}
 
+	// the archive is only asked for scans when somebody wants them
+	if archive != 0 {
+		t.Errorf("archive asked %d times before that", archive)
+	}
+	scans := "/releases/" + id + "/scans"
+	if w := do(r, "GET", scans, ""); w.Code != 502 || !strings.Contains(w.Body.String(), "scansFailed") {
+		t.Errorf("failing archive: %d %s", w.Code, w.Body)
+	}
+	for range 2 {
+		if w := do(r, "GET", scans, ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"12.jpg"`) {
+			t.Errorf("scans: %d %s", w.Code, w.Body)
+		}
+	}
+	if archive != 2 {
+		t.Errorf("archive asked %d times, want a failure and one answer that is kept", archive)
+	}
+	if w := do(r, "GET", "/releases/nonsense/scans", ""); w.Code != 400 {
+		t.Errorf("scans of nonsense: %d", w.Code)
+	}
 	if w := do(r, "GET", "/releases/"+id+"/scans/passwd", ""); w.Code != 400 {
 		t.Errorf("scan: %d", w.Code)
 	}
 	s.cfg.EnableReleaseLookup = false
 	get("PUT", `{"id":"`+id+`"}`, 501)
+	if w := do(r, "GET", scans, ""); w.Code != 501 {
+		t.Errorf("scans while turned off: %d", w.Code)
+	}
 }
