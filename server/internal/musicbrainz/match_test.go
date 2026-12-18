@@ -149,7 +149,7 @@ func TestFindFails(t *testing.T) {
 	if _, err := c.Find(context.Background(), Album{}, "nexus"); err == nil {
 		t.Error("no error")
 	}
-	if len(*asked) != 3 {
+	if len(*asked) != tries {
 		t.Errorf("asked %d times", len(*asked))
 	}
 }

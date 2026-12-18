@@ -283,8 +283,8 @@ func (c *Client) search(ctx context.Context, query string) ([]mbRelease, error) 
 
 // Find lists releases that may be the album, the likeliest first. text replaces
 // the album's title and artist in the search: words, a catalogue number, a
-// barcode, or a release's address. It fails only when nothing was found and
-// something could not be asked.
+// barcode, or a release's address. With an error, the list is what was found
+// in spite of it.
 func (c *Client) Find(ctx context.Context, a Album, text string) ([]Candidate, error) {
 	if id := releaseIn(text); id != "" {
 		var m mbRelease
@@ -380,8 +380,5 @@ func (c *Client) Find(ctx context.Context, a Album, text string) ([]Candidate, e
 		return c.Match == MatchLength && lengthOnly > maxLengthOnly
 	})
 	out = out[:min(len(out), maxCandidates)]
-	if err := errors.Join(errs...); err != nil && len(out) == 0 {
-		return nil, err
-	}
-	return out, nil
+	return out, errors.Join(errs...)
 }

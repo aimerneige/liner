@@ -21,6 +21,9 @@ import (
 
 const userAgent = "music-library-client/1.0"
 
+// tries is how often a request is sent while MusicBrainz is busy.
+const tries = 7
+
 // ErrNotFound: there is no such release, or it was deleted.
 var ErrNotFound = errors.New("release not found")
 
@@ -288,8 +291,9 @@ func (c *Client) api(ctx context.Context, path string, q url.Values, v any) erro
 	q.Set("fmt", "json")
 	u := c.API + path + "?" + q.Encode()
 	var err error
-	// it answers 503 now and then when busy
-	for range 3 {
+	// When busy it answers many requests with 503, whoever asks, and the next
+	// one may well succeed.
+	for range tries {
 		if err = c.pace.Wait(ctx); err != nil {
 			return err
 		}

@@ -77,7 +77,17 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 	al := s.releaseAlbum(a)
 	// the answer depends on all of the album
 	key, _ := json.Marshal([]any{text, al})
-	cs, err := cachedSearch(s, "mb-find", string(key), func() ([]musicbrainz.Candidate, error) { return s.releases.Find(c, al, text) })
+	var partial []musicbrainz.Candidate
+	cs, err := cachedSearch(s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
+		found, err = s.releases.Find(c, al, text)
+		partial = found
+		return found, err
+	})
+	if err != nil && len(partial) > 0 {
+		// good enough to pick from, but not to be kept
+		log.Printf("release search for %q: %v (showing the other results)", al.Title, err)
+		cs, err = partial, nil
+	}
 	if err != nil {
 		releaseFailed(c, err)
 		return

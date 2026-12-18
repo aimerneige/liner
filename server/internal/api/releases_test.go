@@ -12,6 +12,43 @@ import (
 	"liner/internal/subsonic"
 )
 
+// What is found while MusicBrainz fails halfway is shown, but asked for again
+// the next time.
+func TestPartialCandidatesAreNotCached(t *testing.T) {
+	const id = "00000000-0000-4000-8000-000000000001"
+	s, r := testServer(t)
+	s.cfg.EnableReleaseLookup = true
+	r.GET("/albums/:id/release/candidates", s.releaseCandidates)
+	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"subsonic-response":{"status":"ok","album":{"id":"al","name":"nexus","artist":"ClariS","song":[{"id":"a","title":"nexus","track":1,"duration":290},{"id":"b","title":"b","track":2,"duration":200}]}}}`)
+	}))
+	t.Cleanup(nd.Close)
+	s.sub = subsonic.New(nd.URL, 0)
+	searches := 0
+	mb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/discid/") {
+			fmt.Fprintf(w, `{"releases":[{"id":%q,"title":"nexus","media":[{"position":1,"tracks":[{"position":1,"title":"nexus","length":290000},{"position":2,"title":"b","length":200000}]}]}]}`, id)
+			return
+		}
+		searches++
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(mb.Close)
+	s.releases.API = mb.URL
+	last := 0
+	for range 2 {
+		w := do(r, "GET", "/albums/al/release/candidates", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), id) {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		if searches == last {
+			t.Error("a partial answer was kept")
+		}
+		last = searches
+	}
+}
+
 func TestAlbumRelease(t *testing.T) {
 	const id = "00000000-0000-4000-8000-000000000001"
 	s, r := testServer(t)
