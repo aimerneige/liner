@@ -460,11 +460,9 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
   const removeCover = (asset: Asset) =>
     run('cover', async () => {
       await api.deleteAsset(asset.id)
-      const palette = album.sourceCoverUrl ? await readCoverPalette(sized(album.sourceCoverUrl, 600)!).catch(() => null) : null
-      await savePack({
-        coverSwatches: palette?.swatches,
-        ...(!palette && isCoverPalette(album.packaging?.artworkPalette) && { artworkPalette: undefined }),
-      })
+      const used = isCoverPalette(album.packaging?.artworkPalette)
+      const palette = used && album.sourceCoverUrl ? await readCoverPalette(sized(album.sourceCoverUrl, 600)!).catch(() => null) : null
+      await savePack({ coverSwatches: palette?.swatches, ...(used && !palette && { artworkPalette: undefined }) })
       await onChanged()
     })
 
@@ -1101,8 +1099,9 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
   const thicknessMm = getCaseThicknessMm(pack)
   const spineMm = getSpineWidthMm(pack)
   const tray = resolveTray(pack)
-  // only a cover brought into Liner had its colours saved; the library's is read here
-  const swatches = useCoverSwatches(p.coverSwatches?.length ? undefined : (sized(album.coverUrl, 600) ?? '')) ?? p.coverSwatches
+  // the colours of a cover brought into Liner were saved with it; the library's, which may change, are read here
+  const saved = p.coverSwatches?.length && album.assets.some((a) => a.kind === 'cover')
+  const swatches = useCoverSwatches(saved ? undefined : (sized(album.coverUrl, 600) ?? '')) ?? p.coverSwatches
   const defaultStyle = usePrintStyle((s) => s.style)
   const style = pack.artworkStyle ?? defaultStyle
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')

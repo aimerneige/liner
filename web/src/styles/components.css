@@ -117,7 +117,10 @@
 .digital-mark > svg {
   flex: none;
 }
-:is(.acard-artist, .cab-lens) > .digital-mark {
+.acard-artist > .digital-mark,
+.cab-lens div > .digital-mark {
+  display: inline-flex;
+  margin: 0;
   margin-inline-end: 0.35em;
   vertical-align: -0.15em;
 }
