@@ -13,7 +13,7 @@ export function SpinePaper({ art, side = 'left', className }: {
   const src = side === 'left' ? art.spineUpload : art.spineRightUpload
   if (src) return <img className={className} data-mesh="spineInlay" src={src} alt="" draggable={false} />
   return (
-    <span className={className + ' spine-set'} data-mesh="spineInlay" data-print={art.spinePrint.style} data-wide={art.spineWidthMm >= 14 || undefined} style={{ background: art.color, color: art.ink, '--spine-mark': art.spinePrint.mark } as CSSProperties}>
+    <span className={className + ' spine-set'} data-mesh="spineInlay" data-print={art.spinePrint.style} data-wide={(art.spinePrint.style === 'halftone' && art.spineWidthMm >= 14) || undefined} style={{ background: art.color, color: art.ink, '--spine-mark': art.spinePrint.mark } as CSSProperties}>
       <span>
         <b>{art.title}</b>
         <i>{art.artist}</i>

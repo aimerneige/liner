@@ -177,8 +177,7 @@ describe('generated packaging', () => {
           const svg = decodeURIComponent(source)
           expect(svg).toContain(palette.color)
           expect(svg).toContain(palette.ink)
-          // the inside of the booklet softens the accent into its ground
-          if (index !== 2) expect(svg).toContain(palette.accent)
+          expect(svg).toContain(palette.accent)
           variants[index].add(source)
         }
       }
@@ -208,9 +207,9 @@ describe('generated packaging', () => {
       const svg = decodeURIComponent(getObiArtwork({ ...album, discs }))
       const layout = getObiLayout({ discs })
       expect(svg).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`)
-      expect(svg).toContain('data-obi-panel="back" transform="translate(0 0)"')
-      expect(svg).toContain(`data-obi-panel="spine" transform="translate(${layout.backWidth} 0)"`)
-      expect(svg).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0)"`)
+      expect(svg).toContain('data-obi-panel="back" transform="translate(0 0) scale(1 ')
+      expect(svg).toContain(`data-obi-panel="spine" transform="translate(${layout.backWidth} 0) scale(1 `)
+      expect(svg).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0) scale(1 `)
     }
   })
 
@@ -235,7 +234,7 @@ describe('generated packaging', () => {
     const obi = decodeURIComponent(getObiArtwork(album))
     const layout = getObiLayout(album)
     expect(obi).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`)
-    expect(obi).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0)"`)
+    expect(obi).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0) scale(1 `)
   })
 })
 
@@ -285,5 +284,45 @@ describe('metadata separators', () => {
       expect(svg).not.toMatch(/· +·/)
     }
     expect(decodeURIComponent(getBackCoverArtwork(album))).toContain('>2022 · 1 CD<')
+  })
+})
+
+describe('awkward sheets', () => {
+  const album = { ...details, artworkStyle: 'geometric' as const, color: '#536f78', ink: '#f3eee0', coverUrl: '/cover.png', tracks: [] }
+  const tracks = (count: number, title = 'Song') => Array.from({ length: count }, (_, i) => ({ id: `t${i}`, title: `${title} ${i + 1}`, duration: '3:45' }))
+  const svgOf = (url: string) => decodeURIComponent(url)
+
+  it('lays paper cases out on their own board, so that no edge is cropped', () => {
+    for (const [caseType, size] of [['digipak', '700 625'], ['sleeve', '625 625']] as const) {
+      expect(svgOf(getBackCoverArtwork({ ...album, caseType }))).toContain(`viewBox="0 0 ${size}"`)
+      expect(svgOf(getInnerArtwork({ ...album, caseType }, 'back'))).toContain(`viewBox="0 0 ${size}"`)
+    }
+  })
+
+  it('keeps twelve tracks one to a line and prints every track of longer albums and sets', () => {
+    const twelve = svgOf(getBackCoverArtwork({ ...album, discs: [{ id: 'a', tracks: tracks(12) }] }))
+    expect(twelve).toContain('y="190"')
+    expect(twelve).toContain('y="498"')
+    for (const discs of [[24], [14, 14, 18], [22, 22, 22, 22, 22]].map((counts) => counts.map((count, i) => ({ id: `d${i}`, tracks: tracks(count) })))) {
+      const svg = svgOf(getBackCoverArtwork({ ...album, discs }))
+      expect(svg.match(/>3:45</g)).toHaveLength(discs.reduce((sum, disc) => sum + disc.tracks.length, 0))
+      expect(svg).not.toContain('>+ ')
+    }
+  })
+
+  it('never squeezes or stacks letters, however long the title or narrow the fold', () => {
+    const long = { ...album, title: '物語シリーズ セカンドシーズン 主題歌集 '.repeat(3), artist: 'Wilhelm Furtwängler & '.repeat(6), discs: [{ id: 'a', tracks: tracks(3, 'Allegro ma non troppo, un poco maestoso '.repeat(4)) }] }
+    for (const caseType of ['jewel', 'slim', 'fatbox', 'digipak', 'sleeve'] as const) {
+      const a = { ...long, caseType, obiDimensions: { frontWidthMm: 12, backWidthMm: 5 } }
+      for (const url of [getBackCoverArtwork(a), getInnerArtwork(a, 'booklet'), getInnerArtwork(a, 'back'), getDiscArtwork(a, a.discs[0]), getObiArtwork(a), getSpineArtwork(a, 'left')]) {
+        expect(svgOf(url)).not.toMatch(/textLength|writing-mode|NaN|undefined/)
+      }
+    }
+  })
+
+  it('numbers the untitled discs of a set', () => {
+    const discs = [{ id: 'a', tracks: [] }, { id: 'b', tracks: [] }]
+    expect(svgOf(getDiscArtwork({ ...album, discs }, discs[1]))).toContain('DISC 2 · COMPACT DISC')
+    expect(svgOf(getDiscArtwork({ ...album, discs: [discs[0]] }, discs[0]))).not.toContain('DISC 1')
   })
 })

@@ -185,6 +185,8 @@ export interface TrackListOptions {
   gap?: number
   /** every disc starts a column of its own when they fit that way */
   columnPerDisc?: boolean
+  /** numbers as "01", in the same ink as the titles */
+  padded?: boolean
   font?: string
   headFont?: string
   fill?: string
@@ -211,8 +213,8 @@ export function trackList(discs: AlbumDisc[], x: number, y: number, width: numbe
     return listed.map(({ disc, index }) => [
       ...(discs.length > 1 ? [{ head: clip(heading(disc, index), size * 1.08, columnWidth, true), lines: [], height: size * 2.1 }] : []),
       ...disc.tracks.map((track, i) => {
-        const lines = wrap(track.title, size, measure, 2)
-        return { no: String(i + 1), lines, time: track.duration, height: size * (Math.max(1, lines.length) * 1.2 + 0.36) }
+        const lines = wrap(track.title, size, measure, 3)
+        return { no: String(i + 1).padStart(options.padded ? 2 : 1, '0'), lines, time: track.duration, height: size * (Math.max(1, lines.length) * 1.2 + 0.36) }
       }),
     ])
   }
@@ -246,9 +248,9 @@ export function trackList(discs: AlbumDisc[], x: number, y: number, width: numbe
         const base = top + size * 0.86
         top += row.height
         if (row.head) return text(row.head, left, base, size * 1.08, { font: headFont === font ? '' : headFont, bold: true, fill: accent })
-        return (row.no ? text(row.no, left, base, size, { font: '', fill: accent, opacity: accent === fill ? 0.6 : undefined }) : '')
+        return (row.no ? text(row.no, left, base, size, { font: '', fill: accent, opacity: accent === fill && !options.padded ? 0.6 : undefined }) : '')
           + row.lines.map((line, i) => text(line, left + size * 1.9, base + i * size * 1.2, size, { font: '', fill })).join('')
-          + (row.time ? text(row.time, left + columnWidth, base, size * 0.92, { font: '', anchor: 'end', fill, opacity: 0.7 }) : '')
+          + (row.time ? text(row.time, left + columnWidth, base, size * 0.92, { font: '', anchor: 'end', fill, opacity: options.padded ? undefined : 0.7 }) : '')
       }).join('')
     }).join('')
     return { svg: `<g data-tracks="${listed.reduce((sum, { disc }) => sum + disc.tracks.length, 0)}" font-family="${font}">${body}</g>`, width: n(columns.length * (columnWidth + gap) - gap), height: Math.max(...columns.map(tall)), size, columns: columns.length }

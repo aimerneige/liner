@@ -112,7 +112,8 @@ describe('both print styles', () => {
         expect(svg).not.toContain('textLength')
         layouts.add(svg.replace(/data-case="\w+"/, ''))
       }
-      expect(layouts.size).toBe(CASE_TYPES.length)
+      // the geometric design is the same on the three plastic cases, whose inserts are the same size
+      expect(layouts.size).toBe(artworkStyle === 'halftone' ? CASE_TYPES.length : 3)
     }
   })
 
