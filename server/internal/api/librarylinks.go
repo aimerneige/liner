@@ -25,6 +25,7 @@ type linkView struct {
 	FromDetail string `json:"fromDetail"` // an album's artist, a song's album
 	ToName     string `json:"toName"`
 	ToDetail   string `json:"toDetail"`
+	Deleted    bool   `json:"deleted,omitempty"` // marked as deleted, not moved
 }
 
 // linkGroupView is links that were made, and can be undone, together.
@@ -51,7 +52,7 @@ func (s *Server) writeLibraryLinks(c *gin.Context) {
 	for _, g := range groups {
 		v := linkGroupView{ID: g[0].GroupID, At: g[0].CreatedAt, By: g[0].CreatedBy, Undone: g[0].UndoneAt != nil}
 		for _, l := range g {
-			v.Links = append(v.Links, linkView{l.Kind, l.FromName, l.FromDetail, l.ToName, l.ToDetail})
+			v.Links = append(v.Links, linkView{l.Kind, l.FromName, l.FromDetail, l.ToName, l.ToDetail, l.ToID == ""})
 		}
 		history = append(history, v)
 	}
@@ -102,6 +103,27 @@ func (s *Server) postLibraryLink(c *gin.Context) {
 		return
 	}
 	log.Printf("library links: %s %s linked to %s by %s", body.Kind, body.From, body.To, session(c).Username)
+	s.writeLibraryLinks(c)
+}
+
+// dismissLibraryData marks lost data as belonging to something deleted.
+func (s *Server) dismissLibraryData(c *gin.Context) {
+	var body struct {
+		Kind string `json:"kind"`
+		ID   string `json:"id"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.ID == "" {
+		bad(c, "kind and id are required")
+		return
+	}
+	s.library.refs.Lock()
+	err := store.Dismiss(s.db, body.Kind, body.ID, session(c).Username)
+	s.library.refs.Unlock()
+	if err != nil {
+		failLink(c, err)
+		return
+	}
+	log.Printf("library links: %s %s marked deleted by %s", body.Kind, body.ID, session(c).Username)
 	s.writeLibraryLinks(c)
 }
 

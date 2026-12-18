@@ -1,4 +1,4 @@
-import { ArrowRight, RefreshCw, Undo2 } from 'lucide-react'
+import { ArrowRight, RefreshCw, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, ApiError, type LibraryLinks, type LinkGroup, type LinkKind, type LinkTarget, type LostAlbum, type LostSong } from '../../api/client'
 import { PickDialog } from '../../components/PickDialog'
@@ -16,6 +16,7 @@ interface Source {
 }
 
 type Choose = (from: Source, to: LinkTarget) => void
+type Dismiss = (s: Source) => void
 
 export function LibrarySection() {
   const t = useT()
@@ -58,11 +59,12 @@ export function LibrarySection() {
     if (to.occupied && !(await confirmDialog(t('settings.library.replaceConfirm', { name: to.name })))) return
     void run(() => api.link({ kind: from.kind, from: from.id, to: to.id, replace: to.occupied }), t('settings.library.linked'))
   }
+  const dismiss: Dismiss = (s) => void run(() => api.dismissLost({ kind: s.kind, id: s.id }), t('settings.library.deletedDone'))
 
   const { status, lost, history } = links
   const open = (a: { candidates: LinkTarget[]; songs?: LostSong[] }) => a.candidates.length > 0 || !!a.songs?.some((s) => s.candidates.length)
   const rows = (show: boolean) => [
-    ...lost.albums.filter((a) => open(a) === show).map((a) => <AlbumRow key={a.id} album={a} busy={busy} choose={choose} search={setPicking} />),
+    ...lost.albums.filter((a) => open(a) === show).map((a) => <AlbumRow key={a.id} album={a} busy={busy} choose={choose} search={setPicking} dismiss={dismiss} />),
     ...lost.artists
       .filter((a) => open(a) === show)
       .map((a) => {
@@ -73,7 +75,7 @@ export function LibrarySection() {
               <b>{source.name}</b>
               <span className="chip">{t('settings.library.preview.artists')}</span>
             </div>
-            <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={setPicking} />
+            <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={setPicking} dismiss={dismiss} />
           </div>
         )
       }),
@@ -119,7 +121,7 @@ export function LibrarySection() {
   )
 }
 
-function AlbumRow({ album: a, busy, choose, search }: { album: LostAlbum; busy: boolean; choose: Choose; search: (s: Source) => void }) {
+function AlbumRow({ album: a, busy, choose, search, dismiss }: { album: LostAlbum; busy: boolean; choose: Choose; search: (s: Source) => void; dismiss: Dismiss }) {
   const t = useT()
   const source: Source = { kind: 'album', id: a.id, name: a.name || t('settings.library.unknownAlbum') }
   return (
@@ -134,18 +136,18 @@ function AlbumRow({ album: a, busy, choose, search }: { album: LostAlbum; busy: 
       {a.gone && !!a.name && (
         <>
           <small>{a.candidates.length ? t('settings.library.albumGone') : t('settings.library.albumGoneNoHint')}</small>
-          <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={search} />
+          <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={search} dismiss={dismiss} />
         </>
       )}
       {a.gone && !a.name && (a.data.details || a.data.images || a.data.pages) && (
-        <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={search} />
+        <Targets source={source} targets={a.candidates} busy={busy} choose={choose} search={search} dismiss={dismiss} />
       )}
       {a.songs.length > 0 && (
         // an album that is gone comes first: linking it usually settles its songs
         <details open={!a.gone || !a.name}>
           <summary>{t('settings.library.songsLost', { count: a.songs.length })}</summary>
           {a.songs.map((s) => (
-            <SongRow key={s.id} song={s} busy={busy} choose={choose} search={search} />
+            <SongRow key={s.id} song={s} busy={busy} choose={choose} search={search} dismiss={dismiss} />
           ))}
         </details>
       )}
@@ -153,7 +155,7 @@ function AlbumRow({ album: a, busy, choose, search }: { album: LostAlbum; busy: 
   )
 }
 
-function SongRow({ song: s, busy, choose, search }: { song: LostSong; busy: boolean; choose: Choose; search: (s: Source) => void }) {
+function SongRow({ song: s, busy, choose, search, dismiss }: { song: LostSong; busy: boolean; choose: Choose; search: (s: Source) => void; dismiss: Dismiss }) {
   const t = useT()
   const source: Source = { kind: 'song', id: s.id, name: s.name || t('settings.library.unknownSong') }
   const data = (['lyrics', 'title', 'kind', 'accompaniment', 'booklet'] as const).filter((k) => s.data[k])
@@ -171,12 +173,26 @@ function SongRow({ song: s, busy, choose, search }: { song: LostSong; busy: bool
           </span>
         ))}
       </div>
-      <Targets source={source} targets={s.candidates} busy={busy} choose={choose} search={search} />
+      <Targets source={source} targets={s.candidates} busy={busy} choose={choose} search={search} dismiss={dismiss} />
     </div>
   )
 }
 
-function Targets({ source, targets, busy, choose, search }: { source: Source; targets: LinkTarget[]; busy: boolean; choose: Choose; search: (s: Source) => void }) {
+function Targets({
+  source,
+  targets,
+  busy,
+  choose,
+  search,
+  dismiss,
+}: {
+  source: Source
+  targets: LinkTarget[]
+  busy: boolean
+  choose: Choose
+  search: (s: Source) => void
+  dismiss: Dismiss
+}) {
   const t = useT()
   return (
     <div className="set-targets">
@@ -188,9 +204,14 @@ function Targets({ source, targets, busy, choose, search }: { source: Source; ta
           </button>
         </div>
       ))}
-      <button className="set-link" disabled={busy} onClick={() => search(source)}>
-        {t('settings.library.other')}
-      </button>
+      <div className="set-target-more">
+        <button className="set-link" disabled={busy} onClick={() => search(source)}>
+          {t('settings.library.other')}
+        </button>
+        <button className="btn ghost sm" disabled={busy} title={t('settings.library.deletedHint')} onClick={() => dismiss(source)}>
+          <Trash2 size={14} /> {t('settings.library.deleted')}
+        </button>
+      </div>
     </div>
   )
 }
@@ -271,8 +292,14 @@ function HistoryRow({ group: g, busy, undo }: { group: LinkGroup; busy: boolean;
   const { locale } = useI18n()
   const main = g.links.find((l) => l.kind !== 'song')
   const songs = g.links.filter((l) => l.kind === 'song')
-  const pair = (from: string, to: string) =>
-    from === to ? (
+  // what a deletion says about the thing is where it was
+  const detail = (l: LinkGroup['links'][number]) => (l.deleted ? l.fromDetail : l.toDetail)
+  const pair = (from: string, to: string, deleted?: boolean) =>
+    deleted ? (
+      <>
+        {from || '?'} <ArrowRight size={13} aria-label="→" /> {t('settings.library.deleted')}
+      </>
+    ) : from === to ? (
       to
     ) : (
       <>
@@ -280,16 +307,16 @@ function HistoryRow({ group: g, busy, undo }: { group: LinkGroup; busy: boolean;
       </>
     )
   const head = main
-    ? pair(main.fromName, main.toName)
+    ? pair(main.fromName, main.toName, main.deleted)
     : songs.length === 1
-      ? pair(songs[0].fromName, songs[0].toName)
-      : t('settings.library.songsOf', { album: songs[0]?.toDetail ?? '', count: songs.length })
+      ? pair(songs[0].fromName, songs[0].toName, songs[0].deleted)
+      : pair(t('settings.library.songsOf', { album: (songs[0] && detail(songs[0])) ?? '', count: songs.length }), '', songs[0]?.deleted)
   return (
     <div className={'set-row set-history' + (g.undone ? ' undone' : '')}>
       <div className="set-label">
         <div>{head}</div>
         <small>
-          {[main?.toDetail || (songs.length === 1 && !main ? songs[0].toDetail : ''), main && songs.length ? t('settings.library.andSongs', { count: songs.length }) : '', new Date(g.at).toLocaleString(locale), g.by || t('settings.library.auto')]
+          {[(main && detail(main)) || (songs.length === 1 && !main ? detail(songs[0]) : ''), main && songs.length ? t('settings.library.andSongs', { count: songs.length }) : '', new Date(g.at).toLocaleString(locale), g.by || t('settings.library.auto')]
             .filter(Boolean)
             .join(' · ')}
         </small>

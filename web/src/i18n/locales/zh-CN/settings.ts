@@ -133,6 +133,9 @@ export const settings = {
     undo: '撤销',
     undone: '已撤销',
     undoDone: '已撤销，数据回到原处',
+    deleted: '已删除',
+    deletedHint: '已从音乐库删除：不再提示。数据保留，可以撤销。',
+    deletedDone: '已标为删除，可以撤销',
     andSongs: '含 {count} 首歌',
     songsOf: '{album}：{count} 首歌',
     data: {

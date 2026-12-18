@@ -354,14 +354,23 @@ func (st *linkState) lost() Lost {
 				ID: id, Name: a.Name, Artist: a.Artist, Year: a.Year, Gone: !st.albumThere(id),
 				Data: st.data.albums[id], Candidates: []Candidate{}, Songs: []LostSong{},
 			}
+			if la.Gone && st.isDismissed(KindAlbumLink, id, a.GoneAt) {
+				continue
+			}
 			if la.Gone {
 				la.Candidates = st.albumCandidates(a, lostAll[id], from[id], there, byTitle)
 			}
 			for _, so := range lostData[id] {
+				if st.isDismissed(KindSongLink, so.SongID, so.GoneAt) {
+					continue
+				}
 				la.Songs = append(la.Songs, LostSong{
 					ID: so.SongID, Name: so.Title, Artist: so.Artist, Disc: so.DiscNo, Track: so.Track, Duration: so.Duration,
 					Data: st.data.songs[so.SongID], Candidates: st.songCandidates(so, there[id], byTitle),
 				})
+			}
+			if !la.Gone && len(la.Songs) == 0 {
+				continue
 			}
 			res.Albums = append(res.Albums, la)
 		}
@@ -371,7 +380,7 @@ func (st *linkState) lost() Lost {
 	}
 	for _, id := range slices.Sorted(maps.Keys(st.data.artists)) {
 		a := st.artists[id]
-		if st.artistThere(id) {
+		if st.artistThere(id) || st.isDismissed(KindArtistLink, id, a.GoneAt) {
 			continue
 		}
 		la := LostArtist{ID: id, Name: a.Name, Candidates: []Candidate{}}

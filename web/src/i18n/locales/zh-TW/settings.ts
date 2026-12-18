@@ -135,6 +135,9 @@ export const settings = {
     undo: '復原',
     undone: '已復原',
     undoDone: '已復原，資料已回到原處',
+    deleted: '已刪除',
+    deletedHint: '已從音樂庫刪除：不再提示。資料保留，可以復原。',
+    deletedDone: '已標為刪除，可以復原',
     andSongs: '含 {count} 首歌',
     songsOf: '{album}：{count} 首歌',
     data: {

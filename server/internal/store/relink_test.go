@@ -358,3 +358,58 @@ func TestMigrateAlbumRelinks(t *testing.T) {
 		t.Fatal("still there")
 	}
 }
+
+func TestDismissDeleted(t *testing.T) {
+	db := refsDB(t)
+	l := seed(db)
+	sync(t, db, day0, l)
+	// album A is deleted from Navidrome; another album has a song of the same name
+	other := lib("B: 5 6", "C: 7")
+	other.Songs[2].Title = l.Songs[0].Title
+	other.Artists = l.Artists
+	sync(t, db, day0.Add(time.Hour), other)
+	before := state(t, db)
+	lost, err := FindLost(db)
+	if err != nil || len(lost.Albums) != 1 || lost.Albums[0].ID != "A" || !lost.Albums[0].Gone {
+		t.Fatalf("%+v (%v)", lost, err)
+	}
+	if err := Dismiss(db, KindAlbumLink, "B", "me"); !errors.Is(err, ErrLinkNotLost) {
+		t.Fatalf("dismissed what is there: %v", err)
+	}
+	if err := Dismiss(db, "x", "A", "me"); !errors.Is(err, ErrLinkKind) {
+		t.Fatal(err)
+	}
+	if err := Dismiss(db, KindAlbumLink, "A", "me"); err != nil {
+		t.Fatal(err)
+	}
+	if lost, _ = FindLost(db); len(lost.Albums) != 0 {
+		t.Fatalf("still listed: %+v", lost)
+	}
+	if state(t, db) != before {
+		t.Fatal("dismissing changed data")
+	}
+	if res := sync(t, db, day0.Add(2*time.Hour), other); res.Albums.Review+res.Albums.Missing+res.Songs.Review+res.Songs.Missing != 0 {
+		t.Fatalf("still counted: %+v", res)
+	}
+	groups, _ := LinkHistory(db, 10)
+	if len(groups) != 1 || groups[0][0].ToID != "" || groups[0][0].FromName != "Name A" || len(groups[0]) != 4 {
+		t.Fatalf("%+v", groups)
+	}
+	// undone, it waits again
+	if err := Unlink(db, groups[0][0].GroupID, "me"); err != nil {
+		t.Fatal(err)
+	}
+	if lost, _ = FindLost(db); len(lost.Albums) != 1 {
+		t.Fatalf("%+v", lost)
+	}
+	// dismissed again, then back in Navidrome and gone once more: asked again
+	if err := Dismiss(db, KindAlbumLink, "A", "me"); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().UTC().Add(time.Hour) // dismissals are dated by the clock
+	sync(t, db, later, l)
+	sync(t, db, later.Add(time.Hour), other)
+	if lost, _ = FindLost(db); len(lost.Albums) != 1 {
+		t.Fatalf("%+v", lost)
+	}
+}

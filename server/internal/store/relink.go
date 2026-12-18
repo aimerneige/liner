@@ -18,6 +18,8 @@ const (
 )
 
 // Relink records that data was moved from an id that is gone to another one.
+// Without a ToID it records that somebody said the id is deleted for good: its
+// data stays, out of the list of what is waiting for a home, until undone.
 type Relink struct {
 	ID uint `gorm:"primaryKey"`
 	// GroupID is the first link made together with this one: an album's songs
@@ -326,6 +328,74 @@ func (st *linkState) moveArtist(l *Relink) error {
 	return reassign(st.tx, &Asset{}, "artist_id", l.FromID, l.ToID)
 }
 
+// Dismiss records that lost data belongs to something deleted on purpose, so
+// it is no longer shown as waiting. An album takes its lost songs with it.
+// Nothing is removed: the data comes back if Navidrome has the id again, and
+// undoing the dismissal shows it again.
+func Dismiss(db *gorm.DB, kind, id, by string) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		st, err := loadState(tx, time.Now().UTC().Truncate(time.Millisecond))
+		if err != nil {
+			return err
+		}
+		lost := st.lost()
+		var links []Relink
+		switch kind {
+		case KindAlbumLink:
+			i := slices.IndexFunc(lost.Albums, func(a LostAlbum) bool { return a.ID == id })
+			if i < 0 {
+				return ErrLinkNotLost
+			}
+			a := lost.Albums[i]
+			if a.Gone {
+				links = append(links, Relink{Kind: kind, FromID: id, FromName: a.Name, FromDetail: a.Artist})
+			}
+			for _, so := range a.Songs {
+				links = append(links, Relink{Kind: KindSongLink, FromID: so.ID, FromName: so.Name, FromDetail: a.Name})
+			}
+		case KindSongLink:
+			for _, a := range lost.Albums {
+				for _, so := range a.Songs {
+					if so.ID == id {
+						links = append(links, Relink{Kind: kind, FromID: id, FromName: so.Name, FromDetail: a.Name})
+					}
+				}
+			}
+		case KindArtistLink:
+			for _, a := range lost.Artists {
+				if a.ID == id {
+					links = append(links, Relink{Kind: kind, FromID: id, FromName: a.Name})
+				}
+			}
+		default:
+			return ErrLinkKind
+		}
+		if len(links) == 0 {
+			return ErrLinkNotLost
+		}
+		var group uint
+		for _, l := range links {
+			l.GroupID, l.CreatedAt, l.CreatedBy, l.Undo = group, st.now, by, "{}"
+			if err := tx.Create(&l).Error; err != nil {
+				return err
+			}
+			if group == 0 {
+				group = l.ID
+			}
+			if err := tx.Model(&Relink{}).Where("id = ?", l.ID).UpdateColumn("group_id", group).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// isDismissed: somebody said the id is deleted since it last disappeared.
+func (st *linkState) isDismissed(kind, id string, gone *time.Time) bool {
+	at, ok := st.dismissed[kind+id]
+	return ok && (gone == nil || !at.Before(*gone))
+}
+
 // Unlink takes back the links of a group: the data returns to the ids it came
 // from, with what was changed since, and what the links replaced comes back.
 func Unlink(db *gorm.DB, group uint, by string) error {
@@ -343,14 +413,19 @@ func Unlink(db *gorm.DB, group uint, by string) error {
 		}
 		for _, l := range links {
 			var later int64
-			ids := []string{l.FromID, l.ToID}
+			ids := []string{l.FromID}
+			if l.ToID != "" {
+				ids = append(ids, l.ToID)
+			}
 			if err := tx.Model(&Relink{}).Where("id > ? AND group_id <> ? AND kind = ? AND undone_at IS NULL AND (from_id IN ? OR to_id IN ?)", l.ID, group, l.Kind, ids, ids).
 				Count(&later).Error; err != nil {
 				return err
 			} else if later > 0 {
 				return ErrLinkLater
 			}
-			if err := st.unlink(&l); err != nil {
+			if l.ToID == "" {
+				// a dismissal moved nothing
+			} else if err := st.unlink(&l); err != nil {
 				return err
 			}
 			if err := tx.Model(&Relink{}).Where("id = ?", l.ID).UpdateColumns(map[string]any{"undone_at": st.now, "undone_by": by}).Error; err != nil {

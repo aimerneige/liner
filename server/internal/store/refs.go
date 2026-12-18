@@ -143,12 +143,14 @@ type linkState struct {
 	data dataIDs
 	// undone: when a link of this id was last taken back, by kind + id
 	undone map[string]time.Time
-	links  []Relink // made so far
-	linked map[string]int
+	// dismissed: when somebody said this lost id is deleted for good, by kind + id
+	dismissed map[string]time.Time
+	links     []Relink // made so far
+	linked    map[string]int
 }
 
 func loadState(tx *gorm.DB, now time.Time) (*linkState, error) {
-	st := &linkState{tx: tx, now: now, undone: map[string]time.Time{}, linked: map[string]int{}}
+	st := &linkState{tx: tx, now: now, undone: map[string]time.Time{}, dismissed: map[string]time.Time{}, linked: map[string]int{}}
 	var albums []AlbumRef
 	var songs []SongRef
 	var artists []ArtistRef
@@ -168,6 +170,15 @@ func loadState(tx *gorm.DB, now time.Time) (*linkState, error) {
 	for _, l := range undone {
 		if k := l.Kind + l.FromID; l.UndoneAt.After(st.undone[k]) {
 			st.undone[k] = *l.UndoneAt
+		}
+	}
+	var dismissed []Relink
+	if err := tx.Select("kind", "from_id", "created_at").Where("to_id = '' AND undone_at IS NULL").Find(&dismissed).Error; err != nil {
+		return nil, err
+	}
+	for _, l := range dismissed {
+		if k := l.Kind + l.FromID; l.CreatedAt.After(st.dismissed[k]) {
+			st.dismissed[k] = l.CreatedAt
 		}
 	}
 	var err error

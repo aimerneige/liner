@@ -135,6 +135,9 @@ export const settings = {
     undo: '실행 취소',
     undone: '취소됨',
     undoDone: '실행이 취소되어 데이터가 원래 위치로 돌아갔습니다',
+    deleted: '삭제됨',
+    deletedHint: '라이브러리에서 삭제됨: 더 이상 묻지 않습니다. 데이터는 남아 있고 되돌릴 수 있습니다.',
+    deletedDone: '삭제됨으로 표시했습니다. 되돌릴 수 있습니다',
     andSongs: '{count}곡 포함',
     songsOf: '{album}: {count}곡',
     data: {

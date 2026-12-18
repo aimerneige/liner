@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Desfazer',
     undone: 'Desfeito',
     undoDone: 'Desfeito; os dados voltaram para onde estavam',
+    deleted: 'Excluído',
+    deletedHint: 'Excluído da biblioteca: não perguntar mais. Os dados são mantidos e dá para desfazer.',
+    deletedDone: 'Marcado como excluído, dá para desfazer',
     andSongs: 'com {count} músicas',
     songsOf: '{album}: {count} músicas',
     data: {

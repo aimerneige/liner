@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Annulla',
     undone: 'Annullato',
     undoDone: 'Annullato, i dati sono tornati al loro posto',
+    deleted: 'Eliminato',
+    deletedHint: 'Eliminato dalla libreria: non chiedere più. I dati restano e si può annullare.',
+    deletedDone: 'Segnato come eliminato, annullabile',
     andSongs: 'con {count} brani',
     songsOf: '{album}: {count} brani',
     data: {

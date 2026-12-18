@@ -185,6 +185,7 @@ func (s *Server) Router() *gin.Engine {
 	adm.GET("/settings/library/targets", s.linkTargets)
 	adm.POST("/settings/library/links", s.postLibraryLink)
 	adm.DELETE("/settings/library/links/:group", s.deleteLibraryLink)
+	adm.POST("/settings/library/dismissed", s.dismissLibraryData)
 	adm.PUT("/settings/switch/:key", s.putSwitch)
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.DELETE("/settings/llm", s.deleteLLM)

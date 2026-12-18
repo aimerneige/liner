@@ -87,7 +87,7 @@ await step('links', async () => {
 await step('replace-and-undo', async () => {
   const now = await albums()
   if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
-  await lost('only my railgun').locator('.set-targets > button').first().click()
+  await lost('only my railgun').locator('.set-target-more .set-link').first().click()
   await page.fill('.pick-search input', 'stray')
   const target = page.locator('.set-found .set-target', { hasText: 'STRAY SHEEP' })
   await target.locator('text=已有数据').waitFor()
@@ -100,6 +100,24 @@ await step('replace-and-undo', async () => {
   await page.locator('.set-history').first().locator('button:has-text("撤销")').click()
   await page.waitForSelector('.set-history.undone')
   assert.equal((await call('GET', `/albums/${now['STRAY SHEEP']}`)).notes, 'about STRAY SHEEP')
+})
+
+await step('deleted-and-undo', async () => {
+  // the album was deleted on purpose: no longer asked about, the data kept
+  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
+  await lost('only my railgun').locator('.set-target-more button:has-text("已删除")').first().click()
+  await toast('已标为删除')
+  await lost('only my railgun').waitFor({ state: 'detached' })
+  const row = page.locator('.set-history').first()
+  assert.match(await row.textContent(), /only my railgun.*已删除/)
+  await shot('deleted')
+  await page.click('button:has-text("立即检查"):enabled')
+  await page.waitForTimeout(500)
+  assert.equal(await lost('only my railgun').count(), 0, 'stays dismissed')
+  await row.locator('button:has-text("撤销")').click()
+  await page.waitForSelector('.set-history.undone')
+  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
+  await lost('only my railgun').waitFor()
 })
 
 await step('phone', async () => {

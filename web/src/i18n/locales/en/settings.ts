@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Undo',
     undone: 'Undone',
     undoDone: 'Undone, the data is back where it was',
+    deleted: 'Deleted',
+    deletedHint: 'Deleted from the library: stop asking. The data is kept and this can be undone.',
+    deletedDone: 'Marked as deleted, can be undone',
     andSongs: 'with {count} songs',
     songsOf: '{album}: {count} songs',
     data: {

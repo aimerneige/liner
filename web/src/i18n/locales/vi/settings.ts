@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Hoàn tác',
     undone: 'Đã hoàn tác',
     undoDone: 'Đã hoàn tác, dữ liệu đã trở về chỗ cũ',
+    deleted: 'Đã xóa',
+    deletedHint: 'Đã xóa khỏi thư viện: không hỏi nữa. Dữ liệu vẫn được giữ và có thể hoàn tác.',
+    deletedDone: 'Đã đánh dấu là đã xóa, có thể hoàn tác',
     andSongs: 'kèm {count} bài hát',
     songsOf: '{album}: {count} bài hát',
     data: {

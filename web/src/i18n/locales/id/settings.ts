@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Urungkan',
     undone: 'Diurungkan',
     undoDone: 'Diurungkan, data kembali ke tempat semula',
+    deleted: 'Dihapus',
+    deletedHint: 'Dihapus dari pustaka: jangan tanya lagi. Datanya tetap disimpan dan bisa diurungkan.',
+    deletedDone: 'Ditandai dihapus, bisa diurungkan',
     andSongs: 'dengan {count} lagu',
     songsOf: '{album}: {count} lagu',
     data: {

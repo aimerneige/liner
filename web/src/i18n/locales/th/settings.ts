@@ -135,6 +135,9 @@ export const settings = {
     undo: 'เลิกทำ',
     undone: 'เลิกทำแล้ว',
     undoDone: 'เลิกทำแล้ว ข้อมูลกลับไปอยู่ที่เดิม',
+    deleted: 'ลบแล้ว',
+    deletedHint: 'ลบออกจากคลังเพลงแล้ว: ไม่ต้องถามอีก ข้อมูลยังเก็บไว้และเลิกทำได้',
+    deletedDone: 'ทำเครื่องหมายว่าลบแล้ว เลิกทำได้',
     andSongs: 'พร้อม {count} เพลง',
     songsOf: '{album}: {count} เพลง',
     data: {

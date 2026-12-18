@@ -169,7 +169,8 @@ export interface LinkGroup {
   /** unset: linked automatically */
   by?: string
   undone: boolean
-  links: { kind: LinkKind; fromName: string; fromDetail: string; toName: string; toDetail: string }[]
+  /** deleted: marked as deleted rather than moved */
+  links: { kind: LinkKind; fromName: string; fromDetail: string; toName: string; toDetail: string; deleted?: boolean }[]
 }
 
 export interface LibraryLinks {
@@ -775,6 +776,7 @@ export const api = {
   linkTargets: (kind: LinkKind, text: string, signal?: AbortSignal) =>
     request<{ targets: LinkTarget[] }>('GET', '/settings/library/targets' + q({ kind, q: text }), undefined, signal).then((r) => r.targets),
   link: (l: { kind: LinkKind; from: string; to: string; replace: boolean }) => request<LibraryLinks>('POST', '/settings/library/links', l),
+  dismissLost: (l: { kind: LinkKind; id: string }) => request<LibraryLinks>('POST', '/settings/library/dismissed', l),
   unlink: (group: number) => request<LibraryLinks>('DELETE', `/settings/library/links/${group}`),
   resetNavidrome: () => request<ServerSettings>('DELETE', '/settings/navidrome'),
   users: () => request<{ users: User[] }>('GET', '/users'),

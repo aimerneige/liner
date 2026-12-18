@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht',
     undoDone: 'Rückgängig gemacht, die Daten sind wieder an ihrem Platz',
+    deleted: 'Gelöscht',
+    deletedHint: 'Aus der Bibliothek gelöscht: nicht mehr nachfragen. Die Daten bleiben erhalten, rückgängig machbar.',
+    deletedDone: 'Als gelöscht markiert, rückgängig machbar',
     andSongs: 'mit {count} Titeln',
     songsOf: '{album}: {count} Titel',
     data: {

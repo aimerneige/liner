@@ -135,6 +135,9 @@ export const settings = {
     undo: 'Deshacer',
     undone: 'Deshecho',
     undoDone: 'Deshecho, los datos han vuelto a su sitio',
+    deleted: 'Eliminado',
+    deletedHint: 'Eliminado de la biblioteca: no volver a preguntar. Los datos se conservan y se puede deshacer.',
+    deletedDone: 'Marcado como eliminado, se puede deshacer',
     andSongs: 'con {count} canciones',
     songsOf: '{album}: {count} canciones',
     data: {

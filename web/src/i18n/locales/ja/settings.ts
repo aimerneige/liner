@@ -135,6 +135,9 @@ export const settings = {
     undo: '取り消す',
     undone: '取り消し済み',
     undoDone: '取り消しました。データは元の場所に戻りました',
+    deleted: '削除済み',
+    deletedHint: 'ライブラリから削除済み：今後は確認しません。データは残り、元に戻せます。',
+    deletedDone: '削除済みにしました。元に戻せます',
     andSongs: '{count} 曲を含む',
     songsOf: '{album}：{count} 曲',
     data: {
