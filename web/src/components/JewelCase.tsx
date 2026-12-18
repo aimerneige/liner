@@ -80,6 +80,8 @@ interface Props {
   inside?: ReactNode
 }
 
+/** how long the outer case takes to slide clear; the lid never moves before */
+const SLIP_OFF_S = 0.6
 const spring = { type: 'spring', stiffness: 120, damping: 20, mass: 1 } as const
 const fastSpring = { type: 'spring', stiffness: 420, damping: 36, mass: 0.6 } as const
 
@@ -149,6 +151,7 @@ export function JewelCase({
   const hingePivotOffset = art.hasHinge ? hingeWidth / 2 - mm : 0
   const hideObi = open || obiOff
   const hideSlipcase = open || slipcaseOff
+  const slipOn = !!art.slipcase && !hideSlipcase
   // an OBI goes around the outermost case
   const caseObi = art.slipcase ? undefined : art.obi
 
@@ -405,12 +408,17 @@ export function JewelCase({
   const next = open && onTurn && 2 * page + 1 < discCount ? () => onTurn(2 * page + 1) : undefined
   const prev = open && onTurn && page > 0 ? () => onTurn(2 * page - 2) : undefined
 
-  const previous = useRef({ page, open })
-  const { page: from, open: wasOpen } = previous.current
+  const previous = useRef({ page, open, slipOn })
+  const slipGoneAt = useRef(-Infinity)
+  const { page: from, open: wasOpen, slipOn: hadSlip } = previous.current
   useEffect(() => {
-    previous.current = { page, open }
-  }, [page, open])
-  const unwrapDelay = art.slipcase && !slipcaseOff ? 0.42 : art.obi && !obiOff ? 0.26 : 0.06
+    if (previous.current.slipOn && !slipOn) slipGoneAt.current = performance.now()
+    previous.current = { page, open, slipOn }
+  }, [page, open, slipOn])
+  // Taking the outer case off and lifting the lid are two movements: even asked
+  // for at once (or by a double click), the lid waits until the paper is clear.
+  const slipWait = hadSlip && !slipOn ? SLIP_OFF_S : SLIP_OFF_S - (performance.now() - slipGoneAt.current) / 1000
+  const unwrapDelay = Math.max(caseObi && !obiOff ? 0.26 : 0.06, slipWait)
   const lidDelay = open ? unwrapDelay : from * 0.42
   // When reopening on a later disc, let the lid clear the first leaf.
   const startTurn = open && !wasOpen ? lidDelay + 0.22 : 0
@@ -688,7 +696,7 @@ export function JewelCase({
                     onLid?.()
                   }
                 }}
-                aria-label={t('packaging.caseActions.toggleLid')}
+                aria-label={t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.toggleLid')}
               >
                 <div className="jc-cover" data-mesh="frontCover">
                   {art.frontCover ? <img src={art.frontCover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}

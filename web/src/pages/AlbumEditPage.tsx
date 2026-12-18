@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowLeft, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
+import { Archive, ArrowLeft, Box, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, printedCover, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
@@ -32,6 +32,7 @@ export default function AlbumEditPage() {
   const [error, setError] = useState('')
   const [view, setView] = useState<CaseView>('closed')
   const [freeOpen, setFreeOpen] = useState(false)
+  const [slipcaseOff, setSlipcaseOff] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [inspector, setInspector] = useState(false)
@@ -86,6 +87,24 @@ export default function AlbumEditPage() {
 
   const discIndex = Math.max(0, album?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const art = useCaseArt(album, discIndex)
+  const isOpen = view === 'open' || (view === 'free' && freeOpen)
+  const hasSlipcase = !!art?.slipcase
+  const slipOn = hasSlipcase && !slipcaseOff && !isOpen
+  // switched on again, it is on the case again
+  useEffect(() => setSlipcaseOff(false), [id, hasSlipcase])
+
+  // opening goes one layer at a time: first the outer case, then the lid
+  const pickView = (next: CaseView) => {
+    if (next !== 'open' || !slipOn) return selectView(next)
+    setSlipcaseOff(true)
+    selectView('closed')
+  }
+  const toggleFreeLid = () => (slipOn ? setSlipcaseOff(true) : setFreeOpen((v) => !v))
+  const showOpen = () => {
+    if (slipOn) setSlipcaseOff(true)
+    if (view === 'free') setFreeOpen(true)
+    else selectView('open')
+  }
 
   if (error) return <div className="empty">{error}</div>
   if (album && !album.canEdit) return <div className="empty">{t('library.album.noEditPermission')}</div>
@@ -124,6 +143,7 @@ export default function AlbumEditPage() {
                 frameHeight={310}
                 view={view}
                 freeOpen={freeOpen}
+                slipcaseOff={slipcaseOff}
                 orbit={orbit}
                 autoRotate={autoRotate}
                 allowDragOrbit
@@ -141,8 +161,8 @@ export default function AlbumEditPage() {
                 onDisc={(i) => album.discs[i] && setDiscNo(album.discs[i].no)}
                 onTurn={(i) => album.discs[i] && setDiscNo(album.discs[i].no)}
                 onLid={() => {
-                  if (view === 'free') setFreeOpen((v) => !v)
-                  else selectView(view === 'open' ? 'closed' : 'open')
+                  if (view === 'free') toggleFreeLid()
+                  else pickView(view === 'open' ? 'closed' : 'open')
                 }}
                 inside={<img className="edit-inside" src={art.insideFrontCover} alt="" />}
               />
@@ -158,15 +178,26 @@ export default function AlbumEditPage() {
           <div className="edit-preview-ctl">
             <div className="seg">
               {VIEWS.map(([k, labelKey, Icon]) => (
-                <button key={k} className={view === k ? 'on' : ''} onClick={() => selectView(k)}>
+                <button key={k} className={view === k ? 'on' : ''} onClick={() => pickView(k)}>
                   {view === k && <motion.span layoutId="ed-view-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
                   <Icon size={14} /> {t(labelKey)}
                 </button>
               ))}
             </div>
+            {art?.slipcase && (
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={isOpen}
+                title={isOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
+                onClick={() => setSlipcaseOff((v) => !v)}
+              >
+                <Box size={14} /> {t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.attachSlipcase')}
+              </button>
+            )}
             {view === 'free' && (
               <div className="edit-orbit-tools">
-                <button type="button" className={'btn ghost sm' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
+                <button type="button" className={'btn ghost sm' + (freeOpen ? ' on' : '')} onClick={toggleFreeLid}>
                   {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}{' '}
                   {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
                 </button>
@@ -230,7 +261,7 @@ export default function AlbumEditPage() {
 
         <div className="edit-main">
           {album ? (
-            <AlbumEditor album={album} onChanged={changed} onShowCase={(next) => (view === 'free' ? setFreeOpen(true) : selectView(next))} />
+            <AlbumEditor album={album} onChanged={changed} onShowCase={showOpen} />
           ) : (
             Array.from({ length: 3 }, (_, i) => <div key={i} className="skel" style={{ height: 220, borderRadius: 16, marginBottom: 18 }} />)
           )}

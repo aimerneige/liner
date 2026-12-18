@@ -140,8 +140,11 @@
 .cv-artist {
   color: var(--text-2);
 }
-.cv-views {
-  align-self: flex-start;
+.cv-view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .cv-tracks {
   list-style: none;

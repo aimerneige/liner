@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { BookOpen, Box, Gift, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
@@ -107,6 +107,13 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     }
   }, [initial])
 
+  const base = detail ?? initial
+  const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
+  const art = useCaseArt(base, discIndex)
+  /** in its paper outer case: that comes off first, the lid opens on the next go */
+  const slipOn = !!art.slipcase && !slipcaseOff && !lidOpen
+  const toggleLid = useCallback(() => (slipOn ? setSlipcaseOff(true) : setLidOpen((v) => !v)), [slipOn])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Now Playing (lyrics) can be pulled up over the inspector: its keys win,
@@ -142,7 +149,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
         setOrbit((o) => ({ ...o, zoom: Math.max(0.65, Math.round((o.zoom - 0.15) * 100) / 100) }))
       } else if (e.key === 'o' || e.key === 'O') {
         e.preventDefault()
-        setLidOpen((v) => !v)
+        if (!e.repeat) toggleLid()
       } else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
         e.preventDefault()
         setAutoRotate(false)
@@ -151,11 +158,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [booklet, extras, onClose, overNowPlaying])
+  }, [booklet, extras, onClose, overNowPlaying, toggleLid])
 
-  const base = detail ?? initial
-  const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useCaseArt(base, discIndex)
   // an OBI around the outer case is off whenever that is
   const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
@@ -370,7 +374,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
           onDisc={handleDiscClick}
           onReturnDisc={handleReturnDisc}
-          onLid={() => setLidOpen((v) => !v)}
+          onLid={toggleLid}
           inside={
             detail ? (
               <button className="liner-inside" onClick={() => setBooklet(0)} aria-label={t('player.booklet.openBooklet')}>
@@ -395,7 +399,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
           <span className="ci-sep" />
 
-          <button type="button" className={'ci-chip' + (lidOpen ? ' on' : '')} onClick={() => setLidOpen((v) => !v)}>
+          <button type="button" className={'ci-chip' + (lidOpen ? ' on' : '')} onClick={toggleLid}>
             {lidOpen ? <PackageOpen size={14} /> : <Package size={14} />}
             {lidOpen ? t('packaging.caseActions.closeCaseLid') : t('packaging.caseActions.openCaseLid')}
           </button>
@@ -403,7 +407,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           {art.slipcase && (
             <button
               type="button"
-              className={'ci-chip' + (!slipcaseOff && !lidOpen ? ' on' : '')}
+              className={'ci-chip' + (slipOn ? ' on' : '')}
               disabled={lidOpen}
               title={lidOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
               onClick={() => setSlipcaseOff((v) => !v)}
@@ -463,7 +467,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
                   className={d.no === discNo ? 'on' : ''}
                   onClick={() => {
                     setDiscNo(d.no)
-                    if (!lidOpen) setLidOpen(true)
+                    if (slipOn) setSlipcaseOff(true)
+                    setLidOpen(true)
                   }}
                 >
                   {discTag(base, d)}

@@ -57,7 +57,8 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
 
 /**
  * The case pulled out of the cabinet: it leaves its slot edge-on, turns to
- * show the front, then opens to the disc. Front, inside, back and full 360°
+ * show the front, then opens to the disc. One in a paper outer case waits in
+ * it: taking that off is one step, opening the case the next. Front, inside, back and full 360°
  * free orbit can be inspected; the disc plays from here.
  */
 export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
@@ -84,6 +85,15 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const opening = useRef(false)
   const { height: H, faceZoom, frameHeight } = useCaseSize(scope)
   const ready = H > 0
+
+  const base = detail ?? album
+  const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
+  const art = useCaseArt(base, discIndex)
+  const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
+  /** in its paper outer case, which has to come off before the lid opens */
+  const slipOn = !!art.slipcase && !slipcaseOff && !isCaseOpen
+  const slipOnRef = useRef(slipOn)
+  slipOnRef.current = slipOn
 
   const current = usePlayer((s) => s.queue[s.index])
   const isPlaying = usePlayer((s) => s.playing)
@@ -114,7 +124,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   useEffect(() => {
     recordLook({ id: album.id, name: album.name, artist: album.artist }, 'pull', 'cabinet')
   }, [album.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useCaseLooks(album, 'cabinet', { open: view === 'open' || (view === 'free' && freeOpen), obiOff, slipcaseOff }, true)
+  useCaseLooks(album, 'cabinet', { open: isCaseOpen, obiOff, slipcaseOff }, !art.slipcase)
 
   useLayoutEffect(() => {
     const prior = document.activeElement
@@ -129,7 +139,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     if (!ready) return
     const el = scope.current
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setView('open')
+      setView(slipOnRef.current ? 'closed' : 'open')
       return
     }
     const to = el.parentElement!.getBoundingClientRect()
@@ -141,7 +151,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     const flight = animate(el, { x: [dx, 0], y: [dy, 0], scale: [s, 1], ...(flat ? { rotate: [-90, 0] } : {}) }, fly)
     timers.current.push(
       window.setTimeout(() => setView('closed'), 230),
-      window.setTimeout(() => setView((v) => (v === 'closed' ? 'open' : v)), 1180),
+      window.setTimeout(() => setView((v) => (v === 'closed' && !slipOnRef.current ? 'open' : v)), 1180),
     )
     const t = timers.current
     return () => {
@@ -152,7 +162,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   }, [ready])
 
   // a view picked by hand ends the entrance sequence
-  const pick = (v: CaseView) => {
+  const show = (v: CaseView) => {
     if (closing || opening.current) return
     timers.current.forEach(clearTimeout)
     if (v === 'free' && view !== 'free') {
@@ -162,6 +172,20 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
       setAutoRotate(false)
     }
     setView(v)
+  }
+  // opening goes one layer at a time: first the outer case, then the lid
+  const pick = (v: CaseView) => {
+    if (closing || opening.current) return
+    if (v !== 'open' || !slipOn) return show(v)
+    setSlipcaseOff(true)
+    show('closed')
+  }
+  const toggleFreeLid = () => (slipOn ? setSlipcaseOff(true) : setFreeOpen((v) => !v))
+  const toggleSlipcase = () => {
+    if (closing || opening.current) return
+    setSlipcaseOff((v) => !v)
+    // ends the entrance too, so the case does not go on to open by itself
+    if (view === 'spine' || view === 'closed') show('closed')
   }
 
   const closingRun = useRef<Promise<void> | null>(null)
@@ -178,6 +202,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     setInspector(false)
     timers.current.forEach(clearTimeout)
     opening.current = false
+    setSlipcaseOff(false)
     setView('spine')
     const el = scope.current
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -234,9 +259,6 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const base = detail ?? album
-  const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useCaseArt(base, discIndex)
   // an OBI around the outer case is off whenever that is
   const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
@@ -325,14 +347,13 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     }
     flyDiscToPlayer(i, discEl.getBoundingClientRect())
   }
-  const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
   const discEl = (i: number) => scope.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${i}"]`)
   // timers read the latest render's state, not the one they were set up in
   const flyRef = useRef(flyDiscToPlayer)
   flyRef.current = flyDiscToPlayer
   /**
-   * Put disc i in the player the way a real case is used: open the lid if
-   * it is shut, then lift the disc off its tray and fly it to the player.
+   * Put disc i in the player the way a real case is used: take the outer
+   * case off, open the lid if it is shut, then lift the disc off its tray and fly it to the player.
    */
   const openAndPlay = (i: number, startAt?: number) => {
     if (closing || opening.current || silent(i)) return
@@ -342,9 +363,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     const no = detail?.discs[i]?.no
     if (no !== undefined && no !== discNo) setDiscNo(no)
     // turning round from the back (or out of the slot) takes longer than lifting the lid
-    const wait = view === 'closed' || view === 'free' ? 1000 : 1500
+    const wait = (view === 'closed' || view === 'free' ? 1000 : 1500) + (slipOn ? 400 : 0)
+    if (slipOn) setSlipcaseOff(true)
     if (view === 'free') setFreeOpen(true)
-    else pick('open')
+    else show('open')
     opening.current = true
     flightStart.current = startAt
     timers.current.push(
@@ -459,7 +481,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 onDisc={handleDiscClick}
                 onReturnDisc={handleReturnDisc}
                 onLid={() => {
-                  if (view === 'free') setFreeOpen((v) => !v)
+                  if (view === 'free') toggleFreeLid()
                   else pick(view === 'open' ? 'closed' : 'open')
                 }}
                 inside={
@@ -473,22 +495,10 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         </div>
 
         <div className="cv-orbit-bar" inert={view !== 'free' || closing}>
-          <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={() => setFreeOpen((v) => !v)}>
+          <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={toggleFreeLid}>
             {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
             {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
           </button>
-          {art.slipcase && (
-            <button
-              type="button"
-              className={'cv-orbit-btn' + (!slipcaseOff && !freeOpen ? ' on' : '')}
-              disabled={freeOpen}
-              title={freeOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
-              onClick={() => setSlipcaseOff((v) => !v)}
-            >
-              <Box size={13} />
-              {slipcaseOff ? t('packaging.caseActions.attachSlipcase') : t('packaging.caseActions.removeSlipcase')}
-            </button>
-          )}
           {art.obi && (
             <button
               type="button"
@@ -562,20 +572,34 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           </button>
         </div>
 
-        <div className="seg cv-views">
-          {(
-            [
-              ['closed', 'packaging.views.front', Package],
-              ['open', 'packaging.views.open', PackageOpen],
-              ['back', 'packaging.views.back', FlipHorizontal2],
-              ['free', 'packaging.views.free360', Rotate3d],
-            ] as const
-          ).map(([k, labelKey, Icon]) => (
-            <button key={k} className={view === k ? 'on' : ''} onClick={() => pick(k)} disabled={closing}>
-              {view === k && <motion.span layoutId="cv-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
-              <Icon size={14} /> {t(labelKey)}
+        <div className="cv-view-row">
+          <div className="seg cv-views">
+            {(
+              [
+                ['closed', 'packaging.views.front', Package],
+                ['open', 'packaging.views.open', PackageOpen],
+                ['back', 'packaging.views.back', FlipHorizontal2],
+                ['free', 'packaging.views.free360', Rotate3d],
+              ] as const
+            ).map(([k, labelKey, Icon]) => (
+              <button key={k} className={view === k ? 'on' : ''} onClick={() => pick(k)} disabled={closing}>
+                {view === k && <motion.span layoutId="cv-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
+                <Icon size={14} /> {t(labelKey)}
+              </button>
+            ))}
+          </div>
+          {art.slipcase && (
+            <button
+              type="button"
+              className="btn ghost sm cv-slip-btn"
+              disabled={closing || isCaseOpen}
+              title={isCaseOpen ? t('packaging.caseActions.attachSlipcaseDisabledHint') : undefined}
+              onClick={toggleSlipcase}
+            >
+              <Box size={14} />
+              {t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.attachSlipcase')}
             </button>
-          ))}
+          )}
         </div>
 
         {detail && detail.discs.length > 1 && (
