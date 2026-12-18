@@ -157,6 +157,7 @@
 .spine-set[data-print='rings'] > span { height: 85%; max-height: 85%; margin-top: 12px }
 .spine-set[data-print='washi'] { font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif JP', 'Songti SC', Georgia, serif }
 .spine-set[data-print='washi'] > span { height: 84%; max-height: 84%; font-size: clamp(4px, calc(var(--paper-w, 12px) * .5), 12px) }
+.spine-set[data-print='washi'][data-wide] > span { font-size: clamp(5px, calc(var(--paper-w, 24px) * .2), 18px) }
 .spine-set[data-print='washi'] b, .spine-set[data-print='glow'] b { font-weight: 400 }
 .spine-set[data-print='glow'] { font-family: 'Helvetica Neue', Helvetica, Arial, var(--sans) }
 
