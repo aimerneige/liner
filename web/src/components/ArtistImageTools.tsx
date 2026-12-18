@@ -1,6 +1,6 @@
 import { ImagePlus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { api, ApiError, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
+import { api, ApiError, sized, type Album, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
 import { useI18n } from '../i18n'
 import { readArtwork } from '../packaging/readArtwork'
 import { toast } from '../store/ui'
@@ -9,11 +9,13 @@ import { dataBlob, useCropper } from './useCropper'
 
 interface Props {
   artist: Artist
+  /** the artist's albums: their covers can stand in when no catalogue photo fits */
+  albums?: Album[]
   onChanged: (img: ArtistImage | null) => void
 }
 
-/** Editors' controls for an artist's picture: upload, fetch from Deezer, pick a match, remove. */
-export function ArtistImageTools({ artist, onChanged }: Props) {
+/** Editors' controls for an artist's picture: upload, fetch from Deezer, pick a match or an album cover, remove. */
+export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
   const { t, locale } = useI18n()
   const usesMyriad = locale.startsWith('zh') || locale === 'ja' || locale === 'ko'
   const fans = (n: number) =>
@@ -49,12 +51,26 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
       toast(t('library.artists.tools.updated'), 'success')
     })
 
-  const candidates = () =>
-    run('pick', async () => {
-      const r = await api.artistImageCandidates(artist.id)
-      if (!r.candidates.length) toast(t('library.artists.tools.notFoundOnDeezer'), 'info')
-      else setPicking(r.candidates)
-    })
+  // one picture per cover: joint albums can share the same one
+  const covers = albums.filter((a, i) => a.coverUrl && albums.findIndex((b) => b.coverUrl === a.coverUrl) === i)
+
+  /** open the picker with Deezer's matches and the album covers; nothing to show: say so */
+  const openPicker = (found: ArtistCandidate[]) => {
+    if (found.length || covers.length) setPicking(found)
+    else toast(t('library.artists.tools.notFoundOnDeezer'), 'info')
+  }
+
+  /** Deezer's matches; when the lookup is off or fails, the covers alone are still worth showing */
+  const lookup = async () => {
+    try {
+      return (await api.artistImageCandidates(artist.id)).candidates
+    } catch (e) {
+      if (!covers.length) throw e
+      return []
+    }
+  }
+
+  const candidates = () => run('pick', async () => openPicker(await lookup()))
 
   const auto = () =>
     run('auto', async () => {
@@ -63,14 +79,27 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
         toast(t('library.artists.tools.fetchedFromDeezer'), 'success')
       } catch (e) {
         // no confident match: let the editor choose
-        if (e instanceof ApiError && e.status === 404) {
-          const r = await api.artistImageCandidates(artist.id)
-          if (r.candidates.length) setPicking(r.candidates)
-          else toast(t('library.artists.tools.notFoundOnDeezer'), 'info')
-          return
-        }
+        if (e instanceof ApiError && e.status === 404) return openPicker(await lookup())
         throw e
       }
+    })
+
+  const pickCover = (al: Album) =>
+    run('pick', async () => {
+      const blob = await (await fetch(sized(al.coverUrl, 1200) ?? al.coverUrl, { credentials: 'same-origin' })).blob()
+      const source = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader()
+        r.onload = () => resolve(r.result as string)
+        r.onerror = () => reject(new Error(t('packaging.cropper.readErrors.readFailed')))
+        r.readAsDataURL(blob)
+      })
+      setPicking(null)
+      setBusy(null)
+      const res = await crop({ source, name: al.name })
+      if (!res) return
+      setBusy('pick')
+      onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res)))
+      toast(t('library.artists.tools.usedCover', { name: al.name }), 'success')
     })
 
   const pick = (c: ArtistCandidate) =>
@@ -121,7 +150,7 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
         open={!!picking}
         label={t('library.artists.tools.pickDialogLabel')}
         title={t('library.artists.tools.pickTitle', { name: artist.name })}
-        subtitle={t('library.artists.tools.pickSubtitle')}
+        subtitle={t(picking?.length ? 'library.artists.tools.pickSubtitle' : 'library.artists.tools.pickCoverSubtitle')}
         onClose={() => setPicking(null)}
       >
         {picking?.map((c) => (
@@ -138,6 +167,18 @@ export function ArtistImageTools({ artist, onChanged }: Props) {
             </span>
           </button>
         ))}
+        {picking && covers.length > 0 && (
+          <>
+            <div className="pick-section faint">{t('library.artists.tools.fromAlbums')}</div>
+            {covers.map((al) => (
+              <button key={al.id} className="pick-item square" onClick={() => void pickCover(al)} disabled={!!busy}>
+                <img src={sized(al.coverUrl, 256)} alt="" loading="lazy" />
+                <b>{al.name}</b>
+                {al.year ? <span className="faint">{al.year}</span> : null}
+              </button>
+            ))}
+          </>
+        )}
       </PickDialog>
     </div>
   )

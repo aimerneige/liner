@@ -642,8 +642,20 @@
   box-shadow: 0 12px 24px -12px rgb(var(--shadow) / 0.8);
   transition: transform 0.35s var(--spring);
 }
-.pick-modal.square .pick-item img {
+.pick-modal.square .pick-item img,
+.pick-item.square img {
   border-radius: 8px;
+}
+.pick-section {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pick-section:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .pick-search {
   display: flex;

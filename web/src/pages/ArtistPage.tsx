@@ -62,6 +62,7 @@ export default function ArtistPage() {
           {canEdit && a && (
             <ArtistImageTools
               artist={a}
+              albums={data?.albums}
               onChanged={(img) => {
                 forgetArtists()
                 // an image removed: Navidrome's picture (if any) shows again after a reload

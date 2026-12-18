@@ -53,6 +53,19 @@ await step('upload', async () => {
   await page.click('.artist-tools button:has-text("移除上传")')
   await page.waitForSelector('.artist-tools button:has-text("移除")', { state: 'detached', timeout: 15000 })
 })
+await step('album-cover', async () => {
+  await page.click('.artist-tools button:has-text("挑选照片")')
+  await page.waitForSelector('.pick-section:has-text("专辑封面")', { timeout: 20000 })
+  await page.waitForFunction(() => [...document.querySelectorAll('.pick-item.square img')].every((i) => i.complete && i.naturalWidth), null, { timeout: 15000 })
+  await shot('a5-pick-covers')
+  await page.click('.pick-item.square >> nth=0')
+  await page.waitForSelector('.cropper')
+  await page.waitForTimeout(600)
+  await page.click('.cropper button:has-text("使用裁剪结果")')
+  await page.waitForSelector('.artist-tools button:has-text("移除上传")', { timeout: 15000 })
+  await page.waitForTimeout(600)
+  await shot('a6-cover-used')
+})
 await clearAll()
 
 await step('two-discs', async () => {
