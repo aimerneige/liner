@@ -107,12 +107,22 @@ function Shell() {
     } else if (npOpen !== before.open) {
       if (npOpen && mobile && !marker) {
         navigate(location, { state: { nowPlaying: true } })
-        // Back may come before the new entry was ever rendered
         previous.current.marker = true
       }
       if (!npOpen && marker) navigate(-1)
     }
   }, [location, mobile, navigate, npOpen])
+  // Back right after opening: the router never rendered the new entry, and so
+  // sees no change on leaving it.
+  useEffect(() => {
+    const onPop = () => {
+      if (!previous.current.marker || window.history.state?.usr?.nowPlaying) return
+      previous.current.open = false
+      usePlayer.getState().setNowPlaying(false)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   // the listening history is sent while logged in
   useEffect(() => startHistory(), [])

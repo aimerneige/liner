@@ -40,7 +40,7 @@ await step('fill-missing', async () => {
   await page.waitForSelector('text=每张专辑都已经有封面了', { timeout: 30000 })
 })
 
-const sheet = page.locator('[data-sheet=booklet], [data-sheet=jacket]').first()
+const sheet = page.locator('[data-sheet=cover]')
 await step('pick', async () => {
   await page.goto(`${base}/album/${bare.id}/edit`)
   await sheet.locator('text=/来自 (Deezer|iTunes)/').waitFor()

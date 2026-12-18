@@ -97,6 +97,11 @@ await step('cabinet', async () => {
 })
 
 await step('cover-colours', async () => {
+  // an album without any cover has none to offer
+  await edit(railgun)
+  await expect(page.locator('#ed-pack').getByText('上传封面后可用')).toBeVisible()
+  await expect(page.locator('#ed-pack').getByText('封面深色', { exact: true })).toHaveCount(0)
+
   expect((await detail(stray)).packaging?.coverSwatches).toBeUndefined()
   await edit(stray)
   const pack = page.locator('#ed-pack')
