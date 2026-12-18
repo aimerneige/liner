@@ -51,16 +51,22 @@ func TestLocalSongTitles(t *testing.T) {
 	admin.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
 	reader := login(t, router, "bob", "bob-pass")
 	const path = "/api/albums/record/song-titles"
-	body := gin.H{"titles": gin.H{"one": "  First Take  ", "two": "现场 100%_!"}}
+	names := func(main string, titles gin.H) gin.H { return gin.H{"main": main, "titles": titles} }
+	body := gin.H{"songs": gin.H{
+		"one": names("en", gin.H{"en": "  First Take  ", "ja": "はじめて"}),
+		"two": names("und", gin.H{"und": "现场 100%_!"}),
+	}}
 	reader.want(403, "PATCH", path, body)
 	admin.want(200, "PATCH", path, body)
 
 	// A rejected batch must leave even its valid edits untouched.
 	for _, edits := range []gin.H{
-		{}, {"one": nil}, {"one": "changed", "elsewhere": "other"},
-		{"one": "", "two": strings.Repeat("曲", 513)}, {"one": "a\nb"},
+		{}, {"one": nil}, {"one": names("", nil), "elsewhere": names("", nil)},
+		{"one": names("", nil), "two": names("", gin.H{"en": strings.Repeat("曲", 513)})},
+		{"one": names("", gin.H{"en": "a\nb"})}, {"one": names("", gin.H{"en": " "})},
+		{"one": names("", gin.H{"not a tag": "x"})}, {"one": names("ja", gin.H{"en": "x"})},
 	} {
-		admin.want(400, "PATCH", path, gin.H{"titles": edits})
+		admin.want(400, "PATCH", path, gin.H{"songs": edits})
 	}
 	var album AlbumDetail
 	w := reader.do("GET", "/api/albums/record", nil)
@@ -86,11 +92,13 @@ func TestLocalSongTitles(t *testing.T) {
 	search("%_!", "现场 100%_!")
 	search("_", "现场 100%_!")
 	search("100X")
+	search("はじ", "First Take") // in a language that is not shown
+	search("i", "First Take")  // two hits, one song
 
 	admin.want(200, "PUT", "/api/songs/one/kind", gin.H{"kind": "instrumental"})
-	admin.want(200, "PATCH", path, gin.H{"titles": gin.H{"one": "Revised"}})
+	admin.want(200, "PATCH", path, gin.H{"songs": gin.H{"one": names("en", gin.H{"en": "Revised", "ja": "はじめて"})}})
 	song := reader.want(200, "GET", "/api/songs/one", nil)
-	if song["title"] != "Revised" || song["originalTitle"] != "First" || song["kind"] != "instrumental" {
+	if song["title"] != "Revised" || song["originalTitle"] != "First" || song["titleLang"] != "en" || song["titles"].(map[string]any)["ja"] != "はじめて" || song["kind"] != "instrumental" {
 		t.Fatalf("song: %v", song)
 	}
 	admin.want(200, "PUT", "/api/songs/two/accompaniment", gin.H{"accompanimentSongId": "one"})
@@ -98,13 +106,19 @@ func TestLocalSongTitles(t *testing.T) {
 	if link["accompaniment"].(map[string]any)["title"] != "Revised" {
 		t.Fatalf("accompaniment: %v", link)
 	}
-	admin.want(200, "PATCH", path, gin.H{"titles": gin.H{"one": "  ", "two": "Second"}})
+	// the file's title can be the one shown, with others kept
+	admin.want(200, "PATCH", path, gin.H{"songs": gin.H{"one": names("", gin.H{"ja": "はじめて"}), "two": names("", nil)}})
+	song = reader.want(200, "GET", "/api/songs/one", nil)
+	if song["title"] != "First" || song["originalTitle"] != nil || song["titleLang"] != nil || song["titles"] == nil {
+		t.Fatalf("file's title: %v", song)
+	}
+	admin.want(200, "PATCH", path, gin.H{"songs": gin.H{"one": names("", nil)}})
 	song = reader.want(200, "GET", "/api/songs/one", nil)
 	if song["title"] != "First" || song["originalTitle"] != nil || song["kind"] != "accompaniment" {
 		t.Fatalf("restored: %v", song)
 	}
 	var n int64
-	if err := db.Model(&store.SongTitle{}).Count(&n).Error; err != nil || n != 0 {
+	if err := db.Model(&store.SongName{}).Count(&n).Error; err != nil || n != 0 {
 		t.Fatalf("remaining overrides: %d (%v)", n, err)
 	}
 	search("Revised")

@@ -68,7 +68,8 @@ type linkUndo struct {
 	// songs: the target's replaced rows, and what pointed at the source
 	Lyric         *Lyric             `json:",omitempty"`
 	Translations  []LyricTranslation `json:",omitempty"`
-	Title         *SongTitle         `json:",omitempty"`
+	Names         []SongName         `json:",omitempty"`
+	Title         *SongTitle         `json:",omitempty"` // in links made before there were Names
 	Mark          *SongMark          `json:",omitempty"`
 	Accompaniment *SongAccompaniment `json:",omitempty"`
 	Pages         []uint             `json:",omitempty"`
@@ -259,7 +260,7 @@ func (st *linkState) setMeta(album string, m *AlbumMeta) error {
 }
 
 func songTables() []any {
-	return []any{&Lyric{}, &LyricTranslation{}, &SongTitle{}, &SongMark{}, &SongAccompaniment{}}
+	return []any{&Lyric{}, &LyricTranslation{}, &SongName{}, &SongMark{}, &SongAccompaniment{}}
 }
 
 func (st *linkState) moveSong(l *Relink, u *linkUndo) error {
@@ -267,7 +268,7 @@ func (st *linkState) moveSong(l *Relink, u *linkUndo) error {
 		var errs [5]error
 		u.Lyric, errs[0] = one[Lyric](st.tx, "song_id", l.ToID)
 		errs[4] = st.tx.Where("song_id = ?", l.ToID).Find(&u.Translations).Error
-		u.Title, errs[1] = one[SongTitle](st.tx, "song_id", l.ToID)
+		errs[1] = st.tx.Where("song_id = ?", l.ToID).Find(&u.Names).Error
 		u.Mark, errs[2] = one[SongMark](st.tx, "song_id", l.ToID)
 		u.Accompaniment, errs[3] = one[SongAccompaniment](st.tx, "song_id", l.ToID)
 		if err := errors.Join(errs[:]...); err != nil {
@@ -541,9 +542,15 @@ func (st *linkState) unlinkSong(l *Relink, u *linkUndo) error {
 			return err
 		}
 	}
-	err := errors.Join(restore(st.tx, u.Lyric), restore(st.tx, u.Title), restore(st.tx, u.Mark), restore(st.tx, u.Accompaniment))
+	err := errors.Join(restore(st.tx, u.Lyric), restore(st.tx, u.Mark), restore(st.tx, u.Accompaniment))
 	if err == nil && len(u.Translations) > 0 {
 		err = st.tx.Create(&u.Translations).Error
+	}
+	if u.Title != nil {
+		u.Names = append(u.Names, u.Title.name())
+	}
+	if err == nil && len(u.Names) > 0 {
+		err = st.tx.Create(&u.Names).Error
 	}
 	return err
 }

@@ -77,8 +77,8 @@ func fold(s string) string {
 
 var reBrackets = regexp.MustCompile(`[(\[（【].*?[)\]）】]`)
 
-// sameTitle: equal, or one is the other with more around it (a disc of a box).
-func sameTitle(a, b string) bool {
+// SameTitle: equal, or one is the other with more around it (a disc of a box).
+func SameTitle(a, b string) bool {
 	x, y := fold(reBrackets.ReplaceAllString(a, "")), fold(reBrackets.ReplaceAllString(b, ""))
 	if x == "" || y == "" {
 		x, y = fold(a), fold(b)
@@ -106,9 +106,9 @@ func sameArtist(a, b string) bool {
 	return y != "" && (strings.Contains(x, y) || strings.Contains(y, x))
 }
 
-// discs groups the songs by disc, in order. A file that is there twice (FLAC
+// Discs groups the songs by disc, in order. A file that is there twice (FLAC
 // and MP3 of one song) counts once.
-func (a Album) discs() [][]Song {
+func (a Album) Discs() [][]Song {
 	seen := map[[2]int]bool{}
 	by := map[int][]Song{}
 	for _, s := range a.Songs {
@@ -168,7 +168,7 @@ func (m Media) track(no int) *Track {
 // does not have are left out.
 func (r Release) Tracks(a Album) map[string]Track {
 	out := map[string]Track{}
-	for _, disc := range a.discs() {
+	for _, disc := range a.Discs() {
 		i, _ := r.place(disc)
 		if i < 0 {
 			continue
@@ -178,7 +178,7 @@ func (r Release) Tracks(a Album) map[string]Track {
 				continue
 			}
 			t := r.Media[i].track(s.No)
-			if t == nil || t.Length > 0 && s.Length > 0 && math.Abs(t.Length-s.Length) > 4*lengthTolerance && !sameTitle(t.Title, s.Title) {
+			if t == nil || t.Length > 0 && s.Length > 0 && math.Abs(t.Length-s.Length) > 4*lengthTolerance && !SameTitle(t.Title, s.Title) {
 				continue
 			}
 			out[s.ID] = *t
@@ -190,7 +190,7 @@ func (r Release) Tracks(a Album) map[string]Track {
 // rate says how far a release agrees with the album; "" if not at all.
 func (a Album) rate(r Release) (match string, score float64) {
 	songs, fits, names, whole := 0, 0, 0, 1.0
-	for _, disc := range a.discs() {
+	for _, disc := range a.Discs() {
 		songs += len(disc)
 		i, n := r.place(disc)
 		if i < 0 {
@@ -201,7 +201,7 @@ func (a Album) rate(r Release) (match string, score float64) {
 			whole = 0
 		}
 		for _, s := range disc {
-			if t := r.Media[i].track(s.No); t != nil && sameTitle(t.Title, s.Title) {
+			if t := r.Media[i].track(s.No); t != nil && SameTitle(t.Title, s.Title) {
 				names++
 			}
 		}
@@ -211,7 +211,7 @@ func (a Album) rate(r Release) (match string, score float64) {
 	}
 	fit, named := float64(fits)/float64(songs), float64(names)/float64(songs)
 	title := 0.0
-	if sameTitle(a.Title, r.Title) {
+	if SameTitle(a.Title, r.Title) {
 		title = 1
 	}
 	score = 3*fit + 2*named + 2*title + whole
@@ -246,7 +246,7 @@ const listInc = "recordings labels artist-credits"
 // toc describes the first disc by its songs' lengths, as MusicBrainz wants it;
 // "" when that says too little.
 func (a Album) toc() string {
-	ds := a.discs()
+	ds := a.Discs()
 	if len(ds) == 0 || len(ds[0]) < 2 || len(ds[0]) > 99 {
 		return ""
 	}
@@ -336,12 +336,12 @@ func (c *Client) Find(ctx context.Context, a Album, text string) ([]Candidate, e
 			ask("release:(" + title + ") AND artist:(" + artist + ")")
 		}
 		// another spelling of the artist, or a compilation
-		if title != "" && !slices.ContainsFunc(hits, func(m mbRelease) bool { return sameTitle(a.Title, m.Title) }) {
+		if title != "" && !slices.ContainsFunc(hits, func(m mbRelease) bool { return SameTitle(a.Title, m.Title) }) {
 			ask("release:(" + title + ")")
 		}
 		slices.SortStableFunc(hits, func(x, y mbRelease) int {
 			rank := map[bool]int{true: 0, false: 1}
-			return rank[sameTitle(a.Title, x.Title)] - rank[sameTitle(a.Title, y.Title)]
+			return rank[SameTitle(a.Title, x.Title)] - rank[SameTitle(a.Title, y.Title)]
 		})
 	}
 

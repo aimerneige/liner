@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
 import { filledTargets, guessTargets, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { allTitles } from '../lib/songTitles'
+import { UNKNOWN_LANG } from '../lyrics/langs'
 import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
 import { toast } from '../store/ui'
@@ -30,7 +32,8 @@ export interface MetaPatch {
 interface Props {
   album: AlbumDetail
   onChanged: () => Promise<void>
-  onApply: (meta: MetaPatch, titles: Record<string, string>) => Promise<void>
+  /** `lang` is the language of the titles */
+  onApply: (meta: MetaPatch, titles: Record<string, string>, lang: string) => Promise<void>
   onImport: ImportScan
 }
 
@@ -190,7 +193,7 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
       ['year', t('packaging.editor.meta.year'), album.year ? String(album.year) : '', year],
     ] as const
   ).filter(([, , mine, theirs]) => theirs && theirs !== mine)
-  const songs = album.discs.flatMap((d) => d.tracks).filter((s) => release.songs[s.id]?.title && release.songs[s.id].title !== s.title)
+  const songs = album.discs.flatMap((d) => d.tracks).filter((s) => release.songs[s.id]?.title && !allTitles(s).includes(release.songs[s.id].title))
   if (!fields.length && !songs.length) return null
 
   const apply = async () => {
@@ -199,7 +202,7 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
       const meta: MetaPatch = {}
       for (const [key, , , theirs] of fields) if (on[key]) meta[key] = theirs
       const titles = on.songs ? Object.fromEntries(songs.map((s) => [s.id, release.songs[s.id].title])) : {}
-      await onApply(meta, titles)
+      await onApply(meta, titles, release.lang || UNKNOWN_LANG)
       setOn({})
       toast(t('common.actions.saved'), 'success')
     } catch (e) {

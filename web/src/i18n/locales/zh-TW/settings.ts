@@ -29,6 +29,10 @@ export const settings = {
     themeDark: '深色',
     printStyle: '自動產生的紙品',
     printStyleHint: '沒有上傳掃描圖的封底、側標、碟面等如何設計。可在專輯的包裝設定中個別指定。僅儲存在這個瀏覽器。',
+    secondTitle: '其他語言的歌名',
+    secondTitleHint: '在專輯頁和正在播放頁的歌名下方以小字顯示。僅儲存在這個瀏覽器。',
+    secondTitleAuto: '自動選擇',
+    secondTitleOff: '不顯示',
   },
   playback: {
     title: '播放',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: '線上專輯封面',
     albumCoversHint: '允許從 Deezer 和 iTunes 取得封面，專輯名稱和藝人名稱會傳送給 Deezer 和 Apple。',
     musicbrainzHint: '允許從 MusicBrainz 尋找發行版本，並從 Cover Art Archive 取得掃描圖。專輯名稱、藝人名稱和曲目長度會傳送給 MusicBrainz。',
+    vgmdbHint: '允許編輯者從 VGMdb 尋找其他語言的歌名。只在按下尋找時傳送該碟片的曲目長度，不會掃描整個曲庫。',
     precedence: 'compose / 環境變數提供預設值；在這裡儲存後，以這裡的值為準。',
     errors: {
       wrongCredentials: 'Navidrome 使用者名稱或密碼錯誤，未做變更。',

@@ -1,16 +1,17 @@
-import { AudioLines, Check, Disc3, Plus, RotateCcw, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { AudioLines, Check, Disc3, Plus, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
 import { useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
 import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
 import {
   guessAccompaniment,
   isAccompanimentTrack,
-  isLikelyAccompaniment,
+  isTitledAccompaniment,
   sortAccompanimentCandidates,
   sortVocalCandidates,
 } from '../lib/accompaniment'
 import { markSongKind, syncSongKinds } from '../lib/songKind'
 import { fmtTime } from '../lib/format'
+import { fileTitle, namesOf, tidyNames } from '../lib/songTitles'
 import {
   CASE_TYPES,
   getCaseSpec,
@@ -37,7 +38,7 @@ import {
   getThemeLabel,
   getThicknessPresetLabel,
 } from '../packaging/labels'
-import { discTag, packAlbum } from '../packaging/liner'
+import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { readArtwork } from '../packaging/readArtwork'
 import {
@@ -71,6 +72,7 @@ import { ReleaseTools, type Batch, type ImportScan, type MetaPatch } from './Rel
 import { targetDisc } from '../lib/release'
 import './editor.css'
 import { Select } from './Select'
+import { TitlesEditor } from './TitlesEditor'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
 import { SONG_LANGS, isSongLang, type SongLang } from '../lumina/core/songLang'
 
@@ -147,7 +149,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     if (turnOn && !saved) await art.current!.toggle(optional, false)
     return saved
   }
-  const applyDetails = async (meta: MetaPatch, titles: Record<string, string>) => {
+  const applyDetails = async (meta: MetaPatch, titles: Record<string, string>, lang: string) => {
     const o = album.original
     const same = (key: keyof MetaPatch) => meta[key] === String({ title: o.name, artist: o.artist, year: o.year ?? '' }[key])
     if (Object.keys(meta).length) {
@@ -157,8 +159,12 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     }
     if (Object.keys(titles).length) {
       const songs = album.discs.flatMap((d) => d.tracks)
-      const original = new Map(songs.map((s) => [s.id, s.originalTitle ?? s.title]))
-      await api.saveSongTitles(album.id, Object.fromEntries(Object.entries(titles).map(([id, x]) => [id, x === original.get(id) ? '' : x])))
+      const names = songs.flatMap((s) => {
+        if (!titles[s.id]) return []
+        const n = namesOf(s)
+        return [[s.id, tidyNames({ main: lang, titles: { ...n.titles, [lang]: titles[s.id] } }, fileTitle(s))] as const]
+      })
+      await api.saveSongTitles(album.id, Object.fromEntries(names))
     }
     await refresh()
   }
@@ -167,7 +173,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} />,
     // the form starts over when its values were changed elsewhere
     'ed-meta': <MetaForm key={`${album.name}\n${album.artist}\n${album.year}`} album={album} onSaved={refresh} />,
-    'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
+    'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,
     'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
@@ -290,96 +296,6 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
         </button>
       </div>
     </div>
-  )
-}
-
-function SongTitles({ album, onChanged }: Props) {
-  const t = useT()
-  const [drafts, setDrafts] = useState(new Map<string, string>())
-  const [saving, setSaving] = useState(false)
-  const discs = album.discs.filter((d) => d.tracks.length)
-  const change = (id: string, title: string) => setDrafts((prev) => new Map(prev).set(id, title))
-  const edits: [string, string][] = []
-  for (const disc of discs) {
-    for (const song of disc.tracks) {
-      const draft = drafts.get(song.id)?.trim()
-      if (draft === undefined) continue
-      const title = draft === (song.originalTitle ?? song.title) ? '' : draft
-      if (title !== (song.originalTitle === undefined ? '' : song.title)) edits.push([song.id, title])
-    }
-  }
-
-  const save = async () => {
-    if (saving || !edits.length) return
-    setSaving(true)
-    try {
-      onChanged(await api.saveSongTitles(album.id, Object.fromEntries(edits)))
-      setDrafts(new Map())
-      toast(t('common.actions.saved'), 'success')
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form
-      className="ed-acc-list"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void save()
-      }}
-    >
-      <p className="muted ed-hint">{t('packaging.editor.titles.hint')}</p>
-      {discs.map((disc) => (
-        <div key={disc.no} className="ed-acc-list">
-          {discs.length > 1 && <strong className="ed-mini">{discTag(album, disc)} {disc.title}</strong>}
-          {disc.tracks.map((song, index) => {
-            const original = song.originalTitle ?? song.title
-            const value = drafts.get(song.id) ?? song.title
-            const number = song.track || index + 1
-            const reset = t('packaging.editor.titles.reset', { title: original })
-            return (
-              <div key={song.id} className="ed-title-row">
-                <span className="ed-acc-no">{number}</span>
-                <input
-                  className="input"
-                  aria-label={`${discTag(album, disc)} · ${number} · ${original}`}
-                  value={value}
-                  placeholder={original}
-                  maxLength={512}
-                  disabled={saving}
-                  onChange={(e) => change(song.id, e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="icon-btn sm"
-                  disabled={saving || !value || (value === original && song.originalTitle === undefined)}
-                  title={reset}
-                  aria-label={reset}
-                  onClick={() => change(song.id, '')}
-                >
-                  <RotateCcw size={15} />
-                </button>
-                {value && value !== original && <small className="muted">Navidrome · {original}</small>}
-              </div>
-            )
-          })}
-        </div>
-      ))}
-      <div className="ed-row">
-        <span className="spacer" />
-        {!!drafts.size && (
-          <button type="button" className="btn ghost" disabled={saving} onClick={() => setDrafts(new Map())}>
-            {t('common.actions.cancel')}
-          </button>
-        )}
-        <button className="btn primary" disabled={!edits.length || saving}>
-          {saving ? <span className="spinner" /> : <Check size={16} />} {t('packaging.editor.titles.save')}
-        </button>
-      </div>
-    </form>
   )
 }
 
@@ -1635,7 +1551,7 @@ function KindTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => 
   }
 
   const suggest = async () => {
-    const likely = tracks.filter((tr) => !tr.kind && (tr.isAccompaniment || isLikelyAccompaniment(tr.title)))
+    const likely = tracks.filter((tr) => !tr.kind && (tr.isAccompaniment || isTitledAccompaniment(tr)))
     if (!likely.length) {
       toast(t('packaging.editor.kinds.suggestNone'))
       return

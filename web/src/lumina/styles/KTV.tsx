@@ -14,7 +14,7 @@ import { usePlayer } from '../../store/player'
 import { useUI } from '../../store/ui'
 import { albumCache } from '../../lib/cache'
 import { fmtTime } from '../../lib/format'
-import { isLikelyAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
+import { isTitledAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
 import { syncSongKinds } from '../../lib/songKind'
 import './ktv.css'
 import { Tr } from '../components/Tr'
@@ -443,7 +443,7 @@ function KtvAccompanimentPopover({
             )}
             {list.map((tr) => {
               const active = tr.id === linkedId
-              const likely = isLikelyAccompaniment(tr.title)
+              const likely = isTitledAccompaniment(tr)
               return (
                 <button
                   key={tr.id}
@@ -619,6 +619,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
         <div className="ktv-title-main" data-text={track.title}>
           {track.title}
         </div>
+        {track.altTitle && <div className="ktv-title-sub">{track.altTitle}</div>}
         <div className="ktv-title-sub">{t('lyrics.lumina.ktv.artistPrefix', { artist: track.artist })}</div>
         {track.album && <div className="ktv-title-sub small">{t('lyrics.lumina.ktv.albumPrefix', { album: track.album })}</div>}
       </div>

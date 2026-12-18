@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'Scuro',
     printStyle: 'Stampati generati',
     printStyleHint: 'Aspetto di retro, dorsi, etichette dei dischi ecc. senza scansione. Ogni album può scegliere un altro stile nelle impostazioni della confezione. Salvato solo in questo browser.',
+    secondTitle: 'Titoli in altre lingue',
+    secondTitleHint: 'Mostrati in piccolo sotto il titolo nelle pagine degli album e durante la riproduzione. Salvato solo in questo browser.',
+    secondTitleAuto: 'Automatico',
+    secondTitleOff: 'Non mostrare',
   },
   playback: {
     title: 'Riproduzione',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'Copertine online',
     albumCoversHint: 'Consenti di recuperare copertine da Deezer e iTunes. I nomi di album e artisti vengono inviati a Deezer e Apple.',
     musicbrainzHint: 'Consenti di cercare edizioni su MusicBrainz e scansioni nel Cover Art Archive. I nomi di album e artisti e le durate dei brani vengono inviati a MusicBrainz.',
+    vgmdbHint: 'Consente ai redattori di cercare su VGMdb i titoli in altre lingue. Solo una ricerca invia le durate dei brani di quel disco; la libreria non viene mai analizzata.',
     precedence: 'Il file compose / l’ambiente fornisce i valori predefiniti. Un valore salvato qui ha la precedenza.',
     errors: {
       wrongCredentials: 'Nome utente o password Navidrome errati. Non è stato cambiato nulla.',

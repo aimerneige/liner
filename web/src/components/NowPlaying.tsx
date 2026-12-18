@@ -35,6 +35,8 @@ import '../lumina/index.css'
 import '../lumina/app.css'
 import '../lumina/liner.css'
 import { confirmDialog } from './ConfirmDialog'
+import { nativeTitle } from '../lib/songTitles'
+import { useSecondTitleOf } from './SecondTitle'
 
 export function NowPlaying() {
   const t = useT()
@@ -157,10 +159,10 @@ export function NowPlaying() {
       language: own ?? albumLang,
       languageSource: own ? 'song' : 'album',
       lyrics: status === 'ready' ? lyrics?.lines.map((l) => l.text) : undefined,
-      title: song.title,
+      title: nativeTitle(song),
       album: song.album,
       artist: song.artist,
-      albumTitles: album?.id === song.albumId ? album.discs.flatMap((d) => d.tracks.map((tr) => tr.title)) : undefined,
+      albumTitles: album?.id === song.albumId ? album.discs.flatMap((d) => d.tracks.map(nativeTitle)) : undefined,
       genre: song.genre ?? (album?.id === song.albumId ? album.genre : undefined),
       isrc: song.isrc,
     })
@@ -177,6 +179,7 @@ export function NowPlaying() {
   const translationFont = resolveTranslationFont(settings.translationFont, settings.font, settings.style, translationLang ?? songLang?.lang)
   const cover = sized(song?.coverUrl, 800)
 
+  const altTitle = useSecondTitleOf(song)
   const track: Track | undefined = useMemo(
     () =>
       song && {
@@ -184,6 +187,7 @@ export function NowPlaying() {
         url: streamUrl(song.id),
         fileName: song.id,
         title: song.title,
+        altTitle,
         artist: song.artist,
         album: song.album,
         cover,
@@ -191,7 +195,7 @@ export function NowPlaying() {
         lyrics,
         photos,
       },
-    [song, cover, palette, lyrics, photos],
+    [song, altTitle, cover, palette, lyrics, photos],
   )
 
   // warm up every style chunk in the background so switching is instant

@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'Tối',
     printStyle: 'Bản in tạo tự động',
     printStyleHint: 'Thiết kế mặt sau, gáy, nhãn đĩa, v.v. khi không có bản quét. Mỗi album có thể chọn kiểu khác trong cài đặt bao bì. Chỉ lưu trong trình duyệt này.',
+    secondTitle: 'Tên bằng ngôn ngữ khác',
+    secondTitleHint: 'Hiển thị bằng chữ nhỏ dưới tên bài hát ở trang album và trang đang phát. Chỉ lưu trong trình duyệt này.',
+    secondTitleAuto: 'Tự động',
+    secondTitleOff: 'Không hiển thị',
   },
   playback: {
     title: 'Phát nhạc',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'Ảnh bìa album trực tuyến',
     albumCoversHint: 'Cho phép tải ảnh bìa từ Deezer và iTunes. Tên album và nghệ sĩ sẽ được gửi tới Deezer và Apple.',
     musicbrainzHint: 'Cho phép tìm bản phát hành trên MusicBrainz và lấy ảnh quét từ Cover Art Archive. Tên album, tên nghệ sĩ và thời lượng bài hát được gửi đến MusicBrainz.',
+    vgmdbHint: 'Cho phép người biên tập tìm tên bài hát bằng ngôn ngữ khác trên VGMdb. Thời lượng bài hát của đĩa đó chỉ được gửi khi bấm tìm, không bao giờ quét cả thư viện.',
     precedence: 'Tệp compose / biến môi trường cung cấp giá trị mặc định; giá trị lưu tại đây sẽ được ưu tiên.',
     errors: {
       wrongCredentials: 'Sai tên đăng nhập hoặc mật khẩu Navidrome. Chưa có thay đổi nào được lưu.',

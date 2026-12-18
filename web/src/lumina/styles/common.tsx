@@ -90,6 +90,7 @@ export function NoLyrics({ track, hint }: { track: Track; hint?: string }) {
     <div className={'no-lyrics' + (theme.shape ? ' has-visual' : '')}>
       {theme.shape && <IdleVisual theme={theme} />}
       <div className="nl-title">{track.title}</div>
+      {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
       <div className="nl-artist">{track.artist}</div>
       <div className="nl-hint">{shown}</div>
       <div className="nl-visuals" role="radiogroup" aria-label={t('lyrics.lumina.stage.visualLabel')}>

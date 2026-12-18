@@ -29,6 +29,10 @@ export const settings = {
     themeDark: '다크',
     printStyle: '자동 생성 인쇄물',
     printStyleHint: '스캔이 없는 뒷면, 책등, 디스크 라벨 등의 디자인입니다. 앨범의 패키지 설정에서 따로 지정할 수 있습니다. 이 브라우저에만 저장됩니다.',
+    secondTitle: '다른 언어의 제목',
+    secondTitleHint: '앨범 페이지와 재생 화면의 제목 아래에 작게 표시합니다. 이 브라우저에만 저장됩니다.',
+    secondTitleAuto: '자동',
+    secondTitleOff: '표시 안 함',
   },
   playback: {
     title: '재생',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: '온라인 앨범 커버',
     albumCoversHint: 'Deezer와 iTunes에서 커버를 가져오도록 허용합니다. 앨범명과 아티스트 이름이 Deezer와 Apple로 전송됩니다.',
     musicbrainzHint: 'MusicBrainz에서 발매반을 찾고 Cover Art Archive에서 스캔을 가져오도록 허용합니다. 앨범명, 아티스트명, 곡 길이가 MusicBrainz로 전송됩니다.',
+    vgmdbHint: '편집자가 VGMdb에서 다른 언어의 제목을 찾을 수 있게 합니다. 찾기를 누를 때만 해당 디스크의 곡 길이를 보내며, 라이브러리 전체를 훑지 않습니다.',
     precedence: 'compose / 환경 변수가 기본값으로 제공되며, 여기서 저장한 값이 우선 적용됩니다.',
     errors: {
       wrongCredentials: 'Navidrome 사용자 이름 또는 비밀번호가 올바르지 않습니다. 변경 사항이 적용되지 않았습니다.',

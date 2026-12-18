@@ -221,7 +221,7 @@ func TestSameTitle(t *testing.T) {
 		{"!!!", "???", false},
 		{"(What's the Story)", "(What's the Story)", true},
 	} {
-		if got := sameTitle(tc.a, tc.b); got != tc.want {
+		if got := SameTitle(tc.a, tc.b); got != tc.want {
 			t.Errorf("%q / %q: %v", tc.a, tc.b, got)
 		}
 	}

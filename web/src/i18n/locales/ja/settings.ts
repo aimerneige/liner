@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'ダーク',
     printStyle: '自動生成の印刷物',
     printStyleHint: 'スキャンのない裏表紙・背・盤面などのデザインです。アルバムごとにパッケージ設定で変更できます。このブラウザーにのみ保存されます。',
+    secondTitle: '他の言語の曲名',
+    secondTitleHint: 'アルバムページと再生画面で、曲名の下に小さく表示します。このブラウザーにのみ保存されます。',
+    secondTitleAuto: '自動',
+    secondTitleOff: '表示しない',
   },
   playback: {
     title: '再生',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'オンラインのジャケット画像',
     albumCoversHint: 'Deezer と iTunes からのジャケット取得を許可します。アルバム名とアーティスト名が Deezer と Apple に送信されます。',
     musicbrainzHint: 'MusicBrainz でのリリース検索と、Cover Art Archive からのスキャン取得を許可します。アルバム名・アーティスト名・曲の長さが MusicBrainz に送信されます。',
+    vgmdbHint: '編集者が VGMdb で他の言語の曲名を探せるようにします。検索したときだけ、そのディスクの曲の長さを送信します。ライブラリ全体を調べることはありません。',
     precedence: 'compose / 環境変数がデフォルト値になります。ここで保存した値が優先されます。',
     errors: {
       wrongCredentials: 'Navidrome のユーザー名またはパスワードが違うため、変更していません。',

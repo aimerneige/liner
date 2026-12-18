@@ -272,3 +272,22 @@ button.chip {
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
+
+/* The title in another language, under the title of every style. */
+.alt-title {
+  margin-top: 2px;
+  font-size: max(11px, 0.62em);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-meta .alt-title { font-size: 0.95rem; }
+.sp-now .alt-title { margin: 0; font-size: 0.92rem; }
+.sx-meta .alt-title, .pr-meta .alt-title { font-size: 0.8rem; }
+.vn-info .alt-title { margin: -0.6cqw 0 1.2cqw; font: 600 max(10px, 3cqw)/1.35 var(--ui-font); }
+.no-lyrics .alt-title { font-size: 1rem; white-space: normal; }
+.cn-opening .alt-title { margin-top: 12px; font-size: calc(clamp(15px, 1.6vw, 26px) * var(--scale, 1)); letter-spacing: 0.1em; }

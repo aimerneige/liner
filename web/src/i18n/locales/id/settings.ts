@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'Gelap',
     printStyle: 'Cetakan buatan',
     printStyleHint: 'Desain sampul belakang, punggung, label cakram, dan lainnya tanpa pindaian. Tiap album dapat memilih gaya lain di pengaturan kemasannya. Hanya disimpan di browser ini.',
+    secondTitle: 'Judul dalam bahasa lain',
+    secondTitleHint: 'Ditampilkan kecil di bawah judul pada halaman album dan halaman sedang diputar. Hanya disimpan di peramban ini.',
+    secondTitleAuto: 'Otomatis',
+    secondTitleOff: 'Jangan tampilkan',
   },
   playback: {
     title: 'Pemutaran',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'Sampul album online',
     albumCoversHint: 'Izinkan mengambil sampul dari Deezer dan iTunes. Nama album dan artis dikirim ke Deezer dan Apple.',
     musicbrainzHint: 'Izinkan pencarian rilisan di MusicBrainz dan pindaian di Cover Art Archive. Nama album, nama artis, dan durasi lagu dikirim ke MusicBrainz.',
+    vgmdbHint: 'Izinkan editor mencari judul lagu dalam bahasa lain di VGMdb. Durasi lagu pada disk itu hanya dikirim saat pencarian ditekan; pustaka tidak pernah dipindai seluruhnya.',
     precedence: 'File compose / lingkungan memberikan nilai bawaan. Nilai yang disimpan di sini lebih diutamakan.',
     errors: {
       wrongCredentials: 'Nama pengguna atau kata sandi Navidrome salah. Tidak ada yang diubah.',

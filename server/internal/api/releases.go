@@ -94,7 +94,7 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 
 // release answers from the cache when it can. An expired answer is better than none.
 func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, error) {
-	rs, err := cachedSearch(s, "mb-release", id, func() ([]musicbrainz.Release, error) {
+	rs, err := cachedSearch(s, "mb-release-lang", id, func() ([]musicbrainz.Release, error) {
 		r, err := s.releases.Release(ctx, id)
 		if err != nil {
 			return nil, err

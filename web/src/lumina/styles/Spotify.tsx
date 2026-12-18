@@ -75,6 +75,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
           <div className="sp-now-label">{t('lyrics.lumina.spotify.nowPlaying')}</div>
           {track.cover ? <img className="sp-now-cover" src={track.cover} alt="" /> : <div className="sp-now-cover ph" />}
           <div className="sp-now-title">{track.title}</div>
+          {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
           <div className="sp-now-artist">{track.artist}</div>
           {track.album && <div className="sp-now-album">{track.album}</div>}
           {!!lines.length && (

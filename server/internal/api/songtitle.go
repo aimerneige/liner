@@ -10,17 +10,26 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"liner/internal/langtag"
 	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
-// patchSongTitles changes only submitted tracks, across all discs, in one
-// transaction. The only upstream request is a read of the original album.
+// maxSongNames is how many titles a song can have, one per language.
+const maxSongNames = 40
+
+// patchSongTitles replaces the titles of the submitted songs, across all discs,
+// in one transaction. The only upstream request is a read of the original album.
 func (s *Server) patchSongTitles(c *gin.Context) {
-	var in struct {
-		Titles map[string]*string `json:"titles"`
+	type names struct {
+		// Main is the language shown; empty = the file's title.
+		Main   string            `json:"main"`
+		Titles map[string]string `json:"titles"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil || len(in.Titles) == 0 {
+	var in struct {
+		Songs map[string]*names `json:"songs"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || len(in.Songs) == 0 {
 		bad(c, "song titles required")
 		return
 	}
@@ -29,37 +38,43 @@ func (s *Server) patchSongTitles(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	originals := make(map[string]string, len(a.Song))
+	known := make(map[string]bool, len(a.Song))
 	for _, song := range a.Song {
-		originals[song.ID] = song.Title
+		known[song.ID] = true
 	}
-	var reset []string
-	var edits []store.SongTitle
-	for id, value := range in.Titles {
-		original, ok := originals[id]
-		if !ok || id == "" || len(id) > 64 || value == nil {
-			bad(c, "expected a title for a song on this album")
+	var ids []string
+	var rows []store.SongName
+	for id, song := range in.Songs {
+		if !known[id] || id == "" || len(id) > 64 || song == nil || len(song.Titles) > maxSongNames {
+			bad(c, "expected titles for a song on this album")
 			return
 		}
-		title := strings.TrimSpace(*value)
-		if title == "" || title == original {
-			reset = append(reset, id)
-			continue
+		ids = append(ids, id)
+		found := song.Main == ""
+		for lang, title := range song.Titles {
+			title = strings.TrimSpace(title)
+			if langtag.Normalize(lang) != lang || lang == "" {
+				bad(c, "not a language tag: "+lang)
+				return
+			}
+			if title == "" || utf8.RuneCountInString(title) > 512 || strings.ContainsAny(title, "\x00\r\n") {
+				bad(c, "song titles must be a single line of up to 512 characters")
+				return
+			}
+			found = found || lang == song.Main
+			rows = append(rows, store.SongName{SongID: id, Lang: lang, Title: title, Main: lang == song.Main, UpdatedBy: session(c).Username})
 		}
-		if utf8.RuneCountInString(title) > 512 || strings.ContainsAny(title, "\x00\r\n") {
-			bad(c, "song titles must be a single line of up to 512 characters")
+		if !found {
+			bad(c, "the main language has no title")
 			return
 		}
-		edits = append(edits, store.SongTitle{SongID: id, Title: title, UpdatedBy: session(c).Username})
 	}
 	err = s.db.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
-		if len(reset) > 0 {
-			if err := tx.Where("song_id IN ?", reset).Delete(&store.SongTitle{}).Error; err != nil {
-				return err
-			}
+		if err := tx.Where("song_id IN ?", ids).Delete(&store.SongName{}).Error; err != nil {
+			return err
 		}
-		if len(edits) > 0 {
-			return tx.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(edits, 200).Error
+		if len(rows) > 0 {
+			return tx.CreateInBatches(rows, 200).Error
 		}
 		return nil
 	})
@@ -71,32 +86,43 @@ func (s *Server) patchSongTitles(c *gin.Context) {
 }
 
 func (s *Server) applySongTitles(songs []SongView, ids []string) {
-	var rows []store.SongTitle
-	s.db.Select("song_id", "title").Where("song_id IN ?", ids).Find(&rows)
+	var rows []store.SongName
+	s.db.Select("song_id", "lang", "title", "main").Where("song_id IN ?", ids).Find(&rows)
 	if len(rows) == 0 {
 		return
 	}
-	titles := make(map[string]string, len(rows))
+	names := make(map[string][]store.SongName, len(rows))
 	for _, row := range rows {
-		titles[row.SongID] = row.Title
+		names[row.SongID] = append(names[row.SongID], row)
 	}
 	for i := range songs {
-		if title, ok := titles[songs[i].ID]; ok {
-			original := songs[i].Title
-			songs[i].OriginalTitle = &original
-			songs[i].Title = title
+		so := &songs[i]
+		for _, n := range names[so.ID] {
+			if so.Titles == nil {
+				so.Titles = map[string]string{}
+			}
+			so.Titles[n.Lang] = n.Title
+			if n.Main {
+				so.TitleLang = n.Lang
+				if n.Title != so.Title {
+					original := so.Title
+					so.OriginalTitle, so.Title = &original, n.Title
+				}
+			}
 		}
 	}
 }
 
-// Navidrome can only search original tags. Include matching local titles
+// Navidrome can only search original tags. Include matching local titles, in
+// whatever language, also those not shown,
 // without duplicating hits or persisting a second copy of the music library.
 func (s *Server) mergeTitleMatches(ctx context.Context, q string, songs []subsonic.Song, limit int) []subsonic.Song {
 	escaped := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(q)
 	var ids []string
-	s.db.WithContext(ctx).Model(&store.SongTitle{}).
+	s.db.WithContext(ctx).Model(&store.SongName{}).
 		Where("LOWER(title) LIKE LOWER(?) ESCAPE '!'", "%"+escaped+"%").
-		Order(clause.OrderBy{Expression: clause.Expr{SQL: "CASE WHEN LOWER(title) = LOWER(?) THEN 0 ELSE 1 END, song_id", Vars: []any{q}}}).
+		Group("song_id").
+		Order(clause.OrderBy{Expression: clause.Expr{SQL: "MIN(CASE WHEN LOWER(title) = LOWER(?) THEN 0 ELSE 1 END), song_id", Vars: []any{q}}}).
 		Limit(limit).Pluck("song_id", &ids)
 	if len(ids) == 0 {
 		return songs

@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'Dunkel',
     printStyle: 'Erzeugte Drucksachen',
     printStyleHint: 'Gestaltung von Rückseiten, Rücken, Disc-Labels usw. ohne Scan. Ein Album kann in seinen Verpackungseinstellungen einen anderen Stil wählen. Nur in diesem Browser gespeichert.',
+    secondTitle: 'Titel in anderen Sprachen',
+    secondTitleHint: 'Klein unter dem Titel auf Albumseiten und beim Abspielen. Wird nur in diesem Browser gespeichert.',
+    secondTitleAuto: 'Automatisch',
+    secondTitleOff: 'Nicht anzeigen',
   },
   playback: {
     title: 'Wiedergabe',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'Online-Albumcover',
     albumCoversHint: 'Abrufen von Covern bei Deezer und iTunes erlauben. Album- und Künstlernamen werden an Deezer und Apple gesendet.',
     musicbrainzHint: 'Erlaubt die Suche nach Veröffentlichungen in MusicBrainz und nach Scans im Cover Art Archive. Album- und Künstlernamen sowie Titellängen werden an MusicBrainz gesendet.',
+    vgmdbHint: 'Erlaubt Bearbeitern, bei VGMdb nach Titeln in anderen Sprachen zu suchen. Nur beim Suchen werden die Titellängen dieser Disc gesendet; die Bibliothek wird nie durchsucht.',
     precedence: 'Die Compose-Datei / Umgebung liefert die Standardwerte. Ein hier gespeicherter Wert hat Vorrang.',
     errors: {
       wrongCredentials: 'Navidrome-Benutzername oder -Passwort falsch. Es wurde nichts geändert.',

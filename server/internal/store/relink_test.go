@@ -61,7 +61,7 @@ func state(t *testing.T, db *gorm.DB) string {
 		"SELECT id || ' ' || album_id || ' ' || kind FROM extras ORDER BY id",
 		"SELECT song_id || ' ' || content FROM lyrics ORDER BY 1",
 		"SELECT song_id || ' ' || lang || ' ' || content FROM lyric_translations ORDER BY 1",
-		"SELECT song_id || ' ' || title FROM song_titles ORDER BY 1",
+		"SELECT song_id || ' ' || lang || ' ' || title FROM song_names ORDER BY 1",
 		"SELECT song_id || ' ' || kind FROM song_marks ORDER BY 1",
 		"SELECT song_id || ' ' || accompaniment_song_id || ' ' || offset_ms FROM song_accompaniments ORDER BY 1",
 	} {
@@ -83,7 +83,7 @@ func seed(db *gorm.DB) Library {
 	db.Create(&Extra{AlbumID: "A", Kind: "card"})
 	db.Create(&Lyric{SongID: "1", Content: "la"})
 	db.Create(&LyricTranslation{SongID: "1", Lang: "en", Content: "la-en"})
-	db.Create(&SongTitle{SongID: "1", Title: "One"})
+	db.Create(&[]SongName{{SongID: "1", Lang: "en", Title: "One", Main: true}, {SongID: "1", Lang: "ja", Title: "いち"}})
 	db.Create(&SongMark{SongID: "3", Kind: SongKindAccompaniment})
 	db.Create(&SongAccompaniment{SongID: "1", AccompanimentSongID: "3", OffsetMs: 40})
 	db.Create(&Lyric{SongID: "5", Content: "lo"})
@@ -117,7 +117,7 @@ func TestRebuiltNavidrome(t *testing.T) {
 				t.Fatalf("%+v", res)
 			}
 			got := state(t, db)
-			for _, part := range []string{"1' la, 5' lo", "1' en la-en", "1' One", "3' accompaniment", "1' 3' 40", " 2'\n", " mine 3 true\n"} {
+			for _, part := range []string{"1' la, 5' lo", "1' en la-en", "1' en One, 1' ja いち", "3' accompaniment", "1' 3' 40", " 2'\n", " mine 3 true\n"} {
 				if !strings.Contains(got, part) {
 					t.Fatalf("no %q in:\n%s", part, got)
 				}

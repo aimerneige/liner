@@ -881,3 +881,88 @@
   display: inline-flex;
   margin-left: auto;
 }
+
+/* song titles, one language at a time */
+.ed-langs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ed-lang-tabs {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--track);
+  scrollbar-width: none;
+}
+.ed-lang-tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ed-lang-tabs button.on {
+  background: var(--pill);
+  color: var(--text);
+}
+.ed-lang-tabs small {
+  font-weight: 500;
+  color: var(--text-3);
+}
+.ed-lang-bar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.ed-paste svg {
+  vertical-align: -2px;
+}
+.ed-title-row .input:read-only {
+  color: var(--text-2);
+}
+
+/* finding titles in other languages */
+.tf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.tf-head .tf-on {
+  background: var(--pill);
+}
+.tf-row > button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.tf-row .faint {
+  font-size: 12.5px;
+}
+.tf-sets {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.tf-sets section {
+  width: 100%;
+}
+.tf-credit {
+  margin: 0;
+  font-size: 12.5px;
+}

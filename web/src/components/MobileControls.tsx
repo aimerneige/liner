@@ -30,6 +30,7 @@ import { usePlayer } from '../store/player'
 import { Cover } from './Cover'
 import { MobileSheet } from './MobileSheet'
 import { Progress, Volume } from './PlayerBar'
+import { SecondTitle } from './SecondTitle'
 
 export function MobileArtwork({ onLyrics }: { onLyrics: () => void }) {
   const t = useT()
@@ -48,6 +49,7 @@ export function MobileArtwork({ onLyrics }: { onLyrics: () => void }) {
         </button>
         <div className="mobile-song">
           <strong>{song.title}</strong>
+          <SecondTitle song={song} className="second" />
           <span>
             {song.artist} · {song.album}
           </span>

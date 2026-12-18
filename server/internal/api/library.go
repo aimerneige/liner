@@ -44,6 +44,10 @@ type SongView struct {
 	Kind string `json:"kind,omitempty"`
 	// OriginalTitle is present only when the title is overridden in Liner.
 	OriginalTitle *string `json:"originalTitle,omitempty"`
+	// Titles are those given to the song in Liner, by language; TitleLang is
+	// the language of the one in Title, unset while that is the file's.
+	Titles    map[string]string `json:"titles,omitempty"`
+	TitleLang string            `json:"titleLang,omitempty"`
 	// Genre and ISRC help the client tell the song's language
 	Genre string   `json:"genre,omitempty"`
 	ISRC  []string `json:"isrc,omitempty"`

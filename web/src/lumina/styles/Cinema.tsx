@@ -72,6 +72,7 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
         <div className="cn-op-artist">{track.artist}</div>
         <div className="cn-op-rule" />
         <div className="cn-op-title">{track.title}</div>
+        {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
         {track.album && <div className="cn-op-small">{track.album}</div>}
       </div>
 

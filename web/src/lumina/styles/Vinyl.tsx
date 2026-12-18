@@ -144,6 +144,7 @@ function Insert({ track, lyrics, settings }: StyleProps) {
               <b>SIDE A</b>TRACK {String(number).padStart(2, '0')}
             </div>
             <div className="vn-title" title={track.title}>{track.title}</div>
+            {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
             <div className="vn-artist" title={track.artist}>{track.artist}</div>
           </div>
           {track.cover && <div className="vn-photo"><img src={track.cover} alt="" /></div>}

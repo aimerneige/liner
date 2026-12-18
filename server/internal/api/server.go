@@ -23,6 +23,7 @@ import (
 	"liner/internal/musicbrainz"
 	"liner/internal/store"
 	"liner/internal/subsonic"
+	"liner/internal/vgmdb"
 )
 
 type Server struct {
@@ -35,6 +36,7 @@ type Server struct {
 	artistImg *artistimg.Deezer
 	covers    *coverart.Finder
 	releases  *musicbrainz.Client
+	vgmdb     *vgmdb.Client
 	fonts     *fonts.Dir
 	sessions  *sessionCache
 	users     *userCache
@@ -75,6 +77,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		artistImg: artistimg.NewDeezer(),
 		covers:    coverart.New(),
 		releases:  musicbrainz.New(cfg.MaxUploadMB << 20),
+		vgmdb:     vgmdb.New(),
 		fonts:     fonts.NewDir(cfg.FontDir),
 		sessions:  newSessionCache(),
 		users:     newUserCache(),
@@ -145,6 +148,9 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
 	e.PUT("/albums/:id/language", s.putAlbumLanguage)
 	e.PATCH("/albums/:id/song-titles", s.patchSongTitles)
+	e.GET("/albums/:id/titles/vgmdb", s.vgmdbDiscs)
+	e.GET("/albums/:id/titles/vgmdb/:album/:disc", s.vgmdbTitles)
+	e.GET("/albums/:id/titles/musicbrainz", s.releaseTitles)
 	e.PUT("/albums/:id/artists", s.putAlbumArtists)
 	e.POST("/albums/:id/assets", s.uploadAsset)
 	e.DELETE("/assets/:id", s.deleteAsset)

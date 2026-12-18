@@ -1937,6 +1937,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           <i /> PRISM 3D
         </div>
         <div className="pr-t">{track.title}</div>
+        {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
         <div className="pr-a">{track.artist}</div>
       </div>
 

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"liner/internal/langtag"
 	"liner/internal/pace"
 )
 
@@ -91,6 +92,8 @@ type Release struct {
 	Labels    []string `json:"labels"`
 	CatalogNo []string `json:"catalogNo"`
 	Barcode   string   `json:"barcode,omitempty"`
+	// Lang is the language the tracklist is written in, "und" if not stated.
+	Lang string `json:"lang"`
 	// VGMdb is the album's page there, when MusicBrainz knows it.
 	VGMdb string  `json:"vgmdb,omitempty"`
 	Media []Media `json:"media"`
@@ -161,11 +164,15 @@ type mbRelation struct {
 }
 
 type mbRelease struct {
-	ID           string   `json:"id"`
-	Title        string   `json:"title"`
-	Date         string   `json:"date"`
-	Country      string   `json:"country"`
-	Barcode      string   `json:"barcode"`
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Date    string `json:"date"`
+	Country string `json:"country"`
+	Barcode string `json:"barcode"`
+	Text    struct {
+		Language string `json:"language"`
+		Script   string `json:"script"`
+	} `json:"text-representation"`
 	ArtistCredit mbCredit `json:"artist-credit"`
 	LabelInfo    []struct {
 		CatalogNumber string `json:"catalog-number"`
@@ -234,7 +241,7 @@ func credits(rels []mbRelation) map[string][]string {
 func (m *mbRelease) release() Release {
 	r := Release{
 		ID: m.ID, Title: m.Title, Artist: m.ArtistCredit.String(), Date: m.Date, Country: m.Country, Barcode: m.Barcode,
-		Labels: []string{}, CatalogNo: []string{}, Media: []Media{},
+		Labels: []string{}, CatalogNo: []string{}, Media: []Media{}, Lang: langtag.OfRelease(m.Text.Language, m.Text.Script),
 	}
 	for _, l := range m.LabelInfo {
 		if l.CatalogNumber != "[none]" {
@@ -324,6 +331,31 @@ func (c *Client) Release(ctx context.Context, id string) (*Release, error) {
 	}
 	r := m.release()
 	return &r, nil
+}
+
+// Editions are the releases of the same album, the given one among them, with
+// their tracks but without credits. Some have their titles in other languages:
+// foreign editions, and "pseudo-releases" made only to hold a translation.
+func (c *Client) Editions(ctx context.Context, id string) ([]Release, error) {
+	if !IsID(id) {
+		return nil, ErrNotFound
+	}
+	var m mbRelease
+	if err := c.api(ctx, "/release/"+id, url.Values{"inc": {"release-groups"}}, &m); err != nil {
+		return nil, err
+	}
+	var res struct {
+		Releases []mbRelease `json:"releases"`
+	}
+	q := url.Values{"release-group": {m.ReleaseGroup.ID}, "inc": {listInc}, "limit": {"100"}}
+	if err := c.api(ctx, "/release", q, &res); err != nil {
+		return nil, err
+	}
+	out := make([]Release, len(res.Releases))
+	for i := range res.Releases {
+		out[i] = res.Releases[i].release()
+	}
+	return out, nil
 }
 
 var reScan = regexp.MustCompile(`^(\d+|front)(-(250|500|1200))?\.(jpg|jpeg|png|gif)$`)

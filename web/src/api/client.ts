@@ -65,6 +65,7 @@ export interface ServerSettings {
   artistImages: ServerSwitch
   albumCovers: ServerSwitch
   musicbrainz: ServerSwitch
+  vgmdb: ServerSwitch
   llm: LLMSettings
 }
 
@@ -185,6 +186,10 @@ export interface Song {
   title: string
   /** Navidrome title, present only when overridden in Liner. */
   originalTitle?: string
+  /** titles given in Liner by language, shown or not ("und": of no stated one) */
+  titles?: Record<string, string>
+  /** language of the one shown; unset while that is the file's */
+  titleLang?: string
   album: string
   albumId: string
   artist: string
@@ -407,9 +412,28 @@ export interface Release {
   catalogNo: string[]
   barcode?: string
   vgmdb?: string
+  /** language of the tracklist, "und" if not stated */
+  lang?: string
   media: { no: number; format?: string; title?: string; tracks: ReleaseTrack[] }[]
   /** its tracks by the ids of the album's songs */
   songs: Record<string, ReleaseTrack>
+}
+
+/** a disc at VGMdb that may be one of the album's */
+export interface TitleDisc {
+  album: string
+  disc: string
+  catalogNo?: string
+  title: string
+  /** its name is the album's as well */
+  named: boolean
+}
+
+/** the titles of an album's songs in one language, by song id */
+export interface TitleSet {
+  lang: string
+  source?: string
+  titles: Record<string, string>
 }
 
 export const scanUrl = (releaseId: string, file: string) => `/api/releases/${releaseId}/scans/${file}`
@@ -868,7 +892,7 @@ export const api = {
   saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
   clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),
   testLLM: () => request<{ ok: boolean; reply: string }>('POST', '/settings/llm/test'),
-  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
@@ -895,8 +919,16 @@ export const api = {
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
-  saveSongTitles: (id: string, titles: Record<string, string>) =>
-    request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { titles }).then(withExtraDiscs),
+  /** replaces all titles of the songs given; an empty `main` shows the file's */
+  saveSongTitles: (id: string, songs: Record<string, { main: string; titles: Record<string, string> }>) =>
+    request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { songs }).then(withExtraDiscs),
+  vgmdbDiscs: (id: string, no: number, signal?: AbortSignal) =>
+    request<{ discs: TitleDisc[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb` + q({ no }), undefined, signal).then((r) => r.discs),
+  vgmdbTitles: (id: string, no: number, d: TitleDisc, signal?: AbortSignal) =>
+    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb/${d.album}/${d.disc}` + q({ no }), undefined, signal).then((r) => r.sets),
+  /** from the other editions of the album's MusicBrainz release */
+  releaseTitles: (id: string, signal?: AbortSignal) =>
+    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/musicbrainz`, undefined, signal).then((r) => r.sets),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
   /** `songs` are the artist's on albums other than `albums` */
   artist: (id: string) => request<ArtistDetail>('GET', `/artists/${encodeURIComponent(id)}`),

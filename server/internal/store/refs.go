@@ -461,7 +461,7 @@ func loadDataIDs(tx *gorm.DB) (dataIDs, error) {
 		{&Asset{}, "artist_id", "artist_id <> '' AND artist_id NOT LIKE '" + NameIDPrefix + "%' AND artist_id" + notKept, func(id string) { d.artists[id] = true }},
 		{&BookletPage{}, "song_id", "song_id <> '' AND album_id" + notKept, func(id string) { s := d.songs[id]; s.Booklet = true; d.songs[id] = s }},
 		{&Lyric{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Lyrics, s.own = true, true; d.songs[id] = s }},
-		{&SongTitle{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Title, s.own = true, true; d.songs[id] = s }},
+		{&SongName{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Title, s.own = true, true; d.songs[id] = s }},
 		{&SongMark{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Kind, s.own = true, true; d.songs[id] = s }},
 		{&SongAccompaniment{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Accompaniment, s.own = true, true; d.songs[id] = s }},
 		{&SongAccompaniment{}, "accompaniment_song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Accompaniment = true; d.songs[id] = s }},

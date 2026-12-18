@@ -167,7 +167,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 
 | 脚本 | 内容 |
 | --- | --- |
-| `song-titles` | 批量修改歌名、搜索、播放队列、恢复原名并核对 Navidrome 原始标签 |
+| `song-titles` | 批量修改歌名、多种语言的歌名与主要语言、粘贴曲目表、搜索、播放队列、恢复原名并核对 Navidrome 原始标签；VGMdb 的回应是模拟的 |
 | `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
 | `artist-names` | 单曲艺术家与「仅专辑艺术家」开关、合并与拆分同一艺术家的不同名字、专辑正序 / 逆序（会多启动一个 Navidrome） |
 | `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
@@ -222,6 +222,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 ※ |
 | `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
+| `LINER_VGMDB` | `false` | 允许编辑者从 VGMdb 查找其他语言的歌名（会把那张碟片的曲目时长发给 VGMdb），无需密钥 ※ |
 
 ## 手机操作
 
@@ -240,7 +241,11 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 - **发行版本**：编辑页「发行版本」按曲目时长和名称在 MusicBrainz 中查找，也可以输入品番、条码或链接，由编辑者确认。Liner 只保存发行版本的 ID，内容缓存 30 天。专辑名、艺术家、年份和曲名勾选后才会采用；关联后不会自动下载图片，点「获取扫描图」才会访问 Cover Art Archive；扫描图按类型预选用途，再逐张经过和上传相同的裁切。音乐文件不会改动。
 - **艺术家**：照片可以上传，或从 Deezer 自动获取、挑选。
 - **专辑页**：共享布局动画把封面送进 3D 珠宝盒，盒子倾斜后自动开盖；盒盖内侧是歌词本首页；可翻到背面；多碟专辑可切换碟片；点碟片播放，正在播放时碟片带惯性旋转。
-- 管理员可在「专辑 → 编辑 → 歌曲名」一次修改多首歌的显示名称。所有用户都能看到新名称，原名和新名都能搜索。清空输入框或点右侧的恢复按钮，再点「保存歌曲名」，即可恢复 Navidrome 当前的歌名。修改只保存在 Liner 数据库，不写入音乐文件或 Navidrome。在线歌词匹配默认使用原名。
+- **歌名的多种语言**：在「专辑 → 编辑 → 歌曲名」，每首歌可以存多种语言的歌名（界面支持的 15 种语言和罗马字），按语言分栏编辑，也可以粘贴整份曲目表。带星标的一种显示给所有用户，可以整张专辑一起切换，也可以逐首选择；缺这种语言的歌保持原样。只想改个名字时填「自定义名称」，清空即恢复 Navidrome 当前的歌名。原名和每种语言的歌名都能搜索。专辑页和正在播放页会在歌名下方用小字显示另一种语言，可在「设置 → 界面」选择哪一种或关闭。歌名只保存在 Liner 数据库，不写入音乐文件或 Navidrome。识别伴奏和歌曲语言时会参考所有语言的歌名，与当前显示哪一种无关。在线歌词匹配默认使用原名。
+- **查找其他语言的歌名**：歌曲名编辑区的「查找其他语言的歌名」可以从 VGMdb 或 MusicBrainz 获取，选中的歌名先填入编辑框，检查后再保存。
+  - VGMdb 使用它为音乐软件提供的 [CDDB 接口](https://vgmdb.net)，按碟片的曲目时长查找，有日文、罗马字和英文。它的网页不允许程序访问，Liner 不会抓取网页，也不获取图片。只有编辑者点击查找时才会查询那一张碟片；请求按它 `robots.txt` 的要求限速（每 20 秒一次，最多连续 4 次），结果缓存 30 天。默认关闭，由管理员在「设置 → 服务器」打开。
+  - MusicBrainz 取同一张专辑其他版本的曲目表，需要先关联发行版本。
+  - 两边标注的语言不一定准确（例如罗马字常被标成英文），Liner 会据此猜测，导入前可以更正。
 - **专辑封面**：和盒子上印刷的正面分开管理。编辑页「专辑封面」可上传（裁成正方形）、自动获取或挑选，曲库、播放器和歌曲列表都用它；上传歌词本正面不会改动专辑封面。
 - **包装扫描图**：每张印刷品整张扫描上传一次，把线对准纸边和折痕即可切成各个面：歌词本正反面 2 张（背面、正面），封底背卡正反两面各 3 张（左侧脊、背面 / 盒内、右侧脊），OBI 纸带 3 张；内页跨页切成两页。纸盒（Digipak / 纸套）改为外侧 3 张、内侧 2 张。也可以只扫描其中一面（比如单独一条侧脊、OBI 的正面折页或外壳的正面），在切分窗口里选择这张扫描图包含的部分；OBI 和纸质外壳整张保存，单独上传的一面会拼进原有的展开图，其余部分保持不变。没上传的面自动生成；没上传正面时，盒子正面印专辑封面。
 - **自动生成的纸品**：有六种风格，在「设置 → 界面」对照缩略图选默认值（存在浏览器中），也可在专辑的包装设置里单独指定（`packaging.artworkStyle`）。所有风格都按纸张的实际尺寸排版，曲目全部印出：字号和栏数随曲目数调整，过长的标题先缩小再折行，字形从不压扁。
@@ -316,7 +321,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、颜色、liner notes；包装 |
 | PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
 | PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字拆分出去，只留 `main` 即取消合并 |
-| PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
+| PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"songs":{"歌曲ID":{"main":"ja","titles":{"ja":"…","en":"…"}}}}`，替换所提交曲目的全部歌名；`main` 是显示的语言，空字符串表示显示原名 |
+| GET | `/api/albums/:id/titles/vgmdb?no=碟号` | 管理员 | VGMdb 中曲目时长相近的碟片 |
+| GET | `/api/albums/:id/titles/vgmdb/:album/:disc?no=碟号` | 管理员 | 那张碟片各语言的歌名，已对应到歌曲 ID |
+| GET | `/api/albums/:id/titles/musicbrainz` | 管理员 | 已关联发行版本的其他版本里的歌名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 专辑封面（`cover`）、盒子正面（`front`）、歌词本背面、背卡正反面与侧脊（含 `spine_inside` / `spine_right_inside`）、碟面、OBI、纸质外壳（展开图 `slipcase`，上下两面 `slipcase_top` / `slipcase_bottom`） |
 | POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本；附赠物料的单页也用 `/api/booklet/:pageId` 修改和删除 |
@@ -352,6 +360,7 @@ server/
   internal/artistimg   Deezer 艺术家照片
   internal/coverart    Deezer、iTunes 专辑封面
   internal/musicbrainz MusicBrainz 发行版本的匹配、制作人员，Cover Art Archive 扫描图
+  internal/vgmdb       VGMdb 的 CDDB 接口：其他语言的歌名
   internal/pace        对外请求限速
   internal/api         Gin 路由：认证、用户、设置、数据关联、资料库、媒体代理、元数据、歌词本、歌词、伴奏
 web/src

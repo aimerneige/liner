@@ -52,6 +52,8 @@ export interface Track {
   url: string
   fileName: string
   title: string
+  /** the title in another language, shown small (Liner) */
+  altTitle?: string
   artist: string
   album: string
   cover?: string

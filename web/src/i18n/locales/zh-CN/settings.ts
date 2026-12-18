@@ -27,6 +27,10 @@ export const settings = {
     themeDark: '深色',
     printStyle: '自动生成的纸品',
     printStyleHint: '没有上传扫描图的封底、侧脊、盘面等怎么设计。可在专辑的包装设置里单独指定。仅保存在这个浏览器中。',
+    secondTitle: '其他语言的歌名',
+    secondTitleHint: '在专辑页和正在播放页的歌名下方用小字显示。仅保存在这个浏览器中。',
+    secondTitleAuto: '自动选择',
+    secondTitleOff: '不显示',
   },
   playback: {
     title: '播放',
@@ -93,6 +97,7 @@ export const settings = {
     albumCovers: '在线专辑封面',
     albumCoversHint: '允许从 Deezer 和 iTunes 获取封面，专辑名和艺术家名会发送给 Deezer 和 Apple。',
     musicbrainzHint: '允许从 MusicBrainz 查找发行版本，并从 Cover Art Archive 获取扫描图。专辑名、艺术家名和曲目时长会发送给 MusicBrainz。',
+    vgmdbHint: '允许编辑者从 VGMdb 查找其他语言的歌名。只在点击查找时发送那张碟片的曲目时长，不会扫描整个曲库。',
     precedence: 'compose / 环境变量提供默认值；在这里保存后，以这里的值为准。',
     errors: {
       wrongCredentials: 'Navidrome 用户名或密码错误，未做更改。',

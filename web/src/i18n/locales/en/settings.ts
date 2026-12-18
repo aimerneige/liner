@@ -29,6 +29,10 @@ export const settings = {
     themeDark: 'Dark',
     printStyle: 'Generated sheets',
     printStyleHint: 'How back covers, spines, disc labels and the like are designed when there is no scan. An album’s packaging settings can choose another style. Kept in this browser only.',
+    secondTitle: 'Titles in other languages',
+    secondTitleHint: 'Shown small below the title on album pages and while playing. Kept in this browser only.',
+    secondTitleAuto: 'Automatic',
+    secondTitleOff: 'Don’t show',
   },
   playback: {
     title: 'Playback',
@@ -95,6 +99,7 @@ export const settings = {
     albumCovers: 'Online album covers',
     albumCoversHint: 'Allow fetching covers from Deezer and iTunes. Album and artist names are sent to Deezer and Apple.',
     musicbrainzHint: 'Allow finding releases in MusicBrainz and scans in the Cover Art Archive. Album and artist names and track lengths are sent to MusicBrainz.',
+    vgmdbHint: 'Allow editors to find song titles in other languages at VGMdb. Only a search sends that disc’s track lengths; the library is never scanned.',
     precedence: 'The compose file / environment provides defaults. A value saved here takes precedence.',
     errors: {
       wrongCredentials: 'Wrong Navidrome username or password. Nothing was changed.',

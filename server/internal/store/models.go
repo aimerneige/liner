@@ -189,8 +189,21 @@ type SongAccompaniment struct {
 	UpdatedBy  string `gorm:"size:191"`
 }
 
-// SongTitle overrides only the displayed title. The original is always read
-// from Navidrome, so clearing an override picks up any subsequent tag edits.
+// SongName is a song's title in one language, kept in Liner only. Lang is a BCP
+// 47 tag ("ja-Latn" = romaji), or "und" for a title of no stated language. The
+// Main one, if any, is shown in place of the file's, which is always read from
+// Navidrome.
+type SongName struct {
+	SongID    string `gorm:"primaryKey;size:64"`
+	Lang      string `gorm:"primaryKey;size:35"`
+	Title     string `gorm:"size:512"`
+	Main      bool   `gorm:"not null;default:false"`
+	UpdatedAt time.Time
+	UpdatedBy string `gorm:"size:191"`
+}
+
+// SongTitle is what SongName replaced: the only title a song could be given.
+// Links made before that still hold them for undoing.
 type SongTitle struct {
 	SongID    string `gorm:"primaryKey;size:64"`
 	Title     string `gorm:"size:512"`

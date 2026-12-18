@@ -479,6 +479,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       <div className="sx-vignette" />
       <div className="sx-meta">
         <div className="sx-t">{track.title}</div>
+        {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
         <div className="sx-a">{track.artist}</div>
       </div>
       <div className="sx-hint">{t('lyrics.lumina.space.hint')}</div>

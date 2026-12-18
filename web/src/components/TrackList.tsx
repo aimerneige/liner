@@ -9,6 +9,7 @@ import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { discTag } from '../packaging/liner'
 import { Bars } from './QueuePanel'
+import { SecondTitle } from './SecondTitle'
 
 export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: Song) => void }) {
   const t = useT()
@@ -44,6 +45,7 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                 <span className="track-no">{cur ? <Bars playing={playing} /> : s.track || i + 1}</span>
                 <span className="track-main">
                   <span className="track-title">{s.title}</span>
+                  <SecondTitle song={s} className="track-second" />
                   {s.artist !== album.artist && <span className="track-artist">{s.artist}</span>}
                 </span>
                 {s.kind === 'instrumental' ? (

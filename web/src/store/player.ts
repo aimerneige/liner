@@ -391,8 +391,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const byId = new Map(songs.map((s) => [s.id, s]))
       const sync = (s: Song) => {
         const fresh = byId.get(s.id)
-        if (!fresh || (s.title === fresh.title && s.originalTitle === fresh.originalTitle && s.coverUrl === fresh.coverUrl)) return s
-        return { ...s, title: fresh.title, originalTitle: fresh.originalTitle, coverUrl: fresh.coverUrl }
+        if (!fresh || (s.title === fresh.title && s.originalTitle === fresh.originalTitle && s.titleLang === fresh.titleLang && JSON.stringify(s.titles) === JSON.stringify(fresh.titles) && s.coverUrl === fresh.coverUrl)) return s
+        return { ...s, title: fresh.title, originalTitle: fresh.originalTitle, titles: fresh.titles, titleLang: fresh.titleLang, coverUrl: fresh.coverUrl }
       }
       const { queue, index, unshuffled, accompaniment } = get()
       const next = queue.map(sync)

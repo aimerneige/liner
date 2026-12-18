@@ -50,7 +50,9 @@ type Config struct {
 	EnableCoverLookup bool
 	// EnableReleaseLookup allows MusicBrainz and the Cover Art Archive.
 	EnableReleaseLookup bool
-	TrustProxy          bool
+	// EnableVGMdb allows asking VGMdb for song titles (sends track lengths there).
+	EnableVGMdb bool
+	TrustProxy  bool
 	// The LLM that translates lyrics (OpenAI Chat Completions compatible);
 	// administrators can replace it in the settings.
 	LLMEndpoint string
@@ -83,6 +85,7 @@ func Load() Config {
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
 		EnableReleaseLookup:  envBool("LINER_MUSICBRAINZ", true),
+		EnableVGMdb:          envBool("LINER_VGMDB", false),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
 		LLMEndpoint:          env("LINER_LLM_URL", ""),
 		LLMModel:             env("LINER_LLM_MODEL", ""),

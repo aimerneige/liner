@@ -53,6 +53,7 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
         </div>
         <div className="ap-meta">
           <div className="ap-title">{track.title}</div>
+          {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
           <div className="ap-artist">{track.artist}</div>
           {!!lines.length && settings.showSpectrum && <Spectrum variant="mirror" bars={40} color="rgba(255,255,255,.55)" className="ap-spec" />}
         </div>
