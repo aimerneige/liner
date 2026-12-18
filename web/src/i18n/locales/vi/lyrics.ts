@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Màn hình ma trận điểm',
       displaySegment: 'Đèn LED thanh VFD',
       bitmapHint: 'Chế độ đầu đĩa CD dùng bộ chữ ma trận điểm cố định. Cỡ chữ thay đổi theo bội số điểm ảnh nguyên nên một số mức gần nhau sẽ hiển thị giống nhau.',
+      fontFallback: 'Dùng Unifont cho ký tự bị thiếu',
+      fontFallbackHint: 'Khi tắt, ký tự không có trong phông chữ sẽ hiển thị là �.',
       stop: 'Dừng và về đầu bài',
       open: 'Mở khay đĩa CD',
       close: 'Đóng khay đĩa CD',

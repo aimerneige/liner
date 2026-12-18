@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'ドットマトリクス',
       displaySegment: 'セグメント管',
       bitmapHint: 'CD モードは固定のドットフォントです。文字サイズは画素単位で段階的に変わります。',
+      fontFallback: '足りない文字を Unifont で補う',
+      fontFallbackHint: 'オフにすると、フォントにない文字は � と表示されます。',
       stop: '停止して曲の先頭に戻る',
       open: 'トレイを開く',
       close: 'トレイを閉じる',

@@ -17,7 +17,7 @@ import type { StyleProps } from './common'
 import { SpectrumUnit } from './CDMeters'
 import { StereoMeters, VolumeDial } from './HiFi'
 import { fitCanvas, segments } from './segment'
-import { fitGrid, icons, loadFont, matrix, type Font } from './vfd'
+import { digitMetrics, fitGrid, icons, matrix, useFont } from './vfd'
 import { useStore } from '../core/store'
 import './cd.css'
 
@@ -65,21 +65,11 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
   const canvas = useRef<HTMLCanvasElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const paint = useRef<(time: number) => void>(undefined)
-  const [font, setFont] = useState<Font>()
-  const [failed, setFailed] = useState(false)
+  const { font, failed: fontFailed } = useFont()
+  const [noCanvas, setNoCanvas] = useState(false)
+  const failed = fontFailed || noCanvas
   const [elapsed, setElapsed] = useState(0)
   const tubes = useStore((s) => s.settings.cdDisplay === 'segment')
-
-  useEffect(() => {
-    let mounted = true
-    loadFont().then(
-      (loaded) => mounted && setFont(() => loaded),
-      () => mounted && setFailed(true),
-    )
-    return () => {
-      mounted = false
-    }
-  }, [])
 
   useLayoutEffect(() => {
     const box = view.current!
@@ -87,9 +77,11 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
     const bar = slider.current!
     if (tubes) return
     const ctx = el.getContext('2d')
-    if (!ctx) setFailed(true)
+    if (!ctx) setNoCanvas(true)
     if (!ctx || !font) return
     const counter = (time: number) => fmtTime(time).padStart(5, '0')
+    const digit = digitMetrics(font)
+    const inkMiddle = digit.top + digit.ink / 2
     // TRACK 01 ▶ 00:00 in double-size glyphs above the progress row. A narrow
     // deck drops the legend, then halves the glyphs, rather than cropping.
     const tiers = [
@@ -98,10 +90,10 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
       { zoom: 1, legend: true },
       { zoom: 1, legend: false },
     ].map(({ zoom, legend }) => {
-      const cell = 6 * zoom
+      const cell = digit.cell * zoom
       const gap = 2 * zoom
-      const lead = legend ? 30 + 2 * zoom : 0
-      return { zoom, legend, lead, gap, width: lead + number.length * cell + 2 * gap + 7 + 2 * gap + 5 * cell, height: 10 * zoom + 2 }
+      const lead = legend ? 5 * digit.cell + 2 * zoom : 0
+      return { zoom, legend, lead, gap, width: lead + number.length * cell + 2 * gap + 7 + 2 * gap + 5 * cell, height: (digit.ink + 2) * zoom + 2 }
     })
     let tier = tiers[0]
     let grid: ReturnType<typeof fitGrid> | undefined
@@ -111,7 +103,7 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
       if (!grid || !glass) return
       const { cols, rows } = grid
       const { zoom, legend, lead, gap, width, height } = tier
-      const cell = 6 * zoom
+      const cell = digit.cell * zoom
       const clock = counter(time)
       const span = Math.min(cols - 4, Math.max(width, Math.round(cols * 0.87)))
       const start = Math.floor((cols - span) / 2)
@@ -120,13 +112,13 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
       if (!force && key === shown) return
       shown = key
       const m = glass
-      // Ascii ink occupies glyph rows 2 to 9, so centre that band, not the cell.
-      const top = Math.floor((rows - height) / 2) - 2 * zoom
-      const middle = top + 6 * zoom
-      const y = top + 12 * zoom + 1
+      // Centre the band of rows the digits' ink occupies, not the cell.
+      const top = Math.floor((rows - height) / 2) - digit.top * zoom
+      const middle = top + inkMiddle * zoom
+      const y = top + (digit.top + digit.ink + 2) * zoom + 1
       const left = Math.floor((cols - width) / 2)
       m.frame(() => {
-        if (legend) m.label('TRACK', left, middle - 6, 30, 3)
+        if (legend) m.label('TRACK', left, middle - inkMiddle, 5 * digit.cell, 3)
         m.label(number, left + lead, top, number.length * cell, 5, zoom)
         const x = left + lead + number.length * cell + 2 * gap
         if (open) m.label('OPEN', x, top, 4 * cell + 7 + 2 * gap, 5, zoom)

@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Dot matrix',
       displaySegment: 'Segment VFD',
       bitmapHint: 'CD mode uses fixed bitmap glyphs. Size changes in whole pixels, so nearby settings may look identical.',
+      fontFallback: 'Use Unifont for missing characters',
+      fontFallbackHint: 'When off, characters the font lacks show as �.',
       stop: 'Stop and rewind',
       open: 'Open CD tray',
       close: 'Close CD tray',

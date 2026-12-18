@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Punktmatrix',
       displaySegment: 'Segment-VFD',
       bitmapHint: 'Der CD-Modus nutzt feste Bitmap-Zeichen. Die Größe ändert sich in ganzen Pixeln, daher können benachbarte Einstellungen gleich aussehen.',
+      fontFallback: 'Fehlende Zeichen aus Unifont ergänzen',
+      fontFallbackHint: 'Wenn aus, erscheinen in der Schrift fehlende Zeichen als �.',
       stop: 'Stopp und zurückspulen',
       open: 'CD-Lade öffnen',
       close: 'CD-Lade schließen',

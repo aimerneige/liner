@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'ดอตเมทริกซ์',
       displaySegment: 'VFD แบบเซกเมนต์',
       bitmapHint: 'โหมด CD ใช้ตัวอักษรบิตแมปแบบคงที่ ขนาดเปลี่ยนทีละพิกเซลเต็ม ค่าที่ใกล้กันจึงอาจดูเหมือนกัน',
+      fontFallback: 'ใช้ Unifont แทนอักขระที่ขาด',
+      fontFallbackHint: 'เมื่อปิด อักขระที่ไม่มีในฟอนต์จะแสดงเป็น �',
       stop: 'หยุดและกลับไปต้นเพลง',
       open: 'เปิดถาด CD',
       close: 'ปิดถาด CD',

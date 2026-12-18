@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Matrice a punti',
       displaySegment: 'VFD a segmenti',
       bitmapHint: 'La modalità CD usa glifi bitmap fissi. La dimensione cambia a pixel interi, quindi impostazioni vicine possono sembrare uguali.',
+      fontFallback: 'Usa Unifont per i caratteri mancanti',
+      fontFallbackHint: 'Se disattivato, i caratteri assenti dal font appaiono come �.',
       stop: 'Ferma e riavvolgi',
       open: 'Apri il cassetto del CD',
       close: 'Chiudi il cassetto del CD',

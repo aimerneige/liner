@@ -276,6 +276,8 @@ export const lyrics = {
       displayMatrix: '点阵屏',
       displaySegment: '数码管',
       bitmapHint: 'CD 机固定使用点阵字库。字号按整格调整，部分相邻档位显示相同。',
+      fontFallback: '用 Unifont 补充缺字',
+      fontFallbackHint: '关闭后，字体中没有的字显示为 �。',
       stop: '停止并回到开头',
       open: '打开碟仓',
       close: '关闭碟仓',

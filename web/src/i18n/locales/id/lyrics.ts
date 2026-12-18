@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Dot matrix',
       displaySegment: 'VFD segmen',
       bitmapHint: 'Mode CD memakai glif bitmap tetap. Ukuran berubah per piksel utuh, jadi pengaturan yang berdekatan bisa terlihat sama.',
+      fontFallback: 'Gunakan Unifont untuk karakter yang tidak ada',
+      fontFallbackHint: 'Jika dimatikan, karakter yang tidak ada di font tampil sebagai �.',
       stop: 'Berhenti dan kembali ke awal',
       open: 'Buka baki CD',
       close: 'Tutup baki CD',

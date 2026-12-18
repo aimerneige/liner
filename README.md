@@ -53,7 +53,7 @@ Liner 想把它们找回来：
 ### 📀 黑胶唱机与 CD 机
 
 - **黑胶**：唱头随进度从外圈移向内圈，拖动唱头就能定位；停止时唱臂自动收回。
-- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词（字体为 [方舟像素字体](https://github.com/TakWolf/ark-pixel-font) 与 [GNU Unifont](https://unifoundry.com/unifont/index.html)，SIL OFL 1.1）。
+- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词（字体可选 [方舟像素](https://github.com/TakWolf/ark-pixel-font)、[缝合像素](https://github.com/TakWolf/fusion-pixel-font) 或 [GNU Unifont](https://unifoundry.com/unifont/index.html)，SIL OFL 1.1）。
 
 ### 🌐 歌词的获取、编辑与翻译
 

@@ -64,6 +64,10 @@ export type BgMode = 'auto' | 'photo' | 'cover' | 'palette' | 'solid'
 /** how the CD deck's counter is lit: LD-80 dot matrix or seven-segment VFD */
 export type CDDisplayMode = 'matrix' | 'segment'
 
+/** the CD player's dot-matrix fonts, by their own names */
+export const CD_FONTS = { ark: 'Ark Pixel', fusion: 'Fusion Pixel', unifont: 'Unifont' }
+export type CDFontId = keyof typeof CD_FONTS
+
 /** what plays in place of lyrics when a song has none */
 export const SPECTRUM_MODES = ['bars', 'mirror', 'radial', 'ridges', 'spectrogram'] as const
 export type SpectrumMode = typeof SPECTRUM_MODES[number]
@@ -120,6 +124,9 @@ export interface Settings {
   ktvMode: KaraokeMode
   idleVisual: IdleVisual
   cdDisplay: CDDisplayMode
+  cdFont: CDFontId
+  /** take characters Ark or Fusion Pixel lacks from Unifont; off shows a replacement mark */
+  cdFontFallback: boolean
   /** the font list offers the HoYoverse constructed scripts */
   hoyoFonts: boolean
   /** unused in Liner (the player owns volume); kept so lumina code type-checks */
@@ -150,6 +157,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ktvMode: 'track',
   idleVisual: 'auto',
   cdDisplay: 'matrix',
+  cdFont: 'ark',
+  cdFontFallback: true,
   hoyoFonts: true,
   volume: 0.9,
 }
@@ -166,6 +175,7 @@ function restoreSettings(saved: unknown): Settings {
     ...rest,
     idleVisual: restoreVisual(rest.idleVisual),
     styleKeys: restoreStyleKeys(rest.styleKeys),
+    cdFont: rest.cdFont && Object.hasOwn(CD_FONTS, rest.cdFont) ? rest.cdFont : DEFAULT_SETTINGS.cdFont,
     style: selected && Object.hasOwn(STYLE_FONT, selected) ? selected : DEFAULT_SETTINGS.style,
   }
 }

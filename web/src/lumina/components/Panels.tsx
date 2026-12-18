@@ -6,7 +6,7 @@ import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { FontPicker } from './FontPicker'
 import { usePhotos } from '../../store/photos'
-import { useStore, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type Settings } from '../core/store'
+import { useStore, CD_FONTS, DEFAULT_SETTINGS, STYLE_KEYS, type BgMode, type CDFontId, type Settings } from '../core/store'
 import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
 import { STYLE_OPTIONS } from '../styles/options'
@@ -227,6 +227,19 @@ export function SettingsPanel() {
         title={t('lyrics.lumina.settings.fontSection')}
         hint={s.style === 'cd' ? t('lyrics.lumina.cd.bitmapHint') : t('lyrics.lumina.settings.fontHint')}
       >
+        {s.style === 'cd' && (
+          <div className="cd-font">
+            <Seg value={s.cdFont} options={Object.entries(CD_FONTS) as [CDFontId, string][]} onChange={up('cdFont')} />
+            {s.cdFont !== 'unifont' && (
+              <Toggle
+                label={t('lyrics.lumina.cd.fontFallback')}
+                hint={t('lyrics.lumina.cd.fontFallbackHint')}
+                value={s.cdFontFallback}
+                onChange={up('cdFontFallback')}
+              />
+            )}
+          </div>
+        )}
         {opt.font && (
           <>
             <SongLangRow />

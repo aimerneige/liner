@@ -1,7 +1,13 @@
-import fontUrl from './ld80.bin?url'
+import { useEffect, useState } from 'react'
+import arkUrl from './ld80-ark.bin?url'
+import fusionUrl from './ld80-fusion.bin?url'
+import unifontUrl from './ld80-unifont.bin?url'
 import { wordProgress } from '../core/hooks'
+import { useStore, type CDFontId } from '../core/store'
 import { isCJK, tokenize } from '../core/text'
 import type { Word } from '../core/types'
+
+const fontUrls: Record<CDFontId, string> = { ark: arkUrl, fusion: fusionUrl, unifont: unifontUrl }
 
 // Built by scripts/build-vfd-font.py. Keep only offsets for the full repertoire,
 // and decode the glyphs used by this album on demand. No browser text rasterizer.
@@ -10,8 +16,9 @@ export interface Glyph {
   rows: number[]
 }
 export type Font = (char: string) => Glyph
+type Face = (char: string) => Glyph | undefined
 
-function readFont(data: ArrayBuffer): Font {
+function readFace(data: ArrayBuffer): Face {
   const bytes = new DataView(data)
   const offsets = new Map<number, number>()
   const cache = new Map<number, Glyph>()
@@ -23,7 +30,8 @@ function readFont(data: ArrayBuffer): Font {
     i += 4 + (width % 6 === 0 ? 24 : 32)
   }
   return (char) => {
-    const at = offsets.get(char.codePointAt(0)!) ?? offsets.get(0xfffd)!
+    const at = offsets.get(char.codePointAt(0)!)
+    if (at === undefined) return
     let glyph = cache.get(at)
     if (!glyph) {
       const width = bytes.getUint8(at)
@@ -36,18 +44,58 @@ function readFont(data: ArrayBuffer): Font {
   }
 }
 
-let pending: Promise<Font> | undefined
-export function loadFont(url = fontUrl) {
-  return (pending ??= fetch(url)
-    .then(async (res) => {
-      if (!res.ok || !res.body) throw new Error('LD-80 font unavailable')
-      const stream = res.body.pipeThrough(new DecompressionStream('gzip'))
-      return readFont(await new Response(stream).arrayBuffer())
-    })
-    .catch((error) => {
-      pending = undefined
-      throw error
-    }))
+const faces = new Map<string, Promise<Face>>()
+function loadFace(url: string) {
+  let face = faces.get(url)
+  if (!face) {
+    face = fetch(url)
+      .then(async (res) => {
+        if (!res.ok || !res.body) throw new Error('LD-80 font unavailable')
+        const stream = res.body.pipeThrough(new DecompressionStream('gzip'))
+        return readFace(await new Response(stream).arrayBuffer())
+      })
+      .catch((error) => {
+        faces.delete(url)
+        throw error
+      })
+    faces.set(url, face)
+  }
+  return face
+}
+
+/** Characters found in neither face show as the first one's replacement mark. */
+export async function loadFont(id: CDFontId, fallback: boolean, urls = fontUrls): Promise<Font> {
+  const [face, spare] = await Promise.all([
+    loadFace(urls[id]),
+    fallback && id !== 'unifont' ? loadFace(urls.unifont) : undefined,
+  ])
+  // An unusual space is blank, not an unknown character.
+  return (char) => face(char) ?? spare?.(char) ?? face(/\s/.test(char) ? ' ' : '\ufffd')!
+}
+
+/** The bitmap font picked in the settings. The last one stays up while another loads. */
+export function useFont() {
+  const id = useStore((s) => s.settings.cdFont)
+  const fallback = useStore((s) => s.settings.cdFontFallback)
+  const [state, setState] = useState<{ font?: Font; failed: boolean }>({ failed: false })
+  useEffect(() => {
+    let current = true
+    loadFont(id, fallback).then(
+      (font) => current && setState({ font, failed: false }),
+      () => current && setState({ failed: true }),
+    )
+    return () => {
+      current = false
+    }
+  }, [id, fallback])
+  return state
+}
+
+/** Advance of a digit, and the rows its ink starts at and spans: 6, 2, 8 in the 12-dot fonts and 8, 4, 10 in Unifont. */
+export function digitMetrics(font: Font) {
+  const { width, rows } = font('0')
+  const top = rows.findIndex(Boolean)
+  return { cell: width, top, ink: rows.findLastIndex(Boolean) - top + 1 }
 }
 
 export function gridSize(width: number, height: number, dpr: number, scale: number) {
@@ -155,7 +203,7 @@ export function typeset(font: Font, text: string, limit: number, words?: Word[],
     const span = glyphs.reduce((total, glyph) => total + glyph.width, 0)
     const first = chars[0] ?? ''
     const gap = pangu && ((isCJK(prev) && /[A-Za-z0-9]/.test(first)) || (/[A-Za-z0-9]/.test(prev) && isCJK(first))) ? 3 : 0
-    if (row.width + gap + span - (chars.at(-1) === ' ' ? 6 : 0) > limit) flush()
+    if (row.width + gap + span - (chars.at(-1) === ' ' ? glyphs.at(-1)!.width : 0) > limit) flush()
     if (row.width) row.width += gap
     let offset = 0
     for (const [i, glyph] of glyphs.entries()) {
@@ -254,7 +302,9 @@ export function matrix(ctx: CanvasRenderingContext2D, pitch: number, cols: numbe
       while (row.cells.length && row.width + 6 > limit) {
         row.width = row.cells.pop()!.x
       }
-      for (let i = 0; i < 3; i++) dot(x + row.width + 2 * i, y + 9, level)
+      const { top, ink } = digitMetrics(font)
+      const baseline = y + Math.floor((row.height - font('0').rows.length) / 2) + top + ink - 1
+      for (let i = 0; i < 3; i++) dot(x + row.width + 2 * i, baseline, level)
     }
     ink(row, x, y, level, zoom)
   }

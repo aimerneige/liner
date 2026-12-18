@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: '도트 매트릭스',
       displaySegment: '세그먼트 VFD',
       bitmapHint: 'CD 플레이어 모드는 고정 도트 글꼴을 사용합니다. 글자 크기는 픽셀 단위로 조정되므로 인접한 단계가 같게 보일 수 있습니다.',
+      fontFallback: '없는 글자를 Unifont로 보완',
+      fontFallbackHint: '끄면 글꼴에 없는 글자가 �로 표시됩니다.',
       stop: '정지 후 처음으로',
       open: '트레이 열기',
       close: '트레이 닫기',

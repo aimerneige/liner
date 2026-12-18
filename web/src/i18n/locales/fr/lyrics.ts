@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Matrice de points',
       displaySegment: 'VFD à segments',
       bitmapHint: 'Le mode CD utilise des glyphes bitmap fixes. La taille change par pixels entiers, des réglages voisins peuvent donc sembler identiques.',
+      fontFallback: 'Compléter les caractères manquants avec Unifont',
+      fontFallbackHint: 'Si désactivé, les caractères absents de la police s’affichent sous la forme �.',
       stop: 'Arrêter et rembobiner',
       open: 'Ouvrir le tiroir CD',
       close: 'Fermer le tiroir CD',

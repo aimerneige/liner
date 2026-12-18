@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Matricial',
       displaySegment: 'VFD de segmentos',
       bitmapHint: 'O modo CD usa glifos bitmap fixos. O tamanho muda em pixels inteiros, então ajustes próximos podem parecer iguais.',
+      fontFallback: 'Usar Unifont para caracteres ausentes',
+      fontFallbackHint: 'Quando desativado, os caracteres que a fonte não tem aparecem como �.',
       stop: 'Parar e voltar ao início',
       open: 'Abrir a bandeja do CD',
       close: 'Fechar a bandeja do CD',

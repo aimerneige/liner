@@ -244,6 +244,30 @@ await step('segments', async () => {
   await checkRack()
 })
 
+// Each font redraws the monitor and the deck; Unifont needs no fallback for itself.
+await step('fonts', async () => {
+  const pick = async (name, fallback) => {
+    await page.keyboard.press('s')
+    await page.locator('.cd-font .seg button', { hasText: name }).click()
+    const toggle = page.locator('.cd-font .toggle')
+    assert.equal(await toggle.count(), name === 'Unifont' ? 0 : 1)
+    if (fallback !== undefined && (await toggle.evaluate((el) => el.classList.contains('on'))) !== fallback) await toggle.click()
+    await page.waitForTimeout(800)
+    await shot(`font-${name.split(' ')[0]}${fallback === false ? '-bare' : ''}-drawer`)
+    await page.keyboard.press('s')
+    await page.waitForSelector('.drawer', { state: 'detached' })
+    assert.equal(await page.locator('.hf-matrix').getAttribute('data-failed'), 'false')
+    await checkRack()
+    await shot(`font-${name.split(' ')[0]}${fallback === false ? '-bare' : ''}`)
+    return page.locator('.hf-display canvas').evaluate((el) => el.toDataURL())
+  }
+  await pick('Fusion Pixel', true)
+  await pick('Fusion Pixel', false)
+  const unifont = await pick('Unifont')
+  await pick('Ark Pixel', false)
+  assert.notEqual(await pick('Ark Pixel', true), unifont)
+})
+
 await step('mobile', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

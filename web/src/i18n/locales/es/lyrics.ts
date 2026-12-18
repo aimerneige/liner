@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: 'Matriz de puntos',
       displaySegment: 'VFD de segmentos',
       bitmapHint: 'El modo CD usa glifos de mapa de bits fijos. El tamaño cambia en píxeles enteros, así que ajustes cercanos pueden verse iguales.',
+      fontFallback: 'Usar Unifont para los caracteres que falten',
+      fontFallbackHint: 'Si se desactiva, los caracteres que no estén en la fuente se muestran como �.',
       stop: 'Detener y rebobinar',
       open: 'Abrir la bandeja del CD',
       close: 'Cerrar la bandeja del CD',

@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { engine } from '../core/engine'
 import { lineProgress, useLyricState } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import { seekToLine, type StyleProps } from './common'
-import { gridSize, icons, loadFont, matrix, typeset, type Font } from './vfd'
+import { digitMetrics, gridSize, icons, matrix, typeset, useFont } from './vfd'
 import { Tr } from '../components/Tr'
 
 interface DisplayProps extends Pick<StyleProps, 'lyrics' | 'track' | 'settings'> {
@@ -25,34 +25,21 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
   const screen = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const { index } = useLyricState(lyrics)
-  const [font, setFont] = useState<Font>()
-  const [failed, setFailed] = useState(false)
+  const { font, failed: fontFailed } = useFont()
+  const [noCanvas, setNoCanvas] = useState(false)
+  const failed = fontFailed || noCanvas
   const [targets, setTargets] = useState<Target[]>([])
   const { showRoman, showTranslation, pangu, fontScale } = settings
   const { title, artist, album } = track
-
-  useEffect(() => {
-    let mounted = true
-    loadFont().then(
-      (loaded) => {
-        if (mounted) setFont(() => loaded)
-      },
-      () => {
-        if (mounted) setFailed(true)
-      },
-    )
-    return () => {
-      mounted = false
-    }
-  }, [])
 
   useLayoutEffect(() => {
     const view = screen.current!
     const el = canvas.current!
     const ctx = el.getContext('2d')
-    if (!ctx) setFailed(true)
+    if (!ctx) setNoCanvas(true)
     if (!ctx || !font) return
     const lines = lyrics?.lines ?? []
+    const { cell, top: inkTop } = digitMetrics(font)
     let unsubscribe: (() => void) | undefined
 
     let lastSize = ''
@@ -72,20 +59,20 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
       const compact = rows < 112
       const top = compact ? 22 : 39
       const bottom = rows < 86 ? rows - 2 : rows - 21
-      const divider = compact ? 6 * number.length + 7 : Math.max(37, number.length * 12 + 9)
+      const divider = compact ? cell * number.length + 7 : Math.max(5 * cell + 7, number.length * 2 * cell + 9)
       for (let y = 4; y < top - 5; y += 2) dot(divider, y, 2)
-      if (!compact) label('TRACK', 5, 2, 30, 3)
-      label(number, compact ? 4 : Math.floor((divider - number.length * 12) / 2), compact ? 3 : 11, divider, 5, compact ? 1 : 2)
+      if (!compact) label('TRACK', 5, 4 - inkTop, 5 * cell, 3)
+      label(number, compact ? 4 : Math.floor((divider - number.length * 2 * cell) / 2), compact ? 3 : 15 - 2 * inkTop, divider, 5, compact ? 1 : 2)
       label(title, divider + 5, 3, cols - divider - 20, 5)
       if (!compact) label(artist, divider + 5, 20, cols - divider - 20, 3)
       icon(playing ? play : pause, cols - 11, compact ? 6 : 15)
       rule(top - 2)
       if (rows >= 86) {
         const time = fmtTime(duration)
-        const end = cols - 5 - time.length * 6
+        const end = cols - 5 - time.length * cell
         rule(bottom + 1)
         label(compact ? artist : album, 5, bottom + 3, end - 10, 3)
-        label(time, end, bottom + 4, time.length * 6, 4)
+        label(time, end, bottom + 4, time.length * cell, 4)
       }
 
       const height = bottom - top

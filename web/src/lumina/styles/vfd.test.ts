@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import dataUrl from './ld80.bin?url&inline'
-import { gridSize, loadFont, typeset } from './vfd'
+import ark from './ld80-ark.bin?url&inline'
+import fusion from './ld80-fusion.bin?url&inline'
+import unifont from './ld80-unifont.bin?url&inline'
+import { digitMetrics, gridSize, loadFont, typeset } from './vfd'
 
-const font = await loadFont(dataUrl)
+const urls = { ark, fusion, unifont }
+const font = await loadFont('ark', true, urls)
 
 describe('LD-80 bitmap display', () => {
   it('uses the native Ark Pixel and Unifont bitmaps without scaling the glyphs', () => {
@@ -14,6 +17,24 @@ describe('LD-80 bitmap display', () => {
     expect(font('한').width).toBe(16)
     expect(font('한')).not.toBe(font('글'))
     expect(font('\u{10ffff}')).toBe(font('\ufffd'))
+  })
+
+  it('offers each font with or without Unifont behind it', async () => {
+    const bare = await loadFont('ark', false, urls)
+    expect(bare('光')).toBe(font('光'))
+    expect(bare('한')).toBe(bare('\ufffd'))
+    expect(bare('\u2005').rows.some(Boolean)).toBe(false)
+
+    const fused = await loadFont('fusion', false, urls)
+    expect(fused('한').rows).toHaveLength(12)
+    expect(fused('ก')).toBe(fused('\ufffd'))
+    expect((await loadFont('fusion', true, urls))('ก').rows).toHaveLength(16)
+
+    const uni = await loadFont('unifont', false, urls)
+    expect(uni('光').width).toBe(16)
+    expect(uni('ก')).toBe(font('ก'))
+    expect(digitMetrics(bare)).toEqual({ cell: 6, top: 2, ink: 8 })
+    expect(digitMetrics(uni)).toEqual({ cell: 8, top: 4, ink: 10 })
   })
 
   it('aligns mixed scripts and pangu spacing on the same grid', () => {

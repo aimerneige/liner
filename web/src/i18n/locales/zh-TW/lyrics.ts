@@ -278,6 +278,8 @@ export const lyrics = {
       displayMatrix: '點陣螢幕',
       displaySegment: '七段顯示器',
       bitmapHint: 'CD 播放機固定使用點陣字型。字體大小按整格調整，部分相鄰段位顯示相同。',
+      fontFallback: '用 Unifont 補充缺字',
+      fontFallbackHint: '關閉後，字型中沒有的字會顯示為 �。',
       stop: '停止並回到開頭',
       open: '打開光碟托盤',
       close: '關閉光碟托盤',
