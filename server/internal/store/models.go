@@ -19,7 +19,12 @@ type AlbumMeta struct {
 	AlbumID string `gorm:"primaryKey;size:64" json:"albumId"`
 	Title   string `gorm:"size:512" json:"title"`
 	Artist  string `gorm:"size:512" json:"artist"`
-	Year    int    `json:"year"`
+	// ReleaseDate is YYYY, YYYY-MM or YYYY-MM-DD. Year is its year, and all
+	// there is in rows saved before there were dates.
+	ReleaseDate string `gorm:"size:10;not null;default:''" json:"releaseDate"`
+	Year        int    `json:"year"`
+	// Digital: the album was only released online, there is no disc of it.
+	Digital bool   `gorm:"not null;default:false" json:"digital"`
 	Genre   string `gorm:"size:191" json:"genre"`
 	Color   string `gorm:"size:16" json:"color"` // case / spine background
 	Ink     string `gorm:"size:16" json:"ink"`   // spine text colour

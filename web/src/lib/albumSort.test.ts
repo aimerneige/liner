@@ -7,15 +7,16 @@ describe('album sort', () => {
   it('starts with the newest albums, and names from A', () => {
     expect(savedSort()).toBe('newest')
     expect(savedOrder('newest')).toBe('desc')
+    expect(savedOrder('byReleaseDate')).toBe('desc')
     expect(savedOrder('alphabeticalByName')).toBe('asc')
   })
 
   it('remembers a direction for each sort', () => {
-    saveSort('byYear', 'desc')
+    saveSort('alphabeticalByName', 'desc')
     saveSort('newest', 'asc')
     expect(savedSort()).toBe('newest')
     expect(savedOrder('newest')).toBe('asc')
-    expect(savedOrder('byYear')).toBe('desc')
+    expect(savedOrder('alphabeticalByName')).toBe('desc')
     expect(savedOrder('recent')).toBe('desc')
   })
 
@@ -23,8 +24,20 @@ describe('album sort', () => {
     localStorage.setItem('liner.sort', 'nonsense')
     localStorage.setItem('liner.sortOrder', '{')
     expect(savedSort()).toBe('newest')
-    expect(savedOrder('byYear')).toBe('asc')
+    expect(savedOrder('alphabeticalByName')).toBe('asc')
     localStorage.setItem('liner.sortOrder', 'null')
-    expect(savedOrder('byYear')).toBe('asc')
+    expect(savedOrder('alphabeticalByName')).toBe('asc')
+  })
+
+  it('turns sorting by year into sorting by release date', () => {
+    localStorage.setItem('liner.sort', 'byYear')
+    localStorage.setItem('liner.sortOrder', '{"byYear":"asc","newest":"asc"}')
+    expect(savedSort()).toBe('byReleaseDate')
+    expect(savedOrder('byReleaseDate')).toBe('asc')
+    expect(savedOrder('newest')).toBe('asc')
+    // only once: a later choice stays
+    saveSort('byReleaseDate', 'desc')
+    expect(savedSort()).toBe('byReleaseDate')
+    expect(savedOrder('byReleaseDate')).toBe('desc')
   })
 })

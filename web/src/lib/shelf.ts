@@ -54,6 +54,13 @@ export function mergeLayout(albums: Album[], dividers: ShelfDivider[]): ShelfEnt
   return out
 }
 
+/** '' = all, or only the albums with or without a physical edition */
+export type ShelfFormat = '' | 'physical' | 'digital'
+
+/** The albums of one kind; the dividers stay between them. */
+export const ofFormat = (entries: ShelfEntry[], format: ShelfFormat): ShelfEntry[] =>
+  format ? entries.filter((e) => e.kind === 'divider' || !!e.album.digital === (format === 'digital')) : entries
+
 export function toItems(entries: ShelfEntry[]): ShelfItem[] {
   return entries.map((e) =>
     e.kind === 'album'

@@ -23,7 +23,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
-import { useT } from '../i18n'
+import { useI18n } from '../i18n'
+import { fmtReleaseDate } from '../lib/releaseDate'
+import { DigitalMark } from './DigitalMark'
 import { albumCache } from '../lib/cache'
 import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
@@ -62,7 +64,7 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
  * free orbit can be inspected; the disc plays from here.
  */
 export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
-  const t = useT()
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const [detail, setDetail] = useState<AlbumDetail>()
@@ -553,7 +555,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           <div className="cv-titles">
             <div className="cv-kicker">
               {base.genre && <span>{base.genre}</span>}
-              {base.year ? <span>{base.year}</span> : null}
+              {base.releaseDate && <span>{fmtReleaseDate(base.releaseDate, locale)}</span>}
+              {base.digital && <DigitalMark />}
               {detail && <span>{fmtLong(detail.duration)}</span>}
               <span>
                 {getCaseTypeLabel(art.caseType, t).name} · {art.thicknessMm.toFixed(1)} mm

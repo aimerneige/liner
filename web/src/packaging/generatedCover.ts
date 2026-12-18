@@ -8,7 +8,7 @@ import { DISC_FORMAT_MARK, getDiscCountLabel, getDiscFormat, LABEL_INNER_RATIO, 
 import { contrast, coverDesign, coverStyles, getPackagingStyle, opening, packagingPattern, readableOn, type ArtworkDetails, type CoverStyle } from './motifs'
 import { block, escapeXml, fit, joinMeta, svgUrl, text as draw, textRoot, textWidth, trackList, vertical, type TextStyle } from './typeset'
 
-export { artworkPalettes, artworkThemes, coverPaletteIds, getArtworkPalette, getCoverPalettes, getGeneratedCoverStyle, randomCoverStyle, type CoverStyle } from './motifs'
+export { artworkPalettes, artworkThemes, coverPaletteIds, getArtworkPalette, getCoverPalettes, getGeneratedCoverStyle, isCoverPalette, randomCoverStyle, type CoverStyle } from './motifs'
 export { joinMeta } from './typeset'
 
 const UNITS_PER_MM = 5

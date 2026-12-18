@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb 沒有正常回應，請稍後再試。',
     discIncomplete: 'VGMdb 按整張碟片的曲目時長尋找，這張碟片缺少曲目或音軌號。',
     releaseNotLinked: '請先在「發行版本」中連結 MusicBrainz 的發行版本',
+    badReleaseDate: '發行日期的格式應為 2019、2019-06 或 2019-06-19',
     noExactArtist: '找不到名字完全相同的藝人，可以從候選中挑選或手動上載',
     uploadedCover: '這張專輯有上載的封面，請先移除',
     noCoverMatch: '找不到確定配對這張專輯的封面',

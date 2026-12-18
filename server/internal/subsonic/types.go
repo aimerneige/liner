@@ -50,6 +50,13 @@ type DiscTitle struct {
 	Title string `json:"title"`
 }
 
+// ItemDate is a date of which only the year may be known; 0 = unknown.
+type ItemDate struct {
+	Year  int `json:"year,omitempty"`
+	Month int `json:"month,omitempty"`
+	Day   int `json:"day,omitempty"`
+}
+
 // ArtistID3 is one artist of a credit.
 type ArtistID3 struct {
 	ID   string `json:"id"`
@@ -72,6 +79,9 @@ type Album struct {
 	Year       int         `json:"year,omitempty"`
 	Genre      string      `json:"genre,omitempty"`
 	DiscTitles []DiscTitle `json:"discTitles,omitempty"`
+	// OpenSubsonic: from the file's release date tag; Navidrome sends an empty
+	// one without it
+	ReleaseDate *ItemDate `json:"releaseDate,omitempty"`
 	// OpenSubsonic: the release, and which edition it is ("Deluxe")
 	MusicBrainzID string `json:"musicBrainzId,omitempty"`
 	Version       string `json:"version,omitempty"`

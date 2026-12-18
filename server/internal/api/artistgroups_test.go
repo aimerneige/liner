@@ -232,9 +232,9 @@ func TestAlbumOrder(t *testing.T) {
 		}
 	}
 	admin.want(400, "GET", "/api/albums?order=up", nil)
-	for k, l := range s.reversed.lists {
+	for k, l := range s.wholeLists.lists {
 		l.at = time.Now().Add(-time.Hour)
-		s.reversed.lists[k] = l
+		s.wholeLists.lists[k] = l
 	}
 	if got := get("type=newest&order=asc&size=2&offset=2"); got != "a1 false" {
 		t.Error(got)

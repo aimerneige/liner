@@ -109,6 +109,18 @@
   text-overflow: ellipsis;
   cursor: pointer;
 }
+.digital-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.digital-mark > svg {
+  flex: none;
+}
+:is(.acard-artist, .cab-lens) > .digital-mark {
+  margin-inline-end: 0.35em;
+  vertical-align: -0.15em;
+}
 .acard-artist {
   margin-top: 3px;
   font-size: 13px;

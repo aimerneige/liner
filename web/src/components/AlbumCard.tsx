@@ -9,6 +9,7 @@ import type { PlaySource } from '../lib/history'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { Cover } from './Cover'
+import { DigitalMark } from './DigitalMark'
 import { Disc } from './Disc'
 
 export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource }) {
@@ -57,6 +58,7 @@ function AlbumCardImpl({ album, index = 0, source = 'library' }: { album: Album;
         {album.name}
       </div>
       <div className="acard-artist">
+        {album.digital && <DigitalMark icon />}
         {album.artist}
         {album.year ? <span className="faint"> · {album.year}</span> : null}
       </div>

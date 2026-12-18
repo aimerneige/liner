@@ -10,6 +10,9 @@ import (
 	"liner/internal/subsonic"
 )
 
+// byReleaseDate is the one list type Navidrome does not have.
+const byReleaseDate = "byReleaseDate"
+
 // listOrder is the direction Navidrome itself lists this type in: names and
 // years going up, dates and numbers of plays going down.
 func listOrder(typ string) string {
@@ -20,55 +23,40 @@ func listOrder(typ string) string {
 	return "desc"
 }
 
-// reversedLists keeps the lists turned around while they are paged through.
-type reversedLists struct {
+// wholeLists keeps the lists that were read whole while they are paged through.
+type wholeLists struct {
 	mu    sync.Mutex
-	lists map[string]reversedList
+	lists map[string]wholeList
 }
 
-type reversedList struct {
+type wholeList struct {
 	at     time.Time
 	albums []subsonic.Album
 }
 
-const reversedAge = 10 * time.Minute
+const wholeListAge = 10 * time.Minute
 
-// reversedAlbums is a page of Navidrome's list from the end. Navidrome can
-// neither turn a list around nor say how long it is, so it is read whole for
-// the first page; the later ones come from what was read then.
-func (s *Server) reversedAlbums(ctx context.Context, typ string, size, offset int, extra url.Values) ([]subsonic.Album, error) {
+// wholeList is a page of a list Navidrome cannot page through itself. It is
+// read for the first page; the later ones come from what was read then.
+func (s *Server) wholeList(name string, size, offset int, read func() ([]subsonic.Album, error)) ([]subsonic.Album, error) {
 	cr := s.creds()
-	key := cr.Base + "\x00" + cr.User + "\x00" + typ + "\x00" + extra.Encode()
-	r := &s.reversed
+	key := cr.Base + "\x00" + cr.User + "\x00" + name
+	r := &s.wholeLists
 	r.mu.Lock()
 	l, ok := r.lists[key]
 	r.mu.Unlock()
-	if offset == 0 || !ok || time.Since(l.at) > reversedAge {
-		var all []subsonic.Album
-		seen := map[string]bool{}
-		for at := 0; ; at += libraryPage {
-			page, err := s.sub.AlbumList(ctx, cr, typ, libraryPage, at, extra)
-			if err != nil {
-				return nil, err
-			}
-			for _, a := range page {
-				if !seen[a.ID] { // moved while it was read
-					seen[a.ID] = true
-					all = append(all, a)
-				}
-			}
-			if len(page) < libraryPage {
-				break
-			}
+	if offset == 0 || !ok || time.Since(l.at) > wholeListAge {
+		all, err := read()
+		if err != nil {
+			return nil, err
 		}
-		slices.Reverse(all)
-		l = reversedList{time.Now(), all}
+		l = wholeList{time.Now(), all}
 		r.mu.Lock()
 		if r.lists == nil {
-			r.lists = map[string]reversedList{}
+			r.lists = map[string]wholeList{}
 		}
 		for k, x := range r.lists {
-			if time.Since(x.at) > reversedAge {
+			if time.Since(x.at) > wholeListAge {
 				delete(r.lists, k)
 			}
 		}
@@ -77,4 +65,36 @@ func (s *Server) reversedAlbums(ctx context.Context, typ string, size, offset in
 	}
 	n := len(l.albums)
 	return l.albums[min(offset, n):min(offset+size, n)], nil
+}
+
+// allAlbums reads one of Navidrome's lists to its end.
+func (s *Server) allAlbums(ctx context.Context, typ string, extra url.Values) ([]subsonic.Album, error) {
+	cr := s.creds()
+	var all []subsonic.Album
+	seen := map[string]bool{}
+	for at := 0; ; at += libraryPage {
+		page, err := s.sub.AlbumList(ctx, cr, typ, libraryPage, at, extra)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range page {
+			if !seen[a.ID] { // moved while it was read
+				seen[a.ID] = true
+				all = append(all, a)
+			}
+		}
+		if len(page) < libraryPage {
+			return all, nil
+		}
+	}
+}
+
+// reversedAlbums is a page of Navidrome's list from the end. Navidrome can
+// neither turn a list around nor say how long it is.
+func (s *Server) reversedAlbums(ctx context.Context, typ string, size, offset int, extra url.Values) ([]subsonic.Album, error) {
+	return s.wholeList(typ+"\x00"+extra.Encode(), size, offset, func() ([]subsonic.Album, error) {
+		all, err := s.allAlbums(ctx, typ, extra)
+		slices.Reverse(all)
+		return all, err
+	})
 }

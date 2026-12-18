@@ -30,6 +30,9 @@ export const artworkPalettes = [
 /** 从上传封面取色的两套配色；与固定配色合计，与图形主题数量一致。 */
 export const coverPaletteIds = ['coverLight', 'coverDark'] as const
 
+/** one of the palettes made from the cover's colours, which only work with those saved */
+export const isCoverPalette = (id?: string) => coverPaletteIds.some((x) => x === id)
+
 export type CoverStyle = { id: ArtworkTheme; color: string; ink: string; accent: string }
 export type ArtworkDetails = Pick<Album, 'title' | 'artist' | 'year' | 'genre' | 'color' | 'ink' | 'coverUrl' | 'discs' | 'caseType' | 'spineWidthMm' | 'caseThicknessMm' | 'obiText' | 'obiDimensions' | 'obiEnabled' | 'artworkScreen' | 'artworkPattern' | 'artworkTheme' | 'artworkPalette' | 'coverSwatches'>
 export type Palette = { id: ArtworkPalette; color: string; ink: string; accent: string }

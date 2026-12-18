@@ -62,7 +62,7 @@ type Server struct {
 	tags *tagEditor
 	// albumShelf: the library's albums for the statistics page
 	albumShelf albumShelf
-	reversed   reversedLists
+	wholeLists wholeLists
 }
 
 func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {

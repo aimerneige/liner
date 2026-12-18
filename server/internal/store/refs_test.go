@@ -218,3 +218,15 @@ func BenchmarkSyncLibrary(b *testing.B) {
 		}
 	}
 }
+
+// Each of these alone is worth keeping when its album leaves Navidrome.
+func TestMetaEdited(t *testing.T) {
+	if metaEdited(AlbumMeta{AlbumID: "A"}) {
+		t.Error("nothing was edited")
+	}
+	for _, m := range []AlbumMeta{{ReleaseDate: "2019-06-19"}, {Year: 2019}, {Digital: true}} {
+		if !metaEdited(m) {
+			t.Errorf("%+v", m)
+		}
+	}
+}

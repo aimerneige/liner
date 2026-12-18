@@ -6,6 +6,9 @@ export type ScanTarget = 'cover' | SheetKind | `disc:${number}`
 
 export const targetDisc = (t: ScanTarget) => (t.startsWith('disc:') ? Number(t.slice(5)) : undefined)
 
+/** The release has no disc of any kind. */
+export const onlyDigital = (r: Pick<Release, 'media'>) => r.media.length > 0 && r.media.every((m) => m.format === 'Digital Media')
+
 /** types that are no finished picture of a part */
 const UNUSABLE = ['Raw/Unedited', 'Watermark', 'Matrix/Runout']
 

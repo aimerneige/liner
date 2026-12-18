@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'O VGMdb não respondeu corretamente. Tente novamente mais tarde.',
     discIncomplete: 'O VGMdb busca pela duração de todas as faixas de um disco. Neste faltam faixas ou números de faixa.',
     releaseNotLinked: 'Primeiro vincule o álbum à edição do MusicBrainz em “Edição”',
+    badReleaseDate: 'Informe a data de lançamento como 2019, 2019-06 ou 2019-06-19',
     noExactArtist: 'Nenhum artista tem exatamente este nome; escolha um candidato ou envie uma imagem',
     uploadedCover: 'Este álbum tem uma capa enviada; remova-a primeiro',
     noCoverMatch: 'Nenhuma capa corresponde com certeza a este álbum',

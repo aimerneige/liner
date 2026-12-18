@@ -2,7 +2,8 @@ import { Check, Download, ExternalLink, Images, Search, Unlink } from 'lucide-re
 import { useEffect, useMemo, useState } from 'react'
 import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
-import { filledTargets, guessTargets, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { filledTargets, guessTargets, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { tellsMore } from '../lib/releaseDate'
 import { allTitles } from '../lib/songTitles'
 import { UNKNOWN_LANG } from '../lyrics/langs'
 import { caseArt } from '../packaging/caseArt'
@@ -26,7 +27,9 @@ export type ImportScan = (target: ScanTarget, file: File, batch: Batch) => Promi
 export interface MetaPatch {
   title?: string
   artist?: string
-  year?: string
+  releaseDate?: string
+  /** only released online */
+  digital?: boolean
 }
 
 interface Props {
@@ -185,22 +188,23 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
   const t = useT()
   const [on, setOn] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState(false)
-  const year = release.date?.slice(0, 4) ?? ''
+  const digital = !album.digital && onlyDigital(release)
   const fields = (
     [
       ['title', t('packaging.editor.meta.albumTitle'), album.name, release.title],
       ['artist', t('packaging.editor.meta.artist'), album.artist, release.artist],
-      ['year', t('packaging.editor.meta.year'), album.year ? String(album.year) : '', year],
+      ['releaseDate', t('packaging.editor.meta.releaseDate'), album.releaseDate ?? '', release.date],
     ] as const
-  ).filter(([, , mine, theirs]) => theirs && theirs !== mine)
+  ).filter(([key, , mine, theirs]) => (key === 'releaseDate' ? tellsMore(mine, theirs) : theirs && theirs !== mine))
   const songs = album.discs.flatMap((d) => d.tracks).filter((s) => release.songs[s.id]?.title && !allTitles(s).includes(release.songs[s.id].title))
-  if (!fields.length && !songs.length) return null
+  if (!fields.length && !songs.length && !digital) return null
 
   const apply = async () => {
     setBusy(true)
     try {
       const meta: MetaPatch = {}
       for (const [key, , , theirs] of fields) if (on[key]) meta[key] = theirs
+      if (on.digital) meta.digital = true
       const titles = on.songs ? Object.fromEntries(songs.map((s) => [s.id, release.songs[s.id].title])) : {}
       await onApply(meta, titles, release.lang || UNKNOWN_LANG)
       setOn({})
@@ -229,6 +233,15 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
           </span>
         </label>
       ))}
+      {digital && (
+        <label className="ed-check rel-diff">
+          {box('digital')}
+          <span>
+            {t('library.digital')}
+            <small>{t('packaging.editor.meta.digitalHint')}</small>
+          </span>
+        </label>
+      )}
       {songs.length > 0 && (
         <>
           <label className="ed-check rel-diff">

@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -63,14 +64,18 @@ type AlbumView struct {
 	Artist   string `json:"artist"`
 	ArtistID string `json:"artistId,omitempty"`
 	// Artists are the people Artist names: more than one for a joint credit
-	Artists   []ArtistRef `json:"artists"`
-	Year      int         `json:"year,omitempty"`
-	Genre     string      `json:"genre,omitempty"`
-	SongCount int         `json:"songCount"`
-	Duration  int         `json:"duration"`
-	Created   string      `json:"created,omitempty"`
-	Starred   bool        `json:"starred"`
-	CoverURL  string      `json:"coverUrl"`
+	Artists []ArtistRef `json:"artists"`
+	// ReleaseDate is YYYY, YYYY-MM or YYYY-MM-DD, and Year its year
+	ReleaseDate string `json:"releaseDate,omitempty"`
+	Year        int    `json:"year,omitempty"`
+	// Digital: only released online, marked by hand
+	Digital   bool   `json:"digital,omitempty"`
+	Genre     string `json:"genre,omitempty"`
+	SongCount int    `json:"songCount"`
+	Duration  int    `json:"duration"`
+	Created   string `json:"created,omitempty"`
+	Starred   bool   `json:"starred"`
+	CoverURL  string `json:"coverUrl"`
 	// Navidrome's cover, always set (CoverURL may be an uploaded replacement)
 	SourceCoverURL string `json:"sourceCoverUrl"`
 	// the uploaded front of the case (booklet front), when it is not the album cover
@@ -126,10 +131,10 @@ type DiscView struct {
 type AlbumDetail struct {
 	AlbumView
 	Original struct {
-		Name   string `json:"name"`
-		Artist string `json:"artist"`
-		Year   int    `json:"year,omitempty"`
-		Genre  string `json:"genre,omitempty"`
+		Name        string `json:"name"`
+		Artist      string `json:"artist"`
+		ReleaseDate string `json:"releaseDate,omitempty"`
+		Genre       string `json:"genre,omitempty"`
 	} `json:"original"`
 	// ArtistsTagged: Artists comes from the file's tags, not from Liner
 	ArtistsTagged bool `json:"artistsTagged,omitempty"`
@@ -219,10 +224,12 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 
 func (x albumExtras) view(a subsonic.Album) AlbumView {
 	v := AlbumView{
-		ID: a.ID, Name: a.Name, Artist: a.Artist, ArtistID: a.ArtistID, Year: a.Year, Genre: a.Genre,
+		ID: a.ID, Name: a.Name, Artist: a.Artist, ArtistID: a.ArtistID, Genre: a.Genre,
 		SongCount: a.SongCount, Duration: a.Duration, Created: a.Created, Starred: a.Starred != "",
 		CoverURL: coverURL(a.CoverArt), SourceCoverURL: coverURL(a.CoverArt),
 	}
+	v.ReleaseDate = albumReleaseDate(&a, x.meta[a.ID])
+	v.Year = releaseYear(v.ReleaseDate)
 	if m, ok := x.meta[a.ID]; ok {
 		if m.Title != "" {
 			v.Name = m.Title
@@ -230,14 +237,11 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 		if m.Artist != "" {
 			v.Artist = m.Artist
 		}
-		if m.Year != 0 {
-			v.Year = m.Year
-		}
 		if m.Genre != "" {
 			v.Genre = m.Genre
 		}
 		v.Color, v.Ink = m.Color, m.Ink
-		v.Language = m.Language
+		v.Language, v.Digital = m.Language, m.Digital
 		if m.Packaging != "" {
 			v.Packaging = json.RawMessage(m.Packaging)
 		}
@@ -269,6 +273,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 var listTypes = map[string]bool{
 	"newest": true, "recent": true, "frequent": true, "random": true, "highest": true,
 	"alphabeticalByName": true, "alphabeticalByArtist": true, "starred": true, "byYear": true, "byGenre": true,
+	byReleaseDate: true,
 }
 
 func (s *Server) listAlbums(c *gin.Context) {
@@ -297,7 +302,9 @@ func (s *Server) listAlbums(c *gin.Context) {
 	}
 	var albums []subsonic.Album
 	var err error
-	if order == listOrder(typ) || typ == "random" {
+	if typ == byReleaseDate {
+		albums, err = s.albumsByReleaseDate(c, order, size, max(offset, 0))
+	} else if order == listOrder(typ) || typ == "random" {
 		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
 	} else if typ == "byYear" {
 		// Navidrome turns the years around when the first is the later one
@@ -341,7 +348,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
 	d.CanEditFiles = s.isAdmin(session(c)) && s.tags.ready()
 	d.ArtistsTagged = taggedArtists(a, d.Artist)
-	d.Original.Name, d.Original.Artist, d.Original.Year, d.Original.Genre = a.Name, a.Artist, a.Year, a.Genre
+	d.Original.Name, d.Original.Artist, d.Original.ReleaseDate, d.Original.Genre = a.Name, a.Artist, sourceReleaseDate(a), a.Genre
 	if m, ok := x.meta[id]; ok {
 		d.Notes, d.ObiText, d.ReleaseID = m.Notes, m.ObiText, m.ReleaseID
 	}
@@ -534,7 +541,7 @@ func (s *Server) getArtist(c *gin.Context) {
 	for i, al := range list {
 		albums[i] = x.view(al)
 	}
-	sort.SliceStable(albums, func(i, j int) bool { return albums[i].Year > albums[j].Year })
+	slices.SortStableFunc(albums, func(a, b AlbumView) int { return compareReleaseDates(a.ReleaseDate, b.ReleaseDate, true) })
 	songs, err := s.artistSongs(c, a, ids)
 	if err != nil {
 		fail(c, err)

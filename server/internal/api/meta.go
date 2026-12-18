@@ -31,16 +31,20 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 func (s *Server) putAlbumMeta(c *gin.Context) {
 	var body struct {
-		Title   string `json:"title"`
-		Artist  string `json:"artist"`
-		Year    int    `json:"year"`
-		Genre   string `json:"genre"`
-		Color   string `json:"color"`
-		Ink     string `json:"ink"`
-		Notes   string `json:"notes"`
-		ObiText string `json:"obiText"`
+		Title  string `json:"title"`
+		Artist string `json:"artist"`
+		// absent: only the year is said
+		ReleaseDate *string `json:"releaseDate"`
+		Year        int     `json:"year"`
+		Genre       string  `json:"genre"`
+		Color       string  `json:"color"`
+		Ink         string  `json:"ink"`
+		Notes       string  `json:"notes"`
+		ObiText     string  `json:"obiText"`
 		// absent keeps the album's language
 		Language *string `json:"language"`
+		// absent keeps the mark
+		Digital *bool `json:"digital"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		bad(c, err.Error())
@@ -56,18 +60,34 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 			return
 		}
 	}
+	date, year := "", body.Year
+	if body.ReleaseDate != nil {
+		year = 0
+		if strings.TrimSpace(*body.ReleaseDate) != "" {
+			var ok bool
+			if date, ok = parseReleaseDate(*body.ReleaseDate); !ok {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "the release date must be YYYY, YYYY-MM or YYYY-MM-DD", "code": "badReleaseDate"})
+				return
+			}
+			year = releaseYear(date)
+		}
+	}
 	m := store.AlbumMeta{
 		AlbumID: c.Param("id"), Title: strings.TrimSpace(body.Title), Artist: strings.TrimSpace(body.Artist),
-		Year: body.Year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
+		ReleaseDate: date, Year: year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
 		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText),
 		UpdatedBy: session(c).Username, UpdatedAt: time.Now(),
 	}
 	// packaging (PUT /packaging) and shelf_order (PUT /shelf/order) have their
 	// own endpoints and must survive metadata edits
-	cols := []string{"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by"}
+	cols := []string{"title", "artist", "release_date", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by"}
 	if body.Language != nil {
 		m.Language = *body.Language
 		cols = append(cols, "language")
+	}
+	if body.Digital != nil {
+		m.Digital = *body.Digital
+		cols = append(cols, "digital")
 	}
 	err := s.db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "album_id"}},

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, type Album, type ShelfDivider } from '../api/client'
 import { DividerEditor } from '../components/DividerEditor'
-import { albumEntry, dividerEntry, mergeLayout, moveEntry, sortAlbums, toItems, type ShelfEntry } from '../lib/shelf'
+import { albumEntry, dividerEntry, mergeLayout, moveEntry, ofFormat, sortAlbums, toItems, type ShelfEntry, type ShelfFormat } from '../lib/shelf'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useT } from '../i18n'
@@ -13,6 +13,12 @@ import { Select } from '../components/Select'
 
 /** The whole cabinet, kept across navigations so returning is instant. */
 const memo: { entries: ShelfEntry[] | null } = { entries: null }
+
+const FORMAT = 'liner.cabinetFormat'
+const savedFormat = (): ShelfFormat => {
+  const v = localStorage.getItem(FORMAT)
+  return v === 'physical' || v === 'digital' ? v : ''
+}
 
 async function loadAll(): Promise<ShelfEntry[]> {
   const shelf = api.shelf().then(
@@ -49,12 +55,20 @@ export default function CabinetPage() {
   const [loading, setLoading] = useState(!memo.entries)
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState('')
+  const [chosenFormat, setChosenFormat] = useState(savedFormat)
   const [arranging, setArranging] = useState(false)
   const [open, setOpen] = useState<{ album: Album; from: DOMRect } | null>(null)
   const [editing, setEditing] = useState<{ id: string; from: DOMRect } | null>(null)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const saveTimer = useRef(0)
   const albums = useMemo(() => entries.flatMap((e) => (e.kind === 'album' ? [e.album] : [])), [entries])
+  // the choice is only there while it makes a difference
+  const hasFormats = useMemo(() => albums.some((a) => a.digital) && albums.some((a) => !a.digital), [albums])
+  const format = hasFormats ? chosenFormat : ''
+  const setFormat = (v: ShelfFormat) => {
+    localStorage.setItem(FORMAT, v)
+    setChosenFormat(v)
+  }
   const [params, setParams] = useSearchParams()
   const openId = params.get('open')
 
@@ -75,6 +89,11 @@ export default function CabinetPage() {
   // /cabinet?open=<id> (from the album page): find the spine, pull it out
   useEffect(() => {
     if (loading || !openId) return
+    if (format && albums.some((a) => a.id === openId && !!a.digital !== (format === 'digital'))) {
+      // it is one of those left out: show all, and come back here
+      setChosenFormat('')
+      return
+    }
     setParams({}, { replace: true })
     const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(openId)}"]`)
     const album = albums.find((a) => a.id === openId)
@@ -82,7 +101,7 @@ export default function CabinetPage() {
     el.scrollIntoView({ block: 'center', behavior: 'smooth' })
     // not cancelled on re-run: clearing the parameter re-runs this effect
     window.setTimeout(() => el.isConnected && setOpen({ album, from: el.getBoundingClientRect() }), 650)
-  }, [loading, openId, albums, setParams])
+  }, [loading, openId, albums, setParams, format])
 
   const genres = useMemo(() => {
     const n = new Map<string, number>()
@@ -93,11 +112,14 @@ export default function CabinetPage() {
   // filtering shows the matching albums without the dividers
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (arranging || (!q && !genre)) return entries
-    return albums
+    if (arranging) return entries
+    const kept = ofFormat(entries, format)
+    if (!q && !genre) return kept
+    return kept
+      .flatMap((e) => (e.kind === 'album' ? [e.album] : []))
       .filter((a) => (!genre || a.genre === genre) && (!q || `${a.name} ${a.artist}`.toLowerCase().includes(q)))
       .map(albumEntry)
-  }, [entries, albums, query, genre, arranging])
+  }, [entries, format, query, genre, arranging])
 
   const save = (next: ShelfEntry[]) => {
     window.clearTimeout(saveTimer.current)
@@ -174,6 +196,19 @@ export default function CabinetPage() {
               <Search size={15} />
               <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('library.cabinet.searchPlaceholder')} />
             </label>
+            {hasFormats && (
+              <Select
+                style={{ width: 150 }}
+                aria-label={t('library.cabinet.format')}
+                value={format}
+                onChange={setFormat}
+                options={[
+                  { value: '', label: t('library.cabinet.allFormats') },
+                  { value: 'physical', label: t('library.cabinet.physical') },
+                  { value: 'digital', label: t('library.digital') },
+                ]}
+              />
+            )}
             {genres.length > 1 && (
               <Select
                 style={{ width: 150 }}

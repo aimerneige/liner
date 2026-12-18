@@ -27,7 +27,7 @@ import {
 import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { DISC_FORMATS } from '../packaging/disc'
-import { artworkPalettes, artworkThemes, getCoverPalettes } from '../packaging/generatedCover'
+import { artworkPalettes, artworkThemes, getCoverPalettes, isCoverPalette } from '../packaging/generatedCover'
 import {
   getCaseTypeLabel,
   getDiscFormatLabel,
@@ -73,6 +73,7 @@ import { targetDisc } from '../lib/release'
 import './editor.css'
 import { Select } from './Select'
 import { TitlesEditor } from './TitlesEditor'
+import { useCoverSwatches } from './useCoverSwatches'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
 import { SONG_LANGS, isSongLang, type SongLang } from '../lumina/core/songLang'
 
@@ -151,11 +152,11 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   }
   const applyDetails = async (meta: MetaPatch, titles: Record<string, string>, lang: string) => {
     const o = album.original
-    const same = (key: keyof MetaPatch) => meta[key] === String({ title: o.name, artist: o.artist, year: o.year ?? '' }[key])
+    const own = { title: o.name, artist: o.artist, releaseDate: o.releaseDate ?? '' }
     if (Object.keys(meta).length) {
       const f = { ...metaOverrides(album), ...meta }
-      for (const key of ['title', 'artist', 'year'] as const) if (same(key)) f[key] = ''
-      await api.saveAlbumMeta(album.id, { ...f, year: Number(f.year) || 0 })
+      for (const key of ['title', 'artist', 'releaseDate'] as const) if (meta[key] === own[key]) f[key] = ''
+      await api.saveAlbumMeta(album.id, f)
     }
     if (Object.keys(titles).length) {
       const songs = album.discs.flatMap((d) => d.tracks)
@@ -172,7 +173,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   const parts: Record<string, React.ReactNode> = {
     'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} />,
     // the form starts over when its values were changed elsewhere
-    'ed-meta': <MetaForm key={`${album.name}\n${album.artist}\n${album.year}`} album={album} onSaved={refresh} />,
+    'ed-meta': <MetaForm key={[album.name, album.artist, album.releaseDate, album.digital].join('\n')} album={album} onSaved={refresh} />,
     'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,
@@ -210,7 +211,8 @@ const metaOverrides = (album: AlbumDetail) => {
   return {
     title: album.name !== o.name ? album.name : '',
     artist: album.artist !== o.artist ? album.artist : '',
-    year: album.year && album.year !== o.year ? String(album.year) : '',
+    releaseDate: album.releaseDate && album.releaseDate !== o.releaseDate ? album.releaseDate : '',
+    digital: !!album.digital,
     genre: album.genre && album.genre !== o.genre ? album.genre : '',
     color: album.color ?? '',
     ink: album.ink ?? '',
@@ -227,12 +229,12 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
   const [names, setNames] = useState<string>()
   const split = (album.artists ?? []).map((a) => a.name).join('\n')
   const [saving, setSaving] = useState(false)
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
+  const set = (k: Exclude<keyof typeof f, 'digital'>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
 
   const save = async () => {
     setSaving(true)
     try {
-      await api.saveAlbumMeta(album.id, { ...f, year: Number(f.year) || 0 })
+      await api.saveAlbumMeta(album.id, f)
       if (names !== undefined) await api.saveAlbumArtists(album.id, names.split('\n'))
       await onSaved()
       setNames(undefined)
@@ -267,12 +269,20 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
         <small className="faint">{t(album.artistsTagged ? 'packaging.editor.meta.artistSplitTagged' : 'packaging.editor.meta.artistSplitHint')}</small>
       </label>
       <label className="field">
-        {t('packaging.editor.meta.year')}
-        <input className="input" value={f.year} onChange={set('year')} placeholder={o.year ? String(o.year) : ''} inputMode="numeric" />
+        {t('packaging.editor.meta.releaseDate')}
+        <input className="input" name="releaseDate" value={f.releaseDate} onChange={set('releaseDate')} placeholder={o.releaseDate ?? 'YYYY-MM-DD'} maxLength={10} />
+        <small className="faint">{t('packaging.editor.meta.releaseDateHint')}</small>
       </label>
       <label className="field">
         {t('packaging.editor.meta.genre')}
         <input className="input" value={f.genre} onChange={set('genre')} placeholder={o.genre} />
+      </label>
+      <label className="ed-check span2">
+        <input type="checkbox" name="digital" checked={f.digital} onChange={(e) => setF({ ...f, digital: e.target.checked })} />
+        <span>
+          {t('library.digital')}
+          <small className="faint">{t('packaging.editor.meta.digitalHint')}</small>
+        </span>
       </label>
       <label className="field">
         {t('packaging.editor.meta.caseColor')}
@@ -446,6 +456,17 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     if (palette) await savePack({ coverSwatches: palette.swatches })
     await onChanged()
   }
+  /** the library's cover is shown again, and the colours of the removed one go with it */
+  const removeCover = (asset: Asset) =>
+    run('cover', async () => {
+      await api.deleteAsset(asset.id)
+      const palette = album.sourceCoverUrl ? await readCoverPalette(sized(album.sourceCoverUrl, 600)!).catch(() => null) : null
+      await savePack({
+        coverSwatches: palette?.swatches,
+        ...(!palette && isCoverPalette(album.packaging?.artworkPalette) && { artworkPalette: undefined }),
+      })
+      await onChanged()
+    })
 
   const uploadCover = (file: File, batch?: Batch) =>
     run('cover', async () => {
@@ -657,7 +678,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
           uploaded={!!asset}
           fetchedFrom={asset?.source && COVER_SOURCES[asset.source]}
           source={asset ? undefined : 'library'}
-          onRemove={asset ? () => void removeAsset('cover', asset) : undefined}
+          onRemove={asset ? () => void removeCover(asset) : undefined}
         />
         {(!asset || asset.source) && <CoverFinder albumId={album.id} albumName={album.name} disabled={busy !== null} onFetched={coverFetched} />}
       </SheetCard>
@@ -1080,7 +1101,8 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
   const thicknessMm = getCaseThicknessMm(pack)
   const spineMm = getSpineWidthMm(pack)
   const tray = resolveTray(pack)
-  const swatches = p.coverSwatches
+  // only a cover brought into Liner had its colours saved; the library's is read here
+  const swatches = useCoverSwatches(p.coverSwatches?.length ? undefined : (sized(album.coverUrl, 600) ?? '')) ?? p.coverSwatches
   const defaultStyle = usePrintStyle((s) => s.style)
   const style = pack.artworkStyle ?? defaultStyle
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
@@ -1112,7 +1134,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
     })
   }
 
-  const palettes = [...getCoverPalettes(swatches), ...artworkPalettes]
+  const palettes = [...getCoverPalettes(swatches ?? undefined), ...artworkPalettes]
 
   return (
     <div className="ed-pack">
@@ -1224,12 +1246,12 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
             {t('packaging.editor.meta.auto')}
           </button>
           {palettes.map((x) => (
-            <button key={x.id} className={'ed-swatch' + (p.artworkPalette === x.id ? ' on' : '')} onClick={() => set({ artworkPalette: x.id })}>
+            <button key={x.id} className={'ed-swatch' + (p.artworkPalette === x.id ? ' on' : '')} onClick={() => set({ artworkPalette: x.id, ...(isCoverPalette(x.id) && { coverSwatches: swatches ?? undefined }) })}>
               <span style={{ background: `linear-gradient(135deg, ${x.color} 55%, ${x.ink} 55% 75%, ${x.accent} 75%)` }} />
               {getPaletteLabel(x.id, t)}
             </button>
           ))}
-          {!swatches?.length && <span className="faint ed-mini">{t('packaging.editor.pack.paletteCoverHint')}</span>}
+          {swatches !== undefined && !swatches?.length && <span className="faint ed-mini">{t('packaging.editor.pack.paletteCoverHint')}</span>}
         </div>
       </div>
 

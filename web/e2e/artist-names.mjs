@@ -12,10 +12,10 @@ const card = (name) => page.locator('.artist-card').filter({ has: page.getByText
 const title = page.locator('.artist-hero h1')
 
 await step('sort', async () => {
-  await choose(page.locator('.sort-pick .ui-select'), 'byYear')
-  await expect(albums).toHaveText(['Beta', 'Alpha', 'Compilation'])
-  await page.click('.sort-order')
+  await choose(page.locator('.sort-pick .ui-select'), 'byReleaseDate')
   await expect(albums).toHaveText(['Compilation', 'Alpha', 'Beta'])
+  await page.click('.sort-order')
+  await expect(albums).toHaveText(['Beta', 'Alpha', 'Compilation'])
   await choose(page.locator('.sort-pick .ui-select'), 'alphabeticalByName')
   await expect(albums).toHaveText(['Alpha', 'Beta', 'Compilation'])
   await page.click('.sort-order')
@@ -24,8 +24,8 @@ await step('sort', async () => {
   // each sort keeps its direction
   await page.reload()
   await expect(albums).toHaveText(['Compilation', 'Beta', 'Alpha'])
-  await choose(page.locator('.sort-pick .ui-select'), 'byYear')
-  await expect(albums).toHaveText(['Compilation', 'Alpha', 'Beta'])
+  await choose(page.locator('.sort-pick .ui-select'), 'byReleaseDate')
+  await expect(albums).toHaveText(['Beta', 'Alpha', 'Compilation'])
 })
 
 await step('song-artists', async () => {

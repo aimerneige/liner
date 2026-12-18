@@ -240,7 +240,12 @@ export interface Album {
   artistId?: string
   /** the artists `artist` names: more than one for a joint credit */
   artists?: ArtistRef[]
+  /** YYYY, YYYY-MM or YYYY-MM-DD, as much as is known */
+  releaseDate?: string
+  /** the release date's year */
   year?: number
+  /** only released online, with no physical edition (marked by hand) */
+  digital?: boolean
   genre?: string
   songCount: number
   duration: number
@@ -509,7 +514,7 @@ export function nextDiscNo(a: AlbumDetail): number {
 export interface AlbumDetail extends Album {
   /** `artists` comes from the file's tags and cannot be changed in Liner */
   artistsTagged?: boolean
-  original: { name: string; artist: string; year?: number; genre?: string }
+  original: { name: string; artist: string; releaseDate?: string; genre?: string }
   /** the MusicBrainz release the album was matched to */
   releaseId?: string
   notes: string
@@ -676,7 +681,7 @@ export type AlbumListType =
   | 'alphabeticalByName'
   | 'alphabeticalByArtist'
   | 'starred'
-  | 'byYear'
+  | 'byReleaseDate'
 
 /* ---- listening history ---- */
 

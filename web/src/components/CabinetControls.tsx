@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { printedCover, sized, type Album } from '../api/client'
+import { DigitalMark } from './DigitalMark'
 import './cabinet-finish.css'
 
 type Root = RefObject<HTMLDivElement | null>
@@ -153,7 +154,7 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
       <div>
         <strong>{album.name}</strong>
         <span>{album.artist}</span>
-        {album.year ? album.year + ' · ' : ''}{thickness} mm
+        {album.digital && <DigitalMark icon />}{album.year ? album.year + ' · ' : ''}{thickness} mm
       </div>
     </div>, document.body,
   )

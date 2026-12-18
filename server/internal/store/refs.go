@@ -434,7 +434,7 @@ const (
 )
 
 func metaEdited(m AlbumMeta) bool {
-	return m.Title != "" || m.Artist != "" || m.Year != 0 || m.Genre != "" || m.Color != "" || m.Ink != "" ||
+	return m.Title != "" || m.Artist != "" || m.Year != 0 || m.ReleaseDate != "" || m.Digital || m.Genre != "" || m.Color != "" || m.Ink != "" ||
 		m.Notes != "" || m.ObiText != "" || m.Packaging != "" || m.ReleaseID != ""
 }
 

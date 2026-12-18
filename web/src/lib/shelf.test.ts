@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Album } from '../api/client'
-import { layoutShelves, mergeLayout, moveEntry, sortAlbums, toItems, type ShelfEntry } from './shelf'
+import { layoutShelves, mergeLayout, moveEntry, ofFormat, sortAlbums, toItems, type ShelfEntry } from './shelf'
 
 const album = (id: string, shelfOrder?: number, shelfFlat?: boolean) =>
   ({ id, name: id, artist: '', shelfOrder, shelfFlat }) as Album
@@ -17,6 +17,13 @@ describe('cabinet layout', () => {
       { id: 3, pos: 99, label: 'end', newShelf: false },
     ])
     expect(shape(entries)).toBe('a |x b |y |end z')
+  })
+
+  it('leaves out the albums of the other kind, but no divider', () => {
+    const entries = mergeLayout([album('a', 0), { ...album('b', 2), digital: true }, album('c', 3)], [{ id: 1, pos: 1, label: 'x', newShelf: false }])
+    expect(shape(ofFormat(entries, 'physical'))).toBe('a |x c')
+    expect(shape(ofFormat(entries, 'digital'))).toBe('|x b')
+    expect(ofFormat(entries, '')).toBe(entries)
   })
 
   it('saves what it loads', () => {

@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { AlbumDetail, ReleaseImage, Song } from '../api/client'
-import { creditLines, filledTargets, guessTargets, vgmdbUrl, type ScanTarget } from './release'
+import { creditLines, filledTargets, guessTargets, onlyDigital, vgmdbUrl, type ScanTarget } from './release'
 
 const scans = (...types: string[][]): ReleaseImage[] => types.map((t, i) => ({ file: `${i}.jpg`, thumb: `${i}-250.jpg`, types: t }))
 const none = new Set<ScanTarget>()
+
+it('knows a release without any disc', () => {
+  const of = (...formats: (string | undefined)[]) => onlyDigital({ media: formats.map((format, i) => ({ no: i + 1, format, tracks: [] })) })
+  expect(of('Digital Media')).toBe(true)
+  expect(of('Digital Media', 'Digital Media')).toBe(true)
+  expect(of('CD', 'Digital Media')).toBe(false)
+  expect(of(undefined)).toBe(false)
+  expect(of()).toBe(false)
+})
 
 describe('where scans go', () => {
   const all = scans(['Front'], ['Front'], ['Back', 'Spine'], ['Tray'], ['Booklet'], ['Booklet'], ['Medium'], ['Medium'], ['Medium'], ['Obi'], ['Front', 'Raw/Unedited'], ['Poster'])
