@@ -38,6 +38,8 @@ type AccompanimentView struct {
 	UpdatedBy           string    `json:"updatedBy,omitempty"`
 	// VocalLink is set when this song is itself an accompaniment.
 	VocalLink *VocalLinkView `json:"vocalLink,omitempty"`
+	// Kinds are the song kinds after a change to the links, by song id.
+	Kinds map[string]string `json:"kinds,omitempty"`
 }
 
 func (s *Server) lookupSong(c *gin.Context, id string) *SongView {
@@ -83,36 +85,78 @@ func (s *Server) accompanimentView(c *gin.Context, songID string) (Accompaniment
 	return v, nil
 }
 
-func (s *Server) writeAccompaniment(c *gin.Context, songID string) {
+func (s *Server) writeAccompaniment(c *gin.Context, songID string, kinds map[string]string) {
 	v, err := s.accompanimentView(c, songID)
 	if err != nil {
 		fail(c, err)
 		return
 	}
+	v.Kinds = kinds
 	c.JSON(200, v)
 }
 
-func (s *Server) getAccompaniment(c *gin.Context) { s.writeAccompaniment(c, c.Param("id")) }
+func (s *Server) getAccompaniment(c *gin.Context) { s.writeAccompaniment(c, c.Param("id"), nil) }
 
-// saveLink upserts the link song → acc. Fields left nil keep their stored
-// value when the same pair is already linked.
-func (s *Server) saveLink(c *gin.Context, songID, accID string, offsetMs *int, showLyrics *bool, exclusive bool) bool {
+// markLinked marks a newly linked accompaniment as one. A mark set by hand
+// stays a hand-set mark.
+func markLinked(tx *gorm.DB, accID, by string) error {
+	var rows []store.SongMark
+	if err := tx.Where("song_id = ?", accID).Limit(1).Find(&rows).Error; err != nil {
+		return err
+	}
+	m := store.SongMark{SongID: accID, FromLink: true}
+	if len(rows) > 0 {
+		m = rows[0]
+	}
+	if m.Kind == store.SongKindAccompaniment {
+		return nil
+	}
+	m.Kind, m.UpdatedAt, m.UpdatedBy = store.SongKindAccompaniment, time.Now(), by
+	return tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&m).Error
+}
+
+// unmarkUnlinked removes the mark that linking gave a song, once it is the
+// accompaniment of no song.
+func unmarkUnlinked(tx *gorm.DB, accID string) error {
+	var n int64
+	if err := tx.Model(&store.SongAccompaniment{}).Where("accompaniment_song_id = ?", accID).Count(&n).Error; err != nil || n > 0 {
+		return err
+	}
+	return tx.Where("song_id = ? AND from_link = ?", accID, true).Delete(&store.SongMark{}).Error
+}
+
+// kindsOf is the kind of every one of the songs, "" for the unmarked.
+func (s *Server) kindsOf(ids ...string) map[string]string {
+	marked, out := s.songKinds(ids), make(map[string]string, len(ids))
+	for _, id := range ids {
+		out[id] = marked[id]
+	}
+	return out
+}
+
+// saveLink upserts the link song → acc and keeps the accompaniment marks in
+// step, returning the kinds of the songs whose links changed. Fields left nil
+// keep their stored value when the same pair is already linked; the marks are
+// then left alone too.
+func (s *Server) saveLink(c *gin.Context, songID, accID string, offsetMs *int, showLyrics *bool, exclusive bool) (map[string]string, bool) {
 	songID, accID = strings.TrimSpace(songID), strings.TrimSpace(accID)
 	if songID == "" || accID == "" || len(accID) > 64 || len(songID) > 64 {
 		bad(c, "song ids required")
-		return false
+		return nil, false
 	}
 	if accID == songID {
 		bad(c, "accompaniment song cannot be the same as the song")
-		return false
+		return nil, false
 	}
 	if offsetMs != nil && (*offsetMs < -30000 || *offsetMs > 30000) {
 		bad(c, "offsetMs must be between -30000 and 30000")
-		return false
+		return nil, false
 	}
 	row := store.SongAccompaniment{SongID: songID, AccompanimentSongID: accID}
 	var old store.SongAccompaniment
-	if s.db.First(&old, "song_id = ?", songID).Error == nil && old.AccompanimentSongID == accID {
+	linked := s.db.First(&old, "song_id = ?", songID).Error == nil
+	same := linked && old.AccompanimentSongID == accID
+	if same {
 		row.OffsetMs, row.ShowLyrics = old.OffsetMs, old.ShowLyrics
 	}
 	if offsetMs != nil {
@@ -123,19 +167,57 @@ func (s *Server) saveLink(c *gin.Context, songID, accID string, offsetMs *int, s
 	}
 	row.UpdatedAt, row.UpdatedBy = time.Now(), session(c).Username
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		if !exclusive {
-			return tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+		if exclusive {
+			if err := tx.Where("accompaniment_song_id = ? AND song_id <> ?", accID, songID).Delete(&store.SongAccompaniment{}).Error; err != nil {
+				return err
+			}
 		}
-		if err := tx.Where("accompaniment_song_id = ? AND song_id <> ?", accID, songID).Delete(&store.SongAccompaniment{}).Error; err != nil {
+		if err := tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error; err != nil || same {
 			return err
 		}
-		return tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+		if linked {
+			if err := unmarkUnlinked(tx, old.AccompanimentSongID); err != nil {
+				return err
+			}
+		}
+		return markLinked(tx, accID, row.UpdatedBy)
 	})
 	if err != nil {
 		fail(c, err)
-		return false
+		return nil, false
 	}
-	return true
+	switch {
+	case same:
+		return nil, true
+	case linked:
+		return s.kindsOf(accID, old.AccompanimentSongID), true
+	}
+	return s.kindsOf(accID), true
+}
+
+// unlink removes the links that match and the marks they gave, and writes the
+// kinds of the songs that were accompaniments.
+func (s *Server) unlink(c *gin.Context, where string, id string) {
+	var accs []string
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&store.SongAccompaniment{}).Where(where, id).Distinct().Pluck("accompaniment_song_id", &accs).Error; err != nil {
+			return err
+		}
+		if err := tx.Where(where, id).Delete(&store.SongAccompaniment{}).Error; err != nil {
+			return err
+		}
+		for _, acc := range accs {
+			if err := unmarkUnlinked(tx, acc); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"kinds": s.kindsOf(accs...)})
 }
 
 func (s *Server) putAccompaniment(c *gin.Context) {
@@ -152,8 +234,8 @@ func (s *Server) putAccompaniment(c *gin.Context) {
 		bad(c, "accompanimentSongId required")
 		return
 	}
-	if s.saveLink(c, c.Param("id"), in.AccompanimentSongID, in.OffsetMs, in.ShowLyrics, false) {
-		s.writeAccompaniment(c, c.Param("id"))
+	if kinds, ok := s.saveLink(c, c.Param("id"), in.AccompanimentSongID, in.OffsetMs, in.ShowLyrics, false); ok {
+		s.writeAccompaniment(c, c.Param("id"), kinds)
 	}
 }
 
@@ -176,15 +258,11 @@ func (s *Server) patchAccompaniment(c *gin.Context) {
 		c.AbortWithStatusJSON(404, gin.H{"error": "song has no accompaniment", "code": "notFound"})
 		return
 	}
-	s.writeAccompaniment(c, c.Param("id"))
+	s.writeAccompaniment(c, c.Param("id"), nil)
 }
 
 func (s *Server) deleteAccompaniment(c *gin.Context) {
-	if err := s.db.Delete(&store.SongAccompaniment{}, "song_id = ?", c.Param("id")).Error; err != nil {
-		fail(c, err)
-		return
-	}
-	c.Status(204)
+	s.unlink(c, "song_id = ?", c.Param("id"))
 }
 
 // putVocal binds the song, as an accompaniment, to the song it accompanies.
@@ -201,17 +279,13 @@ func (s *Server) putVocal(c *gin.Context) {
 		bad(c, "vocalSongId required")
 		return
 	}
-	if s.saveLink(c, in.VocalSongID, c.Param("id"), nil, in.ShowLyrics, true) {
-		s.writeAccompaniment(c, c.Param("id"))
+	if kinds, ok := s.saveLink(c, in.VocalSongID, c.Param("id"), nil, in.ShowLyrics, true); ok {
+		s.writeAccompaniment(c, c.Param("id"), kinds)
 	}
 }
 
 func (s *Server) deleteVocal(c *gin.Context) {
-	if err := s.db.Delete(&store.SongAccompaniment{}, "accompaniment_song_id = ?", c.Param("id")).Error; err != nil {
-		fail(c, err)
-		return
-	}
-	c.Status(204)
+	s.unlink(c, "accompaniment_song_id = ?", c.Param("id"))
 }
 
 func (s *Server) decorateAccompaniments(songs []SongView) {

@@ -508,6 +508,9 @@ export interface VocalLink {
   vocal?: Song
 }
 
+/** song kinds by song id, '' for an unmarked song */
+export type SongKinds = Record<string, SongKind | ''>
+
 export interface AccompanimentPayload {
   found: boolean
   songId?: string
@@ -517,6 +520,8 @@ export interface AccompanimentPayload {
   /** set when this song is itself an accompaniment */
   vocalLink?: VocalLink
   accompaniment?: Song
+  /** after a change to the links: the kinds the songs have now */
+  kinds?: SongKinds
   updatedAt?: string
   updatedBy?: string
 }
@@ -847,14 +852,14 @@ export const api = {
     request<AccompanimentPayload>('PATCH', `/songs/${encodeURIComponent(songId)}/accompaniment`, { showLyrics }),
   setVocal: (accSongId: string, vocalSongId: string) =>
     request<AccompanimentPayload>('PUT', `/songs/${encodeURIComponent(accSongId)}/vocal`, { vocalSongId }),
-  deleteVocal: (accSongId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(accSongId)}/vocal`),
+  deleteVocal: (accSongId: string) => request<{ kinds: SongKinds }>('DELETE', `/songs/${encodeURIComponent(accSongId)}/vocal`),
   setSongKind: (songId: string, kind: SongKind | '') =>
     request<{ songId: string; kind: SongKind | '' }>('PUT', `/songs/${encodeURIComponent(songId)}/kind`, { kind }),
   setAlbumLanguage: (albumId: string, language: string) =>
     request<{ albumId: string; language: string }>('PUT', `/albums/${encodeURIComponent(albumId)}/language`, { language }),
   setSongLanguage: (songId: string, language: string) =>
     request<{ songId: string; language: string }>('PUT', `/songs/${encodeURIComponent(songId)}/language`, { language }),
-  deleteAccompaniment: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
+  deleteAccompaniment: (songId: string) => request<{ kinds: SongKinds }>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
   searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
     request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(
       'GET',

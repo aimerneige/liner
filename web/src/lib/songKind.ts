@@ -1,4 +1,4 @@
-import { api, type Song, type SongKind } from '../api/client'
+import { api, type Song, type SongKind, type SongKinds } from '../api/client'
 import { t } from '../i18n'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -23,4 +23,13 @@ export async function markSongKind(song: Pick<Song, 'id'>, kind: SongKind | ''):
   if (P.current()?.id === song.id) await P.reloadLyrics()
   toast(kind ? t('player.songKind.marked', { kind: songKindLabel(kind) }) : t('player.songKind.unmarked'), 'success')
   return true
+}
+
+/** Linking or unlinking an accompaniment marks songs on the server: take the marks over into the player. */
+export async function syncSongKinds(kinds: SongKinds | undefined): Promise<void> {
+  if (!kinds) return
+  const P = usePlayer.getState()
+  const cur = P.current()
+  for (const [id, kind] of Object.entries(kinds)) P.patchSong(id, { kind: kind || undefined, ...(kind ? { hasLyrics: false } : {}) })
+  if (cur && cur.id in kinds && (cur.kind ?? '') !== kinds[cur.id]) await P.reloadLyrics()
 }

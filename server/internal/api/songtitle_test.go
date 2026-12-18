@@ -100,7 +100,7 @@ func TestLocalSongTitles(t *testing.T) {
 	}
 	admin.want(200, "PATCH", path, gin.H{"titles": gin.H{"one": "  ", "two": "Second"}})
 	song = reader.want(200, "GET", "/api/songs/one", nil)
-	if song["title"] != "First" || song["originalTitle"] != nil || song["kind"] != "instrumental" {
+	if song["title"] != "First" || song["originalTitle"] != nil || song["kind"] != "accompaniment" {
 		t.Fatalf("restored: %v", song)
 	}
 	var n int64

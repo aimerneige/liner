@@ -95,7 +95,7 @@ func TestAccompanimentBidirectionalAndBorrowedLyrics(t *testing.T) {
 		t.Fatalf("after binding from accompaniment: want 1 link, got %d", n)
 	}
 
-	if w := do(r, "DELETE", "/songs/inst/vocal", ""); w.Code != 204 {
+	if w := do(r, "DELETE", "/songs/inst/vocal", ""); w.Code != 200 {
 		t.Fatalf("delete vocal: %d", w.Code)
 	}
 	vocalView = AccompanimentView{}

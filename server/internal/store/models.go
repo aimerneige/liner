@@ -208,10 +208,13 @@ type SongLanguage struct {
 	UpdatedBy string `gorm:"size:191"`
 }
 
-// SongMark is a hand-set kind for a Navidrome song.
+// SongMark is the kind of a Navidrome song, set by hand or by linking it as an
+// accompaniment.
 type SongMark struct {
-	SongID    string `gorm:"primaryKey;size:64"`
-	Kind      string `gorm:"size:32"`
+	SongID string `gorm:"primaryKey;size:64"`
+	Kind   string `gorm:"size:32"`
+	// FromLink: linking the song set this mark, so unlinking it removes it.
+	FromLink  bool `gorm:"not null;default:false"`
 	UpdatedAt time.Time
 	UpdatedBy string `gorm:"size:191"`
 }

@@ -15,6 +15,7 @@ import { useUI } from '../../store/ui'
 import { albumCache } from '../../lib/cache'
 import { fmtTime } from '../../lib/format'
 import { isLikelyAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
+import { syncSongKinds } from '../../lib/songKind'
 import './ktv.css'
 import { Tr } from '../components/Tr'
 
@@ -261,6 +262,7 @@ function KtvAccompanimentPopover({
     try {
       const p = await api.saveAccompaniment(song.id, { accompanimentSongId: candidate.id, offsetMs: 0 })
       usePlayer.getState().setAccompanimentPayload(p)
+      void syncSongKinds(p.kinds)
       albumCache.delete(song.albumId)
       if (candidate.albumId) albumCache.delete(candidate.albumId)
       onSelectMode('track')
@@ -276,7 +278,8 @@ function KtvAccompanimentPopover({
     if (busyId) return
     setBusyId('__clear__')
     try {
-      await api.deleteAccompaniment(song.id)
+      const { kinds } = await api.deleteAccompaniment(song.id)
+      void syncSongKinds(kinds)
       usePlayer.getState().setAccompanimentPayload({ found: false, offsetMs: 0 })
       albumCache.delete(song.albumId)
       toast(t('lyrics.lumina.ktv.toastCleared'))

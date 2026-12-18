@@ -11,7 +11,7 @@ import {
   sortAccompanimentCandidates,
   sortVocalCandidates,
 } from '../lib/accompaniment'
-import { markSongKind } from '../lib/songKind'
+import { markSongKind, syncSongKinds } from '../lib/songKind'
 import { fmtTime } from '../lib/format'
 import {
   CASE_TYPES,
@@ -1803,10 +1803,10 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
     setBusyId(songId)
     try {
       if (!accId) {
-        await api.deleteAccompaniment(songId)
+        await syncSongKinds((await api.deleteAccompaniment(songId)).kinds)
         toast(t('packaging.editor.acc.unlinked'))
       } else {
-        await api.saveAccompaniment(songId, { accompanimentSongId: accId, offsetMs: 0 })
+        await syncSongKinds((await api.saveAccompaniment(songId, { accompanimentSongId: accId, offsetMs: 0 })).kinds)
         toast(t('packaging.editor.acc.saved'), 'success')
       }
       await onChanged()
@@ -1822,10 +1822,10 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
     setBusyId(accId)
     try {
       if (!vocalId) {
-        await api.deleteVocal(accId)
+        await syncSongKinds((await api.deleteVocal(accId)).kinds)
         toast(t('packaging.editor.acc.vocalUnlinked'))
       } else {
-        await api.setVocal(accId, vocalId)
+        await syncSongKinds((await api.setVocal(accId, vocalId)).kinds)
         toast(t('packaging.editor.acc.vocalSaved'), 'success')
       }
       await onChanged()
@@ -1867,7 +1867,7 @@ function AccompanimentTools({ album, onChanged }: { album: AlbumDetail; onChange
     setBusyId('__auto__')
     try {
       for (const p of pairs) {
-        await api.saveAccompaniment(p.vocal.id, { accompanimentSongId: p.acc.id, offsetMs: 0 })
+        await syncSongKinds((await api.saveAccompaniment(p.vocal.id, { accompanimentSongId: p.acc.id, offsetMs: 0 })).kinds)
       }
       await onChanged()
       const curId = usePlayer.getState().current()?.id
