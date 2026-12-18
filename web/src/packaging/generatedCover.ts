@@ -221,7 +221,11 @@ function insideBackArtwork(album: ArtworkDetails): string {
   const band = sleeve ? 40 : type === 'digipak' ? 37 : 64
   const left = band + 28
   // a sleeve's disc is as wide as the sleeve, and a pocket covers its foot: only the upper corners show
-  const [top, right] = sleeve ? [30, width - 24] : [52, width - 40]
+  const [top, right] = sleeve ? [30, width - 24] : [36, width - 40]
+  // how far a corner's line can run before it goes under the disc
+  const reach = (y: number) => Math.sqrt(Math.max(0, 304 ** 2 - (y - cy) ** 2))
+  const fromLeft = (y: number) => cx - reach(y) - left
+  const fromRight = (y: number) => right - cx - reach(y)
   const hex = /^#[\da-f]{6}$/i
   const print = hex.test(color) && hex.test(ink) && hex.test(accent) && contrast(accent, color) < 1.5 ? readableOn(accent, color, ink) : color
   const spine = joinMeta(album.artist, album.title)
@@ -234,11 +238,11 @@ function insideBackArtwork(album: ArtworkDetails): string {
       ? vertical(spine, band / 2, 18, 165, { max: 13, min: 9, align: 'start', fill: print, font: 'sans-serif' })
       : vertical(spine, band / 2, height / 2, 500, { max: 15, min: 9, fill: print, font: 'sans-serif' })}
     <g fill="${ink}">
-      ${text('ORIGINAL RECORDINGS', left, top, sleeve ? 9 : 11, 190)}
-      ${text(joinMeta(album.year, album.genre), right, top, sleeve ? 9 : 11, sleeve ? 130 : 180, { anchor: 'end' })}
-      ${text(copyright(album), left, height - 42, 10, 220)}
-      ${text('ALL RIGHTS RESERVED', left, height - 24, 8, 220)}
-      ${text(DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})], right, height - 24, 8, 180, { anchor: 'end' })}
+      ${text('ORIGINAL RECORDINGS', left, top, sleeve ? 9 : 10, fromLeft(top - 4))}
+      ${text(joinMeta(album.year, album.genre), right, top, sleeve ? 9 : 10, fromRight(top - 4), { anchor: 'end' })}
+      ${text(copyright(album), left, height - 40, 10, fromLeft(height - 44))}
+      ${text('ALL RIGHTS RESERVED', left, height - 24, 8, fromLeft(height - 28))}
+      ${text(DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})], right, height - 24, 8, fromRight(height - 28), { anchor: 'end' })}
     </g>
   </svg>`)
 }
