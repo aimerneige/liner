@@ -301,7 +301,8 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
               if (initial) return
               // tall scans are stacked; so are squarish ones of a booklet that opens upward
               const aspect = size.width / size.height
-              const stacked = !!sheet.stackedLayouts && (aspect < 0.8 || (likelyStacked && aspect < 1.25))
+              const one = sheet.layouts.at(-1)![0].mm / sheet.heightMm
+              const stacked = !!sheet.stackedLayouts && (aspect < 0.8 * one || (likelyStacked && aspect < 1.25 * one))
               setStack(stacked)
               restart(size, 0, undefined, stacked)
             }}
@@ -334,7 +335,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
                 >
                   <span className={!stack && (lines[i + 1] - lines[i]) * view.width < 70 ? 'narrow' : ''}>
                     {panelName(p.id)}
-                    {sheet.kind !== 'page' && <small>{widths[i]?.toFixed(1)} mm</small>}
+                    {sheet.kind !== 'page' && sheet.kind !== 'extra' && <small>{widths[i]?.toFixed(1)} mm</small>}
                   </span>
                 </div>
               ))}

@@ -7,6 +7,8 @@ interface Props {
   /** an accordion that unfolds downward */
   top?: boolean
   count: number
+  /** width of a panel by its height, when every panel is a picture of its own */
+  ratio?: number
   focus: number | null
   singleScan: boolean
   renderPage: (index: number) => ReactNode
@@ -14,7 +16,7 @@ interface Props {
   replay: number
 }
 
-export function Foldout({ format, top = false, count, focus, singleScan, renderPage, select, replay }: Props) {
+export function Foldout({ format, top = false, count, ratio: panelRatio = 1, focus, singleScan, renderPage, select, replay }: Props) {
   const { columns, rows } = foldGrid(format, count, top)
   /** a single column is read by swiping up and down */
   const column = columns === 1 && rows > 1
@@ -25,7 +27,7 @@ export function Foldout({ format, top = false, count, focus, singleScan, renderP
   const [flat, setFlat] = useState(false)
   const total = singleScan ? rows * columns : count
   const [aspect, setAspect] = useState(1)
-  const ratio = single ? (aspect * rows) / columns : 1
+  const ratio = single ? (aspect * rows) / columns : panelRatio
   const height = total === 1 ? Math.min(room.width, room.height) / rows : Math.min(room.width / ratio, room.height)
   const width = height * ratio
   const scale = Math.min(room.width / (columns * width || 1), room.height / (rows * height || 1), 1)

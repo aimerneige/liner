@@ -58,6 +58,7 @@ func state(t *testing.T, db *gorm.DB) string {
 	for _, q := range []string{
 		"SELECT id || ' ' || album_id || ' ' || artist_id FROM assets ORDER BY id",
 		"SELECT id || ' ' || album_id || ' ' || song_id FROM booklet_pages ORDER BY id",
+		"SELECT id || ' ' || album_id || ' ' || kind FROM extras ORDER BY id",
 		"SELECT song_id || ' ' || content FROM lyrics ORDER BY 1",
 		"SELECT song_id || ' ' || lang || ' ' || content FROM lyric_translations ORDER BY 1",
 		"SELECT song_id || ' ' || title FROM song_titles ORDER BY 1",
@@ -79,6 +80,7 @@ func seed(db *gorm.DB) Library {
 	db.Create(&Asset{AlbumID: "A", Kind: KindCover})
 	db.Create(&Asset{ArtistID: "ar", Kind: KindArtist})
 	db.Create(&BookletPage{AlbumID: "A", SongID: "2"})
+	db.Create(&Extra{AlbumID: "A", Kind: "card"})
 	db.Create(&Lyric{SongID: "1", Content: "la"})
 	db.Create(&LyricTranslation{SongID: "1", Lang: "en", Content: "la-en"})
 	db.Create(&SongTitle{SongID: "1", Title: "One"})
@@ -203,6 +205,7 @@ func TestLinkByHandAndUndo(t *testing.T) {
 	db.Create(&AlbumMeta{AlbumID: "A'", Notes: "theirs", ShelfOrder: &shelf})
 	db.Create(&Asset{AlbumID: "A'", Kind: KindCover})
 	db.Create(&BookletPage{AlbumID: "A'", SongID: "2'"})
+	db.Create(&Extra{AlbumID: "A'", Kind: "ticket"})
 	db.Create(&Lyric{SongID: "1'", Content: "other"})
 	db.Create(&LyricTranslation{SongID: "1'", Lang: "ja", Content: "other-ja"})
 	sync(t, db, day0.Add(time.Hour), other)
@@ -230,8 +233,8 @@ func TestLinkByHandAndUndo(t *testing.T) {
 		t.Fatal("a refused link changed something")
 	}
 	link(KindAlbumLink, "A", "A'", true, nil)
-	if notesOf(t, db) != "A'" {
-		t.Fatal("not linked")
+	if notesOf(t, db) != "A'" || !strings.Contains(state(t, db), "1 A' card, 2 ~") {
+		t.Fatalf("not linked: %s", state(t, db))
 	}
 	// 2 and 3 went along; 1 waits, its target has lyrics
 	lost, _ = FindLost(db)

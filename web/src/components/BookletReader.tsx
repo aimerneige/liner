@@ -1,12 +1,13 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Disc3, Grid2X2, RotateCcw, ZoomIn, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { sized, type AlbumDetail } from '../api/client'
+import { sized, type AlbumDetail, type Extra } from '../api/client'
 import { useT } from '../i18n'
 import type { LookFrom } from '../lib/history'
 import { useLastingLook } from './useCaseLooks'
 import { getCaseSpec } from '../packaging/album'
+import type { BookletFormat } from '../packaging/types'
 import { foldGrid, getBookletLayout, swapSpreadPairs } from '../packaging/booklet'
 import { Foldout } from './Foldout'
 import './booklet.css'
@@ -45,7 +46,8 @@ function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
 }
 
 /**
- * Square CD booklet with real page turns. Wide screens show a two-page spread:
+ * Square CD booklet with real page turns, or a photo book that comes with the
+ * album (`extra`), whose pages may have any shape. Wide screens show a two-page spread:
  * spread s has page 2s-1 on the left and 2s on the right; a turning leaf carries
  * the old right page on its front and the next left page on its back.
  * A booklet that opens top to bottom is creased along the bottom of its cover:
@@ -57,6 +59,7 @@ export function BookletReader({
   album,
   start = 0,
   songId,
+  extra,
   embedded = false,
   lookFrom,
   onClose,
@@ -64,6 +67,8 @@ export function BookletReader({
   album: AlbumDetail
   start?: number
   songId?: string
+  /** read this instead of the booklet */
+  extra?: Extra
   embedded?: boolean
   /** where it was opened, for the listening history; none: not recorded */
   lookFrom?: LookFrom
@@ -71,12 +76,17 @@ export function BookletReader({
 }) {
   const t = useT()
   const turned = useLastingLook(album, 'booklet', lookFrom)
-  const format = album.packaging?.bookletFormat
+  const format = extra ? (extra.format as BookletFormat) : album.packaging?.bookletFormat
+  const id = extra ? `extra-${extra.id}` : album.id
+  const first = extra?.pages[0]
+  /** width of a page by its height; the booklet's are square */
+  const ratio = first?.width && first.height ? Math.max(0.25, Math.min(4, first.width / first.height)) : 1
   const folded = format === 'accordion' || format === 'sheet'
   /** opens top to bottom: leaves swing down, panels unfold downward */
-  const top = album.packaging?.bookletOpens === 'top' && format !== 'sheet'
+  const top = (extra ? extra.opens : album.packaging?.bookletOpens) === 'top' && format !== 'sheet'
   const reduced = useReducedMotion()
   const pages = useMemo<Page[]>(() => {
+    if (extra) return extra.pages.map((p) => ({ key: 'p' + p.id, kind: 'page', image: p.imageUrl, title: p.title, text: p.text }))
     const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
     for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
     if (!album.booklet.length) {
@@ -88,7 +98,7 @@ export function BookletReader({
     const back = getCaseSpec(album.packaging ?? {}).hasPlasticShell ? album.assets.find((a) => a.kind === 'booklet_back')?.url : undefined
     if (back) ps.push({ key: 'back', kind: 'back', image: back })
     return ps
-  }, [album, folded])
+  }, [album, extra, folded])
 
   const [desktop, setDesktop] = useState(() => window.innerWidth > 900)
   useEffect(() => {
@@ -115,11 +125,11 @@ export function BookletReader({
   const [target, setTarget] = useState(spread)
   const [overview, setOverview] = useState(bound < 0 || count === 1)
   const [replay, setReplay] = useState(0)
-  const prev = useRef({ album: album.id, wide, format, songId })
+  const prev = useRef({ id, wide, format, songId })
   useEffect(() => {
     const old = prev.current
-    prev.current = { album: album.id, wide, format, songId }
-    if (old.album !== album.id || old.format !== format || old.wide !== wide) {
+    prev.current = { id, wide, format, songId }
+    if (old.id !== id || old.format !== format || old.wide !== wide) {
       const next = boundSpread >= 0 ? boundSpread : initial
       setSpread(next)
       setTarget(next)
@@ -131,7 +141,7 @@ export function BookletReader({
       setTarget((i) => Math.min(i, spreads - 1))
       setSpread((i) => Math.min(i, spreads - 1))
     }
-  }, [album.id, wide, format, songId, boundSpread, initial, spreads, count, bound])
+  }, [id, wide, format, songId, boundSpread, initial, spreads, count, bound])
 
   const turn = reduced || spread === target ? null : target > spread ? 'next' : 'prev'
   useEffect(() => {
@@ -218,7 +228,8 @@ export function BookletReader({
       )}
       {folded ? (
         <Foldout
-          key={album.id}
+          key={id}
+          ratio={ratio}
           format={format}
           top={top}
           count={pages.length}
@@ -235,6 +246,7 @@ export function BookletReader({
       ) : (
         <motion.div
           className={'bk-book' + (wide ? ' wide' : '') + (top ? ' top' : '')}
+          style={ratio === 1 ? undefined : ({ '--ratio': ratio } as CSSProperties)}
           onClick={(e) => e.stopPropagation()}
           initial={reduced ? false : { scale: 0.85, y: 40, rotateX: 12 }}
           animate={{ scale: 1, y: 0, rotateX: 0 }}

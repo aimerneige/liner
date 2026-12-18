@@ -50,7 +50,7 @@ var (
 )
 
 // linkUndo is what taking a link back needs: where things were, and what the
-// link replaced. Replaced artwork and booklet pages stay in their tables under
+// link replaced. Replaced artwork, booklet pages and extras stay in their tables under
 // keptPrefix + the link's id.
 type linkUndo struct {
 	Album  *AlbumRef  `json:",omitempty"`
@@ -212,7 +212,7 @@ func (st *linkState) moveAlbum(l *Relink, u *linkUndo) error {
 		return err
 	}
 	if u.Took {
-		for _, model := range []any{&Asset{}, &BookletPage{}} {
+		for _, model := range []any{&Asset{}, &BookletPage{}, &Extra{}} {
 			if err := reassign(st.tx, model, "album_id", l.ToID, l.keptID()); err != nil {
 				return err
 			}
@@ -499,7 +499,7 @@ func (st *linkState) unlinkAlbum(l *Relink, u *linkUndo) error {
 		return err
 	}
 	if u.Took {
-		for _, model := range []any{&Asset{}, &BookletPage{}} {
+		for _, model := range []any{&Asset{}, &BookletPage{}, &Extra{}} {
 			if err := reassign(st.tx, model, "album_id", l.ToID, l.FromID); err != nil {
 				return err
 			}

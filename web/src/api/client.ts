@@ -295,6 +295,8 @@ export interface Packaging extends Partial<TrayConfig> {
   slipcaseEnabled?: boolean
   /** back|spine and spine|front folds, as fractions of the uploaded sheet's width */
   slipcaseFolds?: [number, number]
+  /** #rrggbb of its sides above and below where they have no scan; absent: from the case's colour */
+  slipcaseColor?: string
   /** one of ARTWORK_STYLES; absent: as set in the browser */
   artworkStyle?: string
   artworkScreen?: string
@@ -334,6 +336,8 @@ export interface Asset {
     | 'disc'
     | 'obi'
     | 'slipcase'
+    | 'slipcase_top'
+    | 'slipcase_bottom'
   discNo?: number
   url: string
   width: number
@@ -421,6 +425,28 @@ export interface BookletPage {
   height?: number
 }
 
+export type ExtraKind = 'photobook' | 'card' | 'ticket' | 'postcard' | 'sticker' | 'poster' | 'other'
+/** how an extra is looked through: bound or folded like a booklet, or as loose cards */
+export type ExtraFormat = BookletFormat | 'card'
+
+/** Something that comes with the album besides the booklet: a photo book, cards, a lottery ticket. */
+export interface Extra {
+  id: number
+  kind: ExtraKind
+  title: string
+  format: ExtraFormat
+  opens: BookletOpening
+  /** cards: every picture is one; otherwise they come in pairs, front and back */
+  singleSided?: boolean
+  pages: BookletPage[]
+}
+
+/** The answer to a change of a page: the booklet's pages, or the extras when it belongs to one. */
+export interface PagesReply {
+  booklet?: BookletPage[]
+  extras?: Extra[]
+}
+
 export interface Disc {
   no: number
   title?: string
@@ -469,6 +495,7 @@ export interface AlbumDetail extends Album {
   discs: Disc[]
   assets: Asset[]
   booklet: BookletPage[]
+  extras: Extra[]
   /** shown behind the lyrics while the album plays */
   photos: Photo[]
   canEdit: boolean
@@ -1004,15 +1031,27 @@ export const api = {
     if (p.songId !== undefined) f.set('songId', p.songId)
     if (p.file) f.set('file', p.file)
     if (p.removeImage) f.set('removeImage', 'true')
-    return request<{ booklet: BookletPage[] }>('PATCH', `/booklet/${pageId}`, f)
+    return request<PagesReply>('PATCH', `/booklet/${pageId}`, f)
   },
-  deleteBookletPage: (pageId: number) => request<{ booklet: BookletPage[] }>('DELETE', `/booklet/${pageId}`),
+  deleteBookletPage: (pageId: number) => request<PagesReply>('DELETE', `/booklet/${pageId}`),
   savePackaging: (albumId: string, p: Packaging) =>
     request<{ packaging: Packaging | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/packaging`, p),
   shelf: () => request<{ dividers: ShelfDivider[] }>('GET', '/shelf'),
   saveShelf: (items: ShelfItem[]) => request<void>('PUT', '/shelf/order', { items }),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
+  addExtra: (albumId: string, x: Partial<Omit<Extra, 'id' | 'pages'>>) =>
+    request<{ extras: Extra[] }>('POST', `/albums/${encodeURIComponent(albumId)}/extras`, x),
+  updateExtra: (id: number, x: Partial<Omit<Extra, 'id' | 'pages'>>) => request<{ extras: Extra[] }>('PATCH', `/extras/${id}`, x),
+  deleteExtra: (id: number) => request<{ extras: Extra[] }>('DELETE', `/extras/${id}`),
+  reorderExtras: (albumId: string, ids: number[]) =>
+    request<{ extras: Extra[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/extras/order`, { ids }),
+  addExtraPage: (id: number, file: Blob) => {
+    const f = new FormData()
+    f.set('file', file)
+    return request<{ extras: Extra[] }>('POST', `/extras/${id}/pages`, f)
+  },
+  reorderExtraPages: (id: number, ids: number[]) => request<{ extras: Extra[] }>('PUT', `/extras/${id}/pages/order`, { ids }),
 }
 
 export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(songId)}`

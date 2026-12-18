@@ -6,6 +6,7 @@ import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
 import type { CoverScreen } from './coverScreen'
 import { getSpineArtwork } from './generatedCover'
+import { blend } from './motifs'
 import { getObiLayout } from './obi'
 import { stylePrints } from './styles'
 import { estimateLines, getSheet, layoutWidthMm, SLIPCASE_WALL_MM } from './sheets'
@@ -27,6 +28,10 @@ export interface SlipcaseArt {
   url?: string
   folds: [number, number]
   wallMm: number
+  /** scans of the sides above and below; without one they are plain paper in `color` */
+  top?: string
+  bottom?: string
+  color: string
 }
 
 export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
@@ -90,13 +95,23 @@ export function resolveTray({ trayType, trayColor }: Partial<TrayConfig>): TrayC
   }
 }
 
-function slipcaseArt(album: PackAlbum): SlipcaseArt | undefined {
+/** The paper of an outer case nobody chose a colour for: the case's colour, a little paler. */
+export const slipcasePaper = (caseColor: string) => (isTrayColor(caseColor) ? blend(caseColor, '#e8e2d5', 0.12) : '#e8e2d5')
+
+function slipcaseArt(album: PackAlbum, caseColor: string): SlipcaseArt | undefined {
   if (!album.slipcaseEnabled) return undefined
+  const rest = {
+    url: album.slipcaseUrl,
+    wallMm: SLIPCASE_WALL_MM,
+    top: album.slipcaseTopUrl,
+    bottom: album.slipcaseBottomUrl,
+    color: isTrayColor(album.slipcaseColor) ? album.slipcaseColor : slipcasePaper(caseColor),
+  }
   const [a, b] = album.slipcaseFolds ?? []
-  if (a !== undefined && b !== undefined && a > 0 && b > a && b < 1) return { url: album.slipcaseUrl, folds: [a, b], wallMm: SLIPCASE_WALL_MM }
+  if (a !== undefined && b !== undefined && a > 0 && b > a && b < 1) return { ...rest, folds: [a, b] }
   const { layouts, heightMm } = getSheet('slipcase', album)
   const lines = estimateLines(layouts[0], layoutWidthMm(layouts[0]) / heightMm, heightMm)
-  return { url: album.slipcaseUrl, folds: [lines[1], lines[2]], wallMm: SLIPCASE_WALL_MM }
+  return { ...rest, folds: [lines[1], lines[2]] }
 }
 
 /**
@@ -132,7 +147,7 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
     artist: album.artist,
     title: album.title,
     obi,
-    slipcase: slipcaseArt(album),
+    slipcase: slipcaseArt(album, spine.color),
     color: spine.color,
     ink: spine.ink,
     spinePrint: {

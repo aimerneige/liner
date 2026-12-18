@@ -59,7 +59,7 @@ await page.route(url => url.pathname.startsWith('/api/'), route => {
     : path === '/api/albums' ? { albums, hasMore: false }
     : path.startsWith('/api/albums/') ? {
       ...albums[id], original: albums[id], canEdit: true, notes: '', obiText: '',
-      assets: id === 1 ? [trayCard] : [], booklet: [], discs: [{ no: 1, tracks }],
+      assets: id === 1 ? [trayCard] : [], booklet: [], extras: [], discs: [{ no: 1, tracks }],
     }
     : {}
   return route.fulfill({ json })

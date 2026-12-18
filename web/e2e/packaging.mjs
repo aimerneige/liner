@@ -226,6 +226,33 @@ await step('obi-and-slipcase', async () => {
   await shot('8-editor-done')
 })
 
+await step('slipcase sides', async () => {
+  const card = page.locator('.ed-sheet[data-sheet=slipcase]')
+  const face = (side) => page.locator(`.jc-slip-face.${side}`).first()
+  // a colour for both, until one gets a scan of its own
+  const hex = card.locator('.ed-slip-color input:not([type=color])')
+  await hex.fill('#118822')
+  await hex.blur()
+  await page.waitForTimeout(1200)
+  assert.equal((await detail()).packaging.slipcaseColor, '#118822')
+  for (const side of ['top', 'bottom']) assert.equal(await face(side).evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(17, 136, 34)')
+  for (const [side, colour] of [['Top', '#cc5500'], ['Bottom', '#5500cc']]) {
+    await card.locator(`[data-side=slipcase${side}] input[type=file]`).setInputFiles({ name: side + '.png', mimeType: 'image/png', buffer: await scan(page, [[143, colour, side.toUpperCase()]], 12) })
+    await page.waitForSelector('.cutter .cut-line')
+    await page.waitForTimeout(400)
+    if (side === 'Top') await shot('8b-cut-slipcase-top')
+    await apply()
+    assert.equal((await sample((await asset('slipcase_' + side.toLowerCase())).url)).top, colour)
+    await face(side.toLowerCase()).locator('img').waitFor({ state: 'attached' })
+  }
+  await card.locator('.ed-slip-sides').scrollIntoViewIfNeeded()
+  await shot('8c-slipcase-sides')
+  assert.deepEqual((await sample((await asset('slipcase')).url)).left, '#551133', 'the other sides are left alone')
+  await card.locator('[data-side=slipcaseBottom] button[aria-label^="删除上传"]').click()
+  await page.waitForFunction(() => !document.querySelector('.jc-slip-face.bottom img'))
+  assert.equal(await asset('slipcase_bottom'), undefined)
+})
+
 await step('pages', async () => {
   const spread = await scan(page, [[120, '#aa0000', 'LEFT'], [120, '#0000aa', 'RIGHT']], 120)
   const single = await scan(page, [[120, '#00aa00', 'SINGLE']], 120)
@@ -375,6 +402,16 @@ await step('cabinet', async () => {
   await page.mouse.up()
   await page.waitForTimeout(600)
   await shot('13-slipcase-orbit')
+  // from above: the scan of the top; from below: paper in the chosen colour
+  for (const [name, dy] of [['13c-from-above', 150], ['13d-from-below', -300]]) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + dy, { steps: 8 })
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+    await shot(name)
+  }
   assert.equal(await page.locator('.cv .jc-slip .jc-obi').count(), 3, 'the OBI is around the outer case')
   assert.equal(await page.locator('.cv .jc-obi').count(), 3, 'and nowhere else')
   // it comes off by itself, leaving the outer case

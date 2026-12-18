@@ -208,7 +208,7 @@
   position: absolute;
   overflow: hidden;
   backface-visibility: hidden;
-  background-color: color-mix(in srgb, var(--case-bg) 88%, #e8e2d5);
+  background-color: var(--slip-paper);
   transition: opacity 0.2s ease;
 }
 .jc-slip-face::after {
@@ -229,6 +229,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* as for the other sides: the scan is fitted to the fold, not cropped by it */
+.jc-slip-face:is(.top, .bottom) img {
+  object-fit: fill;
 }
 .jc-slip-face.front,
 .jc-slip-face.back {

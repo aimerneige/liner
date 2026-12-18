@@ -18,7 +18,7 @@ const packaging = { caseType: 'jewel', artworkPalette: 'ocean' }
 const front = '/api/assets/9'
 const album = () => ({ id: 's', name: 'Sideways', artist: 'A', songCount: 1, duration: 200, starred: false, packaging, coverUrl: '/api/cover/s', caseCoverUrl: front })
 const detail = () => ({
-  ...album(), original: { name: 'Sideways', artist: 'A' }, canEdit: true, notes: '', obiText: '', booklet: [], photos: [],
+  ...album(), original: { name: 'Sideways', artist: 'A' }, canEdit: true, notes: '', obiText: '', booklet: [], photos: [], extras: [],
   assets: [{ id: 9, kind: 'front', url: front, width: 500, height: 500 }],
   discs: [{ no: 1, tracks: [{ id: 't', title: 'T', album: 'Sideways', albumId: 's', artist: 'A', track: 1, discNumber: 1, duration: 200, coverUrl: '/api/cover/s' }] }],
 })

@@ -1,8 +1,6 @@
-import { AnimatePresence, motion, Reorder } from 'motion/react'
-import { AudioLines, Check, ChevronLeft, ChevronRight, Disc3, GripVertical, ImagePlus, Plus, RotateCcw, Scissors, Sparkles, Trash2, Type, Upload, X } from 'lucide-react'
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
-import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type BookletPage, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
+import { AudioLines, Check, Disc3, Plus, RotateCcw, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
+import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
 import { useT } from '../i18n'
 import {
   guessAccompaniment,
@@ -25,7 +23,7 @@ import {
   MIN_SPINE_WIDTH_MM,
   THICKNESS_PRESETS,
 } from '../packaging/album'
-import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray } from '../packaging/caseArt'
+import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes } from '../packaging/generatedCover'
@@ -55,7 +53,7 @@ import {
   type SlicedPanel,
 } from '../packaging/sheets'
 import { BookletReader } from './BookletReader'
-import { ARTWORK_STYLES, type BookletFormat, type BookletOpening, type CaseType } from '../packaging/types'
+import { ARTWORK_STYLES, type BookletFormat, type CaseType } from '../packaging/types'
 import { bookletBackTurn } from '../packaging/booklet'
 import { TurnButtons } from './ArtworkCropper'
 import { useCaseArt } from './useCaseArt'
@@ -66,6 +64,8 @@ import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { CoverFinder } from './CoverFinder'
+import { ExtrasEditor } from './ExtrasEditor'
+import { FoldHint, OpeningSelect, PagesEditor, type PagesHandle } from './PagesEditor'
 import { PhotoManager } from './PhotoManager'
 import { ReleaseTools, type Batch, type ImportScan, type MetaPatch } from './ReleaseTools'
 import { targetDisc } from '../lib/release'
@@ -83,6 +83,7 @@ export interface EditorSection {
     | 'packaging.editor.sections.art'
     | 'packaging.editor.sections.pack'
     | 'packaging.editor.sections.booklet'
+    | 'packaging.editor.sections.extras'
     | 'packaging.editor.sections.photos'
     | 'packaging.editor.sections.lyrics'
     | 'packaging.editor.sections.acc'
@@ -98,6 +99,7 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
   { id: 'ed-pack', titleKey: 'packaging.editor.sections.pack' },
   { id: 'ed-booklet', titleKey: 'packaging.editor.sections.booklet' },
+  { id: 'ed-extras', titleKey: 'packaging.editor.sections.extras' },
   { id: 'ed-photos', titleKey: 'packaging.editor.sections.photos' },
   { id: 'ed-lyrics', titleKey: 'packaging.editor.sections.lyrics' },
   { id: 'ed-kinds', titleKey: 'packaging.editor.sections.kinds' },
@@ -131,7 +133,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
 
   // scans of the MusicBrainz release go through the same cutting as uploads
   const art = useRef<ArtHandle>(null)
-  const booklet = useRef<BookletHandle>(null)
+  const booklet = useRef<PagesHandle>(null)
   const importScan: ImportScan = async (target, file, batch) => {
     if (target === 'page') return booklet.current!.add([file], batch)
     const optional = target === 'obi' || target === 'slipcase' ? target : undefined
@@ -167,9 +169,10 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     'ed-meta': <MetaForm key={`${album.name}\n${album.artist}\n${album.year}`} album={album} onSaved={refresh} />,
     'ed-titles': <SongTitles album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
-    'ed-art': <ArtworkSheets handle={art} album={album} onChanged={refresh} onShowCase={onShowCase} />,
+    'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,
     'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor handle={booklet} album={album} set={setPackaging} onChanged={onChanged} />,
+    'ed-extras': <ExtrasEditor album={album} onChanged={onChanged} />,
     'ed-photos': (
       <PhotoManager
         owner="albums"
@@ -412,7 +415,9 @@ function ColorInput({ value, onChange, defaultColor }: { value: string; onChange
 }
 
 /** the sheets an album is printed on; a paper case replaces the booklet cover and back insert */
-type CardKind = Exclude<SheetKind, 'page'>
+type CardKind = Exclude<SheetKind, 'page' | 'extra' | SideKind>
+/** the outer case's sides above and below: strips on the outer case's card */
+type SideKind = 'slipcaseTop' | 'slipcaseBottom'
 /** the album cover is not printed on a sheet, but is edited next to them */
 type ArtCardKind = CardKind | 'cover'
 const PLASTIC_SHEETS: CardKind[] = ['booklet', 'inlay', 'inlayInside']
@@ -424,7 +429,7 @@ interface ArtHandle {
   toggle: (key: 'obi' | 'slipcase', on: boolean) => Promise<boolean>
 }
 
-function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefObject<ArtHandle | null>; album: AlbumDetail; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
+function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: RefObject<ArtHandle | null>; album: AlbumDetail; set: (patch: Packaging) => void; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
   const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const [crop, cropper] = useCropper()
@@ -458,6 +463,8 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
     spine_right: art.rightSpineInlay,
     spine_inside: art.spineInsideUpload ?? '',
     spine_right_inside: art.spineRightInsideUpload ?? '',
+    slipcase_top: art.slipcase?.top ?? '',
+    slipcase_bottom: art.slipcase?.bottom ?? '',
   }
 
   /**
@@ -603,6 +610,40 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
     return savePack({ discCoverFill: Object.keys(next).length ? next : undefined })
   }
 
+  /** the outer case above and below: a scan each, else paper of one colour */
+  const slipcaseSides = () => {
+    const auto = slipcasePaper(art.color)
+    return (
+      <div className="ed-slip-sides">
+        {(['slipcaseTop', 'slipcaseBottom'] as const).map((kind) => {
+          const sheet = getSheet(kind, pack)
+          const { id, mm } = sheet.layouts[0][0]
+          const asset = find(id as SlicedPanel)
+          return (
+            <SideStrip
+              key={kind}
+              kind={kind}
+              url={asset?.url}
+              color={art.slipcase!.color}
+              aspect={mm / sheet.heightMm}
+              busy={busy === kind}
+              disabled={busy !== null}
+              onFile={(f) => void upload(kind, f)}
+              onRemove={asset ? () => void removeAsset(kind, asset) : undefined}
+            />
+          )
+        })}
+        <label className="ed-slip-color">
+          <span>
+            {t('packaging.editor.art.slipcaseColor')}
+            <small className="faint">{t('packaging.editor.art.slipcaseColorHint')}</small>
+          </span>
+          <ColorInput value={art.slipcase!.color} defaultColor={auto} onChange={(v) => set({ slipcaseColor: v === auto ? undefined : v })} />
+        </label>
+      </div>
+    )
+  }
+
   const renderSheet = (kind: CardKind, hidden = false) => {
     const sheet = getSheet(kind, pack)
     const layout = sheet.layouts[0]
@@ -660,6 +701,7 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
             )
           })
         )}
+        {kind === 'slipcase' && art.slipcase && slipcaseSides()}
         {kind === 'booklet' && (
           <span className="ed-panel-state ed-back-turn" title={t('packaging.editor.art.backTurnHint')}>
             {t('packaging.editor.art.backTurn')}
@@ -863,13 +905,70 @@ function SheetCard(p: {
   )
 }
 
+/** The outer case seen from above or below, with the front's edge at the bottom of the top side and at the top of the bottom one. */
+function SideStrip(p: {
+  kind: SideKind
+  url?: string
+  color: string
+  aspect: number
+  busy: boolean
+  disabled: boolean
+  onFile: (f: File) => void
+  onRemove?: () => void
+}) {
+  const t = useT()
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const pick = () => input.current?.click()
+  return (
+    <div className="ed-slip-side" data-side={p.kind}>
+      <div className="ed-slip-side-head">
+        <PanelState label={t(`packaging.sheets.panels.${p.kind === 'slipcaseTop' ? 'slipcase_top' : 'slipcase_bottom'}`)} uploaded={!!p.url} source="color" onRemove={p.onRemove} />
+        <button type="button" className="btn ghost sm" disabled={p.disabled} onClick={pick}>
+          {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t('packaging.editor.art.uploadSheet')}
+        </button>
+      </div>
+      <div
+        className={'ed-sheet-art' + (over ? ' over' : '')}
+        style={{ aspectRatio: p.aspect, background: p.color }}
+        title={t('packaging.editor.art.dropTitle')}
+        onClick={() => !p.disabled && pick()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setOver(false)
+          const f = e.dataTransfer.files[0]
+          if (f && !p.disabled) p.onFile(f)
+        }}
+      >
+        {p.url && <img src={p.url} alt="" />}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) p.onFile(f)
+        }}
+      />
+    </div>
+  )
+}
+
 function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
   label: string
   uploaded: boolean
   /** name of the catalogue the picture is from, when it was not uploaded */
   fetchedFrom?: string
-  /** where the picture comes from when none was uploaded: the library, or the album cover */
-  source?: 'library' | 'cover'
+  /** what is shown when none was uploaded: the library's picture, the album cover, or a plain colour */
+  source?: 'library' | 'cover' | 'color'
   onRemove?: () => void
 }) {
   const t = useT()
@@ -887,7 +986,9 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
                   ? 'packaging.editor.art.fromLibrary'
                   : source === 'cover'
                     ? 'packaging.editor.art.usingCover'
-                    : 'packaging.editor.art.autoGenerated',
+                    : source === 'color'
+                      ? 'packaging.editor.art.plainColor'
+                      : 'packaging.editor.art.autoGenerated',
             )}
       </span>
       {onRemove && (
@@ -1334,12 +1435,7 @@ function MmRange({
   )
 }
 
-interface BookletHandle {
-  /** cuts scans into pages and adds them; false when none was */
-  add: (files: File[], batch: Batch) => Promise<boolean>
-}
-
-function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefObject<BookletHandle | null>; set: (patch: Packaging) => void }) {
+function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefObject<PagesHandle | null>; set: (patch: Packaging) => void }) {
   const format = album.packaging?.bookletFormat ?? 'booklet'
   const opens = album.packaging?.bookletOpens ?? 'side'
   /** pages turn up / panels unfold downward (a poster has no single direction) */
@@ -1348,13 +1444,6 @@ function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefO
   const latest = useRef(album)
   latest.current = album
   const t = useT()
-  const [pages, setPages] = useState(album.booklet)
-  const [busy, setBusy] = useState(false)
-  const [cut, cutter] = useSheetCutter()
-  const [editing, setEditing] = useState<number | null>(null)
-  const [viewing, setViewing] = useState<number | null>(null)
-  const input = useRef<HTMLInputElement>(null)
-  const orderTimer = useRef(0)
   const pack = useMemo(() => packAlbum(album), [album])
   const multiDisc = album.discs.length > 1
   const tracks = useMemo(
@@ -1368,77 +1457,6 @@ function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefO
     [album.discs, multiDisc],
   )
 
-  const apply = (b: BookletPage[]) => {
-    setPages(b)
-    onChanged({ ...latest.current, booklet: b })
-  }
-  const run = async (fn: () => Promise<{ booklet: BookletPage[] }>) => {
-    setBusy(true)
-    try {
-      apply((await fn()).booklet)
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const addImages = async (files: File[], batch?: Batch) => {
-    setBusy(true)
-    let added = 0
-    try {
-      let last: BookletPage[] = pages
-      for (const [i, f] of files.entries()) {
-        const res = await cut({
-          source: await readArtwork(f),
-          name: f.name,
-          sheet: getSheet('page', pack),
-          stacked: top,
-          current: i + 1,
-          total: files.length,
-          ...batch,
-        })
-        for (const part of res?.parts ?? []) {
-          last = (await api.addBookletPage(album.id, { file: await dataBlob(part) })).booklet
-          apply(last)
-          added++
-        }
-      }
-      if (added && !batch) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(false)
-    }
-    return added > 0
-  }
-  useImperativeHandle(handle, () => ({ add: addImages }))
-
-  /** asks first: an uploaded scan is gone for good once deleted */
-  const remove = async (p: BookletPage) => {
-    const no = pages.findIndex((x) => x.id === p.id) + 1
-    if (!(await confirmDialog(t('packaging.editor.booklet.deleteConfirm', { no }), { danger: true }))) return false
-    if (editing === p.id) setEditing(null)
-    void run(() => api.deleteBookletPage(p.id))
-    return true
-  }
-
-  const reorder = (next: BookletPage[]) => {
-    setPages(next)
-    clearTimeout(orderTimer.current)
-    orderTimer.current = window.setTimeout(
-      () =>
-        void api
-          .reorderBooklet(
-            album.id,
-            next.map((p) => p.id),
-          )
-          .then((r) => onChanged({ ...latest.current, booklet: r.booklet }))
-          .catch((e) => toast((e as Error).message, 'error')),
-      400,
-    )
-  }
-
   return (
     <div>
       <div className="ed-row" style={{ marginBottom: 12 }}>
@@ -1451,251 +1469,26 @@ function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefO
             value, label: t(`packaging.editor.booklet.${value}`),
           }))}
         />
-        {format !== 'sheet' && (
-          <Select<BookletOpening>
-            aria-label={t('packaging.editor.booklet.opens')}
-            value={opens}
-            onChange={(bookletOpens) => set({ bookletOpens })}
-            options={(['side', 'top'] as const).map((value) => ({
-              value, label: t(value === 'top' ? 'packaging.editor.booklet.opensTop' : 'packaging.editor.booklet.opensSide'),
-            }))}
-          />
-        )}
-        <button className="btn sm ghost" onClick={() => setPreview(true)} disabled={busy}>
+        {format !== 'sheet' && <OpeningSelect value={opens} onChange={(bookletOpens) => set({ bookletOpens })} />}
+        <button className="btn sm ghost" onClick={() => setPreview(true)}>
           {t('packaging.editor.booklet.preview')}
         </button>
       </div>
-      {format !== 'booklet' && <p className="faint ed-hint">{t(format === 'sheet' ? 'packaging.editor.booklet.sheetHint' : top ? 'packaging.editor.booklet.accordionHintTop' : 'packaging.editor.booklet.accordionHint')}</p>}
-      {preview && <BookletReader album={{ ...album, booklet: pages }} onClose={() => setPreview(false)} />}
-      <div className="ed-row">
-        <button className="btn sm" onClick={() => input.current?.click()} disabled={busy}>
-          <ImagePlus size={14} /> {t('packaging.editor.booklet.addImages')}
-        </button>
-        <button
-          className="btn sm"
-          onClick={() =>
-            void run(() =>
-              api.addBookletPage(album.id, {
-                title: t('packaging.editor.booklet.defaultTitle'),
-                text: t('packaging.editor.booklet.defaultText'),
-              }),
-            )
-          }
-          disabled={busy}
-        >
-          <Type size={14} /> {t('packaging.editor.booklet.addText')}
-        </button>
-        {busy && <span className="spinner" />}
-        <input
-          ref={input}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          hidden
-          onChange={(e) => {
-            if (e.target.files?.length) void addImages(Array.from(e.target.files))
-            e.target.value = ''
-          }}
-        />
-      </div>
-      {!pages.length && <p className="faint ed-hint">{t('packaging.editor.booklet.emptyHint')}</p>}
-      {cutter}
-      <Reorder.Group axis="y" values={pages} onReorder={reorder} className="ed-pages">
-        {pages.map((p, i) => (
-          <Reorder.Item key={p.id} value={p} className="ed-page" whileDrag={{ scale: 1.02, boxShadow: '0 16px 40px -10px rgba(0,0,0,.6)' }}>
-            <GripVertical size={16} className="ed-grip" />
-            <span className="ed-page-no">{i + 1}</span>
-            {p.imageUrl ? (
-              <button
-                type="button"
-                className="ed-page-thumb-btn"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setViewing(p.id)}
-                aria-label={t('packaging.editor.booklet.viewLarge')}
-                title={t('packaging.editor.booklet.viewLarge')}
-              >
-                <img src={sized(p.imageUrl, 200)} alt="" className="ed-page-thumb" draggable={false} />
-              </button>
-            ) : (
-              <div className="ed-page-thumb text">Aa</div>
-            )}
-            {editing === p.id ? (
-              <PageTextEditor
-                page={p}
-                onCancel={() => setEditing(null)}
-                onSave={(title, text) => {
-                  setEditing(null)
-                  void run(() => api.updateBookletPage(p.id, { title, text }))
-                }}
-              />
-            ) : (
-              <div className="ed-page-meta" onClick={() => setEditing(p.id)}>
-                <div className="ed-page-title">{p.title || (p.imageUrl ? t('packaging.editor.booklet.imagePage') : t('packaging.editor.booklet.textPage'))}</div>
-                <div className="faint ed-page-text">{p.text || t('packaging.editor.booklet.clickToAddText')}</div>
-              </div>
-            )}
-            {tracks.length > 0 && editing !== p.id && (
-              <span style={{ display: 'contents' }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-                <Select
-                  className="select ed-page-song"
-                  aria-label={t('packaging.editor.booklet.bindSong')}
-                  title={t('packaging.editor.booklet.bindSongTitle')}
-                  value={p.songId ?? ''}
-                  disabled={busy}
-                  onChange={(v) => void run(() => api.updateBookletPage(p.id, { songId: v }))}
-                  options={[{ value: '', label: t('packaging.editor.booklet.unbound') }, ...tracks.map((tr) => ({ value: tr.id, label: tr.label }))]}
-                />
-              </span>
-            )}
-            <button
-              className="icon-btn sm ed-page-del"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => void remove(p)}
-              disabled={busy}
-              aria-label={t('common.actions.delete')}
-              title={t('common.actions.delete')}
-            >
-              <Trash2 size={14} />
-            </button>
-          </Reorder.Item>
-        ))}
-      </Reorder.Group>
-      <PageLightbox
-        pages={pages}
-        id={viewing}
-        busy={busy}
-        onPick={setViewing}
-        onClose={() => setViewing(null)}
-        onDelete={async (p) => {
-          // stay in the viewer on the neighbouring scan
-          const images = pages.filter((x) => x.imageUrl)
-          const at = images.findIndex((x) => x.id === p.id)
-          const near = images[at + 1] ?? images[at - 1]
-          if (await remove(p)) setViewing(near?.id ?? null)
-        }}
+      <FoldHint format={format} top={top} />
+      {preview && <BookletReader album={album} onClose={() => setPreview(false)} />}
+      <PagesEditor
+        handle={handle}
+        initial={album.booklet}
+        sheet={getSheet('page', pack)}
+        stacked={top}
+        tracks={tracks}
+        textPages
+        emptyHint={t('packaging.editor.booklet.emptyHint')}
+        add={(page) => api.addBookletPage(album.id, page)}
+        reorder={(ids) => api.reorderBooklet(album.id, ids)}
+        pick={(reply) => reply.booklet}
+        onPages={(booklet) => onChanged({ ...latest.current, booklet })}
       />
-    </div>
-  )
-}
-
-/** Full-size view of the uploaded booklet scans, with paging and delete. */
-function PageLightbox({
-  pages,
-  id,
-  busy,
-  onPick,
-  onClose,
-  onDelete,
-}: {
-  pages: BookletPage[]
-  id: number | null
-  busy: boolean
-  onPick: (id: number) => void
-  onClose: () => void
-  onDelete: (p: BookletPage) => void
-}) {
-  const t = useT()
-  const images = pages.filter((p) => p.imageUrl)
-  const at = images.findIndex((p) => p.id === id)
-  const page = at >= 0 ? images[at] : undefined
-  const prev = at > 0 ? images[at - 1] : undefined
-  const next = at >= 0 ? images[at + 1] : undefined
-  const no = page ? pages.indexOf(page) + 1 : 0
-
-  useEffect(() => {
-    if (!page) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowLeft' && prev) onPick(prev.id)
-      else if (e.key === 'ArrowRight' && next) onPick(next.id)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [page, prev, next, onClose, onPick])
-
-  return createPortal(
-    <AnimatePresence>
-      {page && (
-        <motion.div
-          className="ed-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('packaging.editor.booklet.viewLarge')}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <div className="ed-lightbox-bar" onClick={(e) => e.stopPropagation()}>
-            <span className="ed-lightbox-title">
-              {t('packaging.editor.booklet.pageOf', { no, total: pages.length })}
-              {page.title ? ` · ${page.title}` : ''}
-            </span>
-            <span className="spacer" />
-            <button className="btn sm ghost ed-lightbox-del" onClick={() => onDelete(page)} disabled={busy}>
-              <Trash2 size={14} /> {t('common.actions.delete')}
-            </button>
-            <button className="icon-btn sm" onClick={onClose} aria-label={t('common.actions.close')} title={t('common.actions.close')}>
-              <X size={18} />
-            </button>
-          </div>
-          <motion.img
-            key={page.id}
-            src={page.imageUrl}
-            alt=""
-            className="ed-lightbox-img"
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2 }}
-            onClick={(e) => e.stopPropagation()}
-          />
-          {prev && (
-            <button
-              className="icon-btn ed-lightbox-nav prev"
-              onClick={(e) => {
-                e.stopPropagation()
-                onPick(prev.id)
-              }}
-              aria-label={t('packaging.editor.booklet.prevPage')}
-            >
-              <ChevronLeft size={22} />
-            </button>
-          )}
-          {next && (
-            <button
-              className="icon-btn ed-lightbox-nav next"
-              onClick={(e) => {
-                e.stopPropagation()
-                onPick(next.id)
-              }}
-              aria-label={t('packaging.editor.booklet.nextPage')}
-            >
-              <ChevronRight size={22} />
-            </button>
-          )}
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
-  )
-}
-
-function PageTextEditor({ page, onSave, onCancel }: { page: BookletPage; onSave: (t: string, x: string) => void; onCancel: () => void }) {
-  const t = useT()
-  const [title, setTitle] = useState(page.title)
-  const [text, setText] = useState(page.text)
-  return (
-    <div className="ed-page-edit" onPointerDown={(e) => e.stopPropagation()}>
-      <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('packaging.editor.booklet.titlePlaceholder')} />
-      <textarea className="textarea" style={{ fontFamily: 'var(--font)', fontSize: 13.5 }} rows={6} value={text} onChange={(e) => setText(e.target.value)} />
-      <div className="ed-row" style={{ justifyContent: 'flex-end' }}>
-        <button className="btn sm ghost" onClick={onCancel}>
-          {t('common.actions.cancel')}
-        </button>
-        <button className="btn sm primary" onClick={() => onSave(title, text)}>
-          <Check size={14} /> {t('common.actions.save')}
-        </button>
-      </div>
     </div>
   )
 }

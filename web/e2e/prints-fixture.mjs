@@ -26,7 +26,7 @@ for (const style of styles) {
       id, name, artist, color, ink: '#f3eee0', year: 2019, genre: 'Ambient', duration: 2400, coverUrl: '/api/cover/' + caseType, canEdit: true,
       packaging: { caseType, artworkStyle: style, obiEnabled: caseType === 'jewel' || caseType === 'digipak' },
     }
-    details.set(id, { ...album, original: album, notes: '', obiText: '', assets: [], booklet: [], discs: counts.map((count, i) => ({ no: i + 1, tracks: tracks(i + 1, count) })) })
+    details.set(id, { ...album, original: album, notes: '', obiText: '', assets: [], booklet: [], extras: [], discs: counts.map((count, i) => ({ no: i + 1, tracks: tracks(i + 1, count) })) })
   }
 }
 const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#35618a"/><stop offset=".7" stop-color="#d98e5b"/></linearGradient><radialGradient id="r"><stop offset=".3" stop-color="#fff4dc"/><stop offset="1" stop-color="#ffe9c0" stop-opacity="0"/></radialGradient></defs>

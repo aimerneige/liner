@@ -44,6 +44,7 @@
 | **Inner Spine Inlay** | `spineInsideUpload` | 侧脊印刷条的反面，朝向盒内，打开透明托盘的盒子后可见 |
 | **Obi Strip**（可选） | `obiStrip` | 日版 CD 常见的左侧纸质侧标/腰封 |
 | **Slipcase**（可选） | `slipcase` | 套在整个盒子外的纸质外壳，右侧开口；`slipcaseEnabled` 打开后才显示 |
+| **Slipcase Top / Bottom**（可选） | `slipcaseTop` / `slipcaseBottom` | 纸质外壳的上面和下面，各一张扫描图；没有时使用 `slipcaseColor` |
 
 ---
 
@@ -117,7 +118,7 @@ jewelCase (.jc)
 │       ├── frontCover (.jc-cover)
 │       ├── bookletTabs (.jc-tabs.tab 内侧卡扣，.jc-tabs.recess 外侧凹痕)
 │       └── insideFrontCover (.jc-lid-in-paper)
-└── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图；此时 obiStrip 移到它的三个面上)
+└── slipcase (.jc-slip, slipcaseEnabled 时存在；背面 / 侧脊 / 正面取自同一张展开图，上面 / 下面各自一张或纯色；此时 obiStrip 移到它的三个面上)
 ```
 
 ### 几何对齐

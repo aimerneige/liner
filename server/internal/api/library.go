@@ -138,6 +138,7 @@ type AlbumDetail struct {
 	Discs     []DiscView        `json:"discs"`
 	Assets    []AssetView       `json:"assets"`
 	Booklet   []BookletPageView `json:"booklet"`
+	Extras    []ExtraView       `json:"extras"`
 	Photos    []PhotoView       `json:"photos"`
 	CanEdit   bool              `json:"canEdit"`
 	// the tag editor can open the album's files
@@ -357,7 +358,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 			discArt[as.DiscNo] = v.URL
 		}
 	}
-	d.Booklet = s.bookletViews(id)
+	d.Booklet, d.Extras = s.bookletViews(id), s.extraViews(id)
 	d.Photos = s.ownerPhotos("album_id", id)
 
 	// Lyrics availability for every song in one query.
@@ -412,8 +413,21 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 }
 
 func (s *Server) bookletViews(albumID string) []BookletPageView {
+	return nonNil(s.pageViews("album_id = ? AND extra_id = 0", albumID)[0])
+}
+
+func nonNil[T any](list []T) []T {
+	if list == nil {
+		return []T{}
+	}
+	return list
+}
+
+// pageViews are the pages a condition picks, in order, by the extra they
+// belong to (0 = the booklet).
+func (s *Server) pageViews(where string, args ...any) map[uint][]BookletPageView {
 	var pages []store.BookletPage
-	s.db.Where("album_id = ?", albumID).Order("position, id").Find(&pages)
+	s.db.Where(where, args...).Order("position, id").Find(&pages)
 	ids := []uint{}
 	for _, p := range pages {
 		if p.AssetID != nil {
@@ -428,13 +442,14 @@ func (s *Server) bookletViews(albumID string) []BookletPageView {
 			dims[a.ID] = a
 		}
 	}
-	out := make([]BookletPageView, len(pages))
-	for i, p := range pages {
-		out[i] = BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text, SongID: p.SongID}
+	out := map[uint][]BookletPageView{}
+	for _, p := range pages {
+		v := BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text, SongID: p.SongID}
 		if p.AssetID != nil {
-			out[i].ImageURL = assetURL(*p.AssetID)
-			out[i].Width, out[i].Height = dims[*p.AssetID].Width, dims[*p.AssetID].Height
+			v.ImageURL = assetURL(*p.AssetID)
+			v.Width, v.Height = dims[*p.AssetID].Width, dims[*p.AssetID].Height
 		}
+		out[p.ExtraID] = append(out[p.ExtraID], v)
 	}
 	return out
 }

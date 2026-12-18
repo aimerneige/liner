@@ -9,9 +9,9 @@ import { clampCaseThicknessMm, clampSpineWidthMm, getCaseSpec, getCaseThicknessM
 import { cropArtwork, reduceRatio } from './cropArtwork'
 import { getObiDimensions, OBI_DIMENSION_LIMITS, type ObiAlbum } from './obi'
 
-export type SheetKind = 'booklet' | 'inlay' | 'inlayInside' | 'jacket' | 'jacketInside' | 'obi' | 'slipcase' | 'page'
+export type SheetKind = 'booklet' | 'inlay' | 'inlayInside' | 'jacket' | 'jacketInside' | 'obi' | 'slipcase' | 'slipcaseTop' | 'slipcaseBottom' | 'page' | 'extra'
 /** panels stored as pictures of their own are named after their asset kind */
-export type SlicedPanel = 'front' | 'booklet_back' | 'back' | 'back_inside' | 'spine' | 'spine_right' | 'spine_inside' | 'spine_right_inside'
+export type SlicedPanel = 'front' | 'booklet_back' | 'back' | 'back_inside' | 'spine' | 'spine_right' | 'spine_inside' | 'spine_right_inside' | 'slipcase_top' | 'slipcase_bottom'
 export type PanelId = SlicedPanel | 'flap_back' | 'flap_spine' | 'flap_front' | 'page' | 'page_left' | 'page_right' | 'page_top' | 'page_bottom'
 
 export interface Panel {
@@ -89,14 +89,43 @@ export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
       ]
       return { kind, heightMm: spec.heightMm + SLIPCASE_WALL_MM * 2, whole: true, layouts: [panels, ...panels.map((p) => [p])] }
     }
-    case 'page':
+    // one strip each, its long side as wide as the front
+    case 'slipcaseTop':
+    case 'slipcaseBottom':
       return {
         kind,
-        heightMm: 120,
-        layouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
-        stackedLayouts: [[{ id: 'page_left', mm: 120 }, { id: 'page_right', mm: 120 }], [{ id: 'page', mm: 120 }]],
+        heightMm: getCaseThicknessMm(album) + SLIPCASE_WALL_MM * 2,
+        layouts: [[{ id: kind === 'slipcaseTop' ? 'slipcase_top' : 'slipcase_bottom', mm: spec.widthMm + SLIPCASE_WALL_MM }]],
       }
+    case 'page':
+      return pageSheet(1, true)
+    case 'extra':
+      return extraSheet('booklet')
   }
+}
+
+/**
+ * Scans of pages: spreads or single ones. `ratio` is a page's width by its
+ * height; only pages that turn up can lie one above the other.
+ */
+function pageSheet(ratio: number, stackable: boolean): Sheet {
+  const layouts = (mm: number): Panel[][] => [[{ id: 'page_left', mm }, { id: 'page_right', mm }], [{ id: 'page', mm }]]
+  return {
+    kind: 'page',
+    heightMm: 120,
+    layouts: layouts(120 * ratio),
+    // measured across the stack, where a page is as high as it is wide
+    ...(stackable ? { stackedLayouts: layouts(120 / ratio) } : {}),
+  }
+}
+
+/** photo books are upright more often than square */
+export const EXTRA_PAGE_RATIO = 0.72
+
+/** The pictures of an extra: pages like the booklet's, or one card at a time. */
+export function extraSheet(format: 'booklet' | 'accordion' | 'sheet' | 'card', ratio = EXTRA_PAGE_RATIO, top = false): Sheet {
+  if (format === 'card') return { kind: 'extra', heightMm: 120, layouts: [[{ id: 'page', mm: 120 * ratio }]] }
+  return { ...pageSheet(ratio, top), kind: 'extra' }
 }
 
 export const layoutWidthMm = (layout: Panel[]) => layout.reduce((sum, p) => sum + p.mm, 0)

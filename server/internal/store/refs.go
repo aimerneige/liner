@@ -396,9 +396,9 @@ func (st *linkState) save() error {
 
 // AlbumData says what Liner stores for an album.
 type AlbumData struct {
-	Details bool `json:"details,omitempty"` // text, colours, packaging
+	Details bool `json:"details,omitempty"` // text, colours, packaging, extras
 	Images  int  `json:"images,omitempty"`
-	Pages   int  `json:"pages,omitempty"` // of the booklet
+	Pages   int  `json:"pages,omitempty"` // of the booklet and the extras
 	Shelf   bool `json:"-"`               // has a place in the cabinet
 
 	title, artist string // Liner's own, if set
@@ -426,7 +426,7 @@ type dataIDs struct {
 	artists map[string]bool
 }
 
-// keptPrefix marks the owner of artwork and booklet pages that a link
+// keptPrefix marks the owner of artwork, booklet pages and extras that a link
 // replaced: "~" and the link's number, which is never an id of Navidrome's.
 const (
 	keptPrefix = "~"
@@ -457,6 +457,7 @@ func loadDataIDs(tx *gorm.DB) (dataIDs, error) {
 	}{
 		{&Asset{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Images++; d.albums[id] = a }},
 		{&BookletPage{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Pages++; d.albums[id] = a }},
+		{&Extra{}, "album_id", "album_id <> '' AND album_id" + notKept, func(id string) { a := d.albums[id]; a.Details = true; d.albums[id] = a }},
 		{&Asset{}, "artist_id", "artist_id <> '' AND artist_id NOT LIKE '" + NameIDPrefix + "%' AND artist_id" + notKept, func(id string) { d.artists[id] = true }},
 		{&BookletPage{}, "song_id", "song_id <> '' AND album_id" + notKept, func(id string) { s := d.songs[id]; s.Booklet = true; d.songs[id] = s }},
 		{&Lyric{}, "song_id", "1 = 1", func(id string) { s := d.songs[id]; s.Lyrics, s.own = true, true; d.songs[id] = s }},

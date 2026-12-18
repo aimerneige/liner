@@ -112,6 +112,9 @@ export interface Album extends Partial<TrayConfig> {
   slipcaseEnabled?: boolean
   slipcaseUrl?: string
   slipcaseFolds?: [number, number]
+  slipcaseTopUrl?: string
+  slipcaseBottomUrl?: string
+  slipcaseColor?: string
   color: string
   ink: string
   artworkStyle?: ArtworkStyle

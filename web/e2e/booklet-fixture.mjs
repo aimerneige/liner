@@ -20,7 +20,7 @@ try {
     const json = path === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
       : path === '/api/albums' ? { albums: [album], hasMore: false }
       : path === '/api/albums/1' ? {
-        ...album, original: album, canEdit: true, notes: '', obiText: '', photos: [],
+        ...album, original: album, canEdit: true, notes: '', obiText: '', photos: [], extras: [],
         assets: [{ kind: 'booklet_back', url: '/api/back.svg' }], booklet, discs: [{ no: 1, tracks: [] }],
       } : {}
     if (path === '/api/back.svg') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"/>' })

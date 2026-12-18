@@ -1,16 +1,18 @@
 import { motion } from 'motion/react'
-import { BookOpen, Box, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BookOpen, Box, Gift, Orbit, Package, PackageOpen, Pause, Pencil, Play, RefreshCcw, Rotate3d, RotateCcw, RotateCw, Tag, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
+import { shownExtras } from '../lib/extras'
 import { getCaseTypeLabel } from '../packaging/labels'
 import { discTag, isSilentDisc } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
+import { ExtrasViewer } from './ExtrasViewer'
 import { useCaseArt } from './useCaseArt'
 import { useCaseLooks, useLastingLook } from './useCaseLooks'
 import type { LookFrom } from '../lib/history'
@@ -61,6 +63,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
   const [autoRotate, setAutoRotate] = useState(false)
   const [discNo, setDiscNo] = useState(initialDiscNo)
   const [booklet, setBooklet] = useState<number | null>(null)
+  const [extras, setExtras] = useState(false)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
   useLastingLook(initial, 'inspect', lookFrom)
   useCaseLooks(initial, lookFrom && 'inspector', { open: lidOpen, obiOff, slipcaseOff })
@@ -108,7 +111,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     const onKey = (e: KeyboardEvent) => {
       // Now Playing (lyrics) can be pulled up over the inspector: its keys win,
       // unless the inspector was opened from it and stands on top.
-      if (booklet !== null || (!overNowPlaying && usePlayer.getState().nowPlayingOpen)) return
+      if (booklet !== null || extras || (!overNowPlaying && usePlayer.getState().nowPlayingOpen)) return
       if (e.key === 'Escape') {
         e.preventDefault()
         onClose()
@@ -148,7 +151,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [booklet, onClose, overNowPlaying])
+  }, [booklet, extras, onClose, overNowPlaying])
 
   const base = detail ?? initial
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
@@ -321,6 +324,11 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           {detail && (
             <button className="btn sm" onClick={() => setBooklet(0)}>
               <BookOpen size={14} /> {t('library.album.booklet')}
+            </button>
+          )}
+          {shownExtras(detail).length > 0 && (
+            <button className="btn sm" onClick={() => setExtras(true)}>
+              <Gift size={14} /> {t('packaging.extras.title')}
             </button>
           )}
           {detail?.canEdit && (
@@ -500,6 +508,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
       </footer>
 
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom={lookFrom && 'inspector'} onClose={() => setBooklet(null)} />}
+      {extras && detail && <ExtrasViewer album={detail} onClose={() => setExtras(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </motion.div>,
     document.body,

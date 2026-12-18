@@ -4,6 +4,7 @@ import {
   Box,
   ExternalLink,
   FlipHorizontal2,
+  Gift,
   Maximize2,
   Orbit,
   Package,
@@ -24,6 +25,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
+import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
 import { recordLook } from '../lib/history'
 import { getCaseTypeLabel } from '../packaging/labels'
@@ -31,6 +33,7 @@ import { discTag, isSilentDisc } from '../packaging/liner'
 import { setNowPlayingGate, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
+import { ExtrasViewer } from './ExtrasViewer'
 import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
@@ -72,6 +75,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const [closing, setClosing] = useState(false)
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
+  const [extras, setExtras] = useState(false)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
   const flightSeq = useRef(0)
   /** track (index into songs) the disc in flight should start on */
@@ -170,6 +174,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
     setAutoRotate(false)
     setFlight(null)
     setBooklet(null)
+    setExtras(false)
     setInspector(false)
     timers.current.forEach(clearTimeout)
     opening.current = false
@@ -209,7 +214,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (booklet !== null || inspector || closing || e.defaultPrevented) return
+      if (booklet !== null || extras || inspector || closing || e.defaultPrevented) return
       if (e.key === 'Escape') return void close()
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || opening.current || flight) return
       if ((e.target as Element).closest('input, select, textarea, .ui-select, [contenteditable]')) return
@@ -610,6 +615,11 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
             <BookOpen size={15} /> {t('library.album.booklet')}
           </button>
+          {shownExtras(detail).length > 0 && (
+            <button className="btn" onClick={() => setExtras(true)}>
+              <Gift size={15} /> {t('packaging.extras.title')}
+            </button>
+          )}
           <span className="spacer" />
           <button className="btn ghost sm" onClick={() => openPage()}>
             <ExternalLink size={14} /> {t('library.album.albumPage')}
@@ -617,6 +627,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
         </div>
       </motion.aside>
       {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom="cabinet" onClose={() => setBooklet(null)} />}
+      {extras && detail && <ExtrasViewer album={detail} onClose={() => setExtras(false)} />}
       {inspector && <CaseInspector album={detail ?? album} initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </div>,

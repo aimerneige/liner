@@ -60,7 +60,7 @@ const (
 	KindDisc        = "disc"
 	KindObi         = "obi"
 	KindSlipcase    = "slipcase"     // paper outer case, unfolded: back | spine | front
-	KindBooklet     = "booklet"      // booklet page image, referenced by BookletPage
+	KindBooklet     = "booklet"      // picture of a booklet or extra, referenced by BookletPage
 	KindBookletBack = "booklet_back" // back of the booklet, seen inside the lid
 	KindBackInside  = "back_inside"  // inside of the back insert, under the tray
 	KindSpineRight  = "spine_right"  // right-hand spine of the back insert
@@ -70,15 +70,21 @@ const (
 	// inside faces of the back insert's spines, seen in the open case
 	KindSpineInside      = "spine_inside"
 	KindSpineRightInside = "spine_right_inside"
-	KindArtist           = "artist" // artist picture; uses ArtistID, not AlbumID
-	KindAvatar           = "avatar" // a user's picture, referenced by User
-	KindPhoto            = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
+	// the outer case's sides above and below, the front's edge being the lower
+	// one of the top's picture and the upper one of the bottom's
+	KindSlipcaseTop    = "slipcase_top"
+	KindSlipcaseBottom = "slipcase_bottom"
+
+	KindArtist = "artist" // artist picture; uses ArtistID, not AlbumID
+	KindAvatar = "avatar" // a user's picture, referenced by User
+	KindPhoto  = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
 )
 
 var AlbumAssetKinds = map[string]bool{
 	KindCover: true, KindBack: true, KindSpine: true, KindDisc: true, KindObi: true,
 	KindBookletBack: true, KindBackInside: true, KindSpineRight: true, KindSlipcase: true,
 	KindFront: true, KindSpineInside: true, KindSpineRightInside: true,
+	KindSlipcaseTop: true, KindSlipcaseBottom: true,
 }
 
 // Asset is an uploaded image. Its bytes are the file Files.Assets names by
@@ -99,11 +105,38 @@ type Asset struct {
 	CreatedAt time.Time
 }
 
-// BookletPage is one page of an album's booklet (歌词本): an image, text
-// (e.g. lyrics or credits), or both.
+// Extra is something that comes with an album besides its booklet: a photo
+// book, cards, a lottery ticket. Its pictures are BookletPages.
+type Extra struct {
+	ID       uint   `gorm:"primaryKey"`
+	AlbumID  string `gorm:"size:64;index"`
+	Position int
+	Kind     string `gorm:"size:16"` // one of ExtraKinds
+	Title    string `gorm:"size:512"`
+	// Format is how it is looked through (ExtraFormats): its pictures are the
+	// pages of a booklet, the panels of a fold-out, or cards.
+	Format string `gorm:"size:16"`
+	// Opens is the way a booklet or an accordion opens: "side" or "top".
+	Opens string `gorm:"size:8"`
+	// SingleSided: every picture is a card of its own. Otherwise they come in
+	// pairs, front and back.
+	SingleSided bool `gorm:"not null;default:false"`
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+var (
+	ExtraKinds   = []string{"photobook", "card", "ticket", "postcard", "sticker", "poster", "other"}
+	ExtraFormats = []string{"booklet", "accordion", "sheet", "card"}
+)
+
+// BookletPage is one page of an album's booklet (歌词本) or of an Extra: an
+// image, text (e.g. lyrics or credits), or both.
 type BookletPage struct {
-	ID        uint   `gorm:"primaryKey"`
-	AlbumID   string `gorm:"size:64;index"`
+	ID      uint   `gorm:"primaryKey"`
+	AlbumID string `gorm:"size:64;index"`
+	// ExtraID is the extra it belongs to; 0 = the booklet.
+	ExtraID   uint `gorm:"not null;default:0"`
 	Position  int
 	Title     string `gorm:"size:512"`
 	Text      string

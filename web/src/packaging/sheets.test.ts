@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Album } from '../api/client'
-import { caseArt } from './caseArt'
+import { caseArt, slipcasePaper } from './caseArt'
 import { packAlbum } from './liner'
-import { estimateLines, getSheet, guessLayout, initialLines, measurePanels, moveLine, panelBackground, panelSlots, sheetPackaging, type SheetCut, type SheetKind } from './sheets'
+import { estimateLines, extraSheet, getSheet, guessLayout, initialLines, measurePanels, moveLine, panelBackground, panelSlots, sheetPackaging, type SheetCut, type SheetKind } from './sheets'
 
 const cutOf = (kind: SheetKind, widthsMm: number[], heightMm: number, album = {}): SheetCut => {
   const total = widthsMm.reduce((a, b) => a + b, 0)
@@ -119,5 +119,33 @@ describe('paper outer case', () => {
     const [a, b] = caseArt(packAlbum({ ...album, packaging: { slipcaseEnabled: true } })).slipcase!.folds
     expect(a).toBeGreaterThan(0.45)
     expect(a + b).toBeCloseTo(1)
+  })
+  it('has scans for the sides above and below, or paper in a colour', () => {
+    const asset = (id: number, kind: string) => ({ id, kind, discNo: 0, url: `/api/assets/${id}` })
+    const base = packAlbum({ ...album, color: '#204060', packaging: { slipcaseEnabled: true } })
+    const plain = caseArt(base)
+    expect(plain.slipcase).toMatchObject({ top: undefined, bottom: undefined, color: slipcasePaper(plain.color) })
+    expect(caseArt({ ...base, slipcaseColor: '#aa0011' }).slipcase!.color).toBe('#aa0011')
+    expect(caseArt({ ...base, slipcaseColor: 'red' }).slipcase!.color).toBe(slipcasePaper(plain.color))
+    const detail = { ...album, discs: [], assets: [asset(7, 'slipcase_top'), asset(8, 'slipcase_bottom')], packaging: { slipcaseEnabled: true } }
+    expect(caseArt(packAlbum(detail as unknown as Album)).slipcase).toMatchObject({ top: '/api/assets/7', bottom: '/api/assets/8' })
+    expect(ids('slipcaseTop')).toEqual(['slipcase_top'])
+    expect(ids('slipcaseBottom')).toEqual(['slipcase_bottom'])
+  })
+})
+
+describe('what comes with the album', () => {
+  it('cuts books into spreads of their own shape and cards one at a time', () => {
+    const book = extraSheet('booklet', 0.7)
+    expect(book.layouts.map((l) => l.map((p) => p.mm / book.heightMm))).toEqual([[0.7, 0.7], [0.7]])
+    expect(book.stackedLayouts).toBeUndefined()
+    // a page 0.7 wide is 1 / 0.7 high when the scan's width is taken as its height
+    expect(extraSheet('booklet', 0.7, true).stackedLayouts![1][0].mm / book.heightMm).toBeCloseTo(1 / 0.7)
+    expect(extraSheet('card', 1.6).layouts.map((l) => l.length)).toEqual([1])
+  })
+  it('keeps the booklet square', () => {
+    const page = getSheet('page', {})
+    expect(page.layouts[0].map((p) => p.mm)).toEqual([120, 120])
+    expect(page.stackedLayouts![0].map((p) => p.mm)).toEqual([120, 120])
   })
 })

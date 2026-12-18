@@ -276,7 +276,7 @@ func (s *Server) uploadAsset(c *gin.Context) {
 	albumID := c.Param("id")
 	kind := c.PostForm("kind")
 	if !store.AlbumAssetKinds[kind] {
-		bad(c, "kind must be one of cover, front, back, spine, spine_right, back_inside, spine_inside, spine_right_inside, booklet_back, disc, obi, slipcase")
+		bad(c, "kind must be one of cover, front, back, spine, spine_right, back_inside, spine_inside, spine_right_inside, booklet_back, disc, obi, slipcase, slipcase_top, slipcase_bottom")
 		return
 	}
 	disc := 0
@@ -335,10 +335,23 @@ func (s *Server) deleteAsset(c *gin.Context) {
 
 // --- booklet ---------------------------------------------------------------
 
+// pagesOf answers a change to a page: with the booklet, or with the album's
+// extras when the page is one of theirs.
+func (s *Server) pagesOf(albumID string, extraID uint) gin.H {
+	if extraID != 0 {
+		return gin.H{"extras": s.extraViews(albumID)}
+	}
+	return gin.H{"booklet": s.bookletViews(albumID)}
+}
+
 func (s *Server) createBookletPage(c *gin.Context) {
-	albumID := c.Param("id")
+	s.createPage(c, c.Param("id"), 0)
+}
+
+func (s *Server) createPage(c *gin.Context, albumID string, extraID uint) {
 	page := store.BookletPage{
 		AlbumID: albumID,
+		ExtraID: extraID,
 		Title:   c.PostForm("title"),
 		Text:    c.PostForm("text"),
 		SongID:  strings.TrimSpace(c.PostForm("songId")),
@@ -357,14 +370,14 @@ func (s *Server) createBookletPage(c *gin.Context) {
 	}
 	err := s.assetTransaction(asset, data, func(tx *assetTx) error {
 		var maxPos *int
-		tx.Model(&store.BookletPage{}).Where("album_id = ?", albumID).Select("MAX(position)").Scan(&maxPos)
+		tx.Model(&store.BookletPage{}).Where("album_id = ? AND extra_id = ?", albumID, extraID).Select("MAX(position)").Scan(&maxPos)
 		page.Position = 0
 		if maxPos != nil {
 			page.Position = *maxPos + 1
 		}
 		if p, err := strconv.Atoi(c.PostForm("position")); err == nil && p >= 0 {
 			// Insert at position: shift later pages.
-			if err := tx.Model(&store.BookletPage{}).Where("album_id = ? AND position >= ?", albumID, p).
+			if err := tx.Model(&store.BookletPage{}).Where("album_id = ? AND extra_id = ? AND position >= ?", albumID, extraID, p).
 				Update("position", gorm.Expr("position + 1")).Error; err != nil {
 				return err
 			}
@@ -382,7 +395,7 @@ func (s *Server) createBookletPage(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(201, gin.H{"booklet": s.bookletViews(albumID)})
+	c.JSON(201, s.pagesOf(albumID, extraID))
 }
 
 func (s *Server) updateBookletPage(c *gin.Context) {
@@ -429,7 +442,7 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"booklet": s.bookletViews(page.AlbumID)})
+	c.JSON(200, s.pagesOf(page.AlbumID, page.ExtraID))
 }
 
 func (s *Server) deleteBookletPage(c *gin.Context) {
@@ -450,11 +463,17 @@ func (s *Server) deleteBookletPage(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"booklet": s.bookletViews(page.AlbumID)})
+	c.JSON(200, s.pagesOf(page.AlbumID, page.ExtraID))
 }
 
 func (s *Server) reorderBooklet(c *gin.Context) {
 	albumID := c.Param("id")
+	s.reorder(c, &store.BookletPage{}, albumID, func() gin.H { return s.pagesOf(albumID, 0) })
+}
+
+// reorder puts the pages or extras of an album that the request names into
+// that order.
+func (s *Server) reorder(c *gin.Context, model any, albumID string, answer func() gin.H) {
 	var body struct {
 		IDs []uint `json:"ids"`
 	}
@@ -464,7 +483,7 @@ func (s *Server) reorderBooklet(c *gin.Context) {
 	}
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		for i, id := range body.IDs {
-			if err := tx.Model(&store.BookletPage{}).Where("id = ? AND album_id = ?", id, albumID).Update("position", i).Error; err != nil {
+			if err := tx.Model(model).Where("id = ? AND album_id = ?", id, albumID).Update("position", i).Error; err != nil {
 				return err
 			}
 		}
@@ -474,5 +493,5 @@ func (s *Server) reorderBooklet(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"booklet": s.bookletViews(albumID)})
+	c.JSON(200, answer())
 }

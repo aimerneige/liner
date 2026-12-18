@@ -1,0 +1,201 @@
+/* Looking through what came with an album besides its booklet (ExtrasViewer).
+   Always dark, like the booklet. */
+.xv {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  background: radial-gradient(circle at 50% 40%, rgba(30, 28, 36, 0.9), rgba(0, 0, 0, 0.96));
+  backdrop-filter: blur(10px);
+  outline: none;
+}
+.xv .icon-btn {
+  color: #fff;
+}
+.xv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px 8px 24px;
+}
+.xv-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.xv-head span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.xv-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+}
+/* the booklet reader takes the stage as it is */
+.xv .bk.embedded,
+.xv .bk.folded.embedded {
+  padding: 8px 20px 16px;
+  background: none;
+  backdrop-filter: none;
+}
+.xv .bk.embedded .bk-book {
+  --page: min(40vw / var(--ratio, 1), 100vh - 290px);
+}
+.xv .bk.embedded .bk-book.top.wide {
+  --page: min(60vw / var(--ratio, 1), (100vh - 290px) / 2);
+}
+.xv .bk-count {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------- cards ---------- */
+.xv-table {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  perspective: 1500px;
+  touch-action: pan-y;
+}
+.xv-tilt,
+.xv-lean,
+.xv-card {
+  transform-style: preserve-3d;
+}
+.xv-tilt {
+  width: min(84cqw, 88cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+.xv-lean {
+  width: 100%;
+  height: 100%;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s ease-out;
+}
+.xv-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.xv-card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.xv-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.xv-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #f3f0e8;
+  backface-visibility: hidden;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.xv-face.back {
+  transform: rotateY(180deg);
+}
+.xv-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.xv-face.whole img {
+  object-fit: contain;
+}
+/* light on the edge of the board and a faint sheen across it */
+.xv-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(118deg, #ffffff24, transparent 36% 72%, #0000001a);
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+}
+.xv-caption {
+  max-width: min(680px, 90vw);
+  max-height: 18vh;
+  margin: 0;
+  overflow: auto;
+  font-size: 14px;
+  text-align: center;
+  white-space: pre-wrap;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* ---------- the other things ---------- */
+.xv-strip {
+  display: flex;
+  gap: 8px;
+  padding: 8px 20px max(14px, env(safe-area-inset-bottom));
+  overflow-x: auto;
+}
+.xv-strip::before,
+.xv-strip::after {
+  content: '';
+  margin: auto;
+}
+.xv-strip button {
+  flex: none;
+  width: 92px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.7);
+  background: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+.xv-strip button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.xv-strip button.on {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+}
+.xv-strip img {
+  display: block;
+  width: 100%;
+  height: 56px;
+  object-fit: contain;
+}
+.xv-strip span {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .xv .bk.embedded .bk-book {
+    --page: min(88vw / var(--ratio, 1), 100vh - 290px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xv-lean {
+    transition: none;
+  }
+}

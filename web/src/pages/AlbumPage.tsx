@@ -3,11 +3,12 @@ import { MobileSheet } from '../components/MobileSheet'
 import { QueueActions } from '../components/SongActions'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, FileAudio, FileText, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
+import { Archive, BookOpen, Ellipsis, FileAudio, FileText, Gift, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, tagsApi, type Album, type AlbumDetail, type Song } from '../api/client'
 import { BookletReader } from '../components/BookletReader'
+import { ExtrasViewer } from '../components/ExtrasViewer'
 import { CaseInspector } from '../components/CaseInspector'
 import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
@@ -19,6 +20,7 @@ import { useT } from '../i18n'
 import { discTag } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
+import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -35,6 +37,7 @@ export default function AlbumPage() {
   const [error, setError] = useState('')
   const [discNo, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
+  const [extrasOpen, setExtrasOpen] = useState(false)
   const [inspect, setInspect] = useState(false)
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
@@ -62,6 +65,7 @@ export default function AlbumPage() {
   }, [id])
 
   const base = album ?? summary
+  const extras = shownExtras(album)
   const cover = sized(base?.coverUrl, 900)
 
   useEffect(() => {
@@ -129,6 +133,11 @@ export default function AlbumPage() {
           <button className="icon-btn" aria-label={t('library.album.booklet')} disabled={!album} onClick={() => setBooklet(0)}>
             <BookOpen size={20} />
           </button>
+          {extras.length > 0 && (
+            <button className="icon-btn" aria-label={t('packaging.extras.title')} onClick={() => setExtrasOpen(true)}>
+              <Gift size={20} />
+            </button>
+          )}
           <button className="icon-btn" aria-label={t('common.actions.more')} disabled={!album} onClick={() => setMore(true)}>
             <Ellipsis />
           </button>
@@ -194,6 +203,11 @@ export default function AlbumPage() {
                   <BookOpen size={15} /> {t('library.album.booklet')}
                   {album?.booklet.length ? ` · ${album.booklet.length}` : ''}
                 </button>
+                {extras.length > 0 && (
+                  <button className="btn sm ghost" onClick={() => setExtrasOpen(true)}>
+                    <Gift size={15} /> {t('packaging.extras.title')} · {extras.length}
+                  </button>
+                )}
               </div>
             )}
             {album && album.discs.length > 1 && (
@@ -321,6 +335,7 @@ export default function AlbumPage() {
 
       <AnimatePresence>
         {booklet !== null && album && <BookletReader album={album} start={booklet} lookFrom="album" onClose={() => setBooklet(null)} />}
+        {extrasOpen && album && <ExtrasViewer album={album} onClose={() => setExtrasOpen(false)} />}
         {lyricsOpen && album && (
           <AlbumLyricsDialog albumId={album.id} title={album.name} onClose={() => setLyricsOpen(false)} onChanged={() => void load()} />
         )}

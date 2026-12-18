@@ -61,7 +61,7 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 			sqlDB.SetConnMaxLifetime(30 * time.Minute)
 		}
 	}
-	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &BookletPage{}, &Lyric{}, &LyricTranslation{}, &SongAccompaniment{}, &SongMark{}, &SongLanguage{}, &SongTitle{}, &ArtistCredit{}, &ArtistAlias{}, &RemoteSearch{}, &RemoteImage{}, &AlbumRef{}, &SongRef{}, &ArtistRef{}, &Relink{}, &ShelfDivider{}, &Play{}, &CaseLook{}); err != nil {
+	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &BookletPage{}, &Extra{}, &Lyric{}, &LyricTranslation{}, &SongAccompaniment{}, &SongMark{}, &SongLanguage{}, &SongTitle{}, &ArtistCredit{}, &ArtistAlias{}, &RemoteSearch{}, &RemoteImage{}, &AlbumRef{}, &SongRef{}, &ArtistRef{}, &Relink{}, &ShelfDivider{}, &Play{}, &CaseLook{}); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	if err := migrateAlbumRelinks(db); err != nil {

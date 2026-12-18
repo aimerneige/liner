@@ -897,21 +897,22 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
 /**
  * The paper outer case: closed on the spine, top and bottom, open on the right
  * where the case slides out. The front, spine and back show the unfolded scan;
- * without one they repeat the album's own cover, spine and back. An OBI is
+ * without one they repeat the album's own cover, spine and back. Top and bottom
+ * have scans of their own, or are plain paper in a chosen colour. An OBI is
  * wrapped around it and comes off with it.
  */
 function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
-  const { url, folds } = art.slipcase!
+  const { url, folds, color, top, bottom } = art.slipcase!
   const [a, b] = folds
   const strip = (part: 'front' | 'spine' | 'back') => art.obi && <ObiStrip obi={art.obi} part={part} mm={mm} />
   return (
-    <div className="jc-slip" data-mesh="slipcase" aria-hidden="true">
+    <div className="jc-slip" data-mesh="slipcase" style={{ '--slip-paper': color } as CSSProperties} aria-hidden="true">
       <div className="jc-slip-face back" style={url ? panelBackground(url, 0, a) : undefined}>
         {!url && <img src={art.backInlay} alt="" draggable={false} />}
         {strip('back')}
       </div>
-      <div className="jc-slip-face top" />
-      <div className="jc-slip-face bottom" />
+      <div className="jc-slip-face top">{top && <img src={top} alt="" draggable={false} />}</div>
+      <div className="jc-slip-face bottom">{bottom && <img src={bottom} alt="" draggable={false} />}</div>
       <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b) : undefined}>
         {!url && <SpinePaper art={art} className="jc-slip-paper" />}
         {strip('spine')}

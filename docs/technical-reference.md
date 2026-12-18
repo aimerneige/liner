@@ -176,7 +176,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `mobile` | Chromium 触摸模拟，覆盖手机导航、唱片柜滑选、播放手势、队列、歌词和横竖屏切换 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
-| `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）与外壳的开关、取下 |
+| `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）、外壳上下两面的扫描图与颜色，以及外壳的开关、取下 |
+| `extras` | 附赠物料：添加写真本、卡片、抽选券，裁切与直接上传，翻页、翻面、切换、删除和手机布局 |
 | `styles` | 正在播放的十二种视觉风格 |
 | `vinyl` | 黑胶唱机按键、唱头拖动、进度定位、减少动态效果和横竖屏布局 |
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
@@ -251,9 +252,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
   - **光晕**（`glow`）：封面主色的柔光和简洁的文字，光从光盘背后透出、照到盒盖内侧。文字经过的颜色都调整到足够的对比度。侧脊和 OBI 只用专辑配色，所以在唱片柜上和打开后一致。
   - 代码：`web/src/packaging/` 下的 `styles.ts`（风格登记，新增风格从这里接入）、`prints.ts`（各张纸的尺寸与遮挡范围等公用部分）、`typeset.ts`（排字、曲目分栏）、`generatedCover.ts` 与 `motifs.ts`（几何）、`coverScreen.ts` 与 `halftone.ts`（网点），以及 `tape.ts`、`rings.ts`、`washi.ts`、`glow.ts`。
 - **侧脊内侧**：封底背卡反面的左右侧脊折起后朝向盒内，透明托盘的盒子打开后可以看到。
-- **纸质外壳**：少数专辑在盒子外还有一层纸壳。在编辑页打开「纸质外壳」后才会出现上传入口，唱片柜和 360° 查看中才会出现「取下外壳」。同时有 OBI 时，纸带套在外壳外面，随外壳一起取下。
+- **纸质外壳**：少数专辑在盒子外还有一层纸壳。在编辑页打开「纸质外壳」后才会出现上传入口，唱片柜和 360° 查看中才会出现「取下外壳」。外壳的上面和下面可以各传一张扫描图，没有扫描图的面使用选定的颜色；不选颜色时按盒子的颜色自动决定。同时有 OBI 时，纸带套在外壳外面，随外壳一起取下。
 - **横印正面**：有些歌词本正面是横着印的。盒子在任何地方都按实物方向显示上传的正面，360° 查看时可用按钮或 Q / E 键把盒子逆 / 顺时针旋转 90° 来阅读；专辑封面另行上传，不受影响。旧版本「转正」过的专辑在升级后第一次启动时自动拆开：原图成为正面，转正后的图成为专辑封面。
 - **歌词本**：在专辑编辑页逐张添加图片或文字，拖动排序后选择装订方式并预览。默认骑马钉小册子支持双页翻阅和窄屏滑动。风琴折从左到右展开，折叠海报按行排列，末行不足时留白。整张扫描图可按单页上传，阅读时点击折页放大，再点一次返回全貌。
+- **附赠物料**：写真本、卡片、抽选券、明信片、贴纸、海报等歌词本以外的东西，在编辑页「附赠物料」中逐件添加，每件有自己的类型、名称和形式。写真本可以翻页（页面不必是正方形），也可以按风琴折或海报展开；单张的卡片按「正面、背面」两两成对，点一下翻面，只印一面的可以关掉双面。已经裁好的图片可以关闭「上传前裁切」直接上传。有图片的物料在专辑页、唱片柜和 360° 查看中从「附赠物料」打开。图片对所有能登录的用户可见，抽选券上还没使用的序列号请先遮住。
 - **正在播放**：十二种视觉风格（流光、经典 KTV、卡片、深空、银幕、巨蛋、Livehouse、月潮、黑胶、花间、棱镜、CD 机），逐字歌词、翻译、罗马音，可调字体、色彩与背景；没有歌词时显示可视化效果。
 - **音乐可视化**：播放纯音乐或没有歌词的曲目时，选择「随主题」即可看到流光、卡片和 KTV 的绸光，深空和黑胶的星仪，花间的花序，以及月潮、银幕和演出主题的光海。棱镜默认保留晶核舞台，CD 机使用机身仪表。
 - **频谱**：在画面下方可切换到光海或五种通用频谱。分段柱和环形会短暂保留峰值，镜像从中线向两侧展开，叠峰展示前后排列的频谱曲线，声谱图从左到右展示最近六秒的频率变化。也可关闭可视化，选择会保存在当前浏览器中。绸光、星仪和花序仅随对应主题显示。
@@ -316,8 +318,9 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字拆分出去，只留 `main` 即取消合并 |
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"titles":{"歌曲ID":"新歌名"}}`，只修改提交的曲目，空字符串恢复原名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
-| POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 专辑封面（`cover`）、盒子正面（`front`）、歌词本背面、背卡正反面与侧脊（含 `spine_inside` / `spine_right_inside`）、碟面、OBI、纸质外壳 |
-| POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本 |
+| POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 专辑封面（`cover`）、盒子正面（`front`）、歌词本背面、背卡正反面与侧脊（含 `spine_inside` / `spine_right_inside`）、碟面、OBI、纸质外壳（展开图 `slipcase`，上下两面 `slipcase_top` / `slipcase_bottom`） |
+| POST / PATCH / DELETE / PUT | `/api/albums/:id/booklet` · `/api/booklet/:pageId` · `/api/albums/:id/booklet/order` | 管理员 | 歌词本；附赠物料的单页也用 `/api/booklet/:pageId` 修改和删除 |
+| POST / PATCH / DELETE / PUT | `/api/albums/:id/extras` · `/api/extras/:extraId` · `/api/albums/:id/extras/order` · `/api/extras/:extraId/pages` · `/api/extras/:extraId/pages/order` | 管理员 | 附赠物料及其图片 |
 | POST / DELETE | `/api/artists/:id/image` · POST `/api/artists/:id/image/fetch` | 管理员 | 艺术家照片 |
 | PUT / DELETE | `/api/songs/:id/lyrics` | 管理员 | 保存 / 删除歌词；`translations: [{lang, content, ai}]` 替换全部译文，每种语言（BCP 47）一份 |
 | POST | `/api/songs/:id/lyrics/translations/:lang/ai` | 管理员 | 为原词补写该语言的 AI 译文；原词已变或该语言已有译文时返回 409 |

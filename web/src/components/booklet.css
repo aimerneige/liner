@@ -18,7 +18,7 @@
   background: radial-gradient(circle at 50% 40%, rgba(20, 18, 26, 0.84), rgba(0, 0, 0, 0.92));
 }
 .bk.embedded .bk-book {
-  --page: min(36vw, calc(100vh - 230px));
+  --page: min(36vw / var(--ratio, 1), 100vh - 230px);
 }
 .bk-jump {
   display: inline-flex;
@@ -44,13 +44,14 @@
   right: 18px;
 }
 .bk-book {
-  --page: min(38vw, 64vh);
-  width: var(--page);
+  /* height of a page; --ratio is its width by its height */
+  --page: min(38vw / var(--ratio, 1), 64vh);
+  width: calc(var(--page) * var(--ratio, 1));
   height: var(--page);
   transform-style: preserve-3d;
 }
 .bk-book.wide {
-  width: calc(var(--page) * 2);
+  width: calc(var(--page) * var(--ratio, 1) * 2);
 }
 .bk-spread {
   position: relative;
@@ -207,7 +208,7 @@
 }
 @media (max-width: 900px) {
   .bk-book {
-    --page: min(90vw, 70vh);
+    --page: min(90vw / var(--ratio, 1), 70vh);
   }
 }
 
@@ -271,16 +272,16 @@
 .bk-row:nth-child(even) .bk-panel::after { scale: 1 -1; }
 .bk.folded .bk-nav { flex-wrap: wrap; justify-content: center; gap: 8px; }
 @media (max-width: 900px) {
-  .bk.embedded .bk-book { --page: min(88vw, calc(100vh - 230px)); }
+  .bk.embedded .bk-book { --page: min(88vw / var(--ratio, 1), 100vh - 230px); }
 }
 /* creased along the bottom of the cover: the spread stacks, page 2s above
    2s-1, and leaves swing down over the fold */
 .bk-book.top.wide {
-  --page: min(60vw, 38vh);
-  width: var(--page);
+  --page: min(60vw / var(--ratio, 1), 38vh);
+  width: calc(var(--page) * var(--ratio, 1));
   height: calc(var(--page) * 2);
 }
-.bk.embedded .bk-book.top.wide { --page: min(60vw, calc((100vh - 230px) / 2)); }
+.bk.embedded .bk-book.top.wide { --page: min(60vw / var(--ratio, 1), (100vh - 230px) / 2); }
 .top .bk-spread { flex-direction: column-reverse; }
 /* closed on its cover (upper half) or on its back (lower half) */
 .top .bk-spread.closed-left { transform: translateY(25%); }
