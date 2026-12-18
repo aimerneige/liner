@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'ホライズン',
     monolith: 'モノリス',
   },
-  artworkStyles: { geometric: '幾何学模様', halftone: '網点印刷' },
+  artworkStyles: { geometric: '幾何学模様', halftone: '網点印刷', tape: 'マスターテープ', rings: '年輪', washi: '和紙文様', glow: '光彩' },
+  papers: { seigaiha: '青海波', asanoha: '麻の葉', shippo: '七宝', yagasuri: '矢絣', ichimatsu: '市松', kikko: '亀甲' },
   screens: { dots: '網点', lines: 'ライン', rings: '同心円' },
   palettes: {
     coverLight: 'ジャケット（明）',

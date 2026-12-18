@@ -33,6 +33,7 @@ import {
   getCaseTypeLabel,
   getDiscFormatLabel,
   getArtworkStyleLabel,
+  getPaperLabel,
   getScreenLabel,
   getPaletteLabel,
   getThemeLabel,
@@ -59,6 +60,7 @@ import { bookletBackTurn } from '../packaging/booklet'
 import { TurnButtons } from './ArtworkCropper'
 import { useCaseArt } from './useCaseArt'
 import { artworkScreens } from '../packaging/halftone'
+import { artworkPatterns } from '../packaging/washi'
 import { usePrintStyle } from '../lib/printStyle'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -1063,6 +1065,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
   const tray = resolveTray(pack)
   const swatches = p.coverSwatches
   const defaultStyle = usePrintStyle((s) => s.style)
+  const style = pack.artworkStyle ?? defaultStyle
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
   const dims = getObiDimensions(pack)
 
@@ -1226,7 +1229,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
         />
       </div>
 
-      {(pack.artworkStyle ?? defaultStyle) === 'halftone' ? (
+      {style === 'halftone' && (
         <div className="field">
           {t('packaging.editor.pack.artworkScreen')}
           <Select
@@ -1236,7 +1239,19 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
             options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkScreens.map((s) => ({ value: s, label: getScreenLabel(s, t) }))]}
           />
         </div>
-      ) : (
+      )}
+      {style === 'washi' && (
+        <div className="field">
+          {t('packaging.editor.pack.artworkTheme')}
+          <Select
+            aria-label={t('packaging.editor.pack.artworkTheme')}
+            value={p.artworkPattern ?? ''}
+            onChange={(v) => set({ artworkPattern: v || undefined })}
+            options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkPatterns.map((x) => ({ value: x, label: getPaperLabel(x, t) }))]}
+          />
+        </div>
+      )}
+      {style === 'geometric' && (
         <div className="field">
           {t('packaging.editor.pack.artworkTheme')}
           <Select

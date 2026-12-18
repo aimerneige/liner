@@ -250,13 +250,15 @@ function insideBackArtwork(album: ArtworkDetails): string {
 export function getSpineArtwork(
   album: ArtworkDetails & Pick<Album, 'spineUrl' | 'rightSpineUrl'>,
   side: 'left' | 'right',
+  /** what a print style has under the type, see SpineDesign */
+  ground?: (width: number, height: number) => string,
 ): string {
   const uploaded = side === 'left' ? album.spineUrl : album.rightSpineUrl
   if (uploaded) return uploaded
   const width = getSpineDepth(album) * 2
   // 薄盒的侧脊比 18 号字还窄，字号随纸宽缩小。
   return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" data-cd-spine="${side}" width="${width * 3}" height="1800" viewBox="0 0 ${width} 600"${textRoot(album.title, album.artist)}>${credits(album)}
-    <rect width="${width}" height="600" fill="${escapeXml(album.color)}"/>
+    <rect width="${width}" height="600" fill="${escapeXml(album.color)}"/>${ground ? `<g transform="scale(.5)">${ground(width * 2, 1200)}</g>` : ''}
     ${vertical(joinMeta(album.artist, album.title), width / 2, 300, 540, { max: Math.min(18, width * 0.72), min: Math.min(9, width * 0.5), fill: escapeXml(album.ink), font: 'sans-serif' })}
   </svg>`)
 }

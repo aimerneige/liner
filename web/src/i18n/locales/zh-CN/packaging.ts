@@ -141,7 +141,8 @@ export const packaging = {
     horizon: '山峦地平线',
     monolith: '极简方碑',
   },
-  artworkStyles: { geometric: '几何图形', halftone: '网点印刷' },
+  artworkStyles: { geometric: '几何图形', halftone: '网点印刷', tape: '母带记录', rings: '年轮', washi: '和纸纹样', glow: '光晕' },
+  papers: { seigaiha: '青海波', asanoha: '麻叶', shippo: '七宝', yagasuri: '矢絣', ichimatsu: '市松', kikko: '龟甲' },
   screens: { dots: '网点', lines: '线条', rings: '同心圆' },
   palettes: {
     coverLight: '封面浅色',

@@ -7,7 +7,7 @@ import { sized, type Album, type AlbumDetail, type Disc, type Packaging } from '
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
 import { getArtworkPalette } from './generatedCover'
-import type { Album as PackAlbum, AlbumDisc, ArtworkPalette, ArtworkScreen, ArtworkStyle, ArtworkTheme, CaseType, TrayConfig } from './types'
+import { ARTWORK_STYLES, type Album as PackAlbum, type AlbumDisc, type ArtworkPalette, type ArtworkPattern, type ArtworkScreen, type ArtworkStyle, type ArtworkTheme, type CaseType, type TrayConfig } from './types'
 
 export type { PackAlbum }
 
@@ -67,7 +67,7 @@ function traySettings(p: Packaging = {}, albumColor: string): Partial<TrayConfig
 
 /** the album's own print style; none: whatever this browser is set to */
 export const artworkStyle = (p?: Packaging): ArtworkStyle | undefined =>
-  p?.artworkStyle === 'halftone' || p?.artworkStyle === 'geometric' ? p.artworkStyle : undefined
+  ARTWORK_STYLES.find((style) => style === p?.artworkStyle)
 
 export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const p = a.packaging
@@ -120,6 +120,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     spineWidthMm: p?.spineWidthMm,
     artworkStyle: artworkStyle(p),
     artworkScreen: p?.artworkScreen as ArtworkScreen | undefined,
+    artworkPattern: p?.artworkPattern as ArtworkPattern | undefined,
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
     coverSwatches: p?.coverSwatches,

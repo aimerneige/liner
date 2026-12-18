@@ -1,9 +1,9 @@
 import { create } from 'zustand'
-import type { ArtworkStyle } from '../packaging/types'
+import { ARTWORK_STYLES, type ArtworkStyle } from '../packaging/types'
 
 const KEY = 'liner.printStyle'
 
-const parse = (v: string | null): ArtworkStyle => (v === 'halftone' ? v : 'geometric')
+const parse = (v: string | null): ArtworkStyle => ARTWORK_STYLES.find((s) => s === v) ?? 'geometric'
 
 function load(): ArtworkStyle {
   try {

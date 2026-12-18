@@ -6,6 +6,10 @@ import type { AlbumDisc } from './types'
 
 export const SANS = 'Helvetica Neue,Helvetica,Arial,sans-serif'
 export const SERIF = 'Georgia,Times New Roman,serif'
+export const MONO = 'Courier New,Courier,monospace'
+
+/** which proportions a width is estimated from: regular, bold, or a typewriter's */
+export type Face = boolean | 'mono'
 
 export function escapeXml(value: string): string {
   return value.replace(/[<>&"']/g, (character) => ({
@@ -51,16 +55,19 @@ function charWidth(character: string): number {
 }
 
 /** Estimated width, a little on the safe side. */
-export function textWidth(value: string, size: number, bold = false): number {
+export function textWidth(value: string, size: number, face: Face = false): number {
   let sum = 0
-  for (const character of value) sum += charWidth(character)
-  return sum * size * (bold ? 1.08 : 1.02)
+  for (const character of value) {
+    const width = charWidth(character)
+    sum += face === 'mono' && width > 0 && width < 1 ? 0.6 : width
+  }
+  return sum * size * (face === true ? 1.08 : 1.02)
 }
 
-export function clip(value: string, size: number, maxWidth: number, bold = false): string {
-  if (textWidth(value, size, bold) <= maxWidth) return value
+export function clip(value: string, size: number, maxWidth: number, face: Face = false): string {
+  if (textWidth(value, size, face) <= maxWidth) return value
   const characters = Array.from(value)
-  while (characters.length > 1 && textWidth(characters.join('').trimEnd() + '…', size, bold) > maxWidth) characters.pop()
+  while (characters.length > 1 && textWidth(characters.join('').trimEnd() + '…', size, face) > maxWidth) characters.pop()
   return characters.join('').trimEnd() + '…'
 }
 
@@ -78,32 +85,33 @@ function pieces(value: string): string[] {
   return out
 }
 
-export function wrap(value: string, size: number, maxWidth: number, maxLines = 2, bold = false): string[] {
+export function wrap(value: string, size: number, maxWidth: number, maxLines = 2, face: Face = false): string[] {
   const lines: string[] = []
   let line = ''
   const all = pieces(value)
   for (let i = 0; i < all.length; i++) {
-    if (!line || textWidth((line + all[i]).trimEnd(), size, bold) <= maxWidth) line += all[i]
+    if (!line || textWidth((line + all[i]).trimEnd(), size, face) <= maxWidth) line += all[i]
     else {
-      if (lines.length === maxLines - 1) return [...lines, clip((line + all.slice(i).join('')).trimEnd(), size, maxWidth, bold)]
-      lines.push(clip(line.trimEnd(), size, maxWidth, bold))
+      if (lines.length === maxLines - 1) return [...lines, clip((line + all.slice(i).join('')).trimEnd(), size, maxWidth, face)]
+      lines.push(clip(line.trimEnd(), size, maxWidth, face))
       line = all[i]
     }
   }
-  return line ? [...lines, clip(line.trimEnd(), size, maxWidth, bold)] : lines
+  return line ? [...lines, clip(line.trimEnd(), size, maxWidth, face)] : lines
 }
 
 export interface Fitted { size: number; lines: string[] }
 
 /** The largest size at which the whole text fits into the lines given; cut off only at the smallest. */
-export function fit(value: string, maxWidth: number, { max, min, lines = 1, bold = false }: { max: number; min: number; lines?: number; bold?: boolean }): Fitted {
+export function fit(value: string, maxWidth: number, { max, min, lines = 1, bold = false, mono = false }: { max: number; min: number; lines?: number; bold?: boolean; mono?: boolean }): Fitted {
+  const face: Face = mono ? 'mono' : bold
   for (let size = max; size > min; size *= 0.95) {
     // a word wider than the measure would be cut, not wrapped
-    if (pieces(value).some((piece) => textWidth(piece.trimEnd(), size, bold) > maxWidth)) continue
-    const set = wrap(value, size, maxWidth, lines, bold)
+    if (pieces(value).some((piece) => textWidth(piece.trimEnd(), size, face) > maxWidth)) continue
+    const set = wrap(value, size, maxWidth, lines, face)
     if (!set[set.length - 1]?.endsWith('…') || value.trim().endsWith('…')) return { size, lines: set }
   }
-  return { size: min, lines: wrap(value, min, maxWidth, lines, bold) }
+  return { size: min, lines: wrap(value, min, maxWidth, lines, face) }
 }
 
 // ---------- drawing ----------
@@ -147,17 +155,18 @@ export function vertical(value: string, x: number, y: number, maxLength: number,
 } & Omit<TextStyle, 'anchor' | 'spacing'>): string {
   const clean = value.trim().replace(/\s+/g, ' ')
   if (!clean) return ''
+  const face: Face = style.font === MONO ? 'mono' : !!style.bold
   let size = max
-  while (size > min && textWidth(clean, size, style.bold) > maxLength) size *= 0.95
+  while (size > min && textWidth(clean, size, face) > maxLength) size *= 0.95
   size = Math.max(min, size)
   const runs: { wide: boolean; text: string }[] = []
-  for (const character of clip(clean, size, maxLength, style.bold)) {
+  for (const character of clip(clean, size, maxLength, face)) {
     const wide = isWide(character)
     const last = runs[runs.length - 1]
     if (last && !wide && !last.wide) last.text += character
     else runs.push({ wide, text: character })
   }
-  const lengths = runs.map((run) => textWidth(run.text, size, !run.wide && style.bold))
+  const lengths = runs.map((run) => textWidth(run.text, size, !run.wide && face))
   const total = lengths.reduce((a, b) => a + b, 0)
   let at = align === 'middle' ? y - total / 2 : align === 'end' ? y - total : y
   const drawn = runs.map((run, i) => {
@@ -193,15 +202,20 @@ export interface TrackListOptions {
   accent?: string
   /** heading of a disc in a set; the default is its title, or "Disc 2" */
   heading?: (disc: AlbumDisc, index: number) => string
+  /** a colour of its own for the number of every track */
+  numberFill?: (disc: number, track: number) => string
+  /** hairlines under the rows, on down to the foot of the box, as on a form */
+  rules?: string
 }
 
-interface Row { head?: string; no?: string; lines: string[]; time?: string; height: number }
+interface Row { head?: string; no?: string; mark?: string; lines: string[]; time?: string; height: number }
 
 export interface TrackList { svg: string; width: number; height: number; size: number; columns: number }
 
 /** Every track of every disc, in as many columns and as large as the box allows. */
 export function trackList(discs: AlbumDisc[], x: number, y: number, width: number, height: number, options: TrackListOptions): TrackList {
-  const { max, min, maxColumns = 3, maxColumnWidth = Infinity, gap = max * 1.6, font = SANS, headFont = font, fill, accent = fill } = options
+  const { max, min, maxColumns = 3, maxColumnWidth = Infinity, gap = max * 1.6, font = SANS, headFont = font, fill, accent = fill, numberFill, rules } = options
+  const face: Face = font === MONO ? 'mono' : false
   const listed = discs.map((disc, index) => ({ disc, index })).filter(({ disc }) => disc.tracks.length)
   const empty: TrackList = { svg: '', width: 0, height: 0, size: max, columns: 0 }
   if (!listed.length) return empty
@@ -211,10 +225,10 @@ export function trackList(discs: AlbumDisc[], x: number, y: number, width: numbe
   const rowsAt = (size: number, columnWidth: number): Row[][] => {
     const measure = columnWidth - size * 1.9 - (timed ? size * 2.9 : 0)
     return listed.map(({ disc, index }) => [
-      ...(discs.length > 1 ? [{ head: clip(heading(disc, index), size * 1.08, columnWidth, true), lines: [], height: size * 2.1 }] : []),
+      ...(discs.length > 1 ? [{ head: clip(heading(disc, index), size * 1.08, columnWidth, face || true), lines: [], height: size * 2.1 }] : []),
       ...disc.tracks.map((track, i) => {
-        const lines = wrap(track.title, size, measure, 3)
-        return { no: String(i + 1).padStart(options.padded ? 2 : 1, '0'), lines, time: track.duration, height: size * (Math.max(1, lines.length) * 1.2 + 0.36) }
+        const lines = wrap(track.title, size, measure, 3, face)
+        return { no: String(i + 1).padStart(options.padded ? 2 : 1, '0'), mark: numberFill?.(index, i), lines, time: track.duration, height: size * (Math.max(1, lines.length) * 1.2 + 0.36) }
       }),
     ])
   }
@@ -244,14 +258,20 @@ export function trackList(discs: AlbumDisc[], x: number, y: number, width: numbe
     const body = columns.map((rows, c) => {
       const left = x + c * (columnWidth + gap)
       let top = y
-      return rows.map((row) => {
+      const lines: number[] = []
+      const drawn = rows.map((row) => {
         const base = top + size * 0.86
         top += row.height
+        lines.push(top - size * 0.24)
         if (row.head) return text(row.head, left, base, size * 1.08, { font: headFont === font ? '' : headFont, bold: true, fill: accent })
-        return (row.no ? text(row.no, left, base, size, { font: '', fill: accent, opacity: accent === fill && !options.padded ? 0.6 : undefined }) : '')
+        return (row.no ? text(row.no, left, base, size, { font: '', bold: !!row.mark, fill: row.mark ?? accent, opacity: !row.mark && accent === fill && !options.padded ? 0.6 : undefined }) : '')
           + row.lines.map((line, i) => text(line, left + size * 1.9, base + i * size * 1.2, size, { font: '', fill })).join('')
-          + (row.time ? text(row.time, left + columnWidth, base, size * 0.92, { font: '', anchor: 'end', fill, opacity: options.padded ? undefined : 0.7 }) : '')
+          + (row.time ? text(row.time, left + columnWidth, base, size * 0.92, { font: '', anchor: 'end', fill, opacity: options.padded || rules ? undefined : 0.7 }) : '')
       }).join('')
+      if (!rules) return drawn
+      // the rest of the form stays empty
+      for (let at = top + size * 1.32; at <= y + height; at += size * 1.56) lines.push(at)
+      return `<path d="${lines.map((at) => `M${n(left)} ${n(at)}h${n(columnWidth)}`).join('')}" stroke="${rules}" stroke-width="1.5" fill="none"/>${drawn}`
     }).join('')
     return { svg: `<g data-tracks="${listed.reduce((sum, { disc }) => sum + disc.tracks.length, 0)}" font-family="${font}">${body}</g>`, width: n(columns.length * (columnWidth + gap) - gap), height: Math.max(...columns.map(tall)), size, columns: columns.length }
   }
@@ -276,7 +296,7 @@ export function trackList(discs: AlbumDisc[], x: number, y: number, width: numbe
   }
   if (options.columnPerDisc) return trackList(discs, x, y, width, height, { ...options, columnPerDisc: false })
   // Far too many even for the smallest type: print what fits, and say how many are missing.
-  const groups = rowsAt(min, widthOf(maxColumns)).map((rows) => rows.map((row) => row.lines.length > 1 ? { ...row, lines: [clip(row.lines.join(' '), min, widthOf(maxColumns) - min * 4.8)], height: min * 1.56 } : row))
+  const groups = rowsAt(min, widthOf(maxColumns)).map((rows) => rows.map((row) => row.lines.length > 1 ? { ...row, lines: [clip(row.lines.join(' '), min, widthOf(maxColumns) - min * 4.8, face)], height: min * 1.56 } : row))
   const columns = columnsWithin(groups, height)
   const shown = columns.slice(0, maxColumns)
   const missing = columns.slice(maxColumns).flat().filter((row) => row.no).length

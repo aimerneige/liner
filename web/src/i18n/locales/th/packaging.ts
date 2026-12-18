@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'ขอบฟ้าภูเขา',
     monolith: 'แท่งหินมินิมอล',
   },
-  artworkStyles: { geometric: 'เรขาคณิต', halftone: 'ฮาล์ฟโทน' },
+  artworkStyles: { geometric: 'เรขาคณิต', halftone: 'ฮาล์ฟโทน', tape: 'บันทึกเทปมาสเตอร์', rings: 'วงปีไม้', washi: 'กระดาษวาชิ', glow: 'แสงเรือง' },
+  papers: { seigaiha: 'คลื่น (เซไกฮะ)', asanoha: 'ใบกัญชง (อาซาโนฮะ)', shippo: 'วงกลมเกี่ยวกัน (ชิปโป)', yagasuri: 'ขนลูกธนู (ยางาซุริ)', ichimatsu: 'ตารางหมากรุก (อิจิมัตสึ)', kikko: 'กระดองเต่า (คิกโก)' },
   screens: { dots: 'จุด', lines: 'เส้น', rings: 'วงแหวน' },
   palettes: {
     coverLight: 'โทนสว่างจากปก',

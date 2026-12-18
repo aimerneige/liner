@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'Cakrawala Gunung',
     monolith: 'Monolit Minimalis',
   },
-  artworkStyles: { geometric: 'Geometris', halftone: 'Halftone' },
+  artworkStyles: { geometric: 'Geometris', halftone: 'Halftone', tape: 'Catatan Pita', rings: 'Lingkar Tahun', washi: 'Kertas Washi', glow: 'Pendar' },
+  papers: { seigaiha: 'Ombak (Seigaiha)', asanoha: 'Daun Rami (Asanoha)', shippo: 'Lingkaran Bertaut (Shippo)', yagasuri: 'Bulu Panah (Yagasuri)', ichimatsu: 'Kotak-kotak (Ichimatsu)', kikko: 'Cangkang Kura-kura (Kikko)' },
   screens: { dots: 'Titik', lines: 'Garis', rings: 'Lingkaran' },
   palettes: {
     coverLight: 'Terang dari Sampul',

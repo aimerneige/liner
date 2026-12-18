@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'Горный горизонт',
     monolith: 'Минималистичный монолит',
   },
-  artworkStyles: { geometric: 'Геометрия', halftone: 'Растровая печать' },
+  artworkStyles: { geometric: 'Геометрия', halftone: 'Растровая печать', tape: 'Карта мастер-ленты', rings: 'Годичные кольца', washi: 'Бумага васи', glow: 'Сияние' },
+  papers: { seigaiha: 'Волны (сэйгайха)', asanoha: 'Лист конопли (асаноха)', shippo: 'Сцеплённые круги (сиппо)', yagasuri: 'Оперение стрел (ягасури)', ichimatsu: 'Шахматная клетка (итимацу)', kikko: 'Панцирь черепахи (кикко)' },
   screens: { dots: 'Точки', lines: 'Линии', rings: 'Кольца' },
   palettes: {
     coverLight: 'Светлая по обложке',

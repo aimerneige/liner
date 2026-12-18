@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'Orizzonte montano',
     monolith: 'Monolite minimale',
   },
-  artworkStyles: { geometric: 'Geometrico', halftone: 'Mezzatinta' },
+  artworkStyles: { geometric: 'Geometrico', halftone: 'Mezzatinta', tape: 'Scheda del nastro', rings: 'Anelli', washi: 'Carta washi', glow: 'Bagliore' },
+  papers: { seigaiha: 'Onde (seigaiha)', asanoha: 'Foglia di canapa (asanoha)', shippo: 'Cerchi intrecciati (shippo)', yagasuri: 'Penne di freccia (yagasuri)', ichimatsu: 'Scacchi (ichimatsu)', kikko: 'Guscio di tartaruga (kikko)' },
   screens: { dots: 'Punti', lines: 'Linee', rings: 'Cerchi' },
   palettes: {
     coverLight: 'Copertina chiara',

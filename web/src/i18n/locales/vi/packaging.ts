@@ -143,7 +143,8 @@ export const packaging = {
     horizon: 'Chân trời núi non',
     monolith: 'Khối đá tối giản',
   },
-  artworkStyles: { geometric: 'Hình học', halftone: 'In nửa tông' },
+  artworkStyles: { geometric: 'Hình học', halftone: 'In nửa tông', tape: 'Phiếu băng gốc', rings: 'Vòng tuổi cây', washi: 'Giấy washi', glow: 'Quầng sáng' },
+  papers: { seigaiha: 'Sóng (Seigaiha)', asanoha: 'Lá gai (Asanoha)', shippo: 'Vòng tròn lồng nhau (Shippo)', yagasuri: 'Lông tên (Yagasuri)', ichimatsu: 'Ô bàn cờ (Ichimatsu)', kikko: 'Mai rùa (Kikko)' },
   screens: { dots: 'Chấm', lines: 'Đường kẻ', rings: 'Vòng tròn' },
   palettes: {
     coverLight: 'Màu sáng theo bìa',

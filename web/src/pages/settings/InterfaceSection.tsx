@@ -2,9 +2,8 @@ import { LanguageSwitcher } from '../../components/LanguageSwitcher'
 import { useT } from '../../i18n'
 import { usePrintStyle } from '../../lib/printStyle'
 import { useTheme } from '../../lib/theme'
-import { getArtworkStyleLabel } from '../../packaging/labels'
-import { ARTWORK_STYLES } from '../../packaging/types'
 import { Choice, Group, Row } from './parts'
+import { PrintStylePicker } from './PrintStylePicker'
 
 export function InterfaceSection() {
   const t = useT()
@@ -23,8 +22,8 @@ export function InterfaceSection() {
           onChange={setTheme}
         />
       </Row>
-      <Row label={t('settings.interface.printStyle')} hint={t('settings.interface.printStyleHint')}>
-        <Choice value={style} options={ARTWORK_STYLES.map((s) => [s, getArtworkStyleLabel(s, t)] as const)} onChange={setStyle} />
+      <Row label={t('settings.interface.printStyle')} hint={t('settings.interface.printStyleHint')} stacked>
+        <PrintStylePicker value={style} onChange={setStyle} />
       </Row>
       <Row label={t('common.nav.language')} hint={t('settings.thisBrowser')}>
         <LanguageSwitcher />

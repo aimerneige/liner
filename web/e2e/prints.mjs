@@ -47,6 +47,16 @@ await step('screen and own style', async () => {
   await page.locator('.ui-select[aria-label="生成图案"]').waitFor()
 })
 
+await step('other styles', async () => {
+  for (const [name, mark] of [['母带记录', 'tape'], ['年轮', 'rings'], ['光晕', 'glow'], ['和纸纹样', 'washi']]) {
+    await select('纸品风格', name)
+    await until(`data-print="${mark}"`)
+    assert.equal(await page.locator('.ui-select[aria-label="生成图案"]').count(), mark === 'washi' ? 1 : 0)
+  }
+  await select('生成图案', '龟甲')
+  await until('data-pattern="kikko"')
+})
+
 await step('every case type', async () => {
   await select('纸品风格', '网点印刷')
   for (const [i, type] of ['jewel', 'slim', 'fatbox', 'digipak', 'sleeve'].entries()) {

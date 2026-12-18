@@ -334,3 +334,57 @@ ul.set-note {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* the print styles, each on a small back cover with its disc */
+.print-styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 10px;
+}
+.print-styles button {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 10px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgb(var(--fg) / 0.03);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    color 0.18s;
+}
+.print-styles button:hover {
+  color: var(--text);
+  background: rgb(var(--fg) / 0.06);
+}
+.print-styles button.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.print-sample {
+  position: relative;
+  display: block;
+}
+.print-sample img {
+  position: relative;
+  display: block;
+  width: 72%;
+  aspect-ratio: 138 / 118;
+  border-radius: 2px;
+}
+.print-sample .print-disc {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 58%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: #cfd5da;
+}

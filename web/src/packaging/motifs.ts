@@ -31,7 +31,7 @@ export const artworkPalettes = [
 export const coverPaletteIds = ['coverLight', 'coverDark'] as const
 
 export type CoverStyle = { id: ArtworkTheme; color: string; ink: string; accent: string }
-export type ArtworkDetails = Pick<Album, 'title' | 'artist' | 'year' | 'genre' | 'color' | 'ink' | 'coverUrl' | 'discs' | 'caseType' | 'spineWidthMm' | 'caseThicknessMm' | 'obiText' | 'obiDimensions' | 'obiEnabled' | 'artworkScreen' | 'artworkTheme' | 'artworkPalette' | 'coverSwatches'>
+export type ArtworkDetails = Pick<Album, 'title' | 'artist' | 'year' | 'genre' | 'color' | 'ink' | 'coverUrl' | 'discs' | 'caseType' | 'spineWidthMm' | 'caseThicknessMm' | 'obiText' | 'obiDimensions' | 'obiEnabled' | 'artworkScreen' | 'artworkPattern' | 'artworkTheme' | 'artworkPalette' | 'coverSwatches'>
 export type Palette = { id: ArtworkPalette; color: string; ink: string; accent: string }
 
 const hex = /^#[\da-f]{6}$/i

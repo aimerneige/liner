@@ -9,13 +9,11 @@ import { getCaseSpec, getCaseType } from './album'
 import { coverTone, drawScreen, inventedTone, seedOf, type CoverScreen, type Tone } from './coverScreen'
 import { DISC_FORMAT_MARK, getDiscCountLabel, getDiscFormat, getDiscFormatShort, LABEL_INNER_MM, LABEL_OUTER_MM } from './disc'
 import { blend, contrast, getArtworkPalette, getPackagingStyle, readableOn, type ArtworkDetails } from './motifs'
-import { getObiLayout } from './obi'
-import type { Album, AlbumDisc, ArtworkScreen } from './types'
-import { block, clip, escapeXml, fit, joinMeta, textRoot, svgUrl, text, textWidth, trackList, vertical, type TrackList, type TrackListOptions } from './typeset'
+import { apart, chroma, discsOf, facts, HEX, insideArea, listWithin, moved, sheet as styled, solid, stripSize, type Details, type PrintStyle } from './prints'
+import type { AlbumDisc, ArtworkScreen } from './types'
+import { block, clip, fit, joinMeta, text, textWidth, trackList, vertical } from './typeset'
 
 export const artworkScreens = ['dots', 'lines', 'rings'] as const satisfies readonly ArtworkScreen[]
-
-type Details = ArtworkDetails & Partial<Pick<Album, 'tracks'>>
 
 export interface Inks {
   /** the paper */
@@ -27,11 +25,6 @@ export interface Inks {
   /** second colour, for marks and the second disc */
   spot: string
 }
-
-const HEX = /^#[\da-f]{6}$/i
-const channels = (color: string) => [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16))
-const chroma = (color: string) => Math.max(...channels(color)) - Math.min(...channels(color))
-const apart = (a: string, b: string) => Math.hypot(...channels(a).map((value, i) => value - channels(b)[i]))
 
 /** Two printable colours and a paper from whatever colours the album has. */
 export function spotInks(album: ArtworkDetails, screen?: CoverScreen | null): Inks {
@@ -93,31 +86,12 @@ function picture(p: Press, { x, y, width, height, scale, color, negative, coarse
     drawScreen(p.kind, p.tones, { x, y, width, height, pitch: PITCH[p.kind] * coarse, negative, centre, map: (px, py) => [u0 + (px - x) / scale, v0 + (py - y) / scale] }, color)}</g>`
 }
 
-function sheet(album: ArtworkDetails, mark: string, width: number, height: number, body: string): string {
-  const tracks = album.discs?.map((disc) => disc.tracks.map((track) => track.title).join('')).join('') ?? ''
-  return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" ${mark} data-print="halftone" width="${Math.round(width)}" height="${Math.round(height)}" viewBox="0 0 ${width} ${height}"${textRoot(album.title, album.artist, tracks)}><title>${escapeXml(joinMeta(album.artist, album.title))}</title>${body}</svg>`)
-}
-
-const solid = (x: number, y: number, width: number, height: number, fill: string) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}"/>`
-const discsOf = (album: Details): AlbumDisc[] => album.discs?.length ? album.discs : [{ id: '', tracks: album.tracks ?? [] }]
-const facts = (album: Details) => joinMeta(album.year, getDiscCountLabel(album.discs ?? []), album.genre)
-
-/** The list in the least height that keeps it comfortable to read, up to the height there is. */
-function listWithin(discs: AlbumDisc[], width: number, heights: number[], options: TrackListOptions, comfortable = 25): TrackList {
-  let list = trackList(discs, 0, 0, width, heights[0], options)
-  for (const height of heights.slice(1)) {
-    if (list.size >= comfortable) break
-    list = trackList(discs, 0, 0, width, height, options)
-  }
-  return list
-}
-const moved = (list: TrackList, x: number, y: number) => `<g transform="translate(${x} ${y})">${list.svg}</g>`
+const sheet = (album: ArtworkDetails, mark: string, width: number, height: number, body: string) => styled(album, 'halftone', mark, width, height, body)
 
 // ---------- outside ----------
 
 /** The printed front of an album that has no cover at all. */
-export function halftoneFront(album: Details): string {
-  const p = press(album, null)
+function front(album: Details, p: Press): string {
   const [width, height] = getCaseSpec(album).coverAspect.map((mm) => mm * 10)
   const title = fit(album.title, width - 120, { max: 150, min: 46, lines: 3, bold: true })
   const foot = title.lines.length * title.size + 170
@@ -235,21 +209,16 @@ function back(album: Details, p: Press): string {
 /** One picture runs across the open case, from the lid over the tray. */
 function inner(album: ArtworkDetails, p: Press, side: 'booklet' | 'back'): string {
   const type = getCaseType(album)
-  const spec = getCaseSpec(album)
-  const [backWidth, height] = spec.backAspect.map((mm) => mm * 10)
-  const lid = spec.coverAspect[0] * 10
-  const spread = lid + backWidth
-  // the digipak holds a 126 × 115 mm card in the middle of its panel
-  const [width, tall, left, top] = side === 'back' ? [backWidth, height, lid, 0] : type === 'digipak' ? [1260, 1150, 70, 50] : type === 'sleeve' ? [1250, 1250, 0, 0] : [1200, 1200, 0, 0]
+  const { width, height: tall, left, top, spread, disc } = insideArea(album, side)
+  const height = getCaseSpec(album).backAspect[1] * 10
   const ground = side === 'booklet' && type === 'digipak' ? p.stock : p.tone
   const print = ground === p.stock ? p.key : readableOn(p.tone, p.stock, p.key)
   const negative = ground !== p.stock && print === p.stock
   const v0 = Math.min(1 - height / spread, Math.max(0, p.focus[1] - height / spread / 2))
-  // rings spread from the middle of the disc
-  const disc: [number, number] = [lid + (type === 'digipak' ? 700 : type === 'sleeve' ? 625 : 774), height / 2]
   const art = picture(p, {
     x: 0, y: 0, width, height: tall, scale: spread, color: ground === p.stock ? p.tone : print, negative, coarse: 1.35,
-    centre: [disc[0] - left, disc[1] - top], origin: [left / spread, v0 + top / spread],
+    // rings spread from the middle of the disc
+    centre: disc, origin: [left / spread, v0 + top / spread],
   })
   const mark = `data-cd-inside="${side}" data-case="${type}"`
   if (side === 'back') {
@@ -307,9 +276,7 @@ function label(album: ArtworkDetails, p: Press, disc: AlbumDisc): string {
 // ---------- OBI ----------
 
 function obi(album: ArtworkDetails, p: Press): string {
-  const layout = getObiLayout(album)
-  const scale = 10 / (300 / 118)
-  const [rear, depth, front, height] = [layout.backWidth, layout.depth, layout.frontWidth, layout.height].map((value) => value * scale)
+  const { rear, depth, front, height } = stripSize(album)
   const band = p.spot
   const onBand = readableOn(band, p.key, p.stock)
   const onTone = readableOn(p.tone, p.stock, p.key)
@@ -345,18 +312,15 @@ function obi(album: ArtworkDetails, p: Press): string {
     </g>`)
 }
 
-/**
- * Everything the style prints for an album. `screen` is the sampled cover
- * (coverScreen.ts), null when there is none to sample, or undefined until it is
- * known. Uploaded scans always win.
- */
-export function halftonePrints(album: Details & Pick<Album, 'backCoverUrl' | 'backInsideUrl' | 'bookletBackUrl' | 'obiUrl'>, screen?: CoverScreen | null) {
+export const halftonePrints: PrintStyle = (album, screen) => {
   const p = press(album, screen)
   return {
-    inks: { stock: p.stock, key: p.key, tone: p.tone, spot: p.spot } as Inks,
-    back: () => album.backCoverUrl || back(album, p),
-    inner: (side: 'booklet' | 'back') => (side === 'booklet' ? album.bookletBackUrl : album.backInsideUrl) || inner(album, p, side),
-    disc: (disc: AlbumDisc) => disc.labelUrl || label(album, p, disc),
-    obi: () => album.obiUrl || obi(album, p),
+    front: () => front(album, press(album, null)),
+    back: () => back(album, p),
+    inner: (side) => inner(album, p, side),
+    disc: (disc) => label(album, p, disc),
+    obi: () => obi(album, p),
+    // a coloured head, the title below it
+    spine: { color: p.tone, ink: readableOn(p.tone, p.stock, p.key), ground: (width, height) => solid(0, 0, width, height * 0.08, p.spot) },
   }
 }

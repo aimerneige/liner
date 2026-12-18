@@ -1,4 +1,4 @@
-// Generated sheets on the real case: every case type in both print styles, with
+// Generated sheets on the real case: every case type in every print style, with
 // all API traffic intercepted. Run with node e2e/prints-fixture.mjs [screenshot-directory].
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs'
 const out = process.argv[2]
 if (out) mkdirSync(out, { recursive: true })
 const only = process.env.ONLY
+const styles = ['geometric', 'halftone', 'tape', 'rings', 'washi', 'glow'].filter((style) => !process.env.STYLES || process.env.STYLES.split(',').includes(style))
 const names = ['夜明けの歌', 'Bluer Than Blue', '蓝色时刻', 'Last Summer in the House by the Lighthouse (2019 Remaster)', 'カタオモイ', 'Offshore', '花束を君に', 'A Long Way', 'Dawn', 'Epilogue', 'ninelie', 'Glass', 'Return', '残響散歌']
 const tracks = (disc, count) => Array.from({ length: count }, (_, i) => ({ id: `t${disc}-${i}`, title: names[(i + disc) % names.length], duration: 180 + i * 7, track: i + 1, discNumber: disc, albumId: '' }))
 const cases = [
@@ -18,7 +19,7 @@ const cases = [
   ['sleeve', 'After Hours', 'June Garden', '#463c65', [8]],
 ]
 const details = new Map()
-for (const style of ['geometric', 'halftone']) {
+for (const style of styles) {
   for (const [caseType, name, artist, color, counts] of cases) {
     const id = `${style}-${caseType}`
     const album = {
@@ -67,17 +68,17 @@ try {
       if (album.packaging.artworkStyle !== style || (only && !only.includes(album.packaging.caseType))) continue
       await page.goto(`${base}/cabinet?open=${id}`, { waitUntil: 'domcontentloaded' })
       // the track list comes with the album's details, the halftone picture once its cover is read
-      await page.waitForFunction((halftone) => {
+      await page.waitForFunction((style) => {
         const src = (mesh) => decodeURIComponent((document.querySelector(`[data-mesh=jewelCase] [data-mesh=${mesh}]`)?.querySelector('img') ?? document.querySelector(`[data-mesh=jewelCase] [data-mesh=${mesh}]`))?.src ?? '')
-        return src('backInlay').includes('data-tracks=') && (!halftone || src('insideFrontCover').includes('data-screen='))
-      }, style === 'halftone')
+        return src('backInlay').includes('data-tracks=') && (style !== 'halftone' || src('insideFrontCover').includes('data-screen='))
+      }, style)
       const back = await svg(page, 'backInlay')
       const total = album.discs.reduce((sum, d) => sum + d.tracks.length, 0)
       assert.ok(back.includes(`data-tracks="${total}"`), id + ': the back lists every track')
       assert.ok(!back.includes('>+ '), id + ': and leaves none out')
       assert.ok(!back.includes('textLength'), id + ': no squeezed type')
       for (const part of [back, await svg(page, 'insideFrontCover'), await svg(page, 'innerInlay'), await svg(page, 'discLabel')]) {
-        assert.equal(part.includes('data-print="halftone"'), style === 'halftone', id + ': one style on every sheet')
+        assert.equal(part.match(/data-print="(\w+)"/)?.[1] ?? 'geometric', style, id + ': one style on every sheet')
       }
       if (out) {
         for (const label of ['背面', '打开']) {
@@ -88,14 +89,14 @@ try {
       }
     }
   }
-  await Promise.all([check(page, 'halftone'), check(await open(), 'geometric')])
+  await Promise.all(styles.map(async (style, i) => check(i ? await open() : page, style)))
   await page.goto(base + '/cabinet')
-  await page.waitForSelector('[data-spine=halftone-jewel]')
+  await page.waitForSelector(`[data-spine=${styles.at(-1)}-jewel]`)
   if (out) {
     await page.waitForTimeout(1200)
     await page.screenshot({ path: out + '/shelf.png' })
   }
-  assert.equal(await page.locator('[data-spine^=halftone] .spine-set[data-print=halftone]').count(), cases.length)
+  for (const style of styles) assert.equal(await page.locator(`[data-spine^=${style}] .spine-set[data-print=${style}]`).count(), cases.length)
   assert.deepEqual(errors, [])
   console.log('ok')
 } catch (e) {

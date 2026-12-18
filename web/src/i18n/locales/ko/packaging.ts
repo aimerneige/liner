@@ -143,7 +143,8 @@ export const packaging = {
     horizon: '능선과 지평선',
     monolith: '미니멀 모놀리스',
   },
-  artworkStyles: { geometric: '기하학 도형', halftone: '망점 인쇄' },
+  artworkStyles: { geometric: '기하학 도형', halftone: '망점 인쇄', tape: '마스터 테이프', rings: '나이테', washi: '전통 종이 문양', glow: '빛무리' },
+  papers: { seigaiha: '물결 (세이가이하)', asanoha: '삼잎 (아사노하)', shippo: '칠보 (싯포)', yagasuri: '화살깃 (야가스리)', ichimatsu: '바둑판 (이치마쓰)', kikko: '거북등 (깃코)' },
   screens: { dots: '망점', lines: '선', rings: '동심원' },
   palettes: {
     coverLight: '커버 밝은 톤',

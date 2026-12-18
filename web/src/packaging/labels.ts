@@ -1,5 +1,5 @@
 import { t as defaultT, type TranslateFn } from '../i18n'
-import type { ArtworkPalette, ArtworkScreen, ArtworkStyle, ArtworkTheme, CaseType, DiscFormat } from './types'
+import type { ArtworkPalette, ArtworkPattern, ArtworkScreen, ArtworkStyle, ArtworkTheme, CaseType, DiscFormat } from './types'
 
 export type ThicknessPresetId = 'sleeve' | 'slim' | 'jcard' | 'digipak' | 'standard' | 'deluxe' | 'fatbox' | 'boxset'
 
@@ -13,6 +13,10 @@ export function getArtworkStyleLabel(style: ArtworkStyle, translate: TranslateFn
 
 export function getScreenLabel(screen: ArtworkScreen, translate: TranslateFn = defaultT): string {
   return translate(`packaging.screens.${screen}`)
+}
+
+export function getPaperLabel(pattern: ArtworkPattern, translate: TranslateFn = defaultT): string {
+  return translate(`packaging.papers.${pattern}`)
 }
 
 export function getPaletteLabel(palette: ArtworkPalette, translate: TranslateFn = defaultT): string {

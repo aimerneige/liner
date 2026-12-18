@@ -4,7 +4,7 @@ import { caseArt } from './caseArt'
 import { coverTone, drawScreen, inventedTone, readScreen } from './coverScreen'
 import { artworkScreens, halftonePrints, spotInks } from './halftone'
 import { artworkPalettes, contrast } from './motifs'
-import type { Album, ArtworkStyle, CaseType } from './types'
+import { ARTWORK_STYLES, type Album, type ArtworkStyle, type CaseType } from './types'
 
 const tracks = (disc: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `${disc}-${i}`, title: `Song ${i + 1}`, duration: '3:24' }))
 const album = (caseType: CaseType, over: Partial<Album> = {}): Album => {
@@ -89,14 +89,17 @@ describe('halftone prints', () => {
 
   it('keeps uploaded scans', () => {
     const a = album('digipak', { backCoverUrl: '/b.png', backInsideUrl: '/i.png', bookletBackUrl: '/k.png', obiUrl: '/o.png' })
-    const prints = halftonePrints(a, screen)
-    expect([prints.back(), prints.inner('back'), prints.inner('booklet'), prints.obi(), prints.disc({ id: 'x', labelUrl: '/d.png', tracks: [] })])
-      .toEqual(['/b.png', '/i.png', '/k.png', '/o.png', '/d.png'])
+    for (const artworkStyle of ARTWORK_STYLES) {
+      const art = caseArt({ ...a, artworkStyle, discs: [{ id: 'x', labelUrl: '/d.png', tracks: [] }] }, 0, screen)
+      expect([art.backInlay, art.innerInlay, art.insideFrontCover, art.obi!.url, art.discLabel]).toEqual(['/b.png', '/i.png', '/k.png', '/o.png', '/d.png'])
+    }
   })
 })
 
-describe('both print styles', () => {
-  const styles: ArtworkStyle[] = ['geometric', 'halftone']
+describe('every print style', () => {
+  const styles = ARTWORK_STYLES
+  /** different designs for the five case types; plastic cases may share one */
+  const designs: Record<ArtworkStyle, number> = { geometric: 3, halftone: 5, tape: 4, rings: 3, washi: 3, glow: 4 }
 
   it('draw the back of every case in its own proportions, with every track on it', () => {
     const discs = [{ id: 'd1', tracks: tracks(1, 17) }, { id: 'd2', tracks: tracks(2, 16) }, { id: 'd3', tracks: tracks(3, 20) }]
@@ -112,8 +115,7 @@ describe('both print styles', () => {
         expect(svg).not.toContain('textLength')
         layouts.add(svg.replace(/data-case="\w+"/, ''))
       }
-      // the geometric design is the same on the three plastic cases, whose inserts are the same size
-      expect(layouts.size).toBe(artworkStyle === 'halftone' ? CASE_TYPES.length : 3)
+      expect([artworkStyle, layouts.size]).toEqual([artworkStyle, designs[artworkStyle]])
     }
   })
 

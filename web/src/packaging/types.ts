@@ -67,11 +67,17 @@ export interface ObiDimensions {
 }
 export type ArtworkTheme = 'dusk' | 'orbit' | 'arch' | 'waves' | 'tiles' | 'sunburst' | 'grid' | 'stripes' | 'bloom' | 'horizon' | 'monolith'
 export type ArtworkPalette = 'cream' | 'clay' | 'forest' | 'ocean' | 'midnight' | 'mustard' | 'rose' | 'sage' | 'charcoal' | 'coverLight' | 'coverDark'
-/** how missing sheets are designed: 'geometric' motifs, or the cover itself screened in spot colours */
-export const ARTWORK_STYLES = ['geometric', 'halftone'] as const
+/**
+ * how missing sheets are designed: 'geometric' motifs; the cover itself screened
+ * in spot colours; a studio's track sheet; a ring for every track; traditional
+ * patterned paper; or soft light in the colours of the cover
+ */
+export const ARTWORK_STYLES = ['geometric', 'halftone', 'tape', 'rings', 'washi', 'glow'] as const
 export type ArtworkStyle = (typeof ARTWORK_STYLES)[number]
 /** what the halftone style breaks the picture into */
 export type ArtworkScreen = 'dots' | 'lines' | 'rings'
+/** the paper of the washi style */
+export type ArtworkPattern = 'seigaiha' | 'asanoha' | 'shippo' | 'yagasuri' | 'ichimatsu' | 'kikko'
 export interface Album extends Partial<TrayConfig> {
   id: string
   title: string
@@ -110,6 +116,7 @@ export interface Album extends Partial<TrayConfig> {
   ink: string
   artworkStyle?: ArtworkStyle
   artworkScreen?: ArtworkScreen
+  artworkPattern?: ArtworkPattern
   artworkTheme?: ArtworkTheme
   artworkPalette?: ArtworkPalette
   /** 从上传封面取出的三个主要色调，供“封面浅色/深色”配色使用。 */

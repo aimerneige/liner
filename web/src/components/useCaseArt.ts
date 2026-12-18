@@ -5,8 +5,9 @@ import { usePrintStyle } from '../lib/printStyle'
 import { caseArt, type CaseArt } from '../packaging/caseArt'
 import { loadCoverScreen, type CoverScreen } from '../packaging/coverScreen'
 import { packAlbum } from '../packaging/liner'
+import { needsCover } from '../packaging/styles'
 
-/** The cover sampled for the halftone style: undefined until it is read, null when there is none. */
+/** The cover sampled for the styles printed from it: undefined until it is read, null when there is none. */
 function useCoverScreen(url: string | undefined): CoverScreen | null | undefined {
   const [read, setRead] = useState<{ url: string; screen: CoverScreen | null }>()
   useEffect(() => {
@@ -42,6 +43,6 @@ export function useCaseArt(album: Album | AlbumDetail | undefined, discIndex = 0
     const p = packAlbum(album)
     return { ...p, artworkStyle: p.artworkStyle ?? fallback }
   }, [album, fallback, sampled]) // eslint-disable-line react-hooks/exhaustive-deps
-  const screen = useCoverScreen(pack?.artworkStyle === 'halftone' ? pack.frontCoverUrl || pack.coverUrl : undefined)
+  const screen = useCoverScreen(needsCover(pack?.artworkStyle) && pack ? pack.frontCoverUrl || pack.coverUrl : undefined)
   return useMemo(() => pack && caseArt(pack, discIndex, screen), [pack, discIndex, screen])
 }
