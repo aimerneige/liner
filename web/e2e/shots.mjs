@@ -112,7 +112,7 @@ await step('search', async () => {
   await page.goto(base + '/search')
   await page.waitForURL(base + '/')
   // any library: search for the name of its first album
-  const name = await page.evaluate(() => fetch('/api/albums?type=alphabeticalByName&size=1').then((r) => r.json()).then((r) => r.albums[0].name))
+  const name = await page.evaluate(() => fetch('/api/albums?type=alphabeticalByName&size=50').then((r) => r.json()).then((r) => r.albums[0].name))
   await page.fill('.library-search input', name)
   await page.waitForURL(/\?q=/)
   await page.waitForSelector('.song-row, .acard')

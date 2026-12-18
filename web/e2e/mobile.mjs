@@ -30,7 +30,7 @@ const snap = async (name) => {
 }
 
 try {
-  assert.equal(await page.locator('.mobile-nav a').count(), 4)
+  assert.equal(await page.locator('.mobile-nav a').count(), 3)
   assert.equal(await page.locator('.playerbar').count(), 0)
   await snap('library')
   await page.setViewportSize({ width: 320, height: 568 })

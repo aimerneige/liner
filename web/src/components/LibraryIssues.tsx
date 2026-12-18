@@ -22,8 +22,8 @@ export function LibraryIssues({ onOpen, open: startOpen = false }: { onOpen: (fo
     let alive = true
     tagsApi.issues().then(
       (r) => {
-        cached = r
-        if (alive) setData(r)
+        cached = { issues: Array.isArray(r?.issues) ? r.issues : [], canFix: !!r?.canFix }
+        if (alive) setData(cached)
       },
       () => {},
     )
