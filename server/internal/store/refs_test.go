@@ -224,7 +224,7 @@ func TestMetaEdited(t *testing.T) {
 	if metaEdited(AlbumMeta{AlbumID: "A"}) {
 		t.Error("nothing was edited")
 	}
-	for _, m := range []AlbumMeta{{ReleaseDate: "2019-06-19"}, {Year: 2019}, {Digital: true}} {
+	for _, m := range []AlbumMeta{{ReleaseDate: "2019-06-19"}, {Year: 2019}, {Digital: true}, {Language: "ja"}} {
 		if !metaEdited(m) {
 			t.Errorf("%+v", m)
 		}
