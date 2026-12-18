@@ -16,6 +16,8 @@ describe('secondTitle', () => {
     expect(secondTitle(song('nexus', { und: 'nexus' }, 'und', '01. nexus '), 'auto', 'zh-CN')).toBeUndefined()
     expect(secondTitle(song('Dawn Dance', { ja: 'DAWN DANCE', en: 'Dawn Dance' }, 'en'), 'auto', 'ja')).toBeUndefined()
     expect(secondTitle(song('One'), 'auto', 'ja')).toBeUndefined()
+    expect(secondTitle(song('さくら', { ja: 'さくら', en: 'Cherry' }, 'ja', '桜'), 'auto', 'zh-CN')).toBe('Cherry')
+    expect(secondTitle(song('樱花', { 'zh-CN': '樱花' }, 'zh-CN', 'さくら'), 'auto', 'zh-CN')).toBe('さくら')
   })
   it('shows the language asked for, or nothing', () => {
     expect(secondTitle(song('花の塔', flower, 'ja'), 'ja-Latn', 'zh-CN')).toBe('Hana no Tou')

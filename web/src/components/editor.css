@@ -938,6 +938,9 @@
   gap: 10px;
   margin-bottom: 16px;
 }
+.tf-head .select {
+  width: auto;
+}
 .tf-head .tf-on {
   background: var(--pill);
 }

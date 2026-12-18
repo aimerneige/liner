@@ -75,7 +75,12 @@ export function secondTitle(s: Titled, pref: SecondTitlePref, locale: string): s
     return found
   }
   if (pref !== 'auto') return best(pref)
-  const unnamed = [s.originalTitle, s.titles?.[UNKNOWN_LANG]].find((x) => x && scriptOf(x) !== scriptOf(s.title))
+  const shown = scriptOf(s.title)
+  const unnamed = [s.originalTitle, s.titles?.[UNKNOWN_LANG]].find((x) => {
+    const other = x && scriptOf(x)
+    // next to kana, a title all in Chinese characters is Japanese too
+    return other && other !== shown && !(shown === 'kana' && other === 'han')
+  })
   return best(locale) ?? unnamed ?? best('en') ?? sortLangs(named.map(([l]) => l)).map((l) => s.titles![l])[0]
 }
 
