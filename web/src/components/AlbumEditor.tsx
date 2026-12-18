@@ -1101,7 +1101,8 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
   const tray = resolveTray(pack)
   // the colours of a cover brought into Liner were saved with it; the library's, which may change, are read here
   const saved = p.coverSwatches?.length && album.assets.some((a) => a.kind === 'cover')
-  const swatches = useCoverSwatches(saved ? undefined : (sized(album.coverUrl, 600) ?? '')) ?? p.coverSwatches
+  const read = useCoverSwatches(saved ? undefined : (sized(album.coverUrl, 600) ?? ''))
+  const swatches = read ?? p.coverSwatches ?? read // null: there is no cover
   const defaultStyle = usePrintStyle((s) => s.style)
   const style = pack.artworkStyle ?? defaultStyle
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')

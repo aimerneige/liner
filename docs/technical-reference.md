@@ -183,7 +183,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `vinyl` | 黑胶唱机按键、唱头拖动、进度定位、减少动态效果和横竖屏布局 |
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
-| `cabinet-fixture` · `sideways-fixture` | 唱片柜与横印正面的细节，接口全部模拟 |
+| `cabinet-fixture` · `sideways-fixture` · `booklet-fixture` | 唱片柜、横印正面与歌词本翻阅的细节，接口全部模拟 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 | `release` | 查找发行版本、导入扫描图、显示制作人员；需要访问 MusicBrainz 和 Cover Art Archive，因此默认不运行 |

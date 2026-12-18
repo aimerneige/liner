@@ -4,7 +4,7 @@
 //   LINER_PASS=... node e2e/artists.mjs out/   (see lib.mjs)
 import { login, start } from './lib.mjs'
 
-const { page, shot, step, finish } = await start()
+const { page, errors, shot, step, finish } = await start()
 await login(page)
 
 const clearAll = () =>
@@ -24,6 +24,9 @@ await step('fetch-all', async () => {
   const got = await page.evaluate(() => fetch('/api/artists').then((r) => r.json()).then((r) => r.artists.filter((a) => a.imageSource === 'deezer').map((a) => a.name)))
   console.log('fetched:', got.join(', '))
   if (!got.length) throw new Error('no artist picture fetched')
+  // who has no certain match is answered with 404, which the browser logs
+  const missed = await page.evaluate(() => fetch('/api/artists').then((r) => r.json()).then((r) => r.artists.filter((a) => !a.imageSource).length))
+  for (let i = errors.length, n = missed; i-- && n; ) if (errors[i].includes('status of 404')) errors.splice(i, 1), n--
 })
 
 await step('pick', async () => {
