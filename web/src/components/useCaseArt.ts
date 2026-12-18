@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Album, AlbumDetail } from '../api/client'
+import { hasCaseColor, sampleCaseColor } from '../lib/caseColor'
 import { usePrintStyle } from '../lib/printStyle'
 import { caseArt, type CaseArt } from '../packaging/caseArt'
 import { loadCoverScreen, type CoverScreen } from '../packaging/coverScreen'
@@ -26,11 +27,21 @@ export function useCaseArt(album: Album | AlbumDetail, discIndex?: number): Case
 export function useCaseArt(album: Album | AlbumDetail | undefined, discIndex?: number): CaseArt | undefined
 export function useCaseArt(album: Album | AlbumDetail | undefined, discIndex = 0): CaseArt | undefined {
   const fallback = usePrintStyle((s) => s.style)
+  // a case opened before its spine was ever on screen has no colour from its cover yet
+  const [sampled, setSampled] = useState('')
+  useEffect(() => {
+    if (!album || hasCaseColor(album)) return
+    let live = true
+    void sampleCaseColor(album).then((colors) => live && colors && setSampled(album.id + colors.color))
+    return () => {
+      live = false
+    }
+  }, [album])
   const pack = useMemo(() => {
     if (!album) return undefined
     const p = packAlbum(album)
     return { ...p, artworkStyle: p.artworkStyle ?? fallback }
-  }, [album, fallback])
+  }, [album, fallback, sampled]) // eslint-disable-line react-hooks/exhaustive-deps
   const screen = useCoverScreen(pack?.artworkStyle === 'halftone' ? pack.frontCoverUrl || pack.coverUrl : undefined)
   return useMemo(() => pack && caseArt(pack, discIndex, screen), [pack, discIndex, screen])
 }

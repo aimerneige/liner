@@ -3,10 +3,9 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'motion/react'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { sized, type Album } from '../api/client'
+import type { Album } from '../api/client'
 import { useT } from '../i18n'
-import { getSpineColor, setSpineColor } from '../lib/cache'
-import { extractPalette, mix } from '../lib/color'
+import { hasCaseColor, sampleCaseColor } from '../lib/caseColor'
 import { usePrintStyle } from '../lib/printStyle'
 import { spineArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
@@ -19,21 +18,15 @@ import { layoutShelves, type ShelfEntry } from '../lib/shelf'
 /** Lazily derive a spine colour from the cover the first time it scrolls into view. */
 function useSpineColor(album: Album, ref: React.RefObject<HTMLElement | null>) {
   const [c, setC] = useState<{ color: string; ink: string }>(() => caseColors(album))
-  const styled = !!(album.color || album.packaging?.artworkPalette || getSpineColor(album.id))
+  const styled = hasCaseColor(album)
   useEffect(() => setC(caseColors(album)), [album])
   useEffect(() => {
     if (styled || !album.coverUrl || !ref.current) return
     const io = new IntersectionObserver(async ([e]) => {
       if (!e.isIntersecting) return
       io.disconnect()
-      try {
-        const p = await extractPalette(sized(album.coverUrl, 64)!)
-        const pair: [string, string] = [mix(p.dominant, '#000000', 0.12), p.isDark ? mix(p.light, '#ffffff', 0.4) : '#15131a']
-        setSpineColor(album.id, pair)
-        setC({ color: pair[0], ink: pair[1] })
-      } catch {
-        /* keep the hash colour */
-      }
+      const sampled = await sampleCaseColor(album)
+      if (sampled) setC(sampled) // else keep the hash colour
     })
     io.observe(ref.current)
     return () => io.disconnect()

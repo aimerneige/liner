@@ -13,7 +13,7 @@ const until = (mark, there = true) => page.waitForFunction(
   ([mark, there]) => decodeURIComponent(document.querySelector('.edit-preview [data-mesh=backInlay]')?.src ?? '').includes(mark) === there, [mark, there])
 
 await login(page)
-await page.click('.acard-art >> nth=0')
+await page.locator('.acard', { hasText: 'STRAY SHEEP' }).locator('.acard-art').click()
 await page.waitForSelector('.album-page')
 const id = page.url().split('/album/')[1]
 const edit = async () => {
@@ -29,7 +29,11 @@ await step('default style', async () => {
   await shot('01-settings')
   await edit()
   await until('data-screen=')
-})
+  // the cover of STRAY SHEEP is red: its case takes the colour without having been on the shelf
+  await page.waitForFunction(() => {
+    const [r, g, b] = (document.querySelector('.edit-preview .jc-stage').style.getPropertyValue('--case-bg').match(/[\da-f]{2}/gi) ?? []).map((v) => parseInt(v, 16))
+    return r > g + 40 && r > b + 40
+  })
 
 await step('screen and own style', async () => {
   await select('网屏', '线条')
