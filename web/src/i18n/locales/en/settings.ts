@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'System',
     themeLight: 'Light',
     themeDark: 'Dark',
+    printStyle: 'Generated sheets',
+    printStyleHint: 'How back covers, spines, disc labels and the like are designed when there is no scan. An album’s packaging settings can choose another style. Kept in this browser only.',
   },
   playback: {
     title: 'Playback',

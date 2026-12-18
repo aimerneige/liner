@@ -141,6 +141,8 @@ export const packaging = {
     horizon: '山峦地平线',
     monolith: '极简方碑',
   },
+  artworkStyles: { geometric: '几何图形', halftone: '网点印刷' },
+  screens: { dots: '网点', lines: '线条', rings: '同心圆' },
   palettes: {
     coverLight: '封面浅色',
     coverDark: '封面深色',
@@ -234,6 +236,9 @@ export const packaging = {
       palette: '配色',
       paletteAutoTitle: '使用盒身颜色（或封面取色）',
       paletteCoverHint: '上传封面后可用封面浅色 / 深色',
+      artworkStyle: '纸品风格',
+      styleDefault: '跟随设置（{style}）',
+      artworkScreen: '网屏',
       artworkTheme: '生成图案',
       autoMatch: '自动匹配',
       discFormat: '光盘类型',

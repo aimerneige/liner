@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Sistema',
     themeLight: 'Claro',
     themeDark: 'Oscuro',
+    printStyle: 'Impresos generados',
+    printStyleHint: 'Diseño de contraportadas, lomos, etiquetas de disco, etc. sin escaneo. Cada álbum puede elegir otro estilo en sus ajustes de embalaje. Se guarda solo en este navegador.',
   },
   playback: {
     title: 'Reproducción',

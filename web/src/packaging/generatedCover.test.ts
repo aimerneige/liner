@@ -177,7 +177,8 @@ describe('generated packaging', () => {
           const svg = decodeURIComponent(source)
           expect(svg).toContain(palette.color)
           expect(svg).toContain(palette.ink)
-          expect(svg).toContain(palette.accent)
+          // the inside of the booklet softens the accent into its ground
+          if (index !== 2) expect(svg).toContain(palette.accent)
           variants[index].add(source)
         }
       }
@@ -207,9 +208,9 @@ describe('generated packaging', () => {
       const svg = decodeURIComponent(getObiArtwork({ ...album, discs }))
       const layout = getObiLayout({ discs })
       expect(svg).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`)
-      expect(svg).toContain('data-obi-panel="back" transform="translate(0 0) scale(1 ')
-      expect(svg).toContain(`data-obi-panel="spine" transform="translate(${layout.backWidth} 0) scale(1 `)
-      expect(svg).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0) scale(1 `)
+      expect(svg).toContain('data-obi-panel="back" transform="translate(0 0)"')
+      expect(svg).toContain(`data-obi-panel="spine" transform="translate(${layout.backWidth} 0)"`)
+      expect(svg).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0)"`)
     }
   })
 
@@ -234,7 +235,7 @@ describe('generated packaging', () => {
     const obi = decodeURIComponent(getObiArtwork(album))
     const layout = getObiLayout(album)
     expect(obi).toContain(`viewBox="0 0 ${layout.width} ${layout.height}"`)
-    expect(obi).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0) scale(1 `)
+    expect(obi).toContain(`data-obi-panel="front" transform="translate(${layout.backWidth + layout.depth} 0)"`)
   })
 })
 

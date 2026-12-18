@@ -1,10 +1,18 @@
 import { t as defaultT, type TranslateFn } from '../i18n'
-import type { ArtworkPalette, ArtworkTheme, CaseType, DiscFormat } from './types'
+import type { ArtworkPalette, ArtworkScreen, ArtworkStyle, ArtworkTheme, CaseType, DiscFormat } from './types'
 
 export type ThicknessPresetId = 'sleeve' | 'slim' | 'jcard' | 'digipak' | 'standard' | 'deluxe' | 'fatbox' | 'boxset'
 
 export function getThemeLabel(theme: ArtworkTheme, translate: TranslateFn = defaultT): string {
   return translate(`packaging.themes.${theme}`)
+}
+
+export function getArtworkStyleLabel(style: ArtworkStyle, translate: TranslateFn = defaultT): string {
+  return translate(`packaging.artworkStyles.${style}`)
+}
+
+export function getScreenLabel(screen: ArtworkScreen, translate: TranslateFn = defaultT): string {
+  return translate(`packaging.screens.${screen}`)
 }
 
 export function getPaletteLabel(palette: ArtworkPalette, translate: TranslateFn = defaultT): string {

@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: '시스템 설정 따름',
     themeLight: '라이트',
     themeDark: '다크',
+    printStyle: '자동 생성 인쇄물',
+    printStyleHint: '스캔이 없는 뒷면, 책등, 디스크 라벨 등의 디자인입니다. 앨범의 패키지 설정에서 따로 지정할 수 있습니다. 이 브라우저에만 저장됩니다.',
   },
   playback: {
     title: '재생',

@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Sistema',
     themeLight: 'Claro',
     themeDark: 'Escuro',
+    printStyle: 'Impressos gerados',
+    printStyleHint: 'Aparência de contracapas, lombadas, rótulos de disco etc. sem digitalização. Cada álbum pode escolher outro estilo nas configurações da embalagem. Salvo apenas neste navegador.',
   },
   playback: {
     title: 'Reprodução',

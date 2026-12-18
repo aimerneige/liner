@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'システムに合わせる',
     themeLight: 'ライト',
     themeDark: 'ダーク',
+    printStyle: '自動生成の印刷物',
+    printStyleHint: 'スキャンのない裏表紙・背・盤面などのデザインです。アルバムごとにパッケージ設定で変更できます。このブラウザーにのみ保存されます。',
   },
   playback: {
     title: '再生',

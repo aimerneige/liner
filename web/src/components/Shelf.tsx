@@ -7,6 +7,7 @@ import { sized, type Album } from '../api/client'
 import { useT } from '../i18n'
 import { getSpineColor, setSpineColor } from '../lib/cache'
 import { extractPalette, mix } from '../lib/color'
+import { usePrintStyle } from '../lib/printStyle'
 import { spineArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
 import { panelBackground } from '../packaging/sheets'
@@ -68,7 +69,11 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, onO
   const flat = !!album.shelfFlat
   // the left spine as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
-  const art = useMemo(() => spineArt(packAlbum({ ...album, ...colors })), [album, colors])
+  const fallback = usePrintStyle((s) => s.style)
+  const art = useMemo(() => {
+    const pack = packAlbum({ ...album, ...colors })
+    return spineArt({ ...pack, artworkStyle: pack.artworkStyle ?? fallback })
+  }, [album, colors, fallback])
   // a paper outer case hides the spine fold; an OBI goes around the outer case
   const slip = art.slipcase
   const obi = album.packaging?.obiEnabled ? art.obi : undefined

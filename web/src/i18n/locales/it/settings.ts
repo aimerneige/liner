@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Sistema',
     themeLight: 'Chiaro',
     themeDark: 'Scuro',
+    printStyle: 'Stampati generati',
+    printStyleHint: 'Aspetto di retro, dorsi, etichette dei dischi ecc. senza scansione. Ogni album può scegliere un altro stile nelle impostazioni della confezione. Salvato solo in questo browser.',
   },
   playback: {
     title: 'Riproduzione',

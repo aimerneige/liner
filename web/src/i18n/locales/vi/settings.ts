@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Theo hệ thống',
     themeLight: 'Sáng',
     themeDark: 'Tối',
+    printStyle: 'Bản in tạo tự động',
+    printStyleHint: 'Thiết kế mặt sau, gáy, nhãn đĩa, v.v. khi không có bản quét. Mỗi album có thể chọn kiểu khác trong cài đặt bao bì. Chỉ lưu trong trình duyệt này.',
   },
   playback: {
     title: 'Phát nhạc',

@@ -143,6 +143,8 @@ export const packaging = {
     horizon: '능선과 지평선',
     monolith: '미니멀 모놀리스',
   },
+  artworkStyles: { geometric: '기하학 도형', halftone: '망점 인쇄' },
+  screens: { dots: '망점', lines: '선', rings: '동심원' },
   palettes: {
     coverLight: '커버 밝은 톤',
     coverDark: '커버 어두운 톤',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: '배색 팔레트',
       paletteAutoTitle: '케이스 색상(또는 커버 추출 색상) 사용',
       paletteCoverHint: '커버를 업로드하면 커버 밝은 톤 / 어두운 톤을 사용할 수 있습니다',
+      artworkStyle: '인쇄 스타일',
+      styleDefault: '설정 따르기({style})',
+      artworkScreen: '스크린',
       artworkTheme: '자동 생성 패턴',
       autoMatch: '자동 선택',
       discFormat: '디스크 형식',

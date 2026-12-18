@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture settings shots mobile cabinet packaging styles visuals vinyl cd offset alac artist-refresh song-titles artist-split artist-names library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales tags)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture settings shots mobile cabinet packaging prints styles visuals vinyl cd offset alac artist-refresh song-titles artist-split artist-names library-links controls drawer lyric-seek lyric-preview ai-translation fonts fontlang photos stats audio-chain locales tags)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")

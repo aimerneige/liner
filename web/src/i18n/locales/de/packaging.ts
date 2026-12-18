@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Berghorizont',
     monolith: 'Schlichter Monolith',
   },
+  artworkStyles: { geometric: 'Geometrisch', halftone: 'Rasterdruck' },
+  screens: { dots: 'Punkte', lines: 'Linien', rings: 'Ringe' },
   palettes: {
     coverLight: 'Cover hell',
     coverDark: 'Cover dunkel',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Palette',
       paletteAutoTitle: 'Hüllenfarbe (oder aus dem Cover gewonnene Palette) verwenden',
       paletteCoverHint: 'Lade ein Cover hoch, um „Cover hell / dunkel“ freizuschalten',
+      artworkStyle: 'Druckstil',
+      styleDefault: 'Wie in den Einstellungen ({style})',
+      artworkScreen: 'Raster',
       artworkTheme: 'Erzeugtes Muster',
       autoMatch: 'Auto',
       discFormat: 'Disc-Format',

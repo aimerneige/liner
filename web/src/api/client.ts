@@ -295,6 +295,9 @@ export interface Packaging extends Partial<TrayConfig> {
   slipcaseEnabled?: boolean
   /** back|spine and spine|front folds, as fractions of the uploaded sheet's width */
   slipcaseFolds?: [number, number]
+  /** 'geometric' | 'halftone'; absent: as set in the browser */
+  artworkStyle?: string
+  artworkScreen?: string
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]

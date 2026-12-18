@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'ホライズン',
     monolith: 'モノリス',
   },
+  artworkStyles: { geometric: '幾何学模様', halftone: '網点印刷' },
+  screens: { dots: '網点', lines: 'ライン', rings: '同心円' },
   palettes: {
     coverLight: 'ジャケット（明）',
     coverDark: 'ジャケット（暗）',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: '配色パレット',
       paletteAutoTitle: 'ケース色（またはジャケット抽出色）を使用',
       paletteCoverHint: 'ジャケットをアップロードすると抽出パレットが使えます',
+      artworkStyle: '印刷スタイル',
+      styleDefault: '設定に従う（{style}）',
+      artworkScreen: 'スクリーン',
       artworkTheme: '自動生成パターン',
       autoMatch: '自動選択',
       discFormat: 'ディスク種別',

@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Horizonte montañoso',
     monolith: 'Monolito minimalista',
   },
+  artworkStyles: { geometric: 'Geométrico', halftone: 'Semitono' },
+  screens: { dots: 'Puntos', lines: 'Líneas', rings: 'Círculos' },
   palettes: {
     coverLight: 'Portada clara',
     coverDark: 'Portada oscura',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Paleta',
       paletteAutoTitle: 'Usar el color de la caja (o la paleta extraída de la portada)',
       paletteCoverHint: 'Sube una portada para desbloquear Portada clara / oscura',
+      artworkStyle: 'Estilo de impresión',
+      styleDefault: 'Según los ajustes ({style})',
+      artworkScreen: 'Trama',
       artworkTheme: 'Motivo generado',
       autoMatch: 'Auto',
       discFormat: 'Formato del disco',

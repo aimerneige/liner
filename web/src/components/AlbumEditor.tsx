@@ -25,13 +25,15 @@ import {
   MIN_SPINE_WIDTH_MM,
   THICKNESS_PRESETS,
 } from '../packaging/album'
-import { caseArt, DEFAULT_TRAY_COLOR, isTrayColor, resolveTray } from '../packaging/caseArt'
+import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { DISC_FORMATS } from '../packaging/disc'
-import { artworkPalettes, artworkThemes, getCoverPalettes, getDiscArtwork } from '../packaging/generatedCover'
+import { artworkPalettes, artworkThemes, getCoverPalettes } from '../packaging/generatedCover'
 import {
   getCaseTypeLabel,
   getDiscFormatLabel,
+  getArtworkStyleLabel,
+  getScreenLabel,
   getPaletteLabel,
   getThemeLabel,
   getThicknessPresetLabel,
@@ -52,9 +54,12 @@ import {
   type SlicedPanel,
 } from '../packaging/sheets'
 import { BookletReader } from './BookletReader'
-import type { BookletFormat, BookletOpening, CaseType } from '../packaging/types'
+import { ARTWORK_STYLES, type BookletFormat, type BookletOpening, type CaseType } from '../packaging/types'
 import { bookletBackTurn } from '../packaging/booklet'
 import { TurnButtons } from './ArtworkCropper'
+import { useCaseArt } from './useCaseArt'
+import { artworkScreens } from '../packaging/halftone'
+import { usePrintStyle } from '../lib/printStyle'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -423,7 +428,7 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
   const [crop, cropper] = useCropper()
   const [cut, cutter] = useSheetCutter()
   const pack = useMemo(() => packAlbum(album), [album])
-  const art = useMemo(() => caseArt(pack), [pack])
+  const art = useCaseArt(album)
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
 
   const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
@@ -441,7 +446,7 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
   }
 
   // without a scan of its own the inside of a spine is plain paper in the case colour
-  const plainPaper = `linear-gradient(${pack.color}, ${pack.color})`
+  const plainPaper = `linear-gradient(${art.color}, ${art.color})`
   const previews: Record<SlicedPanel, string> = {
     front: sized(art.frontCover, 400) ?? '',
     booklet_back: art.insideFrontCover,
@@ -722,7 +727,7 @@ function ArtworkSheets({ handle, album, onChanged, onShowCase }: { handle: RefOb
                 (album.discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')) +
                 (d.format && d.format !== 'cd' ? ` · ${d.format.toUpperCase()}` : '')
               }
-              url={getDiscArtwork(pack, d)}
+              url={art.discLabels[i]}
               custom={!!asset}
               coverFill={coverFill}
               busy={busy === key}
@@ -1057,6 +1062,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
   const spineMm = getSpineWidthMm(pack)
   const tray = resolveTray(pack)
   const swatches = p.coverSwatches
+  const defaultStyle = usePrintStyle((s) => s.style)
   const hasObiScan = album.assets.some((a) => a.kind === 'obi')
   const dims = getObiDimensions(pack)
 
@@ -1208,14 +1214,39 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
       </div>
 
       <div className="field">
-        {t('packaging.editor.pack.artworkTheme')}
+        {t('packaging.editor.pack.artworkStyle')}
         <Select
-          aria-label={t('packaging.editor.pack.artworkTheme')}
-          value={p.artworkTheme ?? ''}
-          onChange={(v) => set({ artworkTheme: v || undefined })}
-          options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkThemes.map((th) => ({ value: th, label: getThemeLabel(th, t) }))]}
+          aria-label={t('packaging.editor.pack.artworkStyle')}
+          value={pack.artworkStyle ?? ''}
+          onChange={(v) => set({ artworkStyle: v || undefined })}
+          options={[
+            { value: '', label: t('packaging.editor.pack.styleDefault', { style: getArtworkStyleLabel(defaultStyle, t) }) },
+            ...ARTWORK_STYLES.map((s) => ({ value: s, label: getArtworkStyleLabel(s, t) })),
+          ]}
         />
       </div>
+
+      {(pack.artworkStyle ?? defaultStyle) === 'halftone' ? (
+        <div className="field">
+          {t('packaging.editor.pack.artworkScreen')}
+          <Select
+            aria-label={t('packaging.editor.pack.artworkScreen')}
+            value={p.artworkScreen ?? ''}
+            onChange={(v) => set({ artworkScreen: v || undefined })}
+            options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkScreens.map((s) => ({ value: s, label: getScreenLabel(s, t) }))]}
+          />
+        </div>
+      ) : (
+        <div className="field">
+          {t('packaging.editor.pack.artworkTheme')}
+          <Select
+            aria-label={t('packaging.editor.pack.artworkTheme')}
+            value={p.artworkTheme ?? ''}
+            onChange={(v) => set({ artworkTheme: v || undefined })}
+            options={[{ value: '', label: t('packaging.editor.pack.autoMatch') }, ...artworkThemes.map((th) => ({ value: th, label: getThemeLabel(th, t) }))]}
+          />
+        </div>
+      )}
 
       {album.discs.filter((d) => !d.extra).map((d) => (
         <div className="field" key={d.no}>

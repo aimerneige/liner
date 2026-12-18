@@ -5,8 +5,7 @@ import { Cover } from '../../components/Cover'
 import { Disc } from '../../components/Disc'
 import { CaseInspector } from '../../components/CaseInspector'
 import { JewelCase } from '../../components/JewelCase'
-import { caseArt } from '../../packaging/caseArt'
-import { packAlbum } from '../../packaging/liner'
+import { useCaseArt } from '../../components/useCaseArt'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { CDDisplay } from './CDDisplay'
@@ -405,11 +404,8 @@ function DeckCase({ album, cover, title, discNo }: { album?: AlbumDetail; cover?
   const [height, setHeight] = useState(0)
   const [inspect, setInspect] = useState(false)
   const discIndex = Math.max(0, album?.discs.findIndex((disc) => disc.no === discNo) ?? 0)
-  const art = useMemo(() => {
-    if (!album) return undefined
-    const art = caseArt(packAlbum(album), discIndex)
-    return { ...art, frontCover: sized(printedCover(album), 600) ?? art.frontCover }
-  }, [album, discIndex])
+  const prints = useCaseArt(album, discIndex)
+  const art = useMemo(() => prints && album && { ...prints, frontCover: sized(printedCover(album), 600) || prints.frontCover }, [album, prints])
 
   useLayoutEffect(() => {
     const box = top.current?.parentElement

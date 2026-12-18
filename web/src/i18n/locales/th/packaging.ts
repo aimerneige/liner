@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'ขอบฟ้าภูเขา',
     monolith: 'แท่งหินมินิมอล',
   },
+  artworkStyles: { geometric: 'เรขาคณิต', halftone: 'ฮาล์ฟโทน' },
+  screens: { dots: 'จุด', lines: 'เส้น', rings: 'วงแหวน' },
   palettes: {
     coverLight: 'โทนสว่างจากปก',
     coverDark: 'โทนมืดจากปก',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'ชุดสี',
       paletteAutoTitle: 'ใช้สีกล่อง (หรือชุดสีที่ดึงจากปก)',
       paletteCoverHint: 'อัปโหลดปกเพื่อปลดล็อกโทนสว่าง / มืดจากปก',
+      artworkStyle: 'สไตล์งานพิมพ์',
+      styleDefault: 'ตามการตั้งค่า ({style})',
+      artworkScreen: 'ลายสกรีน',
       artworkTheme: 'ลวดลายที่สร้าง',
       autoMatch: 'อัตโนมัติ',
       discFormat: 'รูปแบบแผ่น',

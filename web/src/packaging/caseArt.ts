@@ -4,10 +4,13 @@
 import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UNITS_PER_MM } from './album'
 import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
-import { getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
+import type { CoverScreen } from './coverScreen'
+import { generateCover, getBackCoverArtwork, getDiscArtwork, getInnerArtwork, getObiArtwork, getSpineArtwork } from './generatedCover'
+import { halftoneFront, halftonePrints, spotInks } from './halftone'
+import { getPackagingStyle, readableOn } from './motifs'
 import { getObiLayout } from './obi'
 import { estimateLines, getSheet, layoutWidthMm, SLIPCASE_WALL_MM } from './sheets'
-import type { Album as PackAlbum, AlbumArtwork, CaseType, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
+import type { Album as PackAlbum, AlbumDisc, AlbumArtwork, ArtworkStyle, CaseType, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
 
 export interface ObiArt {
   url: string
@@ -67,6 +70,8 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   slipcase?: SlipcaseArt
   color: string
   ink: string
+  /** how a spine without a scan is set; `mark` is the halftone style's coloured head */
+  spinePrint: { style: ArtworkStyle; mark?: string; markInk?: string }
 }
 
 const mm = (units: number) => units / SCENE_UNITS_PER_MM
@@ -94,8 +99,12 @@ function slipcaseArt(album: PackAlbum): SlipcaseArt | undefined {
   return { url: album.slipcaseUrl, folds: [lines[1], lines[2]], wallMm: SLIPCASE_WALL_MM }
 }
 
-/** Only resolve the parts visible on a shelf. Disc and insert SVGs can wait until the case is opened. */
-export function spineArt(album: PackAlbum) {
+/**
+ * Only resolve the parts visible on a shelf. Disc and insert SVGs can wait until the case is opened.
+ * `screen` is the sampled cover of the halftone style; the spine itself needs none.
+ */
+export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
+  const halftone = album.artworkStyle === 'halftone'
   const caseType = getCaseType(album)
   const spec = getCaseSpec(album)
   const thicknessMm = getCaseThicknessMm(album)
@@ -103,8 +112,12 @@ export function spineArt(album: PackAlbum) {
   let obi: ObiArt | undefined
   if (album.obiEnabled) {
     const l = getObiLayout(album)
-    obi = { url: getObiArtwork(album), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
+    obi = { url: halftone ? halftonePrints(album, screen).obi() : getObiArtwork(album), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
   }
+  const inks = halftone ? spotInks(album, screen) : undefined
+  const spinePrint: CaseArt['spinePrint'] = inks
+    ? { style: 'halftone', mark: inks.spot, markInk: readableOn(inks.spot, inks.key, inks.stock) }
+    : { style: 'geometric' }
   return {
     caseType,
     hasPlasticShell: spec.hasPlasticShell,
@@ -121,27 +134,39 @@ export function spineArt(album: PackAlbum) {
     title: album.title,
     obi,
     slipcase: slipcaseArt(album),
-    color: album.color,
-    ink: album.ink,
+    color: inks?.tone ?? album.color,
+    ink: inks ? readableOn(inks.tone, inks.stock, inks.key) : album.ink,
+    spinePrint,
   }
 }
 
-export function caseArt(album: PackAlbum, discIndex = 0): CaseArt {
+/** The front of an album without any cover. */
+function generatedFront(album: PackAlbum): string {
+  if (album.artworkStyle === 'halftone') return halftoneFront(album)
+  return generateCover(album, { id: getPackagingStyle(album).id, color: album.color, ink: album.ink, accent: getPackagingStyle(album).accent })
+}
+
+export function caseArt(album: PackAlbum, discIndex = 0, screen?: CoverScreen | null): CaseArt {
+  const prints = album.artworkStyle === 'halftone' ? halftonePrints(album, screen) : {
+    back: () => getBackCoverArtwork(album),
+    inner: (side: 'booklet' | 'back') => getInnerArtwork(album, side),
+    disc: (disc: AlbumDisc) => getDiscArtwork(album, disc),
+  }
   const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
-  const discLabels = discs.map((disc) => getDiscArtwork(album, disc))
-  const spine = spineArt(album)
+  const discLabels = discs.map((disc) => prints.disc(disc))
+  const spine = spineArt(album, screen)
   return {
     ...spine,
     ...resolveTray(album),
     hasFlipTray: discLabels.length > 1,
-    frontCover: album.frontCoverUrl || album.coverUrl,
-    insideFrontCover: getInnerArtwork(album, 'booklet'),
+    frontCover: album.frontCoverUrl || album.coverUrl || generatedFront(album),
+    insideFrontCover: prints.inner('booklet'),
     insideFrontCoverTurn: getCaseSpec(album).hasPlasticShell ? bookletBackTurn(album) : 0,
-    backInlay: getBackCoverArtwork(album),
-    innerInlay: getInnerArtwork(album, 'back'),
+    backInlay: prints.back(),
+    innerInlay: prints.inner('back'),
     hasInnerInlayUpload: Boolean(album.backInsideUrl),
-    spineInlay: getSpineArtwork(album, 'left'),
-    rightSpineInlay: getSpineArtwork(album, 'right'),
+    spineInlay: getSpineArtwork({ ...album, color: spine.color, ink: spine.ink }, 'left'),
+    rightSpineInlay: getSpineArtwork({ ...album, color: spine.color, ink: spine.ink }, 'right'),
     spineInsideUpload: album.spineInsideUrl,
     spineRightInsideUpload: album.rightSpineInsideUrl,
     obiStrip: spine.obi?.url,

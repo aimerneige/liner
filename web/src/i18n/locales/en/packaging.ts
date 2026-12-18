@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Mountain Horizon',
     monolith: 'Minimal Monolith',
   },
+  artworkStyles: { geometric: 'Geometric', halftone: 'Halftone' },
+  screens: { dots: 'Dots', lines: 'Lines', rings: 'Rings' },
   palettes: {
     coverLight: 'Cover Light',
     coverDark: 'Cover Dark',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Palette',
       paletteAutoTitle: 'Use case color (or extracted cover palette)',
       paletteCoverHint: 'Upload a cover to unlock Cover Light / Dark',
+      artworkStyle: 'Print Style',
+      styleDefault: 'As in Settings ({style})',
+      artworkScreen: 'Screen',
       artworkTheme: 'Generated Pattern',
       autoMatch: 'Auto',
       discFormat: 'Disc Format',

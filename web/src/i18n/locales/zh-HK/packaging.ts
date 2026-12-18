@@ -143,6 +143,8 @@ export const packaging = {
     horizon: '山巒地平線',
     monolith: '極簡方碑',
   },
+  artworkStyles: { geometric: '幾何圖形', halftone: '網點印刷' },
+  screens: { dots: '網點', lines: '線條', rings: '同心圓' },
   palettes: {
     coverLight: '封面淺色',
     coverDark: '封面深色',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: '配色',
       paletteAutoTitle: '使用盒身顏色（或從封面取色）',
       paletteCoverHint: '上載封面後可使用封面淺色 / 深色',
+      artworkStyle: '紙品風格',
+      styleDefault: '跟隨設定（{style}）',
+      artworkScreen: '網屏',
       artworkTheme: '生成圖案',
       autoMatch: '自動配對',
       discFormat: '光碟類型',

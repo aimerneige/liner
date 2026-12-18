@@ -26,9 +26,8 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { fmtLong } from '../lib/format'
 import { recordLook } from '../lib/history'
-import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
+import { discTag, isSilentDisc } from '../packaging/liner'
 import { setNowPlayingGate, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
@@ -36,6 +35,7 @@ import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
+import { useCaseArt } from './useCaseArt'
 import { useCaseLooks } from './useCaseLooks'
 import './caseviewer.css'
 
@@ -231,7 +231,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
   const base = detail ?? album
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
+  const art = useCaseArt(base, discIndex)
   // an OBI around the outer case is off whenever that is
   const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
@@ -444,7 +444,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: sized(printedCover(base), 900) ?? art.frontCover }}
+                art={{ ...art, frontCover: sized(printedCover(base), 900) || art.frontCover }}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}

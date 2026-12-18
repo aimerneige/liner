@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Système',
     themeLight: 'Clair',
     themeDark: 'Sombre',
+    printStyle: 'Imprimés générés',
+    printStyleHint: 'Aspect des dos, tranches, étiquettes de disque, etc. sans numérisation. Chaque album peut choisir un autre style dans ses réglages d’emballage. Enregistré dans ce navigateur uniquement.',
   },
   playback: {
     title: 'Lecture',

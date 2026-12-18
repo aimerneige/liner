@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Orizzonte montano',
     monolith: 'Monolite minimale',
   },
+  artworkStyles: { geometric: 'Geometrico', halftone: 'Mezzatinta' },
+  screens: { dots: 'Punti', lines: 'Linee', rings: 'Cerchi' },
   palettes: {
     coverLight: 'Copertina chiara',
     coverDark: 'Copertina scura',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Tavolozza',
       paletteAutoTitle: 'Usa il colore della custodia (o la tavolozza estratta dalla copertina)',
       paletteCoverHint: 'Carica una copertina per sbloccare Copertina chiara / scura',
+      artworkStyle: 'Stile di stampa',
+      styleDefault: 'Come nelle impostazioni ({style})',
+      artworkScreen: 'Retino',
       artworkTheme: 'Motivo generato',
       autoMatch: 'Auto',
       discFormat: 'Formato del disco',

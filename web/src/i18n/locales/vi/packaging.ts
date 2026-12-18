@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Chân trời núi non',
     monolith: 'Khối đá tối giản',
   },
+  artworkStyles: { geometric: 'Hình học', halftone: 'In nửa tông' },
+  screens: { dots: 'Chấm', lines: 'Đường kẻ', rings: 'Vòng tròn' },
   palettes: {
     coverLight: 'Màu sáng theo bìa',
     coverDark: 'Màu tối theo bìa',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Bảng màu',
       paletteAutoTitle: 'Dùng màu thân hộp (hoặc trích xuất từ ảnh bìa)',
       paletteCoverHint: 'Tải ảnh bìa lên để mở khóa Màu sáng / Màu tối theo bìa',
+      artworkStyle: 'Kiểu in',
+      styleDefault: 'Theo cài đặt ({style})',
+      artworkScreen: 'Lưới in',
       artworkTheme: 'Họa tiết tạo tự động',
       autoMatch: 'Tự động',
       discFormat: 'Định dạng đĩa',

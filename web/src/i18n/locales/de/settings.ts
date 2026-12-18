@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'System',
     themeLight: 'Hell',
     themeDark: 'Dunkel',
+    printStyle: 'Erzeugte Drucksachen',
+    printStyleHint: 'Gestaltung von Rückseiten, Rücken, Disc-Labels usw. ohne Scan. Ein Album kann in seinen Verpackungseinstellungen einen anderen Stil wählen. Nur in diesem Browser gespeichert.',
   },
   playback: {
     title: 'Wiedergabe',

@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Horizon montagneux',
     monolith: 'Monolithe minimal',
   },
+  artworkStyles: { geometric: 'Géométrique', halftone: 'Trame d’impression' },
+  screens: { dots: 'Points', lines: 'Lignes', rings: 'Cercles' },
   palettes: {
     coverLight: 'Pochette claire',
     coverDark: 'Pochette sombre',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Palette',
       paletteAutoTitle: 'Utiliser la couleur du boîtier (ou la palette extraite de la pochette)',
       paletteCoverHint: 'Importez une pochette pour débloquer Pochette claire / sombre',
+      artworkStyle: 'Style d’impression',
+      styleDefault: 'Selon les réglages ({style})',
+      artworkScreen: 'Trame',
       artworkTheme: 'Motif généré',
       autoMatch: 'Auto',
       discFormat: 'Format du disque',

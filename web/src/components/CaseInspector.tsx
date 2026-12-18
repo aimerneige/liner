@@ -6,12 +6,12 @@ import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
-import { caseArt } from '../packaging/caseArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag, isSilentDisc, packAlbum } from '../packaging/liner'
+import { discTag, isSilentDisc } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
+import { useCaseArt } from './useCaseArt'
 import { useCaseLooks, useLastingLook } from './useCaseLooks'
 import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
@@ -152,7 +152,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
   const base = detail ?? initial
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useMemo(() => caseArt(packAlbum(base), discIndex), [base, discIndex])
+  const art = useCaseArt(base, discIndex)
   // an OBI around the outer case is off whenever that is
   const obiGone = !!art.slipcase && slipcaseOff
   const songs = useMemo(() => detail?.discs.flatMap((d) => d.tracks) ?? [], [detail])
@@ -353,7 +353,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: sized(printedCover(base), 1000) ?? art.frontCover }}
+          art={{ ...art, frontCover: sized(printedCover(base), 1000) || art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}

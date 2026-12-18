@@ -133,6 +133,24 @@
 .spine-set > span:has(small) { height: 90% }
 .spine-set > span i { max-height: 42%; overflow: hidden; text-overflow: ellipsis }
 .spine-set > span b { min-height: 0 }
+/* a wide spine has room for two lines side by side, title and artist, with the year at the foot */
+.spine-set[data-wide] > span {
+  display: grid;
+  grid-template: 'title year' auto 'artist year' auto / 1fr auto;
+  gap: .35em 1em;
+  height: 90%;
+  text-align: start;
+  font-size: clamp(5px, calc(var(--paper-w, 24px) * .25), 22px);
+}
+.spine-set[data-wide] b { grid-area: title; white-space: normal; max-width: 2.1em; line-height: 1.05 }
+.spine-set[data-wide] > span i { grid-area: artist; max-height: none }
+.spine-set[data-wide] > span small { grid-area: year; margin: 0; align-self: center }
+/* halftone print style: a coloured head, the title below it, the artist at the foot */
+.spine-set[data-print='halftone'] { align-items: flex-end; font-family: 'Helvetica Neue', Helvetica, Arial, var(--sans) }
+.spine-set[data-print='halftone']::before { content: ''; position: absolute; inset: 0 0 auto; height: 8%; background: var(--spine-mark) }
+.spine-set[data-print='halftone'] > span { height: 88%; max-height: 88%; margin-bottom: 4% }
+.spine-set[data-print='halftone'] > span i { margin-top: auto; opacity: 1 }
+.spine-set[data-print='halftone'] > span small { margin-top: 0; border: 0; padding: 0 }
 
 /* The raised bevel catches light while the neighbouring cases remain in the slot. */
 .shelf .spine-slot[data-peek] .spine-gloss { --shine: 52%; box-shadow: inset 1px 1px #fffd, inset -1px 0 #b7cee580 }

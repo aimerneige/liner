@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Горный горизонт',
     monolith: 'Минималистичный монолит',
   },
+  artworkStyles: { geometric: 'Геометрия', halftone: 'Растровая печать' },
+  screens: { dots: 'Точки', lines: 'Линии', rings: 'Кольца' },
   palettes: {
     coverLight: 'Светлая по обложке',
     coverDark: 'Тёмная по обложке',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Палитра',
       paletteAutoTitle: 'Использовать цвет коробки (или палитру из обложки)',
       paletteCoverHint: 'Загрузите обложку, чтобы открыть светлую / тёмную палитру по обложке',
+      artworkStyle: 'Стиль печати',
+      styleDefault: 'Как в настройках ({style})',
+      artworkScreen: 'Растр',
       artworkTheme: 'Создаваемый узор',
       autoMatch: 'Авто',
       discFormat: 'Формат диска',

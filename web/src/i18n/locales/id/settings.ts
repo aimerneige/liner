@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: 'Sistem',
     themeLight: 'Terang',
     themeDark: 'Gelap',
+    printStyle: 'Cetakan buatan',
+    printStyleHint: 'Desain sampul belakang, punggung, label cakram, dan lainnya tanpa pindaian. Tiap album dapat memilih gaya lain di pengaturan kemasannya. Hanya disimpan di browser ini.',
   },
   playback: {
     title: 'Pemutaran',

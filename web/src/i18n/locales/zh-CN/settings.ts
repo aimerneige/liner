@@ -25,6 +25,8 @@ export const settings = {
     themeSystem: '跟随系统',
     themeLight: '亮色',
     themeDark: '深色',
+    printStyle: '自动生成的纸品',
+    printStyleHint: '没有上传扫描图的封底、侧脊、盘面等怎么设计。可在专辑的包装设置里单独指定。仅保存在这个浏览器中。',
   },
   playback: {
     title: '播放',

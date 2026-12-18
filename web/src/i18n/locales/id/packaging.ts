@@ -143,6 +143,8 @@ export const packaging = {
     horizon: 'Cakrawala Gunung',
     monolith: 'Monolit Minimalis',
   },
+  artworkStyles: { geometric: 'Geometris', halftone: 'Halftone' },
+  screens: { dots: 'Titik', lines: 'Garis', rings: 'Lingkaran' },
   palettes: {
     coverLight: 'Terang dari Sampul',
     coverDark: 'Gelap dari Sampul',
@@ -236,6 +238,9 @@ export const packaging = {
       palette: 'Palet',
       paletteAutoTitle: 'Pakai warna casing (atau palet yang diambil dari sampul)',
       paletteCoverHint: 'Unggah sampul untuk membuka Terang / Gelap dari Sampul',
+      artworkStyle: 'Gaya Cetak',
+      styleDefault: 'Ikuti pengaturan ({style})',
+      artworkScreen: 'Raster',
       artworkTheme: 'Pola Buatan',
       autoMatch: 'Otomatis',
       discFormat: 'Format Disk',

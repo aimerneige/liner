@@ -67,6 +67,11 @@ export interface ObiDimensions {
 }
 export type ArtworkTheme = 'dusk' | 'orbit' | 'arch' | 'waves' | 'tiles' | 'sunburst' | 'grid' | 'stripes' | 'bloom' | 'horizon' | 'monolith'
 export type ArtworkPalette = 'cream' | 'clay' | 'forest' | 'ocean' | 'midnight' | 'mustard' | 'rose' | 'sage' | 'charcoal' | 'coverLight' | 'coverDark'
+/** how missing sheets are designed: 'geometric' motifs, or the cover itself screened in spot colours */
+export const ARTWORK_STYLES = ['geometric', 'halftone'] as const
+export type ArtworkStyle = (typeof ARTWORK_STYLES)[number]
+/** what the halftone style breaks the picture into */
+export type ArtworkScreen = 'dots' | 'lines' | 'rings'
 export interface Album extends Partial<TrayConfig> {
   id: string
   title: string
@@ -103,6 +108,8 @@ export interface Album extends Partial<TrayConfig> {
   slipcaseFolds?: [number, number]
   color: string
   ink: string
+  artworkStyle?: ArtworkStyle
+  artworkScreen?: ArtworkScreen
   artworkTheme?: ArtworkTheme
   artworkPalette?: ArtworkPalette
   /** 从上传封面取出的三个主要色调，供“封面浅色/深色”配色使用。 */

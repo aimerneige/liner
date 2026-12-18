@@ -27,6 +27,8 @@ export const settings = {
     themeSystem: '跟隨系統',
     themeLight: '淺色',
     themeDark: '深色',
+    printStyle: '自動產生的紙品',
+    printStyleHint: '沒有上傳掃描圖的封底、側標、碟面等如何設計。可在專輯的包裝設定中個別指定。僅儲存在這個瀏覽器。',
   },
   playback: {
     title: '播放',
