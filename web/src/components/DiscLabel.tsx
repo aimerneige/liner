@@ -22,7 +22,7 @@ export function DiscLabel({ art, className }: { art: DiscArtwork; className?: st
 
 function Recordable({ art, className }: { art: Exclude<DiscArtwork, string>; className?: string }) {
   const id = useId()
-  useEffect(() => loadFamilies(['Caveat', 'Ma Shan Zheng', 'Klee One']), [])
+  useEffect(() => loadFamilies(['Caveat', 'Ma Shan Zheng', 'Klee One', 'Inter']), [])
   return (
     <svg className={className} data-mesh="discLabel" data-print="cd-r" viewBox="0 0 600 600" aria-hidden="true" textAnchor="middle">
       <defs>
@@ -41,7 +41,7 @@ function Recordable({ art, className }: { art: Exclude<DiscArtwork, string>; cla
         <circle cx="300" cy="300" r="85" />
         <path d="M87 190H513 M102 462H498" opacity=".6" />
       </g>
-      <g fill="#415e6c" fontFamily="Arial, sans-serif" fontWeight="700">
+      <g fill="#415e6c" fontFamily="Inter, Arial, sans-serif" fontWeight="700">
         <text x="143" y="307" fontSize="36" fontStyle="italic">CD-R</text>
         <text x="457" y="295" fontSize="22">700 MB</text>
         <text x="457" y="316" fontSize="14" letterSpacing="2">80 MIN</text>

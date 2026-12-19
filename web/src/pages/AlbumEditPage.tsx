@@ -9,6 +9,7 @@ import { DEFAULT_ORBIT, JewelCase, rollOrbit, type CaseView, type OrbitState } f
 import { useCaseArt } from '../components/useCaseArt'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
+import { cacheEditedAlbum } from '../lib/discArt'
 import { getCaseTypeLabel } from '../packaging/labels'
 import { discTag } from '../packaging/liner'
 import './albumedit.css'
@@ -73,7 +74,7 @@ export default function AlbumEditPage() {
   const changed = (next: AlbumDetail) => {
     const d = withExtraDiscs(next)
     setAlbum(d)
-    albumCache.set(d.id, d)
+    cacheEditedAlbum(d)
   }
 
   const selectView = (next: CaseView) => {
