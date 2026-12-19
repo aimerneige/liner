@@ -7,6 +7,7 @@ export interface Me {
   /** may change server settings and other users' access */
   isAdmin: boolean
   canEdit: boolean
+  fanart?: boolean
   netease: boolean
   /** a Navidrome account is configured; without one there is no library */
   connected: boolean
@@ -60,6 +61,7 @@ export interface NavidromeConnection {
 }
 
 export interface ServerSettings {
+  fanart: { saved: boolean; project: boolean; personal: boolean }
   navidrome: NavidromeConnection
   netease: ServerSwitch
   artistImages: ServerSwitch
@@ -360,8 +362,8 @@ export interface Asset {
   source?: CoverSource
 }
 
-export type CoverSource = 'deezer' | 'itunes'
-export const COVER_SOURCES: Record<CoverSource, string> = { deezer: 'Deezer', itunes: 'iTunes' }
+export type CoverSource = 'deezer' | 'itunes' | 'fanart'
+export const COVER_SOURCES: Record<CoverSource, string> = { deezer: 'Deezer', itunes: 'iTunes', fanart: 'Fanart.tv' }
 
 /** an album in Deezer's or Apple's catalogue whose cover can be used */
 export interface CoverCandidate {
@@ -410,8 +412,25 @@ export interface ReleaseImage {
   comment?: string
 }
 
+export interface FanartImage {
+  id: number
+  kind: 'disc' | 'cover' | 'artist' | 'background' | 'logo'
+  disc?: number
+  copyright?: string
+  copyright_link?: string
+}
+
+export interface ArtistMatch {
+  id: string
+  name: string
+  country?: string
+  disambiguation?: string
+}
+
 /** the edition of an album MusicBrainz describes */
 export interface Release {
+  groupId?: string
+  discogs?: string
   id: string
   title: string
   artist: string
@@ -560,12 +579,13 @@ export interface Artist {
   aliases?: string[]
   coverUrl?: string
   imageUrl?: string
-  /** Liner's own picture: uploaded, or fetched from Deezer; unset = Navidrome's */
-  imageSource?: 'upload' | 'deezer'
+  /** Liner's own picture: uploaded, or fetched from a catalogue; unset = Navidrome's */
+  imageSource?: 'upload' | 'deezer' | 'fanart'
   starred: boolean
 }
 
 export interface ArtistDetail {
+  artwork?: Partial<Record<'background' | 'logo', { id: number; url: string }>>
   artist: Artist
   albums: Album[]
   songs: Song[]
@@ -583,7 +603,7 @@ export interface ArtistCandidate {
 
 export interface ArtistImage {
   imageUrl: string
-  imageSource: 'upload' | 'deezer'
+  imageSource: NonNullable<Artist['imageSource']>
 }
 
 export interface LyricsPayload {
@@ -902,7 +922,12 @@ export const api = {
   /** the fonts in the server's font folder */
   fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),
   settings: () => request<ServerSettings>('GET', '/settings'),
-  /** null returns to the environment's value */
+  /** Omit either key to keep its existing value. */
+  saveFanart: (keys: { project?: string; personal?: string }) => request<ServerSettings>('PUT', '/settings/fanart', keys),
+  resetFanart: () => request<ServerSettings>('DELETE', '/settings/fanart'),
+  fanartArtists: (name: string, refetch?: Refetch) => request<ArtistMatch[]>('GET', '/fanart/artists' + q({ q: name, refetch })),
+  fanartImages: (path: string, refetch?: Refetch) => request<FanartImage[]>('GET', '/fanart/' + path + q({ refetch })),
+  importFanart: (path: string, owner: string, disc?: number) => request<Asset>('POST', '/fanart/' + path, { owner, disc }),
   /** an empty key keeps the saved one, for the same endpoint only */
   saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
   clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),

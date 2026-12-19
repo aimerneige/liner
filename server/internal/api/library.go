@@ -471,7 +471,7 @@ type ArtistView struct {
 	AlbumCount int    `json:"albumCount"`
 	CoverURL   string `json:"coverUrl,omitempty"`
 	ImageURL   string `json:"imageUrl,omitempty"`
-	// ImageSource: "upload" or "deezer" when the picture is Liner's own,
+	// ImageSource: "upload", "fanart" or "deezer" when the picture is Liner's own,
 	// empty when it comes from Navidrome (or there is none).
 	ImageSource string `json:"imageSource,omitempty"`
 	Starred     bool   `json:"starred"`
@@ -551,7 +551,15 @@ func (s *Server) getArtist(c *gin.Context) {
 	}
 	av := []ArtistView{a.view()}
 	s.withArtistImages(av)
-	c.JSON(200, gin.H{"artist": av[0], "albums": albums, "songs": songs, "photos": s.ownerPhotos("artist_id", a.ids...)})
+	var art []store.Asset
+	s.db.Where("artist_id IN ? AND kind IN ?", append([]string{a.ID}, a.ids...), []string{store.KindLogo, store.KindBackground}).Order("id DESC").Find(&art)
+	visuals := map[string]AssetView{}
+	for _, im := range art {
+		if _, ok := visuals[im.Kind]; !ok {
+			visuals[im.Kind] = assetView(im)
+		}
+	}
+	c.JSON(200, gin.H{"artwork": visuals, "artist": av[0], "albums": albums, "songs": songs, "photos": s.ownerPhotos("artist_id", a.ids...)})
 }
 
 func (s *Server) search(c *gin.Context) {

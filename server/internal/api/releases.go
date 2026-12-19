@@ -95,7 +95,7 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 // release answers from the cache when it can. Asking for it anew also forgets its
 // scans and other editions, which are asked for again when somebody wants them.
 func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, error) {
-	rs, err := cachedSearch(ctx, s, "mb-release-year", id, func() ([]musicbrainz.Release, error) {
+	rs, err := cachedSearch(ctx, s, "mb-release-links", id, func() ([]musicbrainz.Release, error) {
 		r, err := s.releases.Release(ctx, id)
 		if err != nil {
 			return nil, err

@@ -1,6 +1,6 @@
 import { Check, ExternalLink, Images, RefreshCw, Search, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
+import { api, scanUrl, type Asset, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
 import { filledTargets, guessTarget, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { tellsMore } from '../lib/releaseDate'
@@ -9,6 +9,7 @@ import { UNKNOWN_LANG } from '../lyrics/langs'
 import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
 import { toast } from '../store/ui'
+import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
 
 /** Cuts a scan and saves it; false when that was cancelled or failed. */
@@ -29,11 +30,12 @@ interface Props {
   onChanged: () => Promise<void>
   /** `lang` is the language of the titles */
   onApply: (meta: MetaPatch, titles: Record<string, string>, lang: string) => Promise<void>
+  onFanart: (asset: Asset) => Promise<void>
   onImport: ImportScan
 }
 
 /** The album's release in MusicBrainz: finding it, and taking over its details and scans. */
-export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
+export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: Props) {
   const t = useT()
   const [release, setRelease] = useState<Release | null>()
   const [error, setError] = useState('')
@@ -116,6 +118,7 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
             </button>
           </ReleaseHead>
           <Details key={'d' + release.id} album={album} release={release} onApply={onApply} />
+          {release.groupId && <FanartPicker key={release.groupId} album={album} group={release.groupId} onSaved={onFanart} />}
           <Scans key={'s' + release.id + fetches} album={album} release={release} onImport={onImport} />
         </>
       ) : (
@@ -184,6 +187,7 @@ export const releaseFacts = (r: Release) =>
   [r.catalogNo.join(', '), r.labels.join(', '), r.date, r.country, [...new Set(r.media.map((m) => m.format).filter(Boolean))].join(' + '), r.barcode].filter(Boolean).join(' · ')
 
 function ReleaseHead({ release, children }: { release: Release; children: React.ReactNode }) {
+  const t = useT()
   return (
     <div className="rel-head">
       <div className="rel-text">
@@ -195,6 +199,13 @@ function ReleaseHead({ release, children }: { release: Release; children: React.
         <a className="btn ghost sm" href={`https://musicbrainz.org/release/${release.id}`} target="_blank" rel="noreferrer">
           <ExternalLink size={14} /> MusicBrainz
         </a>
+        {release.discogs ? (
+          <a className="btn ghost sm" href={release.discogs} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Discogs</a>
+        ) : (release.barcode || release.catalogNo.length > 0) && (
+          <a className="btn ghost sm" href={`https://www.discogs.com/search/?type=release&q=${encodeURIComponent(release.barcode || release.catalogNo[0])}`} target="_blank" rel="noreferrer">
+            <Search size={14} /> {t('common.actions.search')} Discogs
+          </a>
+        )}
         {children}
       </div>
     </div>

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type ArtistDetail } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
+import { FanartPicker } from '../components/FanartPicker'
 import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
 import { PhotoManager } from '../components/PhotoManager'
@@ -43,6 +44,11 @@ export default function ArtistPage() {
   }
 
   const a = data?.artist
+  const { logo, background } = data?.artwork ?? {}
+  const refreshArt = async () => {
+    forgetArtists()
+    setData(await api.artist(id))
+  }
   const aliases = a?.aliases ?? []
   const saveNames = async (main: string, names: string[], done?: string) => {
     if (!a) return
@@ -63,10 +69,11 @@ export default function ArtistPage() {
   return (
     <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       {mobile && <MobileBack fallback="/artists" />}
-      <div className="artist-hero">
+      <div className={background ? 'artist-hero with-art' : 'artist-hero'}>
+        {background && <img className="artist-backdrop" src={sized(background.url, 1600)} alt="" />}
         <Cover src={sized(a?.imageUrl || a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
         <div>
-          <div className="page-sub">{t('library.artists.title')}</div>
+          {logo ? <img className="artist-logo" src={logo.url} alt="" /> : <div className="page-sub">{t('library.artists.title')}</div>}
           <h1 className="page-title" style={{ fontSize: 44 }}>
             {a?.name ?? ' '}
           </h1>
@@ -116,6 +123,7 @@ export default function ArtistPage() {
               <Shuffle size={16} /> {t('common.actions.shuffle')}
             </button>
           </div>
+          {canEdit && a && data && <FanartPicker key={a.id} detail={data} onSaved={refreshArt} />}
           {canEdit && a && (
             <ArtistImageTools
               artist={a}

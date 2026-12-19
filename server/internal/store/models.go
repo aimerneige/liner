@@ -80,9 +80,11 @@ const (
 	KindSlipcaseTop    = "slipcase_top"
 	KindSlipcaseBottom = "slipcase_bottom"
 
-	KindArtist = "artist" // artist picture; uses ArtistID, not AlbumID
-	KindAvatar = "avatar" // a user's picture, referenced by User
-	KindPhoto  = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
+	KindLogo       = "logo"
+	KindBackground = "background"
+	KindArtist     = "artist" // artist picture; uses ArtistID, not AlbumID
+	KindAvatar     = "avatar" // a user's picture, referenced by User
+	KindPhoto      = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
 )
 
 var AlbumAssetKinds = map[string]bool{
@@ -99,15 +101,16 @@ type Asset struct {
 	AlbumID  string `gorm:"size:64;index"`
 	ArtistID string `gorm:"size:64;index"`
 	// Source: "" for uploads, else where it was fetched from (e.g. "deezer").
-	Source    string `gorm:"size:32"`
-	Kind      string `gorm:"size:32;index"`
-	DiscNo    int
-	Mime      string `gorm:"size:64"`
-	Size      int64
-	Width     int
-	Height    int
-	SHA256    string `gorm:"size:64;index"`
-	CreatedAt time.Time
+	Source     string `gorm:"size:32"`
+	SourceInfo string `gorm:"type:text"` // original catalogue entry, including image ID and rights
+	Kind       string `gorm:"size:32;index"`
+	DiscNo     int
+	Mime       string `gorm:"size:64"`
+	Size       int64
+	Width      int
+	Height     int
+	SHA256     string `gorm:"size:64;index"`
+	CreatedAt  time.Time
 }
 
 // Extra is something that comes with an album besides its booklet: a photo

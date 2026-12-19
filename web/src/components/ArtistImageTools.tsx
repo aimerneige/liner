@@ -138,7 +138,7 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
       {artist.imageSource && (
         <button className="btn ghost sm" onClick={() => void remove()} disabled={!!busy}>
           {spin('remove') ?? <Trash2 size={15} />}{' '}
-          {artist.imageSource === 'deezer' ? t('library.artists.tools.removeFetched') : t('library.artists.tools.removeUploaded')}
+          {artist.imageSource !== 'upload' ? t('library.artists.tools.removeFetched') : t('library.artists.tools.removeUploaded')}
         </button>
       )}
       <input

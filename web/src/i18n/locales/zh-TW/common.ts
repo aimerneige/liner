@@ -1,6 +1,15 @@
 import type { TranslationSchema } from '../../types'
 
 export const common = {
+  fanart: {
+    portrait: '頭像',
+    background: '背景圖',
+    editions: '同一發行群組可能包含不同版本或自製圖，請核對版本和碟號。',
+    choose: '先在 MusicBrainz 選擇藝人',
+    empty: '找不到可用的圖片',
+    replace: '取代現有圖片',
+    settings: '至少填寫一組金鑰。手動搜尋時會向 MusicBrainz 傳送藝人名稱，向 Fanart.tv 傳送藝人或發行群組 ID。',
+  },
   nav: {
     albums: '專輯',
     cabinet: '唱片櫃',

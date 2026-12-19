@@ -321,19 +321,30 @@ func (s *Server) uploadAsset(c *gin.Context) {
 		return
 	}
 	a.AlbumID, a.Kind, a.DiscNo = albumID, kind, disc
-	err = s.assetTransaction(a, data, func(tx *assetTx) error {
+	if err := s.saveArtwork(a, data); err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(201, assetView(*a))
+}
+
+func (s *Server) saveArtwork(a *store.Asset, data []byte) error {
+	return s.assetTransaction(a, data, func(tx *assetTx) error {
 		var old []uint
-		tx.Model(&store.Asset{}).Where("album_id = ? AND kind = ? AND disc_no = ?", albumID, kind, disc).Pluck("id", &old)
+		q := tx.Model(&store.Asset{}).Where("kind = ?", a.Kind)
+		if a.ArtistID != "" {
+			q = q.Where("artist_id = ?", a.ArtistID)
+		} else {
+			q = q.Where("album_id = ? AND disc_no = ?", a.AlbumID, a.DiscNo)
+		}
+		if err := q.Pluck("id", &old).Error; err != nil {
+			return err
+		}
 		if err := tx.deleteAssets(old...); err != nil {
 			return err
 		}
 		return tx.Create(a).Error
 	})
-	if err != nil {
-		fail(c, err)
-		return
-	}
-	c.JSON(201, assetView(*a))
 }
 
 func (s *Server) deleteAsset(c *gin.Context) {

@@ -1,6 +1,15 @@
 import type { TranslationSchema } from '../../types'
 
 export const common = {
+  fanart: {
+    portrait: 'Chân dung',
+    background: 'Hình nền',
+    editions: 'Có thể có ảnh tự thiết kế hoặc ảnh của phiên bản khác. Hãy kiểm tra phiên bản và số đĩa.',
+    choose: 'Chọn nghệ sĩ trên MusicBrainz',
+    empty: 'Không tìm thấy ảnh',
+    replace: 'Thay ảnh hiện có',
+    settings: 'Nhập ít nhất một khóa. Khi tìm thủ công, tên nghệ sĩ được gửi đến MusicBrainz và ID nghệ sĩ hoặc nhóm phát hành được gửi đến Fanart.tv.',
+  },
   nav: {
     albums: 'Album',
     cabinet: 'Tủ đĩa',

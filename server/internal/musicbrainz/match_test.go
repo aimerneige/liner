@@ -298,3 +298,11 @@ func TestScans(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscogsReleaseOnly(t *testing.T) {
+	for _, u := range []string{"https://www.discogs.com/master/2", "https://www.discogs.com.evil.test/release/2", "http://discogs.com/release/2", "https://discogs.com/release/2/other"} {
+		if discogsRelease.MatchString(u) {
+			t.Errorf("unexpected release URL %s", u)
+		}
+	}
+}

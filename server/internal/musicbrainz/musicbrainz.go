@@ -82,12 +82,16 @@ func releaseIn(s string) string {
 
 // --- what is answered ----------------------------------------------------------
 
+var discogsRelease = regexp.MustCompile(`^https://(?:www\.)?discogs\.com/release/([1-9][0-9]*)(?:-[^/?#]+)?/?$`)
+
 // Release is one edition of an album.
 type Release struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Artist string `json:"artist"`
-	Date   string `json:"date,omitempty"` // YYYY, YYYY-MM or YYYY-MM-DD
+	GroupID string `json:"groupId,omitempty"`
+	Discogs string `json:"discogs,omitempty"`
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Artist  string `json:"artist"`
+	Date    string `json:"date,omitempty"` // YYYY, YYYY-MM or YYYY-MM-DD
 	// FirstYear is when the album first came out, in any edition; 0 = unknown.
 	FirstYear int      `json:"firstYear,omitempty"`
 	Country   string   `json:"country,omitempty"`
@@ -243,7 +247,7 @@ func credits(rels []mbRelation) map[string][]string {
 
 func (m *mbRelease) release() Release {
 	r := Release{
-		ID: m.ID, Title: m.Title, Artist: m.ArtistCredit.String(), Date: m.Date, Country: m.Country, Barcode: m.Barcode,
+		GroupID: m.ReleaseGroup.ID, ID: m.ID, Title: m.Title, Artist: m.ArtistCredit.String(), Date: m.Date, Country: m.Country, Barcode: m.Barcode,
 		Labels: []string{}, CatalogNo: []string{}, Media: []Media{}, Lang: langtag.OfRelease(m.Text.Language, m.Text.Script),
 	}
 	if first := m.ReleaseGroup.First; len(first) >= 4 {
@@ -258,6 +262,11 @@ func (m *mbRelease) release() Release {
 		}
 	}
 	for _, rel := range m.Relations {
+		if rel.Type == "discogs" && rel.URL != nil && r.Discogs == "" {
+			if parts := discogsRelease.FindStringSubmatch(rel.URL.Resource); parts != nil {
+				r.Discogs = "https://www.discogs.com/release/" + parts[1]
+			}
+		}
 		// shown as a link, so nothing but an address there
 		if rel.Type == "vgmdb" && rel.URL != nil && strings.HasPrefix(rel.URL.Resource, "https://vgmdb.net/") && r.VGMdb == "" {
 			r.VGMdb = rel.URL.Resource
@@ -434,4 +443,24 @@ func (c *Client) Download(ctx context.Context, u string) ([]byte, error) {
 		return nil, errors.New("cover art archive: not a picture")
 	}
 	return data, nil
+}
+
+// ArtistMatch lets editors disambiguate names before requesting artist artwork.
+type ArtistMatch struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Country string `json:"country,omitempty"`
+	Note    string `json:"disambiguation,omitempty"`
+}
+
+func (c *Client) Artists(ctx context.Context, name string) ([]ArtistMatch, error) {
+	var r struct {
+		Artists []ArtistMatch `json:"artists"`
+	}
+	w := words(name)
+	if w == "" {
+		return nil, nil
+	}
+	err := c.api(ctx, "/artist", url.Values{"query": {"artist:(" + w + ")"}, "limit": {"12"}}, &r)
+	return r.Artists, err
 }

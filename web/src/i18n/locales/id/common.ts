@@ -1,6 +1,15 @@
 import type { TranslationSchema } from '../../types'
 
 export const common = {
+  fanart: {
+    portrait: 'Potret',
+    background: 'Latar',
+    editions: 'Gambar mungkin buatan penggemar atau dari edisi lain. Periksa edisi dan nomor cakram.',
+    choose: 'Pilih artis dari MusicBrainz',
+    empty: 'Gambar tidak ditemukan',
+    replace: 'Ganti gambar saat ini',
+    settings: 'Masukkan minimal satu kunci. Pencarian manual mengirim nama artis ke MusicBrainz dan ID artis atau grup rilis ke Fanart.tv.',
+  },
   nav: {
     albums: 'Album',
     cabinet: 'Rak',

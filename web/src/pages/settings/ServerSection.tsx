@@ -66,6 +66,9 @@ export function ServerSection() {
         {toggle('musicbrainz', 'MusicBrainz', t('settings.server.musicbrainzHint'))}
         {toggle('vgmdb', 'VGMdb', t('settings.server.vgmdbHint'))}
       </Group>
+      <Group title="Fanart.tv">
+        <FanartForm settings={settings} onSaved={setSettings} />
+      </Group>
       <Group title={t('settings.llm.group')}>
         <LLMForm llm={settings.llm} onSaved={setSettings} />
       </Group>
@@ -198,6 +201,50 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
           )}
         </div>
         <small>{t('settings.server.connectionNote')}</small>
+      </Row>
+    </form>
+  )
+}
+
+function FanartForm({ settings, onSaved }: { settings: ServerSettings; onSaved: (s: ServerSettings) => void }) {
+  const t = useT()
+  const [keys, setKeys] = useState({ project: '', personal: '' })
+  const [busy, setBusy] = useState(false)
+  const save = async (action: 'save' | 'clear' | 'reset') => {
+    setBusy(true)
+    try {
+      onSaved(action === 'reset' ? await api.resetFanart() : await api.saveFanart(action === 'clear'
+        ? { project: '', personal: '' }
+        : { project: keys.project.trim() || undefined, personal: keys.personal.trim() || undefined }))
+      setKeys({ project: '', personal: '' })
+      await useUI.getState().refreshMe()
+      toast(t('common.actions.saved'), 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const state = settings.fanart
+  return (
+    <form className="llm-form" onSubmit={(e) => { e.preventDefault(); void save('save') }}>
+      <Row stacked label={<a href="https://fanart.tv/get-an-api-key/" target="_blank" rel="noreferrer">Fanart.tv API ↗</a>}
+        hint={settings.musicbrainz.value ? t('common.fanart.settings') : t('common.errors.releaseLookupOff')}>
+        <div className="set-inline">
+          {(['project', 'personal'] as const).map((k) => (
+            <label key={k} className="field">
+              {k === 'project' ? 'Project API Key' : 'Personal API Key'}
+              <input type="password" autoComplete="new-password" className="input" maxLength={256} value={keys[k]}
+                placeholder={state[k] ? t('settings.llm.keyKept') : undefined}
+                onChange={(e) => setKeys({ ...keys, [k]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <div className="set-inline">
+          <button className="btn primary" disabled={busy || !(keys.project.trim() || keys.personal.trim())}>{t('common.actions.save')}</button>
+          {(state.project || state.personal) && <button className="btn ghost" type="button" disabled={busy} onClick={() => void save('clear')}>{t('common.actions.clear')}</button>}
+          {state.saved && <button className="btn ghost" type="button" disabled={busy} onClick={() => void save('reset')}>{t('settings.server.useDefault')}</button>}
+        </div>
       </Row>
     </form>
   )

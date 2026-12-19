@@ -220,9 +220,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
 | `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions）※ |
-| `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer）；`false` 时只能手动上传 ※ |
+| `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer） ※ |
 | `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
+| `LINER_FANART_API_KEY` / `LINER_FANART_CLIENT_KEY` | 空 | Fanart.tv 项目密钥和个人密钥。至少一项有效且 MusicBrainz 开启时可查找图片。手动查找时把艺术家名发给 MusicBrainz，把艺术家或发行组 ID 发给 Fanart.tv ※ |
 | `LINER_VGMDB` | `false` | 允许编辑者从 VGMdb 查找其他语言的歌名（会把那张碟片的曲目时长发给 VGMdb），无需密钥 ※ |
 
 ## 手机操作
@@ -330,6 +331,9 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"songs":{"歌曲ID":{"main":"ja","titles":{"ja":"…","en":"…"}}}}`，替换所提交曲目的全部歌名；`main` 是显示的语言，空字符串表示显示原名 |
 | GET | `/api/albums/:id/titles/vgmdb?no=碟号` | 管理员 | VGMdb 中曲目时长相近的碟片 |
 | GET | `/api/albums/:id/titles/vgmdb/:album/:disc?no=碟号` | 管理员 | 那张碟片各语言的歌名，已对应到歌曲 ID |
+| PUT / DELETE | `/api/settings/fanart` | 管理员 | 保存密钥或恢复环境变量。PUT 中省略字段保留原值，两个字段都传空字符串则停用 |
+| GET | `/api/fanart/artists?q=` · `/api/fanart/:scope/:mbid` | 编辑者 | 搜索 MusicBrainz 艺术家、查找 Fanart.tv 图片。scope 为 artist 或 album，后者使用发行组 ID |
+| GET / POST | `/api/fanart/:scope/:mbid/:kind/:image` | 编辑者 | GET 预览，POST 按图片 ID 导入原图，传 owner（本地艺术家或专辑 ID）和碟面的目标碟号 disc |
 | GET | `/api/albums/:id/titles/musicbrainz` | 管理员 | 已关联发行版本的其他版本里的歌名 |
 | PUT | `/api/shelf/order` | 管理员 | 唱片柜顺序 |
 | POST / DELETE | `/api/albums/:id/assets` · `/api/assets/:id` | 管理员 | 专辑封面（`cover`）、盒子正面（`front`）、歌词本背面、背卡正反面与侧脊（含 `spine_inside` / `spine_right_inside`）、碟面、OBI、纸质外壳（展开图 `slipcase`，上下两面 `slipcase_top` / `slipcase_bottom`） |

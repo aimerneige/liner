@@ -150,6 +150,7 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		"avatarUrl": avatarURL(u),
 		"isAdmin":   u.Admin(),
 		"canEdit":   s.canEdit(sess),
+		"fanart":    s.fanartOn(),
 		"netease":   s.settingOn(setNetEase),
 		// connected: a Navidrome account is configured (not: reachable)
 		"connected": s.creds().User != "",

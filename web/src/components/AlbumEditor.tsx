@@ -171,7 +171,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   }
 
   const parts: Record<string, React.ReactNode> = {
-    'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} />,
+    'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} onFanart={(asset) => art.current!.fanart(asset)} />,
     // the form starts over when its values were changed elsewhere
     'ed-meta': <MetaForm key={[album.name, album.artist, album.year, album.releaseDate, album.digital].join('\n')} album={album} onSaved={refresh} />,
     'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
@@ -361,6 +361,7 @@ const PAPER_SHEETS: CardKind[] = ['jacket', 'jacketInside']
 interface ArtHandle {
   /** cuts and saves a picture; false when that was cancelled or failed */
   add: ImportScan
+  fanart: (asset: Asset) => Promise<void>
   toggle: (key: 'obi' | 'slipcase', on: boolean) => Promise<boolean>
 }
 
@@ -545,6 +546,12 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       return target === 'cover' ? uploadCover(file) : upload(target as SheetKind, file)
     },
     toggle,
+    fanart: async (asset) => {
+      if (asset.kind === 'cover') return coverChanged(asset.url)
+      const no = asset.discNo!
+      if (album.packaging?.discCoverFill?.[String(no)] || pack.blankDiscs?.includes(no)) await setDiscCoverFill(no, false)
+      await onChanged()
+    },
   }))
 
   const coverFetched = (cover: Asset) => coverChanged(cover.url)

@@ -1,4 +1,13 @@
 export const common = {
+  fanart: {
+    portrait: '头像',
+    background: '背景图',
+    editions: '同一发行组可能包含不同版本或自制图，请核对版本和碟号。',
+    choose: '先在 MusicBrainz 中选择艺术家',
+    empty: '没有找到可用的图片',
+    replace: '替换已有图片',
+    settings: '至少填写一项密钥。手动查找时会向 MusicBrainz 发送艺术家名，向 Fanart.tv 发送艺术家或发行组 ID。',
+  },
   nav: {
     albums: '专辑',
     cabinet: '唱片柜',

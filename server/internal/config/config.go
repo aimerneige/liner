@@ -49,7 +49,8 @@ type Config struct {
 	// Look album covers up at Deezer and iTunes (sends album and artist names there).
 	EnableCoverLookup bool
 	// EnableReleaseLookup allows MusicBrainz and the Cover Art Archive.
-	EnableReleaseLookup bool
+	EnableReleaseLookup           bool
+	FanartProject, FanartPersonal string
 	// EnableVGMdb allows asking VGMdb for song titles (sends track lengths there).
 	EnableVGMdb bool
 	TrustProxy  bool
@@ -84,6 +85,8 @@ func Load() Config {
 		EnableNetEase:        envBool("LINER_NETEASE", true),
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
+		FanartProject:        env("LINER_FANART_API_KEY", ""),
+		FanartPersonal:       env("LINER_FANART_CLIENT_KEY", ""),
 		EnableReleaseLookup:  envBool("LINER_MUSICBRAINZ", true),
 		EnableVGMdb:          envBool("LINER_VGMDB", false),
 		TrustProxy:           envBool("LINER_TRUST_PROXY", false),

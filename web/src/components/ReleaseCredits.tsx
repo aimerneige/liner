@@ -38,7 +38,9 @@ export function ReleaseCredits({ album }: { album: AlbumDetail }) {
           ))}
         </dl>
       )}
-      <div className="faint">{releaseFacts(release)}</div>
+      <div className="faint">{releaseFacts(release)}
+        {release.discogs && <> · <a href={release.discogs} target="_blank" rel="noreferrer">Discogs ↗</a></>}
+      </div>
     </div>
   )
 }

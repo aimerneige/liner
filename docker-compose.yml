@@ -19,6 +19,8 @@ services:
     environment:
       # Defaults for the connection; one saved under Settings > Server wins
       LINER_NAVIDROME_URL: http://navidrome:4533
+      LINER_FANART_API_KEY: ${LINER_FANART_API_KEY:-}
+      LINER_FANART_CLIENT_KEY: ${LINER_FANART_CLIENT_KEY:-}
       # LINER_NAVIDROME_USER: admin
       # LINER_NAVIDROME_PASSWORD: ...
       # First Liner administrator, instead of creating it in the browser

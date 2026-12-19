@@ -1,6 +1,15 @@
 import type { TranslationSchema } from '../../types'
 
 export const common = {
+  fanart: {
+    portrait: 'Portrait',
+    background: 'Arrière-plan',
+    editions: 'Les images peuvent être personnalisées ou provenir d’autres éditions. Vérifiez l’édition et le numéro du disque.',
+    choose: 'Choisir un artiste sur MusicBrainz',
+    empty: 'Aucune image trouvée',
+    replace: 'Remplacer l’image actuelle',
+    settings: 'Saisissez au moins une clé. Les recherches manuelles transmettent le nom de l’artiste à MusicBrainz et l’identifiant de l’artiste ou du groupe de parutions à Fanart.tv.',
+  },
   nav: {
     albums: 'Albums',
     cabinet: 'Étagère',

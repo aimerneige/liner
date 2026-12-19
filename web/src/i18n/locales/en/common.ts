@@ -1,6 +1,15 @@
 import type { TranslationSchema } from '../../types'
 
 export const common = {
+  fanart: {
+    portrait: 'Portrait',
+    background: 'Background',
+    editions: 'This release group may include other editions and custom artwork. Check the edition and disc number.',
+    choose: 'Choose an artist from MusicBrainz',
+    empty: 'No artwork found',
+    replace: 'Replace existing image',
+    settings: 'Enter at least one key. Manual searches send artist names to MusicBrainz and artist or release group IDs to Fanart.tv.',
+  },
   nav: {
     albums: 'Albums',
     cabinet: 'Cabinet',

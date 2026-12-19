@@ -17,6 +17,7 @@ import (
 	"liner/internal/artistimg"
 	"liner/internal/config"
 	"liner/internal/coverart"
+	"liner/internal/fanart"
 	"liner/internal/fonts"
 	"liner/internal/llm"
 	"liner/internal/lyrics"
@@ -34,6 +35,7 @@ type Server struct {
 	lyrics    *lyrics.Service
 	llmClient *llm.Client
 	artistImg *artistimg.Deezer
+	fanart    *fanart.Client
 	covers    *coverart.Finder
 	releases  *musicbrainz.Client
 	vgmdb     *vgmdb.Client
@@ -75,6 +77,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		lyrics:    lyrics.NewService(cfg.EnableNetEase),
 		llmClient: llm.New(),
 		artistImg: artistimg.NewDeezer(),
+		fanart:    fanart.New(cfg.MaxUploadMB << 20),
 		covers:    coverart.New(),
 		releases:  musicbrainz.New(cfg.MaxUploadMB << 20),
 		vgmdb:     vgmdb.New(),
@@ -159,6 +162,10 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/album-covers/remote", s.serveRemoteCover)
 	e.GET("/albums/:id/release/candidates", s.releaseCandidates)
 	e.PUT("/albums/:id/release", s.putAlbumRelease)
+	e.GET("/fanart/artists", s.fanartArtists)
+	e.GET("/fanart/:scope/:mbid", s.fanartImages)
+	e.GET("/fanart/:scope/:mbid/:kind/:image", s.fanartImages)
+	e.POST("/fanart/:scope/:mbid/:kind/:image", s.fanartImages)
 	e.GET("/releases/:release/scans", s.releaseScans)
 	e.GET("/releases/:release/scans/:file", s.serveReleaseScan)
 	e.POST("/albums/:id/booklet", s.createBookletPage)
@@ -198,6 +205,8 @@ func (s *Server) Router() *gin.Engine {
 
 	adm := a.Group("", s.requireAdmin)
 	adm.GET("/settings", s.getSettings)
+	adm.PUT("/settings/fanart", s.putFanart)
+	adm.DELETE("/settings/fanart", s.putFanart)
 	adm.PUT("/settings/navidrome", s.putNavidrome)
 	adm.DELETE("/settings/navidrome", s.resetNavidrome)
 	adm.POST("/settings/navidrome/preview", s.previewNavidrome)

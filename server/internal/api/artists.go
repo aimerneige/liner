@@ -48,14 +48,7 @@ func (s *Server) withArtistImages(vs []ArtistView) {
 // saveArtistImage replaces the artist's picture.
 func (s *Server) saveArtistImage(artistID string, a *store.Asset, data []byte) error {
 	a.ArtistID, a.Kind = artistID, store.KindArtist
-	return s.assetTransaction(a, data, func(tx *assetTx) error {
-		var old []uint
-		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id = ?", store.KindArtist, artistID).Pluck("id", &old)
-		if err := tx.deleteAssets(old...); err != nil {
-			return err
-		}
-		return tx.Create(a).Error
-	})
+	return s.saveArtwork(a, data)
 }
 
 func artistImageJSON(a *store.Asset) gin.H {
