@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { base, login, start } from './lib.mjs'
 
-const { page, step, shot, finish } = await start()
+const { page, errors, step, shot, finish } = await start()
 await login(page)
 const get = async (path) => (await page.request.get(base + '/api/' + path)).json()
 const album = (await get('albums')).albums.find((a) => a.songCount >= 2)
@@ -151,6 +151,8 @@ await step('VGMdb is off until it is turned on', async () => {
   await expect(page.getByText('down', { exact: true })).toBeVisible()
   await expect(dialog.locator('.tf-row')).toHaveCount(2)
   down = false
+  await expect.poll(() => errors.findIndex((e) => e.includes('status of 502'))).toBeGreaterThanOrEqual(0)
+  errors.splice(errors.findIndex((e) => e.includes('status of 502')), 1)
   await refetch.click()
   await expect(dialog.locator('.tf-row')).toHaveCount(1)
   await dialog.locator('.tf-row button').first().click()
