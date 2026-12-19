@@ -46,7 +46,7 @@ const langs = async (i) => ((await get(lyricsPath(i))).translations ?? []).map((
 try {
   // --- the administrator sets the model up once, on the server ---
   await page.goto(base + '/settings/server')
-  const form = page.locator('.llm-form')
+  const form = page.locator('.llm-form:has(input[type=url])')
   await form.locator('input[type=url]').fill(endpoint)
   await form.locator('.field:has-text("模型") input').fill('fake-model')
   await form.locator('input[type=password]').fill(key)
