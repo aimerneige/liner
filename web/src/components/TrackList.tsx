@@ -46,7 +46,11 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                 <span className="track-main">
                   <span className="track-title">{s.title}</span>
                   <SecondTitle song={s} className="track-second" />
-                  {s.artist !== album.artist && <span className="track-artist">{s.artist}</span>}
+                  {s.artist !== album.artist && (
+                    <span className="track-artist" title={s.artist}>
+                      {s.artist}
+                    </span>
+                  )}
                 </span>
                 {s.kind === 'instrumental' ? (
                   <span className="track-acc-badge" title={t('player.songKind.instrumentalTitle')}>
