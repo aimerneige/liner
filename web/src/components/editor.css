@@ -69,6 +69,7 @@
   line-height: 1.45;
 }
 .ed-sheet-actions {
+  flex-wrap: wrap;
   display: flex;
   gap: 6px;
 }

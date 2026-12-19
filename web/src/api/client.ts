@@ -311,7 +311,10 @@ export interface Packaging extends Partial<TrayConfig> {
   artworkStyle?: string
   artworkScreen?: string
   artworkPattern?: string
+  /** Legacy empty plastic case. New edits store individual omissions. */
   blankCase?: boolean
+  blankPanels?: string[]
+  blankDiscs?: number[]
   artworkTheme?: string
   artworkPalette?: string
   coverSwatches?: string[]

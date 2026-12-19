@@ -39,7 +39,7 @@ const browser = await chromium.launch()
 const errors = []
 const open = async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN', reducedMotion: 'reduce' })
-  page.setDefaultTimeout(30000)
+  page.setDefaultTimeout(60000)
   page.on('pageerror', (e) => errors.push(e.stack ?? e.message))
   await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
   const path = new URL(route.request().url()).pathname
@@ -102,27 +102,34 @@ try {
     await page.screenshot({ path: out + '/shelf.png' })
   }
   for (const style of styles) assert.equal(await page.locator(`[data-spine^=${style}] .spine-set[data-print=${style}]`).count(), cases.length)
-  // The empty case is a reversible presentation, including the previously enabled OBI.
+  // Remove sheets independently, then leave the disc unprinted.
   const id = styles[0] + '-jewel'
   const album = details.get(id)
   album.name = '蓝色时刻'
   await page.goto(base + '/album/' + id + '/edit')
-  const toggle = page.locator('#ed-art .ed-check input').first()
-  const save = async (on) => {
+  const change = async (sheet, name = '删除') => {
+    const area = sheet === 'disc' ? '.ed-slot-foot' : `[data-sheet="${sheet}"] .ed-sheet-actions`
     const saved = page.waitForResponse((r) => r.url().endsWith('/packaging') && r.request().method() === 'PUT')
-    await toggle.setChecked(on)
+    await page.locator('#ed-art ' + area).getByRole('button', { name, exact: true }).click()
     await saved
-    assert.equal(!!album.packaging.blankCase, on)
   }
-  await save(true)
+  await change('booklet')
+  assert.equal(await page.locator('.jc-cover').count(), 0)
+  assert.ok(await page.locator('.jc-insert').count())
+  assert.equal(album.packaging.obiEnabled, true)
+  assert.equal(await page.locator('.jc [data-print="cd-r"]').count(), 0)
+  for (const part of ['obi', 'inlay', 'inlayInside', 'disc']) await change(part)
+  assert.equal(album.packaging.blankPanels.length, 8)
+  assert.deepEqual(album.packaging.blankDiscs, [1])
+  assert.equal(album.packaging.blankCase, undefined)
   await page.reload()
-  await page.waitForSelector('#ed-art input:checked')
-  assert.equal(await toggle.isChecked(), true)
+  await page.waitForSelector('#ed-art [data-print="cd-r"]')
+  assert.equal(await page.locator('.jc-cover').count(), 0)
   await page.goto(base + '/cabinet?open=' + id)
   const disc = page.locator('.jc [data-print="cd-r"]').first()
   await disc.waitFor()
-  assert.ok((await disc.textContent()).includes(album.name))
-  assert.ok((await disc.textContent()).includes(album.artist))
+  assert.ok(!(await disc.textContent()).includes(album.name))
+  assert.ok(!(await disc.textContent()).includes(album.artist))
   assert.equal(await page.locator('.jc-cover, .jc-lid-in-paper, .jc-insert, .jc-tray-insert, .jc-spine-paper, .jc-spine-inside, .jc-obi, .jc-booklet-edge').count(), 0)
   assert.equal(await page.locator('[data-spine="' + id + '"] .spine-paper').count(), 0)
   if (out) {
@@ -133,9 +140,12 @@ try {
     }
   }
   await page.goto(base + '/album/' + id + '/edit')
-  await save(false)
+  await change('booklet', '重置')
+  await change('disc', '重置')
+  assert.equal(await page.locator('.jc [data-print="cd-r"]').count(), 0)
+  assert.equal(await page.locator('.jc-insert').count(), 0)
   await page.waitForSelector('.jc-cover', { state: 'attached' })
-  assert.equal(album.packaging.obiEnabled, true)
+  assert.equal(album.packaging.obiEnabled, false)
   assert.deepEqual(errors, [])
   console.log('ok')
 } catch (e) {

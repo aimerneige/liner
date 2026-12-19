@@ -555,7 +555,7 @@ export function JewelCase({
         >
           {/* back base: back inlay / printed cardboard back */}
           <div className="jc-face jc-rear" data-mesh="backBase">
-            {!art.blankCase && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
+            {art.backInlay && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
             {art.hasPlasticShell && <div className="jc-rear-creases" aria-hidden="true" />}
             {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
             {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
@@ -583,8 +583,9 @@ export function JewelCase({
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
           {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
-          {!art.blankCase && art.hasPlasticShell && art.trayType === 'clear' &&
+          {art.hasPlasticShell && art.trayType === 'clear' &&
             (['left', 'right'] as const).map((side) => {
+              if (art.blankPanels.includes(side === 'left' ? 'spine_inside' : 'spine_right_inside')) return null
               const src = side === 'left' ? art.spineInsideUpload : art.spineRightInsideUpload
               return (
                 <div
@@ -615,7 +616,7 @@ export function JewelCase({
 
           {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
           <div className={'jc-face jc-tray' + (flipTrayCount ? ' has-leaves' : '')} data-mesh="discTray">
-            {!art.blankCase && (art.trayType === 'clear' || isSleeve) && (
+            {art.innerInlay && (art.trayType === 'clear' || isSleeve) && (
               <img className="jc-tray-insert" data-mesh="innerInlay" src={art.innerInlay} alt="" draggable={false} />
             )}
             {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
@@ -677,7 +678,7 @@ export function JewelCase({
                       pivotX={hingePivotOffset / mm}
                     />
                   </Suspense>
-                  {!art.blankCase && (
+                  {(art.frontCover || art.insideFrontCover) && (
                     <>
                       <div className="jc-booklet-edge" aria-hidden="true" />
                       <div className="jc-booklet-edge fold" aria-hidden="true" />
@@ -702,9 +703,9 @@ export function JewelCase({
                 }}
                 aria-label={t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.toggleLid')}
               >
-                {!art.blankCase && (
+                {art.frontCover && (
                   <div className="jc-cover" data-mesh="frontCover">
-                    {art.frontCover ? <img src={art.frontCover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
+                    <img src={art.frontCover} alt={title} draggable={false} />
                   </div>
                 )}
                 {!art.hasPlasticShell && <div className="jc-cardboard-crease" aria-hidden="true" />}
@@ -712,7 +713,7 @@ export function JewelCase({
                 <div className="jc-glare" />
               </div>
               <div className="jc-face jc-lid-in">
-                {!art.blankCase && (
+                {art.insideFrontCover && (
                   <div
                     className="jc-lid-in-paper"
                     data-mesh="insideFrontCover"
@@ -924,7 +925,7 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
   return (
     <div className="jc-slip" data-mesh="slipcase" style={{ '--slip-paper': color } as CSSProperties} aria-hidden="true">
       <div className="jc-slip-face back" style={url ? panelBackground(url, 0, a) : undefined}>
-        {!url && <img src={art.backInlay} alt="" draggable={false} />}
+        {!url && art.backInlay && <img src={art.backInlay} alt="" draggable={false} />}
         {strip('back')}
       </div>
       <div className="jc-slip-face top">{top && <img src={top} alt="" draggable={false} />}</div>

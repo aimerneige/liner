@@ -235,8 +235,6 @@ export const packaging = {
       auto: 'Tự động',
     },
     art: {
-      blankCase: 'Bỏ phần giấy in',
-      blankHint: 'Ảnh đã tải lên vẫn được giữ lại. CD chưa có ảnh riêng sẽ hiện tên album và nghệ sĩ bằng chữ viết tay.',
       hint: 'Tải bản quét nguyên tờ cho từng ấn phẩm một lần duy nhất, căn các đường kẻ khớp với mép giấy và nếp gấp để hệ thống tự cắt thành từng mặt. Các phần chưa tải lên sẽ được tạo tự động theo bảng màu album.',
       slotTitle: 'Nhấp hoặc kéo thả ảnh chụp mặt đĩa',
       uploadSheet: 'Tải bản quét lên',

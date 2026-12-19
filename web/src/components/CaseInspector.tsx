@@ -325,7 +325,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
                   : t('common.actions.play')}
             </button>
           )}
-          {detail && !art.blankCase && (
+          {detail && (art.frontCover || art.insideFrontCover) && (
             <button className="btn sm" onClick={() => setBooklet(0)}>
               <BookOpen size={14} /> {t('library.album.booklet')}
             </button>
@@ -365,7 +365,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: sized(printedCover(base), 1000) || art.frontCover }}
+          art={{ ...art, frontCover: art.frontCover && sized(printedCover(base), 1000) || art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}

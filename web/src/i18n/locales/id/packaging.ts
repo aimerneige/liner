@@ -235,8 +235,6 @@ export const packaging = {
       auto: 'Otomatis',
     },
     art: {
-      blankCase: 'Lepas sisipan kertas',
-      blankHint: 'Gambar yang diunggah tetap disimpan. CD tanpa desain khusus menampilkan nama album dan artis dalam tulisan tangan.',
       hint: 'Unggah setiap lembar cetakan sekali, sebagai satu pindaian utuh, lalu letakkan garis di tepi dan lipatan kertasnya: lembar itu dipotong menjadi panel untuk Anda. Yang tidak diunggah dibuat dengan warna album.',
       slotTitle: 'Klik atau jatuhkan foto disk',
       uploadSheet: 'Unggah pindaian',

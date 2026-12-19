@@ -157,14 +157,41 @@ describe('album cover and printed front', () => {
   })
 })
 
-describe('blank plastic cases', () => {
+describe('individual print deletions', () => {
+  it('leaves only the selected panels empty, even with uploaded or library artwork', () => {
+    const album = {
+      ...detailAlbum,
+      packaging: { blankPanels: ['front', 'back', 'spine'], obiEnabled: true },
+      assets: [{ id: 1, kind: 'back' as const, url: '/back', width: 800, height: 800 }],
+    }
+    const art = caseArt(packAlbum(album))
+    expect([art.frontCover, art.backInlay, art.spineInlay]).toEqual(['', '', ''])
+    expect(art.insideFrontCover).toBeTruthy()
+    expect(art.innerInlay).toBeTruthy()
+    expect(art.rightSpineInlay).toBeTruthy()
+    expect(art.obi).toBeDefined()
+    expect(typeof art.discLabel).toBe('string')
+    expect(caseArt(packAlbum({ ...album, packaging: {} })).backInlay).toBe('/back')
+  })
+
+  it('clears a single disc without changing the other disc or any inserts', () => {
+    const album = { ...detailAlbum, packaging: { blankDiscs: [2], discCoverFill: { 2: true } } }
+    const art = caseArt(packAlbum(album))
+    expect(art.frontCover).toBeTruthy()
+    expect(typeof art.discLabels[0]).toBe('string')
+    expect(art.discLabels[1]).toEqual({ recordable: true, no: 2 })
+    expect(recordableLabel(album, 2)).toEqual(art.discLabels[1])
+  })
+})
+
+describe('legacy blank plastic cases', () => {
   const packaging = { blankCase: true, obiEnabled: true, slipcaseEnabled: true }
 
   it('removes the paper from the shelf and case without deleting the saved artwork', () => {
     const album = { ...baseAlbum, packaging, spineUrl: '/spine', obiUrl: '/obi' }
     const art = caseArt(packAlbum(album))
-    expect(art).toMatchObject({ blankCase: true, obi: undefined, slipcase: undefined })
-    expect(art.discLabel).toEqual({ title: album.name, artist: album.artist })
+    expect(art).toMatchObject({ obi: undefined, slipcase: undefined })
+    expect(art.discLabel).toEqual({ recordable: true })
     expect(recordableLabel(album, 1)).toEqual(art.discLabel)
     expect([art.frontCover, art.insideFrontCover, art.backInlay, art.innerInlay, art.spineInlay, art.rightSpineInlay]).toEqual(['', '', '', '', '', ''])
     const restored = caseArt(packAlbum({ ...album, packaging: { ...packaging, blankCase: false } }))
@@ -190,7 +217,7 @@ describe('blank plastic cases', () => {
 
   it('keeps cardboard jackets intact when switching case types', () => {
     const art = caseArt(packAlbum({ ...baseAlbum, packaging: { ...packaging, caseType: 'sleeve' } }))
-    expect(art.blankCase).toBe(false)
+    expect(art.blankPanels).toEqual([])
     expect(art.obi).toBeDefined()
   })
 })

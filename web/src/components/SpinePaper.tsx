@@ -5,11 +5,11 @@ import type { CaseArt } from '../packaging/caseArt'
  * title set vertically on what the print style has for a spine.
  */
 export function SpinePaper({ art, side = 'left', className }: {
-  art: Pick<CaseArt, 'blankCase' | 'title' | 'year' | 'artist' | 'ink' | 'color' | 'spineUpload' | 'spineRightUpload' | 'spinePrint' | 'spineWidthMm'>
+  art: Pick<CaseArt, 'blankPanels' | 'title' | 'year' | 'artist' | 'ink' | 'color' | 'spineUpload' | 'spineRightUpload' | 'spinePrint' | 'spineWidthMm'>
   side?: 'left' | 'right'
   className: string
 }) {
-  if (art.blankCase) return null
+  if (art.blankPanels.includes(side === 'left' ? 'spine' : 'spine_right')) return null
   const src = side === 'left' ? art.spineUpload : art.spineRightUpload
   if (src) return <img className={className} data-mesh="spineInlay" src={src} alt="" draggable={false} />
   return (

@@ -11,7 +11,7 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { cacheEditedAlbum } from '../lib/discArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag } from '../packaging/liner'
+import { discTag, individualPackaging } from '../packaging/liner'
 import './albumedit.css'
 
 const VIEWS = [
@@ -45,7 +45,7 @@ export default function AlbumEditPage() {
     setAlbum(undefined)
     api
       .album(id)
-      .then((d) => alive && setAlbum(d))
+      .then((d) => alive && setAlbum({ ...d, packaging: individualPackaging(d) }))
       .catch((e) => alive && setError((e as Error).message))
     document.getElementById('main-scroll')?.scrollTo({ top: 0 })
     return () => {
@@ -72,7 +72,7 @@ export default function AlbumEditPage() {
   }, [album])
 
   const changed = (next: AlbumDetail) => {
-    const d = withExtraDiscs(next)
+    const d = withExtraDiscs({ ...next, packaging: individualPackaging(next) })
     setAlbum(d)
     cacheEditedAlbum(d)
   }
@@ -155,7 +155,7 @@ export default function AlbumEditPage() {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: sized(printedCover(album), 600) || art.frontCover }}
+                art={{ ...art, frontCover: art.frontCover && sized(printedCover(album), 600) || art.frontCover }}
                 title={album.name}
                 discIndex={discIndex}
                 playing={false}

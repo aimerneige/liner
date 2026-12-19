@@ -235,8 +235,6 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
-      blankCase: 'Retirer les imprimés',
-      blankHint: 'Les images importées sont conservées. Sur les CD sans illustration personnalisée, le titre et l’artiste sont écrits à la main.',
       hint: 'Importez chaque feuille imprimée une seule fois, en un scan entier, et placez les lignes sur ses bords et ses plis : elle est découpée en panneaux pour vous. Ce que vous n’importez pas est généré aux couleurs de l’album.',
       slotTitle: 'Cliquez ou déposez une photo du disque',
       uploadSheet: 'Importer un scan',

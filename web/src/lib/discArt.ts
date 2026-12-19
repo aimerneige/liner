@@ -17,9 +17,9 @@ export function cacheEditedAlbum(album: AlbumDetail) {
 
 const isDetail = (a: unknown): a is AlbumDetail => !!a && Array.isArray((a as AlbumDetail).discs)
 
-/** the custom or handwritten label of an album's disc, if any (undefined: draw the cover) */
+/** the custom or unprinted label of an album's disc, if any (undefined: draw the cover) */
 function labelOf(a: AlbumDetail, discNo: number) {
-  return a.discs.find((d) => d.no === discNo)?.artUrl ?? recordableLabel(a, discNo)
+  return recordableLabel(a, discNo) ?? a.discs.find((d) => d.no === discNo)?.artUrl
 }
 
 /**

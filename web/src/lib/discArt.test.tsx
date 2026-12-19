@@ -7,7 +7,7 @@ import { cacheEditedAlbum, useDiscArt } from './discArt'
 
 vi.mock('../store/player', () => ({ usePlayer: {} }))
 
-it('updates the playing disc when inserts are removed or restored without changing tracks', () => {
+it('updates the playing disc when the label is deleted or restored without changing tracks', () => {
   const album: AlbumDetail = {
     id: 'playing', name: '蓝色时刻', artist: 'North Atlantic', songCount: 1, duration: 240,
     coverUrl: '/cover', sourceCoverUrl: '/cover', starred: false, original: { name: '蓝色时刻', artist: 'North Atlantic' }, notes: '', obiText: '',
@@ -15,7 +15,7 @@ it('updates the playing disc when inserts are removed or restored without changi
   }
   function Player() {
     const art = useDiscArt(album.id, 1)
-    return typeof art === 'object' ? art.title + ' / ' + art.artist : art ?? 'cover'
+    return typeof art === 'object' ? 'CD-R' : art ?? 'cover'
   }
   const el = document.createElement('div')
   const root = createRoot(el)
@@ -23,8 +23,8 @@ it('updates the playing disc when inserts are removed or restored without changi
   try {
     flushSync(() => root.render(<Player />))
     expect(el.textContent).toBe('cover')
-    flushSync(() => cacheEditedAlbum({ ...album, packaging: { blankCase: true } }))
-    expect(el.textContent).toBe('蓝色时刻 / North Atlantic')
+    flushSync(() => cacheEditedAlbum({ ...album, packaging: { blankDiscs: [1] } }))
+    expect(el.textContent).toBe('CD-R')
     flushSync(() => cacheEditedAlbum(album))
     expect(el.textContent).toBe('cover')
   } finally {

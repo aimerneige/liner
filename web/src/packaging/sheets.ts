@@ -307,6 +307,7 @@ const MAX_WHOLE_PX = 4096
 export async function composePanels(sources: PanelSource[], widthsMm: number[], heightMm: number): Promise<string> {
   const images = await Promise.all(
     sources.map(async ({ url }) => {
+      if (!url) return null
       const image = new Image()
       image.src = url
       await image.decode()
@@ -314,7 +315,7 @@ export async function composePanels(sources: PanelSource[], widthsMm: number[], 
     }),
   )
   const totalMm = widthsMm.reduce((a, b) => a + b, 0)
-  const tallest = Math.max(...images.map((i) => i.naturalHeight || 1200))
+  const tallest = Math.max(...images.map((i) => i?.naturalHeight || 1200))
   const heightPx = Math.max(1, Math.round(Math.min(tallest, 2400, (MAX_WHOLE_PX * heightMm) / totalMm)))
   const slots = panelSlots(widthsMm, heightMm, heightPx)
   const canvas = document.createElement('canvas')
@@ -324,6 +325,10 @@ export async function composePanels(sources: PanelSource[], widthsMm: number[], 
   if (!context) throw new Error('Canvas is unavailable.')
   let x = 0
   images.forEach((image, i) => {
+    if (!image) {
+      x += slots[i]
+      return
+    }
     const { from, to } = sources[i]
     const w = image.naturalWidth || canvas.width
     const h = image.naturalHeight || heightPx

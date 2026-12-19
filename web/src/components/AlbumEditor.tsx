@@ -25,7 +25,7 @@ import {
   MIN_SPINE_WIDTH_MM,
   THICKNESS_PRESETS,
 } from '../packaging/album'
-import { caseArt, DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
+import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, isCoverPalette } from '../packaging/generatedCover'
@@ -129,10 +129,9 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     const next = { ...album.packaging, ...patch }
     onChanged({ ...album, packaging: next })
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(
-      () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error')),
-      350,
-    )
+    const save = () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error'))
+    if ('blankPanels' in patch || 'blankDiscs' in patch) save()
+    else timer.current = window.setTimeout(save, 350)
   }
 
   // scans of the MusicBrainz release go through the same cutting as uploads
@@ -411,10 +410,8 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const full = getSheet(kind, pack).layouts[0]
     const at = full.findIndex((p) => p.id === res.layout[0].id)
     const part = { url: res.whole!, from: 0, to: 1 }
-    // Release imports can replace one panel even while the inserts are put away.
-    const sheets = art.blankCase ? caseArt({ ...pack, blankCase: false }) : art
     if (kind === 'obi') {
-      const obi = sheets.obi!
+      const obi = art.obi!
       const mm = [obi.backMm, obi.depthMm, obi.frontMm]
       const total = mm[0] + mm[1] + mm[2]
       const lines = [0, mm[0] / total, (mm[0] + mm[1]) / total, 1]
@@ -428,12 +425,12 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         patch: { obiDimensions: { backWidthMm: dims.backWidthMm, spineWidthMm: dims.spineWidthMm, frontWidthMm: dims.frontWidthMm, heightMm: dims.heightMm, [keys[at]]: mm[at] } },
       }
     }
-    const slip = sheets.slipcase!
+    const slip = art.slipcase!
     const [a, b] = slip.folds
     const spans = [[0, a], [a, b], [b, 1]]
     const totalMm = full.reduce((sum, p) => sum + p.mm, 0)
     // without a scan the outer case repeats the back, spine and front of the case
-    const same = [sheets.backInlay, sheets.spineInlay, sheets.frontCover]
+    const same = [art.backInlay, art.spineInlay, art.frontCover]
     const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
     return {
       whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),
@@ -458,6 +455,8 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     for (const [i, part] of res.parts.entries()) {
       await api.uploadAsset(album.id, res.layout[i].id as SlicedPanel, await dataBlob(part))
     }
+    const remaining = art.blankPanels.filter(id => !res.layout.some(panel => panel.id === id))
+    if (remaining.length !== art.blankPanels.length) patch.blankPanels = remaining.length ? remaining : undefined
     if (Object.keys(patch).length) await savePack(patch)
     await onChanged()
   }
@@ -491,7 +490,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       const res = await crop({ source: await readArtwork(file), name: file.name, round: true })
       if (!res) return false
       await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
-      if (album.packaging?.discCoverFill?.[String(no)]) await setDiscCoverFill(no, false)
+      if (album.packaging?.discCoverFill?.[String(no)] || pack.blankDiscs?.includes(no)) await setDiscCoverFill(no, false)
       await onChanged()
     })
 
@@ -554,7 +553,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const next = { ...album.packaging?.discCoverFill }
     if (on) next[String(discNo)] = true
     else delete next[String(discNo)]
-    return savePack({ discCoverFill: Object.keys(next).length ? next : undefined })
+    return savePack({ blankDiscs: pack.blankDiscs?.filter(n => n !== discNo), discCoverFill: Object.keys(next).length ? next : undefined })
   }
 
   /** the outer case above and below: a scan each, else paper of one colour */
@@ -595,6 +594,16 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const sheet = getSheet(kind, pack)
     const layout = sheet.layouts[0]
     const switchable = kind === 'obi' || kind === 'slipcase'
+    const ids = layout.map(p => p.id)
+    const removed = ids.every(id => art.blankPanels.includes(id))
+    const changePanels = (parts: PanelId[], remove: boolean) => {
+      const next = new Set(art.blankPanels)
+      for (const id of parts) {
+        if (remove) next.add(id)
+        else next.delete(id)
+      }
+      set({ blankPanels: next.size ? [...next] : undefined })
+    }
     const whole = switchable ? find(kind) : undefined
     let shown: SheetPanelView[]
     if (kind === 'obi' && art.obi) {
@@ -614,6 +623,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       shown = layout.map((p, i) => ({ ...p, ...(url ? { background: panelBackground(url, spans[i][0], spans[i][1]) } : { url: same[i] }) }))
     } else {
       shown = layout.map((p) => {
+        if (art.blankPanels.includes(p.id)) return p
         const url = previews[p.id as SlicedPanel]
         return { ...p, ...(url ? { url } : { background: { backgroundImage: plainPaper } }) }
       })
@@ -629,7 +639,9 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         hidden={hidden}
         onToggle={switchable ? (on) => void toggle(kind, on) : undefined}
         onFile={(f) => void upload(kind, f)}
-        onRecut={uploadedLayout(sheet) >= 0 ? () => void recut(sheet) : undefined}
+        removed={removed}
+        onDelete={switchable ? () => void toggle(kind, false) : () => changePanels(ids, !removed)}
+        onRecut={!removed && uploadedLayout(sheet) >= 0 ? () => void recut(sheet) : undefined}
       >
         {switchable ? (
           <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
@@ -637,9 +649,12 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
           layout.map((p) => {
             const id = p.id as SlicedPanel
             const asset = find(id)
+            const blank = art.blankPanels.includes(id)
             return (
               <PanelState
                 key={id}
+                blank={blank}
+                onBlank={() => changePanels([id], !blank)}
                 label={t(`packaging.sheets.panels.${id}`)}
                 uploaded={!!asset}
                 source={id === 'front' && !asset ? 'cover' : undefined}
@@ -649,7 +664,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
           })
         )}
         {kind === 'slipcase' && art.slipcase && slipcaseSides()}
-        {kind === 'booklet' && (
+        {kind === 'booklet' && art.insideFrontCover && (
           <span className="ed-panel-state ed-back-turn" title={t('packaging.editor.art.backTurnHint')}>
             {t('packaging.editor.art.backTurn')}
             <span className="chip" data-turn={art.insideFrontCoverTurn}>
@@ -697,36 +712,19 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
 
   return (
     <>
-      {art.hasPlasticShell && (
-        <label className="ed-check">
-          <input
-            type="checkbox"
-            checked={art.blankCase}
-            disabled={busy !== null}
-            onChange={(e) => set({ blankCase: e.target.checked || undefined })}
-          />
-          <span>
-            {t('packaging.editor.art.blankCase')}
-            <small className="faint">{t('packaging.editor.art.blankHint')}</small>
-          </span>
-        </label>
-      )}
-      {!art.blankCase && <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>}
+      <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
       <div className="ed-sheets">
         {renderCover()}
-        {!art.blankCase && (
-          <>
-            {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
-            {renderSheet('obi', !album.packaging?.obiEnabled)}
-            {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
-          </>
-        )}
+        {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
+        {renderSheet('obi', !album.packaging?.obiEnabled)}
+        {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
       </div>
       <div className="ed-slots">
         {(pack.discs ?? []).map((d, i) => {
           const no = album.discs[i]?.no ?? i + 1
           const key = 'disc' + no
           const asset = find('disc', no)
+          const blank = typeof art.discLabels[i] !== 'string'
           const filled = !!album.packaging?.discCoverFill?.[String(no)]
           const coverFill = !asset && filled && !!album.coverUrl
           return (
@@ -737,12 +735,19 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
                 (d.format && d.format !== 'cd' ? ` · ${d.format.toUpperCase()}` : '')
               }
               url={art.discLabels[i]}
+              blank={blank}
+              onBlank={!d.format || d.format === 'cd' ? () => {
+                const next = new Set(pack.blankDiscs)
+                if (blank) next.delete(no)
+                else next.add(no)
+                set({ blankDiscs: next.size ? [...next] : undefined })
+              } : undefined}
               custom={!!asset}
               coverFill={coverFill}
               busy={busy === key}
               onFile={(file) => void uploadDisc(no, file)}
               onUseCover={
-                album.coverUrl && !coverFill
+                album.coverUrl && (!coverFill || blank)
                   ? () =>
                       void run(key, async () => {
                         if (asset) await api.deleteAsset(asset.id)
@@ -789,6 +794,8 @@ function SheetCard(p: {
   hidden: boolean
   onToggle?: (on: boolean) => void
   onFile: (f: File) => void
+  removed?: boolean
+  onDelete?: () => void
   onRecut?: () => void
   children: React.ReactNode
 }) {
@@ -816,6 +823,7 @@ function SheetCard(p: {
         )}
         {!p.hidden && (
           <div className="ed-sheet-actions">
+            {p.onDelete && <DeletePrint removed={p.removed} disabled={p.disabled} onClick={p.onDelete} />}
             {p.onRecut && (
               <button type="button" className="btn ghost sm" disabled={p.disabled} onClick={p.onRecut}>
                 <Scissors size={14} /> {t('packaging.editor.art.recut')}
@@ -927,7 +935,18 @@ function SideStrip(p: {
   )
 }
 
-function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
+function DeletePrint({ removed, disabled, onClick }: { removed?: boolean; disabled?: boolean; onClick: () => void }) {
+  const t = useT()
+  return (
+    <button type="button" className="btn ghost sm" disabled={disabled} onClick={onClick}>
+      {t(removed ? 'common.actions.reset' : 'common.actions.delete')}
+    </button>
+  )
+}
+
+function PanelState({ label, uploaded, fetchedFrom, source, onRemove, blank, onBlank }: {
+  blank?: boolean
+  onBlank?: () => void
   label: string
   uploaded: boolean
   /** name of the catalogue the picture is from, when it was not uploaded */
@@ -941,7 +960,7 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
   return (
     <span className="ed-panel-state">
       {label}
-      <span className={'chip' + (uploaded ? ' accent' : '')}>
+      {blank ? <span className="chip">{t('common.actions.deleted')}</span> : <span className={'chip' + (uploaded ? ' accent' : '')}>
         {fetchedFrom
           ? t('packaging.covers.from', { source: fetchedFrom })
           : t(
@@ -955,8 +974,9 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
                       ? 'packaging.editor.art.plainColor'
                       : 'packaging.editor.art.autoGenerated',
             )}
-      </span>
-      {onRemove && (
+      </span>}
+      {onBlank && <DeletePrint removed={blank} onClick={onBlank} />}
+      {!blank && onRemove && (
         <button
           type="button"
           className="icon-btn sm"
@@ -973,6 +993,8 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
 
 function DiscSlot(p: {
   label: string
+  blank: boolean
+  onBlank?: () => void
   url: DiscArtwork
   custom: boolean
   coverFill: boolean
@@ -1011,10 +1033,12 @@ function DiscSlot(p: {
       </div>
       <div className="ed-slot-foot">
         <span>{p.label}</span>
-        {p.custom && <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>}
-        {p.coverFill && <span className="chip accent">{t('packaging.editor.art.usingCover')}</span>}
-        {!p.custom && !p.coverFill && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
-        {p.onRemove && (
+        {p.onBlank && <DeletePrint removed={p.blank} disabled={p.busy} onClick={p.onBlank} />}
+        {p.blank && <span className="chip">CD-R</span>}
+        {!p.blank && p.custom && <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>}
+        {!p.blank && p.coverFill && <span className="chip accent">{t('packaging.editor.art.usingCover')}</span>}
+        {!p.blank && !p.custom && !p.coverFill && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
+        {!p.blank && p.onRemove && (
           <button
             className="icon-btn sm"
             onClick={p.onRemove}
@@ -1351,7 +1375,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
 
       <ExtraDiscs album={album} set={set} onChanged={onChanged} />
 
-      {!pack.blankCase && p.obiEnabled && !hasObiScan && (
+      {p.obiEnabled && !hasObiScan && (
         <div className="span2 ed-obi">
           {(
             [

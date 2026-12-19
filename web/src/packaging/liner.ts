@@ -70,19 +70,30 @@ function traySettings(p: Packaging = {}, albumColor: string): Partial<TrayConfig
 export const artworkStyle = (p?: Packaging): ArtworkStyle | undefined =>
   ARTWORK_STYLES.find((style) => style === p?.artworkStyle)
 
-function isBlankCase(p?: Packaging) {
-  return !!p?.blankCase && getCaseSpec(p).hasPlasticShell
+// Expand the old all-or-nothing setting before editing a single sheet.
+export function individualPackaging(a: Album): Packaging {
+  const p = a.packaging ?? {}
+  if (!p.blankCase || !getCaseSpec(p).hasPlasticShell) return p
+  const discs = isDetail(a) ? a.discs : [{ no: 1, artUrl: a.discUrl }]
+  return {
+    ...p, blankCase: undefined, obiEnabled: false, slipcaseEnabled: false,
+    blankPanels: ['front', 'booklet_back', 'back', 'back_inside', 'spine', 'spine_right', 'spine_inside', 'spine_right_inside'],
+    blankDiscs: discs.filter(d =>
+      !d.artUrl && !(a.coverUrl && p.discCoverFill?.[d.no]) &&
+      !(isDetail(a) && a.assets.some(asset => asset.kind === 'disc' && asset.discNo === d.no))
+    ).map(d => d.no),
+  }
 }
 
 // The disc outside the case (album card, album page and player) uses the same label.
 export function recordableLabel(a: Album, no: number) {
-  if (!isBlankCase(a.packaging) || discFormat(a, no) || (a.coverUrl && a.packaging?.discCoverFill?.[no])) return
+  if (!individualPackaging(a).blankDiscs?.includes(no) || discFormat(a, no)) return
   if (isDetail(a) && a.discs.some((d) => d.no === no && d.extra && d.extra !== 'cd')) return
-  return { title: a.name, artist: a.artist, no: isDetail(a) && a.discs.length > 1 ? no : undefined }
+  return { recordable: true as const, no: isDetail(a) && a.discs.length > 1 ? no : undefined }
 }
 
 export function packAlbum(a: Album | AlbumDetail): PackAlbum {
-  const p = a.packaging
+  const p = individualPackaging(a)
   const colors = caseColors(a)
   const find = (kind: string, disc?: number) =>
     isDetail(a) ? a.assets.find((x) => x.kind === kind && (disc === undefined || x.discNo === disc))?.url : undefined
@@ -137,7 +148,8 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     artworkStyle: artworkStyle(p),
     artworkScreen: p?.artworkScreen as ArtworkScreen | undefined,
     artworkPattern: p?.artworkPattern as ArtworkPattern | undefined,
-    blankCase: isBlankCase(p),
+    blankPanels: p.blankPanels,
+    blankDiscs: p.blankDiscs,
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
     coverSwatches: p?.coverSwatches,

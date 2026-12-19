@@ -473,7 +473,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: sized(printedCover(base), 900) || art.frontCover }}
+                art={{ ...art, frontCover: art.frontCover && sized(printedCover(base), 900) || art.frontCover }}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
@@ -639,7 +639,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 ? t('packaging.caseActions.playDisc', { no: discNo })
                 : t('common.actions.play')}
           </button>
-          {!art.blankCase && (
+          {(art.frontCover || art.insideFrontCover) && (
             <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
               <BookOpen size={15} /> {t('library.album.booklet')}
             </button>

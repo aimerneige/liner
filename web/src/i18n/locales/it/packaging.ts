@@ -235,8 +235,6 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
-      blankCase: 'Rimuovi gli inserti',
-      blankHint: 'Le immagini caricate restano salvate. Sui CD senza grafica personalizzata, album e artista appaiono scritti a mano.',
       hint: 'Carica ogni foglio stampato una sola volta, come un’unica scansione, e metti le linee sui bordi della carta e sulle pieghe: verrà tagliato nei suoi pannelli per te. Ciò che non carichi viene generato con i colori dell’album.',
       slotTitle: 'Clicca o trascina una foto del disco',
       uploadSheet: 'Carica scansione',

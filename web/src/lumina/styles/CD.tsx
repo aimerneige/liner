@@ -407,7 +407,7 @@ function DeckCase({ album, cover, title, discNo }: { album?: AlbumDetail; cover?
   const [inspect, setInspect] = useState(false)
   const discIndex = Math.max(0, album?.discs.findIndex((disc) => disc.no === discNo) ?? 0)
   const prints = useCaseArt(album, discIndex)
-  const art = useMemo(() => prints && album && { ...prints, frontCover: sized(printedCover(album), 600) || prints.frontCover }, [album, prints])
+  const art = useMemo(() => prints && album && { ...prints, frontCover: prints.frontCover && sized(printedCover(album), 600) || prints.frontCover }, [album, prints])
 
   useLayoutEffect(() => {
     const box = top.current?.parentElement
@@ -488,7 +488,7 @@ export default function CDStyle(props: StyleProps) {
   const number = String(song?.track || index + 1).padStart(2, '0')
   const no = song?.discNumber || 1
   const label = album?.discs.find((disc) => disc.no === no)?.artUrl
-  const art = sized(label, 400) ?? (album && recordableLabel(album, no)) ?? sized(album?.discUrl, 400) ?? track.cover
+  const art = (album && recordableLabel(album, no)) ?? sized(label, 400) ?? sized(album?.discUrl, 400) ?? track.cover
   return (
     <div className="st-cd">
       <div className="hf-scene">

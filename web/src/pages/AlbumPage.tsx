@@ -114,8 +114,8 @@ export default function AlbumPage() {
 
   // Keep the label on the sliding disc consistent with the one in the case.
   const discArt =
-    (album ? album.discs.find((d) => d.no === discNo)?.artUrl : summary?.discUrl) ??
     (base && recordableLabel(base, discNo)) ??
+    (album ? album.discs.find((d) => d.no === discNo)?.artUrl : summary?.discUrl) ??
     album?.discs[0]?.artUrl ?? sized(base?.coverUrl, 500)
 
   return (
