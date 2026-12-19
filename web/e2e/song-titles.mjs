@@ -135,13 +135,27 @@ await step('VGMdb is off until it is turned on', async () => {
     { lang: 'ja', titles: { [first.id]: '花の塔', [second.id]: '夜明け' } },
     { lang: 'en', titles: { [first.id]: 'Hana no Tou', [second.id]: 'Yoake' } },
   ]
-  await page.route('**/titles/vgmdb?*', (r) => r.fulfill({ json: { discs } }))
-  await page.route('**/titles/vgmdb/8/*', (r) => r.fulfill({ json: { sets } }))
+  const anew = { json: { discs: discs.slice(0, 1) } }
+  let down = false
+  const refetched = (r) => new URL(r.request().url()).searchParams.get('refetch') === '1'
+  await page.route('**/titles/vgmdb?*', (r) => r.fulfill(!refetched(r) ? { json: { discs } } : down ? { status: 502, json: { error: 'down' } } : anew))
+  await page.route('**/titles/vgmdb/8/*', (r) => r.fulfill({ json: { sets: refetched(r) ? sets : sets.slice(0, 1) } }))
   await find.click()
   await expect(dialog.locator('.tf-row')).toHaveCount(2)
   await page.waitForTimeout(600)
   await shot('find')
+  // asking anew: a failure leaves what is shown
+  const refetch = dialog.getByRole('button', { name: '重新获取' })
+  down = true
+  await refetch.click()
+  await expect(page.getByText('down', { exact: true })).toBeVisible()
+  await expect(dialog.locator('.tf-row')).toHaveCount(2)
+  down = false
+  await refetch.click()
+  await expect(dialog.locator('.tf-row')).toHaveCount(1)
   await dialog.locator('.tf-row button').first().click()
+  await expect(dialog.locator('section')).toHaveCount(1)
+  await refetch.click()
   await expect(dialog.locator('section')).toHaveCount(2)
   // what was found was labelled wrongly
   await pick(dialog.locator('section').nth(1).getByRole('button'), '罗马字')

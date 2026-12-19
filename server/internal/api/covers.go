@@ -24,11 +24,11 @@ import (
 var errUploadedCover = errors.New("this album has an uploaded cover; remove it first")
 
 func (s *Server) deezerCovers(ctx context.Context, query string) ([]coverart.Candidate, error) {
-	return cachedSearch(s, "deezer-album", query, func() ([]coverart.Candidate, error) { return s.covers.Deezer(ctx, query) })
+	return cachedSearch(ctx, s, "deezer-album", query, func() ([]coverart.Candidate, error) { return s.covers.Deezer(ctx, query) })
 }
 
 func (s *Server) itunesCovers(ctx context.Context, storefront, query string) ([]coverart.Candidate, error) {
-	return cachedSearch(s, "itunes-album-"+storefront, query, func() ([]coverart.Candidate, error) { return s.covers.ITunes(ctx, storefront, query) })
+	return cachedSearch(ctx, s, "itunes-album-"+storefront, query, func() ([]coverart.Candidate, error) { return s.covers.ITunes(ctx, storefront, query) })
 }
 
 // coverCandidates asks every catalogue. It fails only when nothing was found
@@ -55,6 +55,9 @@ func (s *Server) coverCandidates(ctx context.Context, al coverart.Album, query s
 	err := errors.Join(errs...)
 	if len(all) == 0 {
 		return all, err
+	}
+	if err != nil && refetching(ctx) {
+		return nil, err // the list they have is the fuller one
 	}
 	if err != nil {
 		log.Printf("cover search %q: %v (showing the other results)", query, err)

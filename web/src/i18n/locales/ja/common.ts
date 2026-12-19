@@ -52,6 +52,8 @@ export const common = {
     remove: '削除',
     saved: '保存しました',
     deleted: '削除しました',
+    refetch: '再取得',
+    refetched: '最新の情報を取得しました',
   },
   errors: {
     notFound: '見つかりませんでした',

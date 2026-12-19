@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { X } from 'lucide-react'
+import { RefreshCw, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
@@ -10,6 +10,11 @@ interface Props {
   title: string
   subtitle: string
   onClose: () => void
+  /** asks the catalogue again, past the cache */
+  onRefetch?: () => void
+  refetching?: boolean
+  /** it cannot be asked just now */
+  busy?: boolean
   /** above the results, e.g. a search field */
   head?: ReactNode
   /** square pictures instead of round ones */
@@ -40,6 +45,18 @@ export function PickDialog(p: Props) {
                 <div className="faint">{p.subtitle}</div>
               </div>
               <span className="spacer" />
+              {p.onRefetch && (
+                <button
+                  type="button"
+                  className="icon-btn sm"
+                  onClick={p.onRefetch}
+                  disabled={p.busy || p.refetching}
+                  aria-label={t('common.actions.refetch')}
+                  title={t('common.actions.refetch')}
+                >
+                  {p.refetching ? <span className="spinner" /> : <RefreshCw size={16} />}
+                </button>
+              )}
               <button className="icon-btn sm" onClick={p.onClose} aria-label={t('common.actions.close')}>
                 <X size={18} />
               </button>

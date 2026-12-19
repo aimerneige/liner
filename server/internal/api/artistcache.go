@@ -14,7 +14,7 @@ const deezerProvider = "deezer-artist"
 
 // artistCandidates is artistImg.Search through the cache.
 func (s *Server) artistCandidates(ctx context.Context, name string) ([]artistimg.Candidate, error) {
-	return cachedSearch(s, deezerProvider, name, func() ([]artistimg.Candidate, error) { return s.artistImg.Search(ctx, name) })
+	return cachedSearch(ctx, s, deezerProvider, name, func() ([]artistimg.Candidate, error) { return s.artistImg.Search(ctx, name) })
 }
 
 // remotePicture is artistImg.Download through the cache.

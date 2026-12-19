@@ -52,6 +52,8 @@ export const common = {
     remove: 'Gỡ bỏ',
     saved: 'Đã lưu',
     deleted: 'Đã xóa',
+    refetch: 'Lấy lại dữ liệu',
+    refetched: 'Đã lấy dữ liệu mới nhất',
   },
   errors: {
     notFound: 'Không tìm thấy',

@@ -75,12 +75,12 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 	// the answer depends on all of the album
 	key, _ := json.Marshal([]any{text, al})
 	var partial []musicbrainz.Candidate
-	cs, err := cachedSearch(s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
+	cs, err := cachedSearch(c, s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
 		found, err = s.releases.Find(c, al, text)
 		partial = found
 		return found, err
 	})
-	if err != nil && len(partial) > 0 {
+	if err != nil && len(partial) > 0 && !refetching(c) {
 		// good enough to pick from, but not to be kept
 		log.Printf("release search for %q: %v (showing the other results)", al.Title, err)
 		cs, err = partial, nil
@@ -92,9 +92,10 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 	c.JSON(200, gin.H{"candidates": cs})
 }
 
-// release answers from the cache when it can. An expired answer is better than none.
+// release answers from the cache when it can. Asking for it anew also forgets its
+// scans and other editions, which are asked for again when somebody wants them.
 func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, error) {
-	rs, err := cachedSearch(s, "mb-release-year", id, func() ([]musicbrainz.Release, error) {
+	rs, err := cachedSearch(ctx, s, "mb-release-year", id, func() ([]musicbrainz.Release, error) {
 		r, err := s.releases.Release(ctx, id)
 		if err != nil {
 			return nil, err
@@ -106,6 +107,13 @@ func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, 
 	}
 	if len(rs) == 0 {
 		return nil, musicbrainz.ErrNotFound
+	}
+	if refetching(ctx) {
+		for _, provider := range []string{"caa", "mb-editions"} {
+			if err := store.DropSearch(s.db, provider, id); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return &rs[0], nil
 }
@@ -129,7 +137,7 @@ func (s *Server) releaseScans(c *gin.Context) {
 		bad(c, "not a MusicBrainz release id")
 		return
 	}
-	images, err := cachedSearch(s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+	images, err := cachedSearch(c, s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
 	if err != nil {
 		log.Printf("scans of release %s: %v", id, err)
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error(), "code": "scansFailed"})

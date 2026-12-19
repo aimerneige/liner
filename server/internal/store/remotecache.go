@@ -75,6 +75,11 @@ func PutSearch(db *gorm.DB, provider, query string, v any) error {
 	return upsert(db, &RemoteSearch{Key: key, Provider: provider, Query: label, Body: string(body), FetchedAt: time.Now().UTC()})
 }
 
+// DropSearch forgets a cached answer.
+func DropSearch(db *gorm.DB, provider, query string) error {
+	return db.Delete(&RemoteSearch{}, "cache_key = ?", cacheKey(provider, query)).Error
+}
+
 // ErrNotCached means the picture is not in the cache.
 var ErrNotCached = errors.New("not cached")
 

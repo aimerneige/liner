@@ -52,6 +52,8 @@ export const common = {
     remove: 'Lepas',
     saved: 'Tersimpan',
     deleted: 'Terhapus',
+    refetch: 'Ambil ulang',
+    refetched: 'Data sudah terbaru',
   },
   errors: {
     notFound: 'Tidak ditemukan',

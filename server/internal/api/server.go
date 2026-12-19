@@ -111,7 +111,7 @@ func (s *Server) Router() *gin.Engine {
 	api.GET("/auth/setup", s.setupStatus)
 	api.POST("/auth/setup", s.setup)
 
-	a := api.Group("", s.requireAuth)
+	a := api.Group("", s.requireAuth, s.allowRefetch)
 	a.GET("/auth/me", s.me)
 	a.PUT("/auth/me/password", s.changePassword)
 	a.PUT("/auth/me/avatar", s.uploadAvatar)

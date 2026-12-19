@@ -16,9 +16,11 @@ interface Props {
 /** Editors' buttons that get an album's cover from Deezer or iTunes: the certain match, or one picked by hand. */
 export function CoverFinder({ albumId, albumName, disabled, onFetched }: Props) {
   const t = useT()
-  const [busy, setBusy] = useState<'auto' | 'search' | 'pick' | null>(null)
+  const [busy, setBusy] = useState<'auto' | 'search' | 'refetch' | 'pick' | null>(null)
   const [found, setFound] = useState<CoverCandidate[] | null>(null)
   const [query, setQuery] = useState('')
+  /** the text of the results shown */
+  const [asked, setAsked] = useState('')
 
   const run = async (key: NonNullable<typeof busy>, f: () => Promise<void>) => {
     setBusy(key)
@@ -35,8 +37,15 @@ export function CoverFinder({ albumId, albumName, disabled, onFetched }: Props) 
   const search = async (text?: string) => {
     const r = await api.coverCandidates(albumId, text)
     setQuery(r.query)
+    setAsked(r.query)
     setFound(r.candidates)
   }
+  const refetch = () =>
+    run('refetch', async () => {
+      const r = await api.coverCandidates(albumId, asked, 1)
+      setFound((open) => open && r.candidates) // it may have been closed meanwhile
+      toast(t('common.actions.refetched'), 'success')
+    })
 
   const auto = () =>
     run('auto', async () => {
@@ -74,6 +83,9 @@ export function CoverFinder({ albumId, albumName, disabled, onFetched }: Props) 
         title={t('packaging.covers.pickTitle', { name: albumName })}
         subtitle={t('packaging.covers.pickSubtitle')}
         onClose={() => setFound(null)}
+        onRefetch={() => void refetch()}
+        refetching={busy === 'refetch'}
+        busy={!!busy}
         head={
           <form
             className="pick-search"

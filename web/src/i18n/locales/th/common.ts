@@ -52,6 +52,8 @@ export const common = {
     remove: 'นำออก',
     saved: 'บันทึกแล้ว',
     deleted: 'ลบแล้ว',
+    refetch: 'ดึงข้อมูลใหม่',
+    refetched: 'ข้อมูลเป็นปัจจุบันแล้ว',
   },
   errors: {
     notFound: 'ไม่พบสิ่งที่ต้องการ',

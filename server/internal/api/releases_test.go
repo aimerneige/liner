@@ -53,6 +53,7 @@ func TestAlbumRelease(t *testing.T) {
 	const id = "00000000-0000-4000-8000-000000000001"
 	s, r := testServer(t)
 	s.cfg.EnableReleaseLookup = true
+	r.Use(s.allowRefetch)
 	r.GET("/albums/:id/release", s.getAlbumRelease)
 	r.PUT("/albums/:id/release", s.putAlbumRelease)
 	r.GET("/releases/:release/scans", s.releaseScans)
@@ -64,11 +65,15 @@ func TestAlbumRelease(t *testing.T) {
 	}))
 	t.Cleanup(nd.Close)
 	s.sub = subsonic.New(nd.URL, 0)
-	asked, archive := 0, 0
+	asked, archive, down := 0, 0, false
 	mb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/mb/release/"+id):
 			asked++
+			if down {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
 			fmt.Fprintf(w, `{"id":%q,"title":"nexus","media":[{"position":1,"tracks":[{"position":1,"title":"Nexus!","length":293000}]}]}`, id)
 		case r.URL.Path == "/caa/release/"+id:
 			archive++
@@ -141,6 +146,37 @@ func TestAlbumRelease(t *testing.T) {
 	}
 	if archive != 2 {
 		t.Errorf("archive asked %d times, want a failure and one answer that is kept", archive)
+	}
+	// asking anew passes the cache, also for what belongs to the release
+	s.users.m["admin"] = &store.User{Role: store.RoleAdmin}
+	asked = 0
+	if w := do(r, "GET", scans+"?refetch=1", ""); w.Code != 200 || archive != 3 {
+		t.Errorf("scans anew: %d, archive asked %d times", w.Code, archive)
+	}
+	get("PUT", `{"id":"`+id+`"}`, 200)
+	refetch := func(want int) {
+		t.Helper()
+		if w := do(r, "GET", "/albums/al/release?refetch=1", ""); w.Code != want {
+			t.Errorf("release anew: %d %s", w.Code, w.Body)
+		}
+	}
+	refetch(200)
+	if do(r, "GET", scans, ""); asked != 1 || archive != 4 {
+		t.Errorf("release asked for %d times, archive %d", asked, archive)
+	}
+	// a failure is told, and what was known is kept
+	down = true
+	refetch(502)
+	get("GET", "", 200)
+	do(r, "GET", scans, "")
+	if got.Release == nil || asked != 2 || archive != 4 {
+		t.Errorf("after a failure: %+v, asked %d times, archive %d", got.Release, asked, archive)
+	}
+	// readers get the cached answer
+	s.users.m["admin"] = &store.User{}
+	refetch(200)
+	if asked != 2 {
+		t.Error("a reader passed the cache")
 	}
 	if w := do(r, "GET", "/releases/nonsense/scans", ""); w.Code != 400 {
 		t.Errorf("scans of nonsense: %d", w.Code)

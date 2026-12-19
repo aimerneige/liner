@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"liner/internal/store"
 )
 
@@ -22,21 +24,34 @@ type cachedCandidates[T any] struct {
 	Candidates []T `json:"candidates"`
 }
 
+// refetchKey marks a request whose answer must not come from the cache.
+const refetchKey = "refetch"
+
+// allowRefetch lets editors ask with ?refetch=1 for what a catalogue says now.
+func (s *Server) allowRefetch(c *gin.Context) {
+	if c.Query("refetch") == "1" && s.canEdit(session(c)) {
+		c.Set(refetchKey, true)
+	}
+}
+
+func refetching(ctx context.Context) bool { return ctx.Value(refetchKey) == true }
+
 // cachedSearch runs a catalogue search through the cache. When the catalogue
-// cannot be reached, an expired answer is better than none.
-func cachedSearch[T any](s *Server, provider, query string, search func() ([]T, error)) ([]T, error) {
+// cannot be reached, an expired answer is better than none, except to somebody
+// who asked for a new one: they are told, and the cached answer stays.
+func cachedSearch[T any](ctx context.Context, s *Server, provider, query string, search func() ([]T, error)) ([]T, error) {
 	var cached cachedCandidates[T]
 	at, ok := store.GetSearch(s.db, provider, query, &cached)
 	ttl := remoteSearchTTL
 	if len(cached.Candidates) == 0 {
 		ttl = remoteEmptySearchTTL
 	}
-	if ok && time.Since(at) < ttl {
+	if ok && time.Since(at) < ttl && !refetching(ctx) {
 		return cached.Candidates, nil
 	}
 	cs, err := search()
 	if err != nil {
-		if ok {
+		if ok && !refetching(ctx) {
 			log.Printf("%s search %q: %v (using cached answer from %s)", provider, query, err, at.Format(time.DateOnly))
 			return cached.Candidates, nil
 		}

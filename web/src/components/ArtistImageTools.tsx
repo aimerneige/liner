@@ -72,6 +72,13 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
 
   const candidates = () => run('pick', async () => openPicker(await lookup()))
 
+  const refetch = () =>
+    run('refetch', async () => {
+      const { candidates } = await api.artistImageCandidates(artist.id, 1)
+      setPicking((open) => open && candidates) // it may have been closed meanwhile
+      toast(t('common.actions.refetched'), 'success')
+    })
+
   const auto = () =>
     run('auto', async () => {
       try {
@@ -152,6 +159,9 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
         title={t('library.artists.tools.pickTitle', { name: artist.name })}
         subtitle={t(picking?.length ? 'library.artists.tools.pickSubtitle' : 'library.artists.tools.pickCoverSubtitle')}
         onClose={() => setPicking(null)}
+        onRefetch={() => void refetch()}
+        refetching={busy === 'refetch'}
+        busy={!!busy}
       >
         {picking?.map((c) => (
           <button key={c.picture} className="pick-item" onClick={() => void pick(c)} disabled={!!busy}>

@@ -1,4 +1,4 @@
-import { Check, Download, ExternalLink, Images, Search, Unlink } from 'lucide-react'
+import { Check, Download, ExternalLink, Images, RefreshCw, Search, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
@@ -46,9 +46,13 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
   const t = useT()
   const [release, setRelease] = useState<Release | null>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'search' | 'save' | null>(null)
+  const [busy, setBusy] = useState<'search' | 'refetch' | 'save' | null>(null)
   const [found, setFound] = useState<ReleaseCandidate[] | null>(null)
   const [query, setQuery] = useState('')
+  /** the text of the results shown */
+  const [asked, setAsked] = useState<string>()
+  /** how often the release was fetched anew: its scans are then listed again */
+  const [fetches, setFetches] = useState(0)
 
   useEffect(() => {
     if (!album.releaseId) {
@@ -77,7 +81,23 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
     }
   }
 
-  const search = (text?: string) => run('search', async () => setFound(await api.releaseCandidates(album.id, text)))
+  const search = (text?: string) =>
+    run('search', async () => {
+      setFound(await api.releaseCandidates(album.id, text))
+      setAsked(text)
+    })
+  const refetchFound = () =>
+    run('refetch', async () => {
+      const r = await api.releaseCandidates(album.id, asked, 1)
+      setFound((open) => open && r) // it may have been closed meanwhile
+      toast(t('common.actions.refetched'), 'success')
+    })
+  const refetch = () =>
+    run('refetch', async () => {
+      setRelease(await api.release(album.id, undefined, 1))
+      setFetches((n) => n + 1)
+      toast(t('common.actions.refetched'), 'success')
+    })
   const save = (id: string) =>
     run('save', async () => {
       const r = await api.saveRelease(album.id, id)
@@ -94,6 +114,9 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
       ) : release ? (
         <>
           <ReleaseHead release={release}>
+            <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => void refetch()}>
+              {busy === 'refetch' && !found ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
+            </button>
             <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => void search()}>
               {busy === 'search' && !found ? <span className="spinner" /> : <Search size={14} />} {t('packaging.release.change')}
             </button>
@@ -102,7 +125,7 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
             </button>
           </ReleaseHead>
           <Details key={'d' + release.id} album={album} release={release} onApply={onApply} />
-          <Scans key={'s' + release.id} album={album} release={release} onImport={onImport} />
+          <Scans key={'s' + release.id + fetches} album={album} release={release} onImport={onImport} />
         </>
       ) : (
         <>
@@ -119,6 +142,9 @@ export function ReleaseTools({ album, onChanged, onApply, onImport }: Props) {
         title={t('packaging.release.pickTitle', { name: album.name })}
         subtitle={t('packaging.release.pickSubtitle')}
         onClose={() => setFound(null)}
+        onRefetch={() => void refetchFound()}
+        refetching={busy === 'refetch'}
+        busy={!!busy}
         head={
           <form
             className="pick-search"
@@ -270,20 +296,30 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
 function Scans({ album, release, onImport }: { album: AlbumDetail; release: Release; onImport: ImportScan }) {
   const t = useT()
   const [images, setImages] = useState<ReleaseImage[]>()
+  const [lists, setLists] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const load = async () => {
+  const load = async (refetch?: 1) => {
     setBusy(true)
     setError('')
     try {
-      setImages(await api.releaseScans(release.id))
+      setImages(await api.releaseScans(release.id, refetch))
+      setLists((n) => n + 1)
+      if (refetch) toast(t('common.actions.refetched'), 'success')
     } catch (e) {
-      setError((e as Error).message)
+      if (refetch) toast((e as Error).message, 'error')
+      else setError((e as Error).message)
     } finally {
       setBusy(false)
     }
   }
+
+  const again = (importing: boolean) => (
+    <button type="button" className="btn ghost sm" disabled={busy || importing} onClick={() => void load(1)}>
+      {busy ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
+    </button>
+  )
 
   return (
     <div className="rel-part">
@@ -296,9 +332,12 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
           </button>
         </>
       ) : images.length === 0 ? (
-        <p className="faint ed-hint">{t('packaging.release.scansNone')}</p>
+        <>
+          <p className="faint ed-hint">{t('packaging.release.scansNone')}</p>
+          {again(false)}
+        </>
       ) : (
-        <ScanPicker album={album} release={release} images={images} onImport={onImport} />
+        <ScanPicker key={lists} album={album} release={release} images={images} onImport={onImport} again={again} />
       )}
       <p className="faint ed-hint rel-vgmdb">
         {t('packaging.release.vgmdbHint')}{' '}
@@ -311,7 +350,20 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
 }
 
 /** Says what each scan is for and imports the chosen ones. */
-function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; release: Release; images: ReleaseImage[]; onImport: ImportScan }) {
+function ScanPicker({
+  album,
+  release,
+  images,
+  onImport,
+  again,
+}: {
+  album: AlbumDetail
+  release: Release
+  images: ReleaseImage[]
+  onImport: ImportScan
+  /** the button that lists the scans anew */
+  again: (importing: boolean) => React.ReactNode
+}) {
   const t = useT()
   const plastic = useMemo(() => caseArt(packAlbum(album)).hasPlasticShell, [album])
   const discs = album.discs.map((d) => d.no)
@@ -378,10 +430,13 @@ function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; 
           </div>
         ))}
       </div>
-      <button type="button" className="btn sm primary" disabled={!chosen.length || !!progress} onClick={() => void run()}>
-        {progress ? <span className="spinner" /> : <Download size={14} />}{' '}
-        {progress ? t('packaging.cropper.batchProgress', progress) : t('packaging.release.import', { count: chosen.length })}
-      </button>
+      <div className="rel-actions">
+        <button type="button" className="btn sm primary" disabled={!chosen.length || !!progress} onClick={() => void run()}>
+          {progress ? <span className="spinner" /> : <Download size={14} />}{' '}
+          {progress ? t('packaging.cropper.batchProgress', progress) : t('packaging.release.import', { count: chosen.length })}
+        </button>
+        {again(!!progress)}
+      </div>
     </>
   )
 }

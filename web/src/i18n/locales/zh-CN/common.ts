@@ -50,6 +50,8 @@ export const common = {
     remove: '移除',
     saved: '已保存',
     deleted: '已删除',
+    refetch: '重新获取',
+    refetched: '已获取最新数据',
   },
   errors: {
     notFound: '找不到请求的内容',

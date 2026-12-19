@@ -873,6 +873,9 @@ const q = (params: Record<string, string | number | boolean | undefined>) => {
   return s ? '?' + s : ''
 }
 
+/** 1: ask the catalogue again instead of answering from the server's cache; for editors only */
+type Refetch = 1
+
 export const api = {
   login: (username: string, password: string) => request<Me>('POST', '/auth/login', { username, password }),
   logout: () => request<void>('POST', '/auth/logout'),
@@ -930,13 +933,13 @@ export const api = {
   /** replaces all titles of the songs given; an empty `main` shows the file's */
   saveSongTitles: (id: string, songs: Record<string, { main: string; titles: Record<string, string> }>) =>
     request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { songs }).then(withExtraDiscs),
-  vgmdbDiscs: (id: string, no: number, signal?: AbortSignal) =>
-    request<{ discs: TitleDisc[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb` + q({ no }), undefined, signal).then((r) => r.discs),
-  vgmdbTitles: (id: string, no: number, d: TitleDisc, signal?: AbortSignal) =>
-    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb/${d.album}/${d.disc}` + q({ no }), undefined, signal).then((r) => r.sets),
+  vgmdbDiscs: (id: string, no: number, signal?: AbortSignal, refetch?: Refetch) =>
+    request<{ discs: TitleDisc[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb` + q({ no, refetch }), undefined, signal).then((r) => r.discs),
+  vgmdbTitles: (id: string, no: number, d: TitleDisc, signal?: AbortSignal, refetch?: Refetch) =>
+    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/vgmdb/${d.album}/${d.disc}` + q({ no, refetch }), undefined, signal).then((r) => r.sets),
   /** from the other editions of the album's MusicBrainz release */
-  releaseTitles: (id: string, signal?: AbortSignal) =>
-    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/musicbrainz`, undefined, signal).then((r) => r.sets),
+  releaseTitles: (id: string, signal?: AbortSignal, refetch?: Refetch) =>
+    request<{ sets: TitleSet[] }>('GET', `/albums/${encodeURIComponent(id)}/titles/musicbrainz` + q({ refetch }), undefined, signal).then((r) => r.sets),
   artists: () => request<{ artists: Artist[] }>('GET', '/artists'),
   /** `songs` are the artist's on albums other than `albums` */
   artist: (id: string) => request<ArtistDetail>('GET', `/artists/${encodeURIComponent(id)}`),
@@ -1028,14 +1031,14 @@ export const api = {
     return request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image`, f)
   },
   deleteArtistImage: (artistId: string) => request<void>('DELETE', `/artists/${encodeURIComponent(artistId)}/image`),
-  artistImageCandidates: (artistId: string) =>
-    request<{ name: string; candidates: ArtistCandidate[] }>('GET', `/artists/${encodeURIComponent(artistId)}/image/candidates`),
+  artistImageCandidates: (artistId: string, refetch?: Refetch) =>
+    request<{ name: string; candidates: ArtistCandidate[] }>('GET', `/artists/${encodeURIComponent(artistId)}/image/candidates` + q({ refetch })),
   /** url: a picked candidate; without it the server takes the best name match */
   fetchArtistImage: (artistId: string, url?: string) =>
     request<ArtistImage>('POST', `/artists/${encodeURIComponent(artistId)}/image/fetch`, { url: url ?? '' }),
   /** query replaces the default search text, artist and title */
-  coverCandidates: (albumId: string, query?: string) =>
-    request<{ query: string; candidates: CoverCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/cover/candidates` + q({ q: query })),
+  coverCandidates: (albumId: string, query?: string, refetch?: Refetch) =>
+    request<{ query: string; candidates: CoverCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/cover/candidates` + q({ q: query, refetch })),
   /** url: a picked candidate; without it the server takes the certain match, or answers 404 */
   fetchCover: (albumId: string, url?: string) =>
     request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/cover/fetch`, { url: url ?? '' }),
@@ -1045,13 +1048,13 @@ export const api = {
       'skipped' in r ? null : r,
     ),
   /** text replaces title and artist: words, a catalogue number, a barcode or a release's address */
-  releaseCandidates: (albumId: string, text?: string) =>
-    request<{ candidates: ReleaseCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/release/candidates` + q({ q: text })).then((r) => r.candidates),
-  release: (albumId: string, signal?: AbortSignal) =>
-    request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release`, undefined, signal).then((r) => r.release),
-  /** '' takes the match back */
+  releaseCandidates: (albumId: string, text?: string, refetch?: Refetch) =>
+    request<{ candidates: ReleaseCandidate[] }>('GET', `/albums/${encodeURIComponent(albumId)}/release/candidates` + q({ q: text, refetch })).then((r) => r.candidates),
+  release: (albumId: string, signal?: AbortSignal, refetch?: Refetch) =>
+    request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release` + q({ refetch }), undefined, signal).then((r) => r.release),
   /** asks the Cover Art Archive; for editors only */
-  releaseScans: (releaseId: string) => request<{ images: ReleaseImage[] }>('GET', `/releases/${releaseId}/scans`).then((r) => r.images),
+  releaseScans: (releaseId: string, refetch?: Refetch) => request<{ images: ReleaseImage[] }>('GET', `/releases/${releaseId}/scans` + q({ refetch })).then((r) => r.images),
+  /** '' takes the match back */
   saveRelease: (albumId: string, id: string) =>
     request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),

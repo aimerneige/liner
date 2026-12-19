@@ -52,6 +52,8 @@ export const common = {
     remove: 'Remover',
     saved: 'Salvo',
     deleted: 'Excluído',
+    refetch: 'Buscar novamente',
+    refetched: 'Dados atualizados',
   },
   errors: {
     notFound: 'Não encontrado',

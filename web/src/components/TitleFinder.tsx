@@ -1,5 +1,5 @@
 import { ArrowLeft, Download, ExternalLink } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type AlbumDetail, type TitleDisc, type TitleSet } from '../api/client'
 import { useI18n, useT } from '../i18n'
 import { fileTitle, TITLE_LANGS, titleLangName } from '../lib/songTitles'
@@ -23,6 +23,10 @@ export function TitleFinder({ album, onFill, onClose }: { album: AlbumDetail; on
   const [found, setFound] = useState<TitleDisc[]>()
   const [sets, setSets] = useState<TitleSet[]>()
   const [error, setError] = useState('')
+  /** counts the answers: the languages chosen belong to one of them */
+  const [answer, setAnswer] = useState(0)
+  const [refetching, setRefetching] = useState(false)
+  const again = useRef<AbortController>(undefined)
 
   // every step asks once for what it shows
   useEffect(() => {
@@ -40,8 +44,31 @@ export function TitleFinder({ album, onFill, onClose }: { album: AlbumDetail; on
     run().catch((e) => {
       if (!ctl.signal.aborted) setError((e as Error).message)
     })
-    return () => ctl.abort()
+    return () => {
+      ctl.abort()
+      again.current?.abort()
+      setRefetching(false)
+    }
   }, [album.id, source, no, disc])
+
+  // what is shown stays until the new answer is there
+  const refetch = async () => {
+    const ctl = (again.current = new AbortController())
+    setRefetching(true)
+    try {
+      if (listing) setFound(await api.vgmdbDiscs(album.id, no, ctl.signal, 1))
+      else {
+        setSets(disc ? await api.vgmdbTitles(album.id, no, disc, ctl.signal, 1) : await api.releaseTitles(album.id, ctl.signal, 1))
+        setAnswer((n) => n + 1)
+      }
+      setError('')
+      toast(t('common.actions.refetched'), 'success')
+    } catch (e) {
+      if (!ctl.signal.aborted) toast((e as Error).message, 'error')
+    } finally {
+      if (!ctl.signal.aborted) setRefetching(false)
+    }
+  }
 
   const listing = source === 'vgmdb' && !disc
   const busy = !error && (listing ? !found : !sets)
@@ -52,6 +79,9 @@ export function TitleFinder({ album, onFill, onClose }: { album: AlbumDetail; on
       title={t('packaging.editor.titles.find')}
       subtitle={t('packaging.editor.titles.finderHint')}
       onClose={onClose}
+      onRefetch={() => void refetch()}
+      refetching={refetching}
+      busy={busy}
       head={
         <div className="tf-head">
           <div className="seg" role="radiogroup">
@@ -90,6 +120,7 @@ export function TitleFinder({ album, onFill, onClose }: { album: AlbumDetail; on
         </div>
       }
     >
+      {refetching && source === 'vgmdb' && <p className="faint pick-empty tf-credit">{t('packaging.editor.titles.slow')}</p>}
       {error && <div className="empty pick-empty">{error}</div>}
       {busy && (
         <div className="empty pick-empty">
@@ -112,7 +143,7 @@ export function TitleFinder({ album, onFill, onClose }: { album: AlbumDetail; on
           </div>
         ))}
       {!error && sets?.length === 0 && <div className="empty pick-empty">{t('packaging.editor.titles.none')}</div>}
-      {!!sets?.length && <Sets key={source + no + disc?.album} album={album} sets={sets} onFill={onFill} />}
+      {!!sets?.length && <Sets key={source + no + disc?.album + answer} album={album} sets={sets} onFill={onFill} />}
       {disc && !!sets?.length && (
         <p className="faint pick-empty tf-credit">
           <a href={vgmdbPage(disc.album)} target="_blank" rel="noreferrer">
