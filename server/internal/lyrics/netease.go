@@ -91,8 +91,9 @@ type neLyric struct {
 }
 
 var (
-	reYRCLine = regexp.MustCompile(`^\[\d+,\d+\]`)
-	reYRCWord = regexp.MustCompile(`\(\d+,(\d+)(?:,\d+)?\)`)
+	reLRCStamp = regexp.MustCompile(`\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]`)
+	reYRCLine  = regexp.MustCompile(`^\[\d+,\d+\]`)
+	reYRCWord  = regexp.MustCompile(`\(\d+,(\d+)(?:,\d+)?\)`)
 )
 
 // hasWordSyncedYRC reports whether src contains at least one YRC line with
@@ -183,6 +184,28 @@ func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
 	return l, nil
 }
 
+func (l *neLyric) candidate(s neSong) *Candidate {
+	id := strconv.FormatInt(s.ID, 10)
+	c := &Candidate{
+		Key: "netease:" + id, Provider: "netease", ID: id,
+		Title: s.Title, Artist: s.Artist, Album: s.Album, Duration: s.Duration,
+		Instrumental: l.instrumental, WordSynced: l.wordSynced,
+		Translation: l.tlyric, Romaji: l.romalrc, Credits: strings.Join(l.credits, " · "),
+	}
+	switch {
+	case l.wordSynced:
+		c.Synced = l.yrc
+		c.Translation = firstNonEmpty(l.ytlrc, l.tlyric)
+		c.Romaji = firstNonEmpty(l.yromalrc, l.romalrc)
+	case reLRCStamp.MatchString(l.lrc):
+		c.Synced = l.lrc
+	default:
+		c.Plain = l.lrc
+	}
+	c.TranslationLang = neteaseTranslationLang(c.Translation)
+	return c
+}
+
 // Search queries "title artist" and "title" in parallel (NetEase hides some
 // versions from the combined query) then fetches lyrics for the top hits.
 func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
@@ -221,21 +244,7 @@ func (p *NetEase) Search(ctx context.Context, q Query) ([]Candidate, error) {
 			if err != nil || (l.lrc == "" && !l.wordSynced && !l.instrumental) {
 				return
 			}
-			synced := l.lrc
-			trans := l.tlyric
-			romaji := l.romalrc
-			if l.wordSynced {
-				synced = l.yrc
-				trans = firstNonEmpty(l.ytlrc, l.tlyric)
-				romaji = firstNonEmpty(l.yromalrc, l.romalrc)
-			}
-			id := strconv.FormatInt(s.ID, 10)
-			out[i] = &Candidate{
-				Key: "netease:" + id, Provider: "netease", ID: id,
-				Title: s.Title, Artist: s.Artist, Album: s.Album, Duration: s.Duration,
-				Instrumental: l.instrumental, Synced: synced, WordSynced: l.wordSynced,
-				Translation: trans, TranslationLang: neteaseTranslationLang(trans), Romaji: romaji, Credits: strings.Join(l.credits, " · "),
-			}
+			out[i] = l.candidate(s)
 		}()
 	}
 	wg.Wait()

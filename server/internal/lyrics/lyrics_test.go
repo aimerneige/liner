@@ -73,3 +73,27 @@ func TestHasWordSyncedYRC(t *testing.T) {
 		t.Fatal("plain LRC should not be treated as YRC")
 	}
 }
+
+func TestNetEaseTiming(t *testing.T) {
+	s := neSong{Title: "Song", Artist: "Artist"}
+	plain := "[ti:Song]\n[ar:Artist]\n[00:72]invalid\nno timing"
+	lrc := "[00:01.20]first\n[00:04]second"
+	yrc := "[1200,500](1200,200,0)fi(1400,300,0)rst"
+	a := (&neLyric{lrc: plain}).candidate(s)
+	b := (&neLyric{lrc: lrc}).candidate(s)
+	if a.Plain != plain || a.Synced != "" || b.Synced != lrc || b.Plain != "" {
+		t.Fatalf("plain and synced: %+v %+v", a, b)
+	}
+	r := Rank([]Candidate{*a, *b}, Query{Title: s.Title, Artist: s.Artist})
+	if r[0].Synced != lrc || r[0].Score-r[1].Score != 6 {
+		t.Fatalf("unexpected timing bonus: %+v", r)
+	}
+	c := (&neLyric{lrc: plain, yrc: yrc, wordSynced: true, tlyric: "original", ytlrc: "aligned", romalrc: "romanized"}).candidate(s)
+	if !c.WordSynced || c.Synced != yrc || c.Plain != "" || c.Translation != "aligned" || c.TranslationLang != "zh-CN" || c.Romaji != "romanized" {
+		t.Fatalf("word timing: %+v", c)
+	}
+	d := (&neLyric{instrumental: true}).candidate(s)
+	if !d.Instrumental || d.Synced != "" || d.Plain != "" {
+		t.Fatalf("instrumental: %+v", d)
+	}
+}
