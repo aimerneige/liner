@@ -4,7 +4,7 @@ import { useT } from '../i18n'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
-import type { DiscFormat } from '../packaging/types'
+import type { DiscArtwork, DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
 import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
 import { SpinePaper } from './SpinePaper'
@@ -555,7 +555,7 @@ export function JewelCase({
         >
           {/* back base: back inlay / printed cardboard back */}
           <div className="jc-face jc-rear" data-mesh="backBase">
-            <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />
+            {!art.blankCase && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
             {art.hasPlasticShell && <div className="jc-rear-creases" aria-hidden="true" />}
             {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
             {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
@@ -583,7 +583,7 @@ export function JewelCase({
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
           {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
-          {art.hasPlasticShell && art.trayType === 'clear' &&
+          {!art.blankCase && art.hasPlasticShell && art.trayType === 'clear' &&
             (['left', 'right'] as const).map((side) => {
               const src = side === 'left' ? art.spineInsideUpload : art.spineRightInsideUpload
               return (
@@ -615,7 +615,7 @@ export function JewelCase({
 
           {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
           <div className={'jc-face jc-tray' + (flipTrayCount ? ' has-leaves' : '')} data-mesh="discTray">
-            {(art.trayType === 'clear' || isSleeve) && (
+            {!art.blankCase && (art.trayType === 'clear' || isSleeve) && (
               <img className="jc-tray-insert" data-mesh="innerInlay" src={art.innerInlay} alt="" draggable={false} />
             )}
             {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
@@ -677,8 +677,12 @@ export function JewelCase({
                       pivotX={hingePivotOffset / mm}
                     />
                   </Suspense>
-                  <div className="jc-booklet-edge" aria-hidden="true" />
-                  <div className="jc-booklet-edge fold" aria-hidden="true" />
+                  {!art.blankCase && (
+                    <>
+                      <div className="jc-booklet-edge" aria-hidden="true" />
+                      <div className="jc-booklet-edge fold" aria-hidden="true" />
+                    </>
+                  )}
                   <BookletTabs kind="tab" />
                   <div className="jc-lid-flange right" aria-hidden="true">
                     <i className="jc-lid-pull" />
@@ -698,23 +702,27 @@ export function JewelCase({
                 }}
                 aria-label={t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.toggleLid')}
               >
-                <div className="jc-cover" data-mesh="frontCover">
-                  {art.frontCover ? <img src={art.frontCover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
-                </div>
+                {!art.blankCase && (
+                  <div className="jc-cover" data-mesh="frontCover">
+                    {art.frontCover ? <img src={art.frontCover} alt={title} draggable={false} /> : <div className="jc-cover-gen">{title}</div>}
+                  </div>
+                )}
                 {!art.hasPlasticShell && <div className="jc-cardboard-crease" aria-hidden="true" />}
                 {art.hasPlasticShell && <BookletTabs kind="recess" />}
                 <div className="jc-glare" />
               </div>
               <div className="jc-face jc-lid-in">
-                <div
-                  className="jc-lid-in-paper"
-                  data-mesh="insideFrontCover"
-                  data-turn={art.insideFrontCoverTurn || undefined}
-                  style={{ '--inside-turn': art.insideFrontCoverTurn + 'deg' } as CSSProperties}
-                  inert={!open || page > 0}
-                >
-                  {inside}
-                </div>
+                {!art.blankCase && (
+                  <div
+                    className="jc-lid-in-paper"
+                    data-mesh="insideFrontCover"
+                    data-turn={art.insideFrontCoverTurn || undefined}
+                    style={{ '--inside-turn': art.insideFrontCoverTurn + 'deg' } as CSSProperties}
+                    inert={!open || page > 0}
+                  >
+                    {inside}
+                  </div>
+                )}
                 {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
                 {art.hasPlasticShell && (
                   <div className="jc-side-stops" aria-hidden="true">
@@ -809,7 +817,7 @@ function DiscWell({
   onDisc,
   onReturn,
 }: {
-  art: string
+  art: DiscArtwork
   format?: DiscFormat
   oppositeFormat?: DiscFormat
   index: number

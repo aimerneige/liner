@@ -233,6 +233,8 @@ export const packaging = {
       auto: '自动',
     },
     art: {
+      blankCase: '移除纸品，使用空盒',
+      blankHint: '保留已上传的图片。没有自定义盘面的 CD 会显示手写的专辑名和艺术家名。',
       hint: '每张印刷品整张扫描上传一次，在图上把线对准纸边和折痕，就会自动切成各个面。未上传的部分按专辑配色自动生成。',
       slotTitle: '点击或拖入光盘照片',
       uploadSheet: '上传扫描图',

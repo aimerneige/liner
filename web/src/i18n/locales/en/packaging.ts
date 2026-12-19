@@ -235,6 +235,8 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
+      blankCase: 'Remove paper inserts',
+      blankHint: 'Uploads are kept. CDs without custom artwork show the album and artist in handwriting.',
       hint: 'Upload each printed sheet once, as one whole scan, and put the lines on its paper edges and folds: it is cut into its panels for you. Anything you do not upload is generated in the album’s colours.',
       slotTitle: 'Click or drop a photo of the disc',
       uploadSheet: 'Upload scan',

@@ -31,7 +31,7 @@ export function MiniPlayer() {
         <footer className="playerbar mini-player">
           <button className="pb-left" {...swipe} aria-label={t('player.bar.expandNowPlaying') + ' · ' + song.title} onClick={expand}>
             <span className="mini-art">
-              <Disc art={sized(discArt ?? song.coverUrl, 120)} size={40} spinning={playing} className="pb-disc" />
+              <Disc art={typeof discArt === 'object' ? discArt : sized(discArt ?? song.coverUrl, 120)} size={40} spinning={playing} className="pb-disc" />
               <Cover src={sized(song.coverUrl, 120)} className="pb-cover" />
             </span>
             <span key={song.id} className="pb-meta">

@@ -19,7 +19,7 @@ import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
 import { DigitalMark } from '../components/DigitalMark'
-import { discTag } from '../packaging/liner'
+import { discTag, recordableLabel } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shownExtras } from '../lib/extras'
@@ -112,9 +112,11 @@ export default function AlbumPage() {
     }
   }
 
-  // the disc that slides out of the sleeve: its uploaded label, else the cover
+  // Keep the label on the sliding disc consistent with the one in the case.
   const discArt =
-    album?.discs.find((d) => d.no === discNo)?.artUrl ?? (album ? album.discs[0]?.artUrl : summary?.discUrl) ?? sized(base?.coverUrl, 500)
+    (album ? album.discs.find((d) => d.no === discNo)?.artUrl : summary?.discUrl) ??
+    (base && recordableLabel(base, discNo)) ??
+    album?.discs[0]?.artUrl ?? sized(base?.coverUrl, 500)
 
   return (
     <motion.div

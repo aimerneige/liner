@@ -26,7 +26,7 @@ for (const style of styles) {
       id, name, artist, color, ink: '#f3eee0', year: 2019, genre: 'Ambient', duration: 2400, coverUrl: '/api/cover/' + caseType, canEdit: true,
       packaging: { caseType, artworkStyle: style, obiEnabled: caseType === 'jewel' || caseType === 'digipak' },
     }
-    details.set(id, { ...album, original: album, notes: '', obiText: '', assets: [], booklet: [], extras: [], discs: counts.map((count, i) => ({ no: i + 1, tracks: tracks(i + 1, count) })) })
+    details.set(id, { ...album, original: album, notes: '', obiText: '', assets: [], booklet: [], extras: [], photos: [], discs: counts.map((count, i) => ({ no: i + 1, tracks: tracks(i + 1, count) })) })
   }
 }
 const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#35618a"/><stop offset=".7" stop-color="#d98e5b"/></linearGradient><radialGradient id="r"><stop offset=".3" stop-color="#fff4dc"/><stop offset="1" stop-color="#ffe9c0" stop-opacity="0"/></radialGradient></defs>
@@ -44,6 +44,11 @@ const open = async () => {
   await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
   const path = new URL(route.request().url()).pathname
   if (path.startsWith('/api/cover/')) return route.fulfill({ contentType: 'image/svg+xml', body: cover })
+  if (path.endsWith('/packaging') && route.request().method() === 'PUT') {
+    const album = details.get(path.split('/')[3])
+    album.packaging = route.request().postDataJSON()
+    return route.fulfill({ json: { packaging: album.packaging } })
+  }
   const json = path === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
     : path === '/api/albums' ? { albums: [...details.values()], hasMore: false }
     : path.startsWith('/api/albums/') ? details.get(decodeURIComponent(path.split('/')[3])) ?? {}
@@ -97,6 +102,40 @@ try {
     await page.screenshot({ path: out + '/shelf.png' })
   }
   for (const style of styles) assert.equal(await page.locator(`[data-spine^=${style}] .spine-set[data-print=${style}]`).count(), cases.length)
+  // The empty case is a reversible presentation, including the previously enabled OBI.
+  const id = styles[0] + '-jewel'
+  const album = details.get(id)
+  album.name = '蓝色时刻'
+  await page.goto(base + '/album/' + id + '/edit')
+  const toggle = page.locator('#ed-art .ed-check input').first()
+  const save = async (on) => {
+    const saved = page.waitForResponse((r) => r.url().endsWith('/packaging') && r.request().method() === 'PUT')
+    await toggle.setChecked(on)
+    await saved
+    assert.equal(!!album.packaging.blankCase, on)
+  }
+  await save(true)
+  await page.reload()
+  await page.waitForSelector('#ed-art input:checked')
+  assert.equal(await toggle.isChecked(), true)
+  await page.goto(base + '/cabinet?open=' + id)
+  const disc = page.locator('.jc [data-print="cd-r"]').first()
+  await disc.waitFor()
+  assert.ok((await disc.textContent()).includes(album.name))
+  assert.ok((await disc.textContent()).includes(album.artist))
+  assert.equal(await page.locator('.jc-cover, .jc-lid-in-paper, .jc-insert, .jc-tray-insert, .jc-spine-paper, .jc-spine-inside, .jc-obi, .jc-booklet-edge').count(), 0)
+  assert.equal(await page.locator('[data-spine="' + id + '"] .spine-paper').count(), 0)
+  if (out) {
+    for (const label of ['正面', '打开']) {
+      await page.click(`.cv-views button:has-text("${label}")`)
+      await page.waitForTimeout(900)
+      await page.screenshot({ path: out + (label === '正面' ? '/blank-front.png' : '/blank-open.png') })
+    }
+  }
+  await page.goto(base + '/album/' + id + '/edit')
+  await save(false)
+  await page.waitForSelector('.jc-cover', { state: 'attached' })
+  assert.equal(album.packaging.obiEnabled, true)
   assert.deepEqual(errors, [])
   console.log('ok')
 } catch (e) {

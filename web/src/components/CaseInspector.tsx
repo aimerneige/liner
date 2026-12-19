@@ -325,7 +325,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
                   : t('common.actions.play')}
             </button>
           )}
-          {detail && (
+          {detail && !art.blankCase && (
             <button className="btn sm" onClick={() => setBooklet(0)}>
               <BookOpen size={14} /> {t('library.album.booklet')}
             </button>

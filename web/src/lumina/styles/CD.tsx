@@ -6,6 +6,8 @@ import { Disc } from '../../components/Disc'
 import { CaseInspector } from '../../components/CaseInspector'
 import { JewelCase } from '../../components/JewelCase'
 import { useCaseArt } from '../../components/useCaseArt'
+import { recordableLabel } from '../../packaging/liner'
+import type { DiscArtwork } from '../../packaging/types'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { CDDisplay } from './CDDisplay'
@@ -285,7 +287,7 @@ function Display({ number, playing, open }: { number: string; playing: boolean; 
   )
 }
 
-function CDUnit({ number, art }: { number: string; art?: string }) {
+function CDUnit({ number, art }: { number: string; art?: DiscArtwork }) {
   const t = useT()
   const playing = usePlayer((s) => s.playing)
   const repeat = usePlayer((s) => s.repeat)
@@ -484,8 +486,9 @@ export default function CDStyle(props: StyleProps) {
   const song = usePlayer((s) => s.queue[s.index])
   const index = usePlayer((s) => s.index)
   const number = String(song?.track || index + 1).padStart(2, '0')
-  const label = album?.discs.find((disc) => disc.no === (song?.discNumber || 1))?.artUrl ?? album?.discUrl
-  const art = sized(label, 400) ?? track.cover
+  const no = song?.discNumber || 1
+  const label = album?.discs.find((disc) => disc.no === no)?.artUrl
+  const art = sized(label, 400) ?? (album && recordableLabel(album, no)) ?? sized(album?.discUrl, 400) ?? track.cover
   return (
     <div className="st-cd">
       <div className="hf-scene">

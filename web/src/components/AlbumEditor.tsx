@@ -1,6 +1,7 @@
 import { AudioLines, Check, Disc3, Plus, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
 import { useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
 import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
+import { DiscLabel } from './DiscLabel'
 import { useT } from '../i18n'
 import {
   guessAccompaniment,
@@ -24,7 +25,7 @@ import {
   MIN_SPINE_WIDTH_MM,
   THICKNESS_PRESETS,
 } from '../packaging/album'
-import { DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
+import { caseArt, DEFAULT_TRAY_COLOR, isTrayColor, resolveTray, slipcasePaper } from '../packaging/caseArt'
 import { readCoverPalette } from '../packaging/coverPalette'
 import { DISC_FORMATS } from '../packaging/disc'
 import { artworkPalettes, artworkThemes, getCoverPalettes, isCoverPalette } from '../packaging/generatedCover'
@@ -54,7 +55,7 @@ import {
   type SlicedPanel,
 } from '../packaging/sheets'
 import { BookletReader } from './BookletReader'
-import { ARTWORK_STYLES, type BookletFormat, type CaseType } from '../packaging/types'
+import { ARTWORK_STYLES, type DiscArtwork, type BookletFormat, type CaseType } from '../packaging/types'
 import { bookletBackTurn } from '../packaging/booklet'
 import { TurnButtons } from './ArtworkCropper'
 import { useCaseArt } from './useCaseArt'
@@ -410,8 +411,10 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const full = getSheet(kind, pack).layouts[0]
     const at = full.findIndex((p) => p.id === res.layout[0].id)
     const part = { url: res.whole!, from: 0, to: 1 }
+    // Release imports can replace one panel even while the inserts are put away.
+    const sheets = art.blankCase ? caseArt({ ...pack, blankCase: false }) : art
     if (kind === 'obi') {
-      const obi = art.obi!
+      const obi = sheets.obi!
       const mm = [obi.backMm, obi.depthMm, obi.frontMm]
       const total = mm[0] + mm[1] + mm[2]
       const lines = [0, mm[0] / total, (mm[0] + mm[1]) / total, 1]
@@ -425,12 +428,12 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         patch: { obiDimensions: { backWidthMm: dims.backWidthMm, spineWidthMm: dims.spineWidthMm, frontWidthMm: dims.frontWidthMm, heightMm: dims.heightMm, [keys[at]]: mm[at] } },
       }
     }
-    const slip = art.slipcase!
+    const slip = sheets.slipcase!
     const [a, b] = slip.folds
     const spans = [[0, a], [a, b], [b, 1]]
     const totalMm = full.reduce((sum, p) => sum + p.mm, 0)
     // without a scan the outer case repeats the back, spine and front of the case
-    const same = [art.backInlay, art.spineInlay, art.frontCover]
+    const same = [sheets.backInlay, sheets.spineInlay, sheets.frontCover]
     const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
     return {
       whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),
@@ -694,12 +697,30 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
 
   return (
     <>
-      <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
+      {art.hasPlasticShell && (
+        <label className="ed-check">
+          <input
+            type="checkbox"
+            checked={art.blankCase}
+            disabled={busy !== null}
+            onChange={(e) => set({ blankCase: e.target.checked || undefined })}
+          />
+          <span>
+            {t('packaging.editor.art.blankCase')}
+            <small className="faint">{t('packaging.editor.art.blankHint')}</small>
+          </span>
+        </label>
+      )}
+      {!art.blankCase && <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>}
       <div className="ed-sheets">
         {renderCover()}
-        {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
-        {renderSheet('obi', !album.packaging?.obiEnabled)}
-        {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
+        {!art.blankCase && (
+          <>
+            {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
+            {renderSheet('obi', !album.packaging?.obiEnabled)}
+            {renderSheet('slipcase', !album.packaging?.slipcaseEnabled)}
+          </>
+        )}
       </div>
       <div className="ed-slots">
         {(pack.discs ?? []).map((d, i) => {
@@ -952,7 +973,7 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove }: {
 
 function DiscSlot(p: {
   label: string
-  url: string
+  url: DiscArtwork
   custom: boolean
   coverFill: boolean
   busy: boolean
@@ -981,7 +1002,7 @@ function DiscSlot(p: {
           if (f) p.onFile(f)
         }}
       >
-        <img src={p.url} alt="" />
+        <DiscLabel art={p.url} />
         {p.busy && (
           <div className="ed-slot-busy">
             <span className="spinner" />
@@ -1330,7 +1351,7 @@ function PackagingForm({ album, onChanged, set }: Props & { set: (patch: Packagi
 
       <ExtraDiscs album={album} set={set} onChanged={onChanged} />
 
-      {p.obiEnabled && !hasObiScan && (
+      {!pack.blankCase && p.obiEnabled && !hasObiScan && (
         <div className="span2 ed-obi">
           {(
             [

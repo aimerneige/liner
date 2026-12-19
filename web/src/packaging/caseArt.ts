@@ -11,7 +11,7 @@ import { getObiLayout } from './obi'
 import { stylePrints } from './styles'
 import { estimateLines, getSheet, layoutWidthMm, SLIPCASE_WALL_MM } from './sheets'
 import { svgUrl } from './typeset'
-import type { Album as PackAlbum, AlbumArtwork, ArtworkStyle, CaseType, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
+import type { Album as PackAlbum, AlbumArtwork, ArtworkStyle, CaseType, DiscArtwork, DiscFormat, JewelCaseConfig, TrayConfig } from './types'
 
 export interface ObiArt {
   url: string
@@ -37,6 +37,7 @@ export interface SlipcaseArt {
 export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   trayColor: string
   caseType: CaseType
+  blankCase: boolean
   hasPlasticShell: boolean
   hasHinge: boolean
   hasFlipTray: boolean
@@ -65,9 +66,9 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   artist: string
   title: string
   /** currently selected disc's label artwork */
-  discLabel: string
+  discLabel: DiscArtwork
   /** every disc's label, in order (multi-disc cases hold them on flip trays) */
-  discLabels: string[]
+  discLabels: DiscArtwork[]
   /** every disc's optical format ('cd' | 'dvd' | 'bd'), matching discLabels[] */
   discFormats: DiscFormat[]
   obiStrip?: string
@@ -125,15 +126,17 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
   const thicknessMm = getCaseThicknessMm(album)
   const spineWidthMm = getSpineWidthMm(album)
   let obi: ObiArt | undefined
-  if (album.obiEnabled) {
+  const blankCase = !!album.blankCase && spec.hasPlasticShell
+  if (!blankCase && album.obiEnabled) {
     const l = getObiLayout(album)
     obi = { url: album.obiUrl || prints.obi(), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
   }
   const { spine } = prints
   const [paperWidth, paperHeight] = [(spec.hasPlasticShell ? spineWidthMm : thicknessMm) * 10, spec.spineHeightMm * 10]
-  const ground = spine.ground?.(paperWidth, paperHeight)
+  const ground = blankCase ? undefined : spine.ground?.(paperWidth, paperHeight)
   return {
     caseType,
+    blankCase,
     hasPlasticShell: spec.hasPlasticShell,
     hasHinge: spec.hasHinge,
     widthMm: spec.widthMm,
@@ -147,7 +150,7 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
     artist: album.artist,
     title: album.title,
     obi,
-    slipcase: slipcaseArt(album, spine.color),
+    slipcase: blankCase ? undefined : slipcaseArt(album, spine.color),
     color: spine.color,
     ink: spine.ink,
     spinePrint: {
@@ -160,21 +163,27 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
 export function caseArt(album: PackAlbum, discIndex = 0, screen?: CoverScreen | null): CaseArt {
   const prints = stylePrints(album, screen)
   const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
-  const discLabels = discs.map((disc) => disc.labelUrl || prints.disc(disc))
   const spine = spineArt(album, screen)
+  const discLabels = discs.map((disc, i) => {
+    if (disc.labelUrl) return disc.labelUrl
+    if (spine.blankCase && getDiscFormat(disc) === 'cd') {
+      return { title: album.title, artist: album.artist, no: discs.length > 1 ? disc.no ?? i + 1 : undefined }
+    }
+    return prints.disc(disc)
+  })
   const spineSheet = (side: 'left' | 'right') => getSpineArtwork({ ...album, color: spine.color, ink: spine.ink }, side, prints.spine.ground)
   return {
     ...spine,
     ...resolveTray(album),
     hasFlipTray: discLabels.length > 1,
-    frontCover: album.frontCoverUrl || album.coverUrl || prints.front(),
-    insideFrontCover: album.bookletBackUrl || prints.inner('booklet'),
+    frontCover: spine.blankCase ? '' : album.frontCoverUrl || album.coverUrl || prints.front(),
+    insideFrontCover: spine.blankCase ? '' : album.bookletBackUrl || prints.inner('booklet'),
     insideFrontCoverTurn: getCaseSpec(album).hasPlasticShell ? bookletBackTurn(album) : 0,
-    backInlay: album.backCoverUrl || prints.back(),
-    innerInlay: album.backInsideUrl || prints.inner('back'),
+    backInlay: spine.blankCase ? '' : album.backCoverUrl || prints.back(),
+    innerInlay: spine.blankCase ? '' : album.backInsideUrl || prints.inner('back'),
     hasInnerInlayUpload: Boolean(album.backInsideUrl),
-    spineInlay: spineSheet('left'),
-    rightSpineInlay: spineSheet('right'),
+    spineInlay: spine.blankCase ? '' : spineSheet('left'),
+    rightSpineInlay: spine.blankCase ? '' : spineSheet('right'),
     spineInsideUpload: album.spineInsideUrl,
     spineRightInsideUpload: album.rightSpineInsideUrl,
     obiStrip: spine.obi?.url,

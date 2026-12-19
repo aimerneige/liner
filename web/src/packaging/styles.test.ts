@@ -12,7 +12,10 @@ const album = (caseType: CaseType, over: Partial<Album> = {}): Album => ({
   id: 'a', title: '夜の音', artist: '林 & <Friends>', year: 2026, genre: 'Ambient', coverUrl: '/cover.png', color: '#365c78', ink: '#f1efdf',
   caseType, obiEnabled: true, shelfId: '', order: 0, tracks: [], discs: [{ id: 'd1', tracks: tracks(12) }], ...over,
 })
-const svgOf = (url: string) => decodeURIComponent(url)
+const svgOf = (url: unknown) => {
+  if (typeof url !== 'string') throw new Error('Expected printed artwork')
+  return decodeURIComponent(url)
+}
 const sheets = (a: Album) => {
   const art = caseArt(a, 0, null)
   return { front: art.frontCover, back: art.backInlay, lid: art.insideFrontCover, tray: art.innerInlay, disc: art.discLabel, obi: art.obi!.url, spine: art.spineInlay }

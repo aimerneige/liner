@@ -235,6 +235,8 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
+      blankCase: 'Retirar los impresos',
+      blankHint: 'Se conservan las imágenes subidas. Los CD sin diseño propio muestran el álbum y el artista a mano.',
       hint: 'Sube cada hoja impresa una sola vez, como un escaneo completo, y coloca las líneas en los bordes y pliegues del papel: se corta en sus paneles por ti. Lo que no subas se genera con los colores del álbum.',
       slotTitle: 'Haz clic o suelta una foto del disco',
       uploadSheet: 'Subir escaneo',

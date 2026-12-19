@@ -235,6 +235,8 @@ export const packaging = {
       auto: '自動',
     },
     art: {
+      blankCase: '移除紙品，使用空盒',
+      blankHint: '保留已上載的圖片。未自訂碟面的 CD 會顯示手寫的專輯名稱和藝人名稱。',
       hint: '每張印刷品整張掃描上載一次，在圖上將線對準紙邊和摺痕，就會自動裁切成各個面。未上載的部分會按專輯配色自動生成。',
       slotTitle: '點擊或拖入光碟相片',
       uploadSheet: '上載掃描圖',

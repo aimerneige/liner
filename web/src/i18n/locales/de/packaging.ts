@@ -235,6 +235,8 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
+      blankCase: 'Einleger entfernen',
+      blankHint: 'Uploads bleiben erhalten. CDs ohne eigenes Motiv zeigen Album und Interpret in Handschrift.',
       hint: 'Lade jedes gedruckte Blatt einmal als ganzen Scan hoch und lege die Linien auf seine Papierkanten und Falzen: Es wird für dich in seine Felder zerschnitten. Was du nicht hochlädst, wird in den Farben des Albums erzeugt.',
       slotTitle: 'Klicken oder ein Foto der Disc hierher ziehen',
       uploadSheet: 'Scan hochladen',

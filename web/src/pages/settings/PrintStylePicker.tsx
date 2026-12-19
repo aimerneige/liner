@@ -1,3 +1,4 @@
+import { DiscLabel } from '../../components/DiscLabel'
 import { useMemo } from 'react'
 import { useT } from '../../i18n'
 import { caseArt } from '../../packaging/caseArt'
@@ -24,7 +25,7 @@ export function PrintStylePicker({ value, onChange }: { value: ArtworkStyle; onC
       {samples.map(({ artworkStyle, name, back, disc }) => (
         <button key={artworkStyle} className={artworkStyle === value ? 'on' : ''} aria-pressed={artworkStyle === value} onClick={() => onChange(artworkStyle)}>
           <span className="print-sample">
-            <img className="print-disc" src={disc} alt="" draggable={false} />
+            <DiscLabel className="print-disc" art={disc} />
             <img src={back} alt="" draggable={false} />
           </span>
           {name}

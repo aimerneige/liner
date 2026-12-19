@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { engine } from '../audio/engine'
-import type { DiscFormat } from '../packaging/types'
+import { DiscLabel } from './DiscLabel'
+import type { DiscArtwork, DiscFormat } from '../packaging/types'
 import './disc.css'
 
 /**
@@ -30,7 +31,7 @@ export function useSpin(ref: React.RefObject<HTMLElement | null>, spinning: bool
 }
 
 interface DiscProps {
-  art?: string
+  art?: DiscArtwork
   format?: DiscFormat
   size?: number | string
   spinning?: boolean
@@ -74,7 +75,7 @@ export function Disc({ art, format = 'cd', size = 240, spinning = false, rpm, cl
     >
       <div className="cd-rot" ref={rot}>
         <div className="cd-substrate" />
-        {art ? <img className="cd-art" data-mesh="discLabel" src={art} alt="" draggable={false} /> : <div className="cd-art cd-blank" data-mesh="discLabel" />}
+        {art ? <DiscLabel className="cd-art" art={art} /> : <div className="cd-art cd-blank" data-mesh="discLabel" />}
         <div className="cd-ring" />
       </div>
       <div className="cd-sheen" />

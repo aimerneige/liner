@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
 import { caseArt } from './caseArt'
-import { discTag, isSilentDisc, packAlbum } from './liner'
+import { discTag, isSilentDisc, packAlbum, recordableLabel } from './liner'
 
 const baseAlbum: Album = {
   id: 'al-1',
@@ -154,5 +154,43 @@ describe('album cover and printed front', () => {
       ],
     }))
     expect(art).toMatchObject({ spineInsideUpload: '/api/assets/3', spineRightInsideUpload: '/api/assets/4' })
+  })
+})
+
+describe('blank plastic cases', () => {
+  const packaging = { blankCase: true, obiEnabled: true, slipcaseEnabled: true }
+
+  it('removes the paper from the shelf and case without deleting the saved artwork', () => {
+    const album = { ...baseAlbum, packaging, spineUrl: '/spine', obiUrl: '/obi' }
+    const art = caseArt(packAlbum(album))
+    expect(art).toMatchObject({ blankCase: true, obi: undefined, slipcase: undefined })
+    expect(art.discLabel).toEqual({ title: album.name, artist: album.artist })
+    expect(recordableLabel(album, 1)).toEqual(art.discLabel)
+    expect([art.frontCover, art.insideFrontCover, art.backInlay, art.innerInlay, art.spineInlay, art.rightSpineInlay]).toEqual(['', '', '', '', '', ''])
+    const restored = caseArt(packAlbum({ ...album, packaging: { ...packaging, blankCase: false } }))
+    expect(restored.obi?.url).toBe('/obi')
+    expect(restored.spineUpload).toBe('/spine')
+    expect(restored.slipcase).toBeDefined()
+    expect(typeof restored.discLabel).toBe('string')
+  })
+
+  it('numbers CD-Rs and respects individual label and format overrides', () => {
+    const album = { ...detailAlbum, packaging }
+    const art = caseArt(packAlbum(album))
+    expect(art.discLabels).toMatchObject([{ no: 1 }, { no: 2 }])
+    expect(recordableLabel(album, 2)).toEqual(art.discLabels[1])
+    const custom = caseArt(packAlbum({
+      ...album, packaging: { ...packaging, discFormats: { 2: 'dvd' } },
+      assets: [{ id: 9, kind: 'disc', discNo: 1, url: '/custom', width: 800, height: 800 }],
+    }))
+    expect(custom.discLabels[0]).toBe('/custom')
+    expect(typeof custom.discLabels[1]).toBe('string')
+    expect(caseArt(packAlbum({ ...album, packaging: { ...packaging, discCoverFill: { 1: true } } })).discLabel).toBe('/api/cover/c1?size=600')
+  })
+
+  it('keeps cardboard jackets intact when switching case types', () => {
+    const art = caseArt(packAlbum({ ...baseAlbum, packaging: { ...packaging, caseType: 'sleeve' } }))
+    expect(art.blankCase).toBe(false)
+    expect(art.obi).toBeDefined()
   })
 })

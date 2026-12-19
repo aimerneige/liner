@@ -639,9 +639,11 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 ? t('packaging.caseActions.playDisc', { no: discNo })
                 : t('common.actions.play')}
           </button>
-          <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
-            <BookOpen size={15} /> {t('library.album.booklet')}
-          </button>
+          {!art.blankCase && (
+            <button className="btn" onClick={() => setBooklet(0)} disabled={!detail}>
+              <BookOpen size={15} /> {t('library.album.booklet')}
+            </button>
+          )}
           {shownExtras(detail).length > 0 && (
             <button className="btn" onClick={() => setExtras(true)}>
               <Gift size={15} /> {t('packaging.extras.title')}

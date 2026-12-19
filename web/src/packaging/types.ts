@@ -23,6 +23,8 @@ export interface TrayConfig {
   trayColor: string
 }
 
+export type DiscArtwork = string | { title: string; artist: string; no?: number }
+
 export interface AlbumArtwork {
   /** 盒子正面印刷 (Booklet 正面)，缺省为专辑封面 */
   frontCover: string
@@ -37,10 +39,11 @@ export interface AlbumArtwork {
   /** 侧标/腰封 (可选) */
   obiStrip?: string
   /** 光盘盘面贴图数组 */
-  discLabels: string[]
+  discLabels: DiscArtwork[]
 }
 
 export interface AlbumDisc {
+  no?: number
   id: string
   title?: string
   /** 光盘类型，缺省为 CD。 */
@@ -120,6 +123,7 @@ export interface Album extends Partial<TrayConfig> {
   artworkStyle?: ArtworkStyle
   artworkScreen?: ArtworkScreen
   artworkPattern?: ArtworkPattern
+  blankCase?: boolean
   artworkTheme?: ArtworkTheme
   artworkPalette?: ArtworkPalette
   /** 从上传封面取出的三个主要色调，供“封面浅色/深色”配色使用。 */

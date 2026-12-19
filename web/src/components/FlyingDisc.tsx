@@ -1,14 +1,14 @@
 import gsap from 'gsap'
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import type { DiscFormat } from '../packaging/types'
+import type { DiscArtwork, DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
 
 export interface DiscFlight {
   id: number
   direction: 'out' | 'return'
   index: number
-  art: string
+  art: DiscArtwork
   format?: DiscFormat
   from: DOMRect
   to: DOMRect

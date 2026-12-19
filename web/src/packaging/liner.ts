@@ -6,6 +6,7 @@
 import { sized, type Album, type AlbumDetail, type Disc, type Packaging } from '../api/client'
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
+import { getCaseSpec } from './album'
 import { getArtworkPalette } from './generatedCover'
 import { ARTWORK_STYLES, type Album as PackAlbum, type AlbumDisc, type ArtworkPalette, type ArtworkPattern, type ArtworkScreen, type ArtworkStyle, type ArtworkTheme, type CaseType, type TrayConfig } from './types'
 
@@ -69,6 +70,17 @@ function traySettings(p: Packaging = {}, albumColor: string): Partial<TrayConfig
 export const artworkStyle = (p?: Packaging): ArtworkStyle | undefined =>
   ARTWORK_STYLES.find((style) => style === p?.artworkStyle)
 
+function isBlankCase(p?: Packaging) {
+  return !!p?.blankCase && getCaseSpec(p).hasPlasticShell
+}
+
+// The disc outside the case (album card, album page and player) uses the same label.
+export function recordableLabel(a: Album, no: number) {
+  if (!isBlankCase(a.packaging) || discFormat(a, no) || (a.coverUrl && a.packaging?.discCoverFill?.[no])) return
+  if (isDetail(a) && a.discs.some((d) => d.no === no && d.extra && d.extra !== 'cd')) return
+  return { title: a.name, artist: a.artist, no: isDetail(a) && a.discs.length > 1 ? no : undefined }
+}
+
 export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const p = a.packaging
   const colors = caseColors(a)
@@ -79,6 +91,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
   const discs: AlbumDisc[] = isDetail(a)
     ? (a.discs.length ? a.discs : [{ no: 1, tracks: [] }]).map((d) => ({
         id: `${a.id}-${d.no}`,
+        no: d.no,
         title: d.title,
         format: d.extra ?? discFormat(a, d.no),
         labelUrl: find('disc', d.no) ?? coverLabel(d.no),
@@ -124,6 +137,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     artworkStyle: artworkStyle(p),
     artworkScreen: p?.artworkScreen as ArtworkScreen | undefined,
     artworkPattern: p?.artworkPattern as ArtworkPattern | undefined,
+    blankCase: isBlankCase(p),
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
     coverSwatches: p?.coverSwatches,

@@ -235,6 +235,8 @@ export const packaging = {
       auto: 'Auto',
     },
     art: {
+      blankCase: 'Remover encartes',
+      blankHint: 'As imagens enviadas são mantidas. CDs sem arte personalizada mostram o álbum e o artista em letra manuscrita.',
       hint: 'Envie cada folha impressa uma vez, como uma digitalização inteira, e coloque as linhas nas bordas e dobras do papel: ela é cortada em painéis para você. O que não for enviado é gerado com as cores do álbum.',
       slotTitle: 'Clique ou solte uma foto do disco',
       uploadSheet: 'Enviar digitalização',

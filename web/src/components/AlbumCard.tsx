@@ -3,6 +3,7 @@ import { Play } from 'lucide-react'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, sized, type Album } from '../api/client'
+import { recordableLabel } from '../packaging/liner'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import type { PlaySource } from '../lib/history'
@@ -38,7 +39,7 @@ function AlbumCardImpl({ album, index = 0, source = 'library' }: { album: Album;
     >
       <div className="acard-art" onClick={open} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
         <div className="acard-disc">
-          <Disc art={sized(album.discUrl ?? album.coverUrl, 300)} size="100%" />
+          <Disc art={sized(album.discUrl, 300) ?? recordableLabel(album, 1) ?? sized(album.coverUrl, 300)} size="100%" />
         </div>
         <div className="acard-cover">
           <Cover src={sized(album.coverUrl, 400)} alt={album.name} fallback={album.name} />
