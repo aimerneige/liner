@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AlbumDetail, ReleaseImage, Song } from '../api/client'
-import { creditLines, filledTargets, guessTargets, onlyDigital, vgmdbUrl, type ScanTarget } from './release'
+import { creditLines, filledTargets, guessTarget, onlyDigital, vgmdbUrl } from './release'
 
 const scans = (...types: string[][]): ReleaseImage[] => types.map((t, i) => ({ file: `${i}.jpg`, thumb: `${i}-250.jpg`, types: t }))
-const none = new Set<ScanTarget>()
 
 it('knows a release without any disc', () => {
   const of = (...formats: (string | undefined)[]) => onlyDigital({ media: formats.map((format, i) => ({ no: i + 1, format, tracks: [] })) })
@@ -15,30 +14,22 @@ it('knows a release without any disc', () => {
 })
 
 describe('where scans go', () => {
-  const all = scans(['Front'], ['Front'], ['Back', 'Spine'], ['Tray'], ['Booklet'], ['Booklet'], ['Medium'], ['Medium'], ['Medium'], ['Obi'], ['Front', 'Raw/Unedited'], ['Poster'])
+  const guess = (images: ReleaseImage[], o: { plastic: boolean; discs: number[] }) => images.map((im) => guessTarget(images, im, o))
 
-  it('gives every part of a plastic case one scan and the booklet all its pages', () => {
-    expect(guessTargets(all, { plastic: true, discs: [1, 2], filled: none })).toEqual([
-      'booklet', undefined, 'inlay', 'inlayInside', 'page', 'page', 'disc:1', 'disc:2', undefined, 'obi', undefined, undefined,
+  it('suggests the parts of a plastic case, and a disc for each label', () => {
+    const all = scans(['Front'], ['Front', 'Booklet'], ['Back', 'Spine'], ['Tray'], ['Booklet'], ['Medium', 'Raw/Unedited'], ['Medium'], ['Medium'], ['Medium'], ['Obi'], ['Front', 'Watermark'], ['Poster'])
+    expect(guess(all, { plastic: true, discs: [1, 2] })).toEqual([
+      'booklet', 'booklet', 'inlay', 'inlayInside', 'page', undefined, 'disc:1', 'disc:2', undefined, 'obi', undefined, undefined,
     ])
   })
 
   it('puts the front and back of a paper case on its one sheet', () => {
-    expect(guessTargets(scans(['Front'], ['Back'], ['Tray'], ['Back']), { plastic: false, discs: [1], filled: none })).toEqual(['jacket', 'jacket', undefined, undefined])
+    expect(guess(scans(['Front'], ['Back'], ['Tray']), { plastic: false, discs: [1] })).toEqual(['jacket', 'jacket', undefined])
   })
 
-  it('prefers the unfolded booklet cover to the front alone', () => {
-    expect(guessTargets(scans(['Front'], ['Front', 'Booklet']), { plastic: true, discs: [1], filled: none })).toEqual([undefined, 'booklet'])
-  })
-
-  it('leaves parts with an upload alone', () => {
-    const filled = filledTargets({
-      assets: [{ kind: 'front' }, { kind: 'disc', discNo: 1 }, { kind: 'cover' }] as AlbumDetail['assets'],
-      booklet: [{ imageUrl: '/x' }] as AlbumDetail['booklet'],
-    })
-    expect(guessTargets(all, { plastic: true, discs: [1, 2], filled })).toEqual([
-      undefined, undefined, 'inlay', 'inlayInside', undefined, undefined, 'disc:2', undefined, undefined, 'obi', undefined, undefined,
-    ])
+  it('knows the parts that have a picture', () => {
+    const assets = [{ kind: 'front' }, { kind: 'disc', discNo: 2 }, { kind: 'cover' }] as AlbumDetail['assets']
+    expect([...filledTargets({ assets })]).toEqual(['booklet', 'jacket', 'disc:2', 'cover'])
   })
 })
 

@@ -66,25 +66,45 @@ await step('details', async () => {
 })
 
 await step('import', async () => {
-  const button = card.locator('.btn.primary')
-  const count = Number((await button.textContent()).match(/\d+/)[0])
-  check(count >= 4, `only ${count} scans chosen`)
-  await button.click()
-  for (let i = 1; i <= count; i++) {
-    await page.waitForSelector(`dialog .chip:has-text("${i}")`, { timeout: 60000 })
-    const apply = page.locator('dialog .btn.primary:not([disabled])')
-    await apply.waitFor({ timeout: 30000 })
-    await page.waitForTimeout(400)
-    await shot('r3-cut' + i)
-    await apply.click()
-    await page.waitForFunction((i) => !document.querySelector('dialog[open] .chip')?.textContent.trim().startsWith(String(i)), i, { timeout: 60000 })
+  const whole = () => scanRequests.filter((u) => !/-250\.jpg|\/scans(\?|$)/.test(u))
+  check(!whole().length, 'a whole scan was fetched unasked: ' + whole()[0])
+  const dialog = page.getByRole('dialog', { name: '导入到哪里？' })
+  const cutter = page.locator('dialog.artwork-cropper')
+  const tile = (type) => card.locator('.rel-scan').filter({ has: page.locator(`.faint:text-matches("^${type}")`) }).first()
+  const place = async (type, target, name) => {
+    await tile(type).click()
+    await dialog.waitFor({ timeout: 60000 })
+    await page.waitForFunction(() => document.querySelector('.rel-full img')?.naturalWidth)
+    check((await dialog.locator('.btn.primary').getAttribute('data-target')) === target, `${type}: another part is suggested`)
+    await page.waitForTimeout(500)
+    await shot('r3-place-' + name)
+    await dialog.locator(`[data-target="${target}"]`).click()
+    await cutter.locator('.btn.primary:not([disabled])').waitFor({ timeout: 30000 })
   }
-  await page.waitForSelector(`text=已导入 ${count} 张扫描图`, { timeout: 30000 })
+  const cut = async () => {
+    await cutter.locator('.btn.primary').click()
+    await dialog.waitFor({ state: 'detached', timeout: 60000 })
+  }
+  await place('Back', 'inlay', 'back')
+  check(whole().length === 1, `${whole().length} whole scans fetched for one click`)
+  // cancelling the cut leads back to the question
+  await cutter.locator('button:has-text("取消上传")').click()
+  await cutter.waitFor({ state: 'detached' })
+  await dialog.locator('[data-target=inlay]:not([disabled])').click()
+  await cutter.locator('.btn.primary:not([disabled])').waitFor({ timeout: 30000 })
+  await shot('r3-cut')
+  await cut()
+  await tile('Back').locator('.rel-done:has-text("封底背卡")').waitFor()
+  for (const [type, target] of [['Front', 'booklet'], ['Medium', 'disc:1'], ['Booklet', 'page']]) {
+    if (!(await tile(type).count())) continue
+    await place(type, target, type.toLowerCase())
+    await cut()
+  }
+  await card.scrollIntoViewIfNeeded()
   const a = await album()
   const kinds = a.assets.map((x) => x.kind)
   console.log('assets', kinds.join(' '), 'pages', a.booklet.length, 'obi', a.packaging?.obiEnabled)
   for (const k of ['front', 'back', 'disc']) check(kinds.includes(k), `no ${k}`)
-  if (kinds.includes('obi')) check(a.packaging.obiEnabled, 'OBI left off')
   await shot('r4-imported')
 })
 
@@ -97,13 +117,8 @@ await step('credits', async () => {
   await shot('r5-credits')
 })
 
-await step('stop-and-unlink', async () => {
+await step('unlink', async () => {
   await page.goto(`${base}/album/${id}/edit`)
-  await card.locator('button:has-text("获取扫描图")').click()
-  // what is filled is not chosen again
-  const button = card.locator('.btn.primary')
-  await button.waitFor({ timeout: 30000 })
-  check(await button.isDisabled(), 'filled parts are chosen again')
   await card.locator('button:has-text("取消关联")').click()
   await card.locator('button:has-text("查找发行版本")').waitFor()
   const a = await album()

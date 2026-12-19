@@ -13,54 +13,34 @@ export const onlyDigital = (r: Pick<Release, 'media'>) => r.media.length > 0 && 
 const UNUSABLE = ['Raw/Unedited', 'Watermark', 'Matrix/Runout']
 
 /** The parts of the album that have an uploaded picture. */
-export function filledTargets(album: Pick<AlbumDetail, 'assets' | 'booklet'>): Set<ScanTarget> {
+export function filledTargets(album: Pick<AlbumDetail, 'assets'>): Set<ScanTarget> {
   const out = new Set<ScanTarget>()
   for (const a of album.assets) {
     if (a.kind === 'front' || a.kind === 'booklet_back') out.add('booklet').add('jacket')
     else if (a.kind === 'back') out.add('inlay').add('jacket')
     else if (a.kind === 'back_inside') out.add('inlayInside').add('jacketInside')
-    else if (a.kind === 'obi' || a.kind === 'slipcase') out.add(a.kind)
+    else if (a.kind === 'obi' || a.kind === 'slipcase' || a.kind === 'cover') out.add(a.kind)
     else if (a.kind === 'disc') out.add(`disc:${a.discNo ?? 1}`)
   }
-  if (album.booklet.some((p) => p.imageUrl)) out.add('page')
   return out
 }
 
-/**
- * Where each scan probably belongs, by the Cover Art Archive's types. Every part
- * gets one scan, the booklet pages all of theirs; parts in `filled` get none.
- */
-export function guessTargets(images: ReleaseImage[], o: { plastic: boolean; discs: number[]; filled: Set<ScanTarget> }): (ScanTarget | undefined)[] {
-  const used = new Set(o.filled)
-  const discs = o.discs.filter((no) => !used.has(`disc:${no}`))
-  const once = (t: ScanTarget) => {
-    if (used.has(t)) return undefined
-    used.add(t)
-    return t
+/** Where a scan probably belongs, by the Cover Art Archive's types: a suggestion. */
+export function guessTarget(images: ReleaseImage[], scan: ReleaseImage, o: { plastic: boolean; discs: number[] }): ScanTarget | undefined {
+  const usable = (im: ReleaseImage) => !im.types.some((x) => UNUSABLE.includes(x))
+  const is = (...names: string[]) => scan.types.some((x) => names.includes(x))
+  if (!usable(scan)) return undefined
+  if (is('Obi')) return 'obi'
+  if (is('Front')) return o.plastic ? 'booklet' : 'jacket'
+  if (is('Back')) return o.plastic ? 'inlay' : 'jacket'
+  if (is('Tray')) return o.plastic ? 'inlayInside' : undefined
+  if (is('Booklet', 'Liner')) return 'page'
+  if (is('Medium')) {
+    // the archive lists them in order
+    const no = o.discs[images.filter((im) => im.types.includes('Medium') && usable(im)).indexOf(scan)]
+    return no === undefined ? undefined : `disc:${no}`
   }
-  // a paper case is one sheet, of which the front and the back may be scanned apart
-  let paperBack = used.has('jacket')
-  // the unfolded cover, back and front on one scan, rather than the front alone
-  const unfolded = o.plastic && images.some(({ types }) => types.includes('Front') && types.includes('Booklet') && !types.some((x) => UNUSABLE.includes(x)))
-  return images.map(({ types }): ScanTarget | undefined => {
-    const is = (...names: string[]) => types.some((t) => names.includes(t))
-    if (is(...UNUSABLE)) return undefined
-    if (is('Obi')) return once('obi')
-    if (is('Front')) return unfolded && !is('Booklet') ? undefined : once(o.plastic ? 'booklet' : 'jacket')
-    if (is('Back')) {
-      if (o.plastic) return once('inlay')
-      if (paperBack) return undefined
-      paperBack = true
-      return 'jacket'
-    }
-    if (is('Tray')) return o.plastic ? once('inlayInside') : undefined
-    if (is('Booklet', 'Liner')) return o.filled.has('page') ? undefined : 'page'
-    if (is('Medium')) {
-      const no = discs.shift()
-      return no === undefined ? undefined : `disc:${no}`
-    }
-    return undefined
-  })
+  return undefined
 }
 
 /** Where to look for more scans: the album's VGMdb page, or else a search there. */

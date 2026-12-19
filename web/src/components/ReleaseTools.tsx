@@ -1,8 +1,8 @@
-import { Check, Download, ExternalLink, Images, RefreshCw, Search, Unlink } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Check, ExternalLink, Images, RefreshCw, Search, Unlink } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, scanUrl, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { useT } from '../i18n'
-import { filledTargets, guessTargets, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { filledTargets, guessTarget, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { tellsMore } from '../lib/releaseDate'
 import { allTitles } from '../lib/songTitles'
 import { UNKNOWN_LANG } from '../lyrics/langs'
@@ -10,18 +10,9 @@ import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
 import { toast } from '../store/ui'
 import { PickDialog } from './PickDialog'
-import { Select } from './Select'
 
-/** position of a picture in a series that is cut one after the other */
-export interface Batch {
-  current: number
-  total: number
-  /** the dialog was closed rather than the picture skipped: cut no more */
-  onStop: () => void
-}
-
-/** Cuts a scan and saves it; false when it was skipped. */
-export type ImportScan = (target: ScanTarget, file: File, batch: Batch) => Promise<boolean>
+/** Cuts a scan and saves it; false when that was cancelled or failed. */
+export type ImportScan = (target: ScanTarget, file: File) => Promise<boolean>
 
 /** values corrected in Liner; an empty one means the file's own */
 export interface MetaPatch {
@@ -296,7 +287,6 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
 function Scans({ album, release, onImport }: { album: AlbumDetail; release: Release; onImport: ImportScan }) {
   const t = useT()
   const [images, setImages] = useState<ReleaseImage[]>()
-  const [lists, setLists] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -305,7 +295,6 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
     setError('')
     try {
       setImages(await api.releaseScans(release.id, refetch))
-      setLists((n) => n + 1)
       if (refetch) toast(t('common.actions.refetched'), 'success')
     } catch (e) {
       if (refetch) toast((e as Error).message, 'error')
@@ -315,8 +304,8 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
     }
   }
 
-  const again = (importing: boolean) => (
-    <button type="button" className="btn ghost sm" disabled={busy || importing} onClick={() => void load(1)}>
+  const again = (
+    <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void load(1)}>
       {busy ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
     </button>
   )
@@ -334,10 +323,13 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
       ) : images.length === 0 ? (
         <>
           <p className="faint ed-hint">{t('packaging.release.scansNone')}</p>
-          {again(false)}
+          {again}
         </>
       ) : (
-        <ScanPicker key={lists} album={album} release={release} images={images} onImport={onImport} again={again} />
+        <>
+          <ScanPicker album={album} release={release} images={images} onImport={onImport} />
+          {again}
+        </>
       )}
       <p className="faint ed-hint rel-vgmdb">
         {t('packaging.release.vgmdbHint')}{' '}
@@ -349,34 +341,27 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   )
 }
 
-/** Says what each scan is for and imports the chosen ones. */
-function ScanPicker({
-  album,
-  release,
-  images,
-  onImport,
-  again,
-}: {
-  album: AlbumDetail
-  release: Release
-  images: ReleaseImage[]
-  onImport: ImportScan
-  /** the button that lists the scans anew */
-  again: (importing: boolean) => React.ReactNode
-}) {
+/** The scans as thumbnails: clicking one downloads the whole picture, then asks which part it is of. */
+function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; release: Release; images: ReleaseImage[]; onImport: ImportScan }) {
   const t = useT()
   const plastic = useMemo(() => caseArt(packAlbum(album)).hasPlasticShell, [album])
   const discs = album.discs.map((d) => d.no)
-  // the guess is made once: importing fills parts, which must not change it
-  const [targets, setTargets] = useState(() => guessTargets(images, { plastic, discs, filled: filledTargets(album) }))
-  const [progress, setProgress] = useState<{ current: number; total: number }>()
-  const chosen = targets.flatMap((target, i) => (target ? [{ target, i }] : []))
+  const filled = filledTargets(album)
+  const [loading, setLoading] = useState<string>()
+  const [opened, setOpened] = useState<{ image: ReleaseImage; data: Blob; url: string }>()
+  const [importing, setImporting] = useState<ScanTarget>()
+  /** where each scan went, by file */
+  const [done, setDone] = useState<Record<string, ScanTarget>>({})
+  const download = useRef<AbortController>(undefined)
+  useEffect(() => () => download.current?.abort(), [])
+  useEffect(() => () => void (opened && URL.revokeObjectURL(opened.url)), [opened])
 
   const label = (target: ScanTarget) => {
     const no = targetDisc(target)
     if (no !== undefined) return discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')
     return t(`packaging.sheets.names.${target as Exclude<ScanTarget, `disc:${number}`>}`)
   }
+  const caption = (im: ReleaseImage) => [im.types.join(', '), im.comment].filter(Boolean).join(' · ')
   const options: ScanTarget[] = [
     'cover',
     ...(plastic ? (['booklet', 'inlay', 'inlayInside'] as const) : (['jacket', 'jacketInside'] as const)),
@@ -385,58 +370,99 @@ function ScanPicker({
     'obi',
     'slipcase',
   ]
+  const suggested = opened && guessTarget(images, opened.image, { plastic, discs })
 
-  const run = async () => {
-    let done = 0
-    let stopped = false
-    for (const [n, { target, i }] of chosen.entries()) {
-      const at = { current: n + 1, total: chosen.length }
-      setProgress(at)
-      try {
-        const res = await fetch(scanUrl(release.id, images[i].file))
-        if (!res.ok) throw new Error(t('common.errors.scansFailed'))
-        const data = await res.blob()
-        const file = new File([data], `${images[i].types.join(', ') || t('packaging.release.scans')} · ${label(target)}`, { type: data.type })
-        if (await onImport(target, file, { ...at, onStop: () => (stopped = true) })) {
-          done++
-          setTargets((list) => list.map((x, k) => (k === i ? undefined : x)))
-        }
-      } catch (e) {
-        toast((e as Error).message, 'error')
-      }
-      if (stopped) break
+  // another scan clicked meanwhile takes the place of the one being downloaded
+  const open = async (image: ReleaseImage) => {
+    download.current?.abort()
+    const ctl = (download.current = new AbortController())
+    setLoading(image.file)
+    try {
+      const res = await fetch(scanUrl(release.id, image.file), { signal: ctl.signal })
+      if (!res.ok) throw new Error(t('common.errors.scansFailed'))
+      const data = await res.blob()
+      setOpened({ image, data, url: URL.createObjectURL(data) })
+    } catch (e) {
+      if (!ctl.signal.aborted) toast((e as Error).message, 'error')
+    } finally {
+      if (!ctl.signal.aborted) setLoading(undefined)
     }
-    setProgress(undefined)
-    if (done) toast(t('packaging.release.imported', { count: done }), 'success')
+  }
+
+  // the question stays open behind the cutter: cancelling there leads back to it
+  const place = async (target: ScanTarget) => {
+    const { image, data } = opened!
+    setImporting(target)
+    try {
+      const file = new File([data], `${caption(image) || t('packaging.release.scans')} · ${label(target)}`, { type: data.type })
+      if (!(await onImport(target, file))) return
+      setDone((d) => ({ ...d, [image.file]: target }))
+      setOpened(undefined)
+      toast(t('packaging.release.imported', { part: label(target) }), 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setImporting(undefined)
+    }
   }
 
   return (
     <>
       <p className="faint ed-hint">{t('packaging.release.scansHint')}</p>
       <div className="rel-scans">
-        {images.map((im, i) => (
-          <div key={im.file} className={'rel-scan' + (targets[i] ? ' on' : '')}>
-            <a href={scanUrl(release.id, im.file)} target="_blank" rel="noreferrer">
+        {images.map((im) => (
+          <button key={im.file} type="button" className="rel-scan" disabled={!!importing} onClick={() => void open(im)}>
+            <span className="rel-thumb">
               <img src={scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
-            </a>
-            <span className="faint">{[im.types.join(', '), im.comment].filter(Boolean).join(' · ')}</span>
-            <Select<ScanTarget | ''>
-              aria-label={t('packaging.release.target', { no: i + 1 })}
-              value={targets[i] ?? ''}
-              disabled={!!progress}
-              onChange={(v) => setTargets(targets.map((x, k) => (k === i ? v || undefined : x)))}
-              options={[{ value: '' as const, label: t('packaging.release.skip') }, ...options.map((value) => ({ value, label: label(value) }))]}
-            />
-          </div>
+              {loading === im.file && (
+                <span className="rel-loading" role="status">
+                  <span className="spinner" /> {t('packaging.release.downloading')}
+                </span>
+              )}
+            </span>
+            <span className="faint">{caption(im) || t('packaging.release.scans')}</span>
+            {done[im.file] && (
+              <span className="rel-done">
+                <Check size={13} /> {label(done[im.file])}
+              </span>
+            )}
+          </button>
         ))}
       </div>
-      <div className="rel-actions">
-        <button type="button" className="btn sm primary" disabled={!chosen.length || !!progress} onClick={() => void run()}>
-          {progress ? <span className="spinner" /> : <Download size={14} />}{' '}
-          {progress ? t('packaging.cropper.batchProgress', progress) : t('packaging.release.import', { count: chosen.length })}
-        </button>
-        {again(!!progress)}
-      </div>
+      <PickDialog
+        open={!!opened}
+        label={t('packaging.release.place')}
+        title={t('packaging.release.place')}
+        subtitle={(opened && caption(opened.image)) || t('packaging.release.scans')}
+        onClose={() => setOpened(undefined)}
+        head={
+          opened && (
+            <a className="rel-full" href={scanUrl(release.id, opened.image.file)} target="_blank" rel="noreferrer">
+              <img src={opened.url} alt={caption(opened.image)} />
+            </a>
+          )
+        }
+      >
+        {options.map((target) => (
+          <button
+            key={target}
+            type="button"
+            className={'btn rel-target' + (target === suggested ? ' primary' : '')}
+            data-target={target}
+            disabled={!!importing}
+            onClick={() => void place(target)}
+          >
+            <span>
+              {importing === target && <span className="spinner" />} {label(target)}
+            </span>
+            {(target === suggested || filled.has(target)) && (
+              <small>
+                {[target === suggested && t('packaging.release.suggested'), filled.has(target) && t('packaging.release.filled')].filter(Boolean).join(' · ')}
+              </small>
+            )}
+          </button>
+        ))}
+      </PickDialog>
     </>
   )
 }

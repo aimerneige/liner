@@ -68,7 +68,7 @@ import { CoverFinder } from './CoverFinder'
 import { ExtrasEditor } from './ExtrasEditor'
 import { FoldHint, OpeningSelect, PagesEditor, type PagesHandle } from './PagesEditor'
 import { PhotoManager } from './PhotoManager'
-import { ReleaseTools, type Batch, type ImportScan, type MetaPatch } from './ReleaseTools'
+import { ReleaseTools, type ImportScan, type MetaPatch } from './ReleaseTools'
 import { targetDisc } from '../lib/release'
 import './editor.css'
 import { Select } from './Select'
@@ -137,8 +137,8 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   // scans of the MusicBrainz release go through the same cutting as uploads
   const art = useRef<ArtHandle>(null)
   const booklet = useRef<PagesHandle>(null)
-  const importScan: ImportScan = async (target, file, batch) => {
-    if (target === 'page') return booklet.current!.add([file], batch)
+  const importScan: ImportScan = async (target, file) => {
+    if (target === 'page') return booklet.current!.add(file)
     const optional = target === 'obi' || target === 'slipcase' ? target : undefined
     const turnOn = optional && !album.packaging?.[optional === 'obi' ? 'obiEnabled' : 'slipcaseEnabled']
     if (turnOn) {
@@ -146,7 +146,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
       // cutting needs the part drawn
       await new Promise((r) => setTimeout(r, 50))
     }
-    const saved = await art.current!.add(target, file, batch)
+    const saved = await art.current!.add(target, file)
     if (turnOn && !saved) await art.current!.toggle(optional, false)
     return saved
   }
@@ -475,29 +475,29 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       await onChanged()
     })
 
-  const uploadCover = (file: File, batch?: Batch) =>
+  const uploadCover = (file: File) =>
     run('cover', async () => {
-      const res = await crop({ source: await readArtwork(file), name: file.name, ...batch })
+      const res = await crop({ source: await readArtwork(file), name: file.name })
       if (!res) return false
       await api.uploadAsset(album.id, 'cover', await dataBlob(res))
       await coverChanged(res)
     })
 
-  const uploadDisc = (no: number, file: File, batch?: Batch) =>
+  const uploadDisc = (no: number, file: File) =>
     run('disc' + no, async () => {
-      const res = await crop({ source: await readArtwork(file), name: file.name, round: true, ...batch })
+      const res = await crop({ source: await readArtwork(file), name: file.name, round: true })
       if (!res) return false
       await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
       if (album.packaging?.discCoverFill?.[String(no)]) await setDiscCoverFill(no, false)
       await onChanged()
     })
 
-  const upload = (kind: SheetKind, file: File, batch?: Batch) =>
+  const upload = (kind: SheetKind, file: File) =>
     run(kind, async () => {
       const source = await readArtwork(file)
       const sheet = getSheet(kind, pack)
       const stacked = kind === 'booklet' && album.packaging?.bookletOpens === 'top' && album.packaging.bookletFormat !== 'sheet'
-      const res = await cut({ source, name: file.name, sheet, stacked, ...batch })
+      const res = await cut({ source, name: file.name, sheet, stacked })
       if (!res) return false
       await saveCut(kind, res)
     })
@@ -537,10 +537,10 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     })
 
   useImperativeHandle(handle, () => ({
-    add: (target, file, batch) => {
+    add: (target, file) => {
       const no = targetDisc(target)
-      if (no !== undefined) return uploadDisc(no, file, batch)
-      return target === 'cover' ? uploadCover(file, batch) : upload(target as SheetKind, file, batch)
+      if (no !== undefined) return uploadDisc(no, file)
+      return target === 'cover' ? uploadCover(file) : upload(target as SheetKind, file)
     },
     toggle,
   }))

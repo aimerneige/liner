@@ -9,7 +9,6 @@ import type { Sheet } from '../packaging/sheets'
 import type { BookletFormat, BookletOpening } from '../packaging/types'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
-import type { Batch } from './ReleaseTools'
 import { Select } from './Select'
 import { dataBlob, useSheetCutter } from './useCropper'
 
@@ -35,8 +34,8 @@ export function FoldHint({ format, top }: { format: BookletFormat; top: boolean 
 }
 
 export interface PagesHandle {
-  /** cuts scans into pages and adds them; false when none was */
-  add: (files: File[], batch: Batch) => Promise<boolean>
+  /** cuts a release's scan into pages and adds them; false when none was */
+  add: (scan: File) => Promise<boolean>
 }
 
 interface Props {
@@ -88,15 +87,15 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
     }
   }
 
-  const addImages = async (files: File[], batch?: Batch) => {
+  const addImages = async (files: File[], scan = false) => {
     setBusy(true)
     let added = 0
     try {
       for (const [i, f] of files.entries()) {
         const source = await readArtwork(f)
         let parts: Blob[] = [f]
-        if (cropping || batch) {
-          const res = await cut({ source, name: f.name, sheet, stacked, current: i + 1, total: files.length, ...batch })
+        if (cropping || scan) {
+          const res = await cut({ source, name: f.name, sheet, stacked, current: i + 1, total: files.length })
           parts = await Promise.all((res?.parts ?? []).map(dataBlob))
         }
         for (const file of parts) {
@@ -104,7 +103,7 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
           added++
         }
       }
-      if (added && !batch) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
+      if (added && !scan) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -112,7 +111,7 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
     }
     return added > 0
   }
-  useImperativeHandle(handle, () => ({ add: addImages }))
+  useImperativeHandle(handle, () => ({ add: (scan) => addImages([scan], true) }))
 
   /** asks first: an uploaded scan is gone for good once deleted */
   const remove = async (p: BookletPage) => {

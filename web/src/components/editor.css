@@ -786,27 +786,72 @@
   gap: 6px;
   min-width: 0;
   font-size: 12px;
+  text-align: start;
   overflow-wrap: anywhere;
 }
-.rel-scan > a {
+.rel-thumb {
+  position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 8px;
   overflow: hidden;
   background: var(--well);
 }
-.rel-scan.on > a {
+.rel-scan:is(:hover, :focus-visible):not(:disabled) .rel-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.rel-scan img {
+.rel-thumb img {
   max-width: 100%;
   max-height: 100%;
 }
-.rel-scan .ui-select {
-  width: 100%;
-  margin-top: auto;
+.rel-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  text-align: center;
+  background: rgb(var(--surface) / 0.82);
+}
+.rel-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+}
+.rel-done svg {
+  flex: none;
+}
+.rel-full {
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--well);
+}
+.rel-full img {
+  max-width: 100%;
+  max-height: min(42vh, 360px);
+}
+.rel-target {
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  white-space: normal;
+}
+.rel-target small {
+  font-size: 11px;
+  opacity: 0.75;
 }
 .rel-vgmdb a {
   color: var(--accent-fg);

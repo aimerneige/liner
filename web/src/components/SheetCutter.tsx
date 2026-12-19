@@ -20,8 +20,6 @@ export interface CutRequest {
   /** position in a batch (booklet pages) */
   current?: number
   total?: number
-  /** closing the dialog ends the batch; skipping goes on with the next picture */
-  onStop?: () => void
 }
 
 type Box = { width: number; height: number }
@@ -41,7 +39,7 @@ const MIN_HEIGHT = 0.05
  * quarter anticlockwise so they lie side by side, while the view is turned
  * back a quarter: the scan is seen as it is, its folds running across.
  */
-export function SheetCutter({ source, name, stacked: likelyStacked = false, sheet, initial, current = 1, total = 1, onStop, onComplete }: CutRequest & {
+export function SheetCutter({ source, name, stacked: likelyStacked = false, sheet, initial, current = 1, total = 1, onComplete }: CutRequest & {
   onComplete: (cut: SheetCut | null) => void
 }) {
   const t = useT()
@@ -226,7 +224,6 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
       onCancel={(event) => {
         event.preventDefault()
         event.stopPropagation()
-        onStop?.()
         onComplete(null)
       }}
     >
@@ -240,10 +237,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
             {t('packaging.cropper.batchProgress', { current, total })}
           </span>
         )}
-        <button type="button" className="icon-btn sm" aria-label={t('packaging.cropper.closeAria')} onClick={() => {
-          onStop?.()
-          onComplete(null)
-        }}>
+        <button type="button" className="icon-btn sm" aria-label={t('packaging.cropper.closeAria')} onClick={() => onComplete(null)}>
           <X size={18} />
         </button>
       </header>
