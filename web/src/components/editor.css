@@ -840,7 +840,7 @@
   max-width: 100%;
   max-height: min(42vh, 360px);
 }
-.rel-target {
+.btn.rel-target {
   flex-direction: column;
   gap: 2px;
   height: auto;
