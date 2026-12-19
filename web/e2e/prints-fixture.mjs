@@ -132,11 +132,14 @@ try {
   assert.ok(!(await disc.textContent()).includes(album.artist))
   assert.equal(await page.locator('.jc-cover, .jc-lid-in-paper, .jc-insert, .jc-tray-insert, .jc-spine-paper, .jc-spine-inside, .jc-obi, .jc-booklet-edge').count(), 0)
   assert.equal(await page.locator('[data-spine="' + id + '"] .spine-paper').count(), 0)
+  const tray = page.locator('.jc .jc-tray').first()
+  assert.equal(await tray.evaluate(el => getComputedStyle(el, '::after').content), 'none')
+  assert.equal(await tray.locator('[data-mesh="discDataSide"]').count(), 1)
   if (out) {
-    for (const label of ['正面', '打开']) {
+    for (const [label, side] of [['正面', 'front'], ['背面', 'back'], ['打开', 'open']]) {
       await page.click(`.cv-views button:has-text("${label}")`)
       await page.waitForTimeout(900)
-      await page.screenshot({ path: out + (label === '正面' ? '/blank-front.png' : '/blank-open.png') })
+      await page.screenshot({ path: out + '/blank-' + side + '.png' })
     }
   }
   await page.goto(base + '/album/' + id + '/edit')

@@ -486,6 +486,8 @@ export function JewelCase({
 
   const isSleeve = art.caseType === 'sleeve'
   const isDigipak = art.caseType === 'digipak'
+  const clearLid = art.hasPlasticShell && !art.frontCover && !art.insideFrontCover
+  const clearBack = art.hasPlasticShell && art.trayType === 'clear' && !art.backInlay && !art.innerInlay
   const isFatbox = art.caseType === 'fatbox'
 
   // Each flip tray holds two discs back to back. Only an occupied opposite
@@ -504,6 +506,7 @@ export function JewelCase({
       playing={playing}
       hidden={isHidden(index)}
       flip={opposite !== undefined}
+      showReverse={clearBack && opposite === undefined}
       sleeve={isSleeve}
       onDisc={clickable(index)}
       onReturn={returnable(index)}
@@ -541,6 +544,8 @@ export function JewelCase({
           data-mesh="jewelCase"
           data-case-type={art.caseType}
           data-tray-type={art.trayType}
+          data-clear-lid={clearLid || undefined}
+          data-clear-back={clearBack || undefined}
           className={'jc' + (hideObi ? ' obi-off' : '') + (art.slipcase ? ' has-slip' : '') + (hideSlipcase ? ' slip-off' : '') + (open ? ' is-open' : '')}
           initial={false}
           animate={body}
@@ -556,7 +561,7 @@ export function JewelCase({
           {/* back base: back inlay / printed cardboard back */}
           <div className="jc-face jc-rear" data-mesh="backBase">
             {art.backInlay && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
-            {art.hasPlasticShell && <div className="jc-rear-creases" aria-hidden="true" />}
+            {art.hasPlasticShell && art.backInlay && <div className="jc-rear-creases" aria-hidden="true" />}
             {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
             {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
             <div className="jc-glare" />
@@ -804,11 +809,22 @@ function Corners({ side, label, onTurn }: { side: 'left' | 'right'; label: strin
   )
 }
 
+function DiscDataSide({ format }: { format: DiscFormat }) {
+  return (
+    <div className="cd cd-read-side" data-mesh="discDataSide" data-format={format} aria-hidden="true">
+      <div className="cd-substrate" />
+      <div className="cd-ring" />
+      <div className="cd-hub" />
+    </div>
+  )
+}
+
 /** a disc in its moulded well (with moulded rim & 12-tooth rosette hub, or paper sleeve pocket) */
 function DiscWell({
   art,
   format,
   oppositeFormat,
+  showReverse,
   index,
   selected,
   playing,
@@ -820,6 +836,7 @@ function DiscWell({
 }: {
   art: DiscArtwork
   format?: DiscFormat
+  showReverse: boolean
   oppositeFormat?: DiscFormat
   index: number
   selected: boolean
@@ -833,13 +850,8 @@ function DiscWell({
   const t = useT()
   return (
     <div className="jc-well" data-mesh="discWell">
-      {hidden && oppositeFormat && (
-        <div className="cd cd-read-side" data-mesh="discDataSide" data-format={oppositeFormat} aria-hidden="true">
-          <div className="cd-substrate" />
-          <div className="cd-ring" />
-          <div className="cd-hub" />
-        </div>
-      )}
+      {hidden && oppositeFormat && <DiscDataSide format={oppositeFormat} />}
+      {showReverse && !hidden && <DiscDataSide format={format ?? 'cd'} />}
       {!sleeve && (
         <>
           <TrayRim flip={flip} />

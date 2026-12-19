@@ -71,7 +71,7 @@
     var(--rail) top / 100% 2.8% no-repeat,
     var(--rail) bottom / 100% 2.8% no-repeat,
     linear-gradient(90deg, #f8ffff69, #020f1b9c .42%, #fff5 1.2%, transparent 2% 98%, #f6ffff78 98.6%, #030d1b80 99.6%, #fff8),
-    linear-gradient(130deg, #fff3, #01071757), var(--tray-plastic);
+    var(--rear-tint, linear-gradient(130deg, #fff3, #01071757)), var(--tray-plastic);
   border-radius: 3px;
   overflow: hidden;
   box-shadow:
@@ -676,6 +676,26 @@
   opacity: var(--lid-shade, 0);
 }
 .jc-leaf-face.front::after { left: 0 }
+
+/* Clear panels catch highlights at the moulded edges without tinting the disc. */
+.jc[data-clear-lid] :is(.jc-tray, .jc-leaf-face.front)::after { content: none }
+.jc[data-clear-lid] .jc-lid .jc-glare,
+.jc[data-clear-back] .jc-rear .jc-glare {
+  background: linear-gradient(117deg, transparent calc(var(--reflect) - 9%),
+    #f5fcff14 var(--reflect), transparent calc(var(--reflect) + 1%));
+}
+.jc[data-clear-back] .jc-rear { --rear-tint: linear-gradient(transparent, transparent) }
+
+/* The fixed tray shares a 3D context with the disc. Keep the moulding visible
+   from either side, but cull the two disc faces independently as the case turns. */
+.jc[data-clear-back] .jc-tray,
+.jc[data-clear-back] .jc-tray .jc-well > :is(.jc-tray-ring, .jc-hub-seat, .jc-disc-edge) {
+  backface-visibility: visible;
+}
+.jc[data-clear-back] .jc-tray .cd-read-side {
+  transform: translateZ(calc(var(--rim-depth) * .4)) rotateY(180deg);
+}
+.jc[data-clear-back] .jc-tray::after { backface-visibility: hidden }
 .jc[data-case-type='digipak'] .jc-tray,
 .jc[data-case-type='sleeve'] .jc-tray {
   border-radius: 2px;

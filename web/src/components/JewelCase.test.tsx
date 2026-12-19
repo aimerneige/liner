@@ -23,3 +23,24 @@ it.each(['front', 'open'] as const)('keeps the plastic and disc but no printed p
   expect(label?.textContent).not.toContain(art.artist)
   expect(html).not.toContain('Open booklet')
 })
+
+it('shows the data side through an empty clear tray only while the disc is seated', () => {
+  const art = caseArt(packAlbum({
+    id: 'clear', name: 'Glass', artist: 'River', songCount: 1, duration: 240,
+    starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover',
+    packaging: { blankPanels: ['back', 'back_inside'], trayType: 'clear', discFormats: { 1: 'dvd' } },
+  }))
+  function rear(patch: Partial<typeof art> = {}, hiddenDisc?: number) {
+    const html = renderToStaticMarkup(
+      <JewelCase height={400} view="back" art={{ ...art, ...patch }} title={art.title} playing={false} hiddenDisc={hiddenDisc} />,
+    )
+    return new DOMParser().parseFromString(html, 'text/html')
+  }
+  const dom = rear()
+  expect(dom.querySelector('[data-clear-back] .jc-tray .cd-read-side')?.getAttribute('data-format')).toBe('dvd')
+  expect(dom.querySelector('.jc-rear-creases, [data-clear-lid]')).toBeNull()
+  expect(rear({}, 0).querySelector('.cd-read-side')).toBeNull()
+  for (const patch of [{ trayType: 'solid' as const }, { backInlay: '/outer' }, { innerInlay: '/inner' }, { hasPlasticShell: false }]) {
+    expect(rear(patch).querySelector('[data-clear-back], .cd-read-side')).toBeNull()
+  }
+})
