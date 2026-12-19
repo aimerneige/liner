@@ -12,9 +12,10 @@ import (
 // Answers of outside catalogues are kept in Liner's database and cache folder so picking,
 // re-picking and "fetch all" do not ask again for the same thing.
 const (
-	remoteSearchTTL      = 30 * 24 * time.Hour // a catalogue's pictures rarely change
-	remoteEmptySearchTTL = 3 * 24 * time.Hour  // what is missing may appear soon
-	remoteImageIdle      = 90 * 24 * time.Hour // pictures unused this long are dropped
+	remoteSearchTTL      = 180 * 24 * time.Hour // what a catalogue says rarely changes
+	remoteEmptySearchTTL = 3 * 24 * time.Hour   // what is missing may appear soon
+	remoteSearchKeep     = 2 * remoteSearchTTL  // expired answers stay this long, for when a catalogue cannot be reached
+	remoteImageIdle      = 180 * 24 * time.Hour // pictures unused this long are dropped
 )
 
 type cachedCandidates[T any] struct {
@@ -67,12 +68,12 @@ func (s *Server) cachedPicture(ctx context.Context, raw string, download func(co
 	return data, mime, nil
 }
 
-// pruneRemoteCache drops expired searches and long-unused pictures, now and
+// pruneRemoteCache drops long-expired searches and long-unused pictures, now and
 // then once a day.
 func (s *Server) pruneRemoteCache() {
 	for {
 		now := time.Now().UTC()
-		if err := store.PruneRemoteCache(s.db, s.files.Remote, now.Add(-remoteSearchTTL), now.Add(-remoteImageIdle)); err != nil {
+		if err := store.PruneRemoteCache(s.db, s.files.Remote, now.Add(-remoteSearchKeep), now.Add(-remoteImageIdle)); err != nil {
 			log.Printf("prune remote cache: %v", err)
 		}
 		time.Sleep(24 * time.Hour)

@@ -83,8 +83,11 @@ func TestArtistLookupsAreCachedInDatabase(t *testing.T) {
 		t.Fatalf("foreign host: %d", w.Code)
 	}
 
-	// an expired answer is refreshed, and still used while Deezer is down
-	s.db.Model(&store.RemoteSearch{}).Where("1 = 1").Update("fetched_at", time.Now().Add(-2*remoteSearchTTL))
+	// an expired answer outlives pruning, is refreshed, and still used while Deezer is down
+	s.db.Model(&store.RemoteSearch{}).Where("1 = 1").Update("fetched_at", time.Now().Add(-remoteSearchTTL-48*time.Hour))
+	if err := store.PruneRemoteCache(s.db, s.files.Remote, time.Now().Add(-remoteSearchKeep), time.Now().Add(-remoteImageIdle)); err != nil {
+		t.Fatal(err)
+	}
 	down.Store(true)
 	if cs, err := s.artistCandidates(ctx, "YOASOBI"); err != nil || len(cs) != 1 {
 		t.Fatalf("stale fallback %+v %v", cs, err)
@@ -96,7 +99,7 @@ func TestArtistLookupsAreCachedInDatabase(t *testing.T) {
 
 	// pruning drops long-unused pictures
 	s.db.Model(&store.RemoteImage{}).Where("1 = 1").Update("used_at", time.Now().Add(-2*remoteImageIdle))
-	if err := store.PruneRemoteCache(s.db, s.files.Remote, time.Now().Add(-remoteSearchTTL), time.Now().Add(-remoteImageIdle)); err != nil {
+	if err := store.PruneRemoteCache(s.db, s.files.Remote, time.Now().Add(-remoteSearchKeep), time.Now().Add(-remoteImageIdle)); err != nil {
 		t.Fatal(err)
 	}
 	var n int64
