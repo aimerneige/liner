@@ -8,11 +8,14 @@ const { page, shot, step, finish } = await start()
 await mockLyrics(page)
 const time = (i) => `[${String(Math.floor((i * 4) / 60)).padStart(2, '0')}:${String((i * 4) % 60).padStart(2, '0')}.00]`
 const synced = Array.from({ length: 60 }, (_, i) => time(i) + ['預覧の歌詞が流れる', '二行目の言葉'][i % 2]).join('\n')
+const translation = '[00:00.000]预览译文'
+const romaji = '[00:00.000]preview'
+const credits = 'NetEase #42 · 翻译: Tester'
 await page.route('**/api/lyrics/search?*', (route) =>
   route.fulfill({
     json: {
       candidates: [
-        { key: 'lrclib:1', provider: 'lrclib', id: '1', title: '候補の歌', artist: 'Someone', album: 'A', duration: 0, instrumental: false, synced, wordSynced: false, score: 90 },
+        { key: 'lrclib:1', provider: 'lrclib', id: '1', title: '候補の歌', artist: 'Someone', album: 'A', duration: 0, instrumental: false, synced, translation, translationLang: 'zh-CN', romaji, credits, wordSynced: false, score: 90 },
       ],
     },
   }),
@@ -22,6 +25,12 @@ await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) => {
   if (route.request().method() !== 'PUT' && route.request().method() !== 'POST') return route.fallback()
   saved++
   const body = route.request().postDataJSON()
+  assert.equal(body.source, 'lrclib')
+  assert.equal(body.sourceId, '1')
+  assert.equal(body.content, synced)
+  assert.deepEqual(body.translations, [{ lang: 'zh-CN', content: translation }])
+  assert.equal(body.romaji, romaji)
+  assert.equal(body.credits, credits)
   return route.fulfill({ json: { ...body, found: true, stored: true, updatedAt: new Date().toISOString() } })
 })
 await login(page)

@@ -91,8 +91,8 @@ type neLyric struct {
 }
 
 var (
-	reLRCStamp = regexp.MustCompile(`\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]`)
-	reYRCLine  = regexp.MustCompile(`^\[\d+,\d+\]`)
+	reLRCStamp = regexp.MustCompile(`^\[(\d{1,3}):([0-5]?\d)(?:[.:](\d{1,3}))?\]`)
+	reYRCLine  = regexp.MustCompile(`^\[(\d+),\d+\]`)
 	reYRCWord  = regexp.MustCompile(`\(\d+,(\d+)(?:,\d+)?\)`)
 )
 
@@ -184,6 +184,15 @@ func (p *NetEase) lyric(ctx context.Context, id int64) (*neLyric, error) {
 	return l, nil
 }
 
+func hasLRCStamp(src string) bool {
+	for line := range strings.SplitSeq(src, "\n") {
+		if reLRCStamp.MatchString(strings.TrimSpace(strings.TrimPrefix(line, "\uFEFF"))) {
+			return true
+		}
+	}
+	return false
+}
+
 func (l *neLyric) candidate(s neSong) *Candidate {
 	id := strconv.FormatInt(s.ID, 10)
 	c := &Candidate{
@@ -197,7 +206,7 @@ func (l *neLyric) candidate(s neSong) *Candidate {
 		c.Synced = l.yrc
 		c.Translation = firstNonEmpty(l.ytlrc, l.tlyric)
 		c.Romaji = firstNonEmpty(l.yromalrc, l.romalrc)
-	case reLRCStamp.MatchString(l.lrc):
+	case hasLRCStamp(l.lrc):
 		c.Synced = l.lrc
 	default:
 		c.Plain = l.lrc

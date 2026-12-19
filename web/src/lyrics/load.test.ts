@@ -21,6 +21,16 @@ describe('buildLyrics', () => {
     expect(ly.lines[1].romanization).toBeUndefined()
   })
 
+  it('keeps gaps in aligned translations and romaji even between closely spaced lines', () => {
+    const content = '[00:01.23]<00:01.23>あ<00:01.37>お\n[00:01.57]空\n[00:03.00]光'
+    const translation = { lang: 'zh-CN', content: '[00:01.230]蓝\n[00:01.570]\n[00:03.000]光芒' }
+    const romaji = '[00:01.230]ao\n[00:01.570]\n[00:03.000]hikari'
+    const ly = buildLyrics({ ...base, content, romaji }, 0, translation)!
+    expect(ly.lines.map((l) => l.translation)).toEqual(['蓝', undefined, '光芒'])
+    expect(ly.lines.map((l) => l.romanization)).toEqual(['ao', undefined, 'hikari'])
+    expect(ly.lines[0].words.map((w) => w.start)).toEqual([1.23, 1.37])
+  })
+
   it('shows a saved translation in place of the one inside the lyric file', () => {
     const content = '[00:01.00]Hello\n[00:01.00]你好'
     expect(buildLyrics({ ...base, content })!.lines[0].translation).toBe('你好')

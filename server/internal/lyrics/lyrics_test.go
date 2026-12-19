@@ -76,7 +76,7 @@ func TestHasWordSyncedYRC(t *testing.T) {
 
 func TestNetEaseTiming(t *testing.T) {
 	s := neSong{Title: "Song", Artist: "Artist"}
-	plain := "[ti:Song]\n[ar:Artist]\n[00:72]invalid\nno timing"
+	plain := "[ti:Song]\n[ar:Artist]\n[00:72]invalid\nno timing [01:34]"
 	lrc := "[00:01.20]first\n[00:04]second"
 	yrc := "[1200,500](1200,200,0)fi(1400,300,0)rst"
 	a := (&neLyric{lrc: plain}).candidate(s)

@@ -86,6 +86,7 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 		}
 		all = append(all, results[i]...)
 	}
+	enrichLRCLIB(all)
 	if !failed {
 		s.mu.Lock()
 		if len(s.cache) > 2000 {

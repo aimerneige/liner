@@ -12,22 +12,19 @@ export function lineTag(start: number) {
 }
 
 /**
- * A translation saved line for line (AI results, the line editor) has exactly
+ * A translation or romaji saved line for line (including cross-source matches) has
  * one row per vocal line, at that line's time; a row may be empty. Matching by
  * position preserves simultaneous voices and works even if a plain lyric's
  * estimated timing changes. Anything else is matched by time.
  */
-function mergeTranslation(base: Lyrics, src: string): Lyrics {
-  const rows = src.split(/\r?\n/)
-  if (rows.length !== base.lines.length || !rows.every((row, i) =>
-    base.format === 'text' ? /^\[\d+:\d+\.\d+\]/.test(row) : row.startsWith(lineTag(base.lines[i].start)),
-  )) return mergeSecondary(base, src, 'translation')
-  const lines = base.lines.map((l, i) => ({ ...l, translation: l.translation || rows[i].slice(rows[i].indexOf(']') + 1).trim() || undefined }))
-  return { ...base, lines, hasTranslation: lines.some((l) => l.translation) }
-}
-
-/** Attach a secondary line-synced lyric (translation / romaji) by nearest start time. */
 export function mergeSecondary(base: Lyrics, src: string, field: 'translation' | 'romanization'): Lyrics {
+  const rows = src.split(/\r?\n/)
+  if (rows.length === base.lines.length && rows.every((row, i) =>
+    base.format === 'text' && field === 'translation' ? /^\[\d+:\d+\.\d+\]/.test(row) : row.startsWith(lineTag(base.lines[i].start)),
+  )) {
+    const lines = base.lines.map((l, i) => ({ ...l, [field]: l[field] || rows[i].slice(rows[i].indexOf(']') + 1).trim() || undefined }))
+    return { ...base, lines, hasTranslation: lines.some((l) => l.translation) }
+  }
   let extra: Lyrics
   try {
     extra = parseLyrics('x.lrc', src)
@@ -61,7 +58,7 @@ export function buildLyrics(p: LyricsPayload | undefined, duration = 0, translat
   }
   if (translation?.content.trim()) {
     ly = { ...ly, lines: ly.lines.map((l) => ({ ...l, translation: undefined })), hasTranslation: false }
-    ly = mergeTranslation(ly, translation.content)
+    ly = mergeSecondary(ly, translation.content, 'translation')
   }
   if (p.romaji) ly = mergeSecondary(ly, p.romaji, 'romanization')
   return ly.lines.length ? ly : undefined

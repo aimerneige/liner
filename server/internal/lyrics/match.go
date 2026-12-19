@@ -45,7 +45,10 @@ func bigrams(s []rune) map[string]int {
 
 // Similarity is a Sørensen–Dice coefficient over normalized bigrams, in [0,1].
 func Similarity(a, b string) float64 {
-	x, y := Normalize(a), Normalize(b)
+	return normalizedSimilarity(Normalize(a), Normalize(b))
+}
+
+func normalizedSimilarity(x, y string) float64 {
 	if x == "" && y == "" {
 		return 1
 	}
