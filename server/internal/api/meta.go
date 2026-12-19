@@ -33,7 +33,7 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 	var body struct {
 		Title  string `json:"title"`
 		Artist string `json:"artist"`
-		// absent: only the year is said
+		// absent keeps the date
 		ReleaseDate *string `json:"releaseDate"`
 		Year        int     `json:"year"`
 		Genre       string  `json:"genre"`
@@ -60,27 +60,30 @@ func (s *Server) putAlbumMeta(c *gin.Context) {
 			return
 		}
 	}
-	date, year := "", body.Year
-	if body.ReleaseDate != nil {
-		year = 0
-		if strings.TrimSpace(*body.ReleaseDate) != "" {
-			var ok bool
-			if date, ok = parseReleaseDate(*body.ReleaseDate); !ok {
-				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "the release date must be YYYY, YYYY-MM or YYYY-MM-DD", "code": "badReleaseDate"})
-				return
-			}
-			year = releaseYear(date)
+	if body.Year != 0 && (body.Year < 1000 || body.Year > 9999) {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "the year must have four digits", "code": "badYear"})
+		return
+	}
+	date := ""
+	if body.ReleaseDate != nil && strings.TrimSpace(*body.ReleaseDate) != "" {
+		var ok bool
+		if date, ok = parseReleaseDate(*body.ReleaseDate); !ok {
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "the release date must be YYYY, YYYY-MM or YYYY-MM-DD", "code": "badReleaseDate"})
+			return
 		}
 	}
 	m := store.AlbumMeta{
 		AlbumID: c.Param("id"), Title: strings.TrimSpace(body.Title), Artist: strings.TrimSpace(body.Artist),
-		ReleaseDate: date, Year: year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
+		ReleaseDate: date, Year: body.Year, Genre: strings.TrimSpace(body.Genre), Color: body.Color, Ink: body.Ink,
 		Notes: body.Notes, ObiText: strings.TrimSpace(body.ObiText),
 		UpdatedBy: session(c).Username, UpdatedAt: time.Now(),
 	}
 	// packaging (PUT /packaging) and shelf_order (PUT /shelf/order) have their
 	// own endpoints and must survive metadata edits
-	cols := []string{"title", "artist", "release_date", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by"}
+	cols := []string{"title", "artist", "year", "genre", "color", "ink", "notes", "obi_text", "updated_at", "updated_by"}
+	if body.ReleaseDate != nil {
+		cols = append(cols, "release_date")
+	}
 	if body.Language != nil {
 		m.Language = *body.Language
 		cols = append(cols, "language")

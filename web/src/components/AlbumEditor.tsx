@@ -152,11 +152,11 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   }
   const applyDetails = async (meta: MetaPatch, titles: Record<string, string>, lang: string) => {
     const o = album.original
-    const own = { title: o.name, artist: o.artist, releaseDate: o.releaseDate ?? '' }
+    const own = { title: o.name, artist: o.artist, year: String(o.year || ''), releaseDate: o.releaseDate ?? '' }
     if (Object.keys(meta).length) {
       const f = { ...metaOverrides(album), ...meta }
-      for (const key of ['title', 'artist', 'releaseDate'] as const) if (meta[key] === own[key]) f[key] = ''
-      await api.saveAlbumMeta(album.id, f)
+      for (const key of ['title', 'artist', 'year', 'releaseDate'] as const) if (meta[key] === own[key]) f[key] = ''
+      await saveMeta(album.id, f)
     }
     if (Object.keys(titles).length) {
       const songs = album.discs.flatMap((d) => d.tracks)
@@ -173,7 +173,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
   const parts: Record<string, React.ReactNode> = {
     'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} />,
     // the form starts over when its values were changed elsewhere
-    'ed-meta': <MetaForm key={[album.name, album.artist, album.releaseDate, album.digital].join('\n')} album={album} onSaved={refresh} />,
+    'ed-meta': <MetaForm key={[album.name, album.artist, album.year, album.releaseDate, album.digital].join('\n')} album={album} onSaved={refresh} />,
     'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,
@@ -211,6 +211,7 @@ const metaOverrides = (album: AlbumDetail) => {
   return {
     title: album.name !== o.name ? album.name : '',
     artist: album.artist !== o.artist ? album.artist : '',
+    year: album.year && album.year !== o.year ? String(album.year) : '',
     releaseDate: album.releaseDate && album.releaseDate !== o.releaseDate ? album.releaseDate : '',
     digital: !!album.digital,
     genre: album.genre && album.genre !== o.genre ? album.genre : '',
@@ -220,6 +221,8 @@ const metaOverrides = (album: AlbumDetail) => {
     obiText: album.obiText,
   }
 }
+
+const saveMeta = (id: string, f: ReturnType<typeof metaOverrides>) => api.saveAlbumMeta(id, { ...f, year: Number(f.year) || 0 })
 
 function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promise<void> }) {
   const t = useT()
@@ -234,7 +237,7 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
   const save = async () => {
     setSaving(true)
     try {
-      await api.saveAlbumMeta(album.id, f)
+      await saveMeta(album.id, f)
       if (names !== undefined) await api.saveAlbumArtists(album.id, names.split('\n'))
       await onSaved()
       setNames(undefined)
@@ -269,11 +272,17 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
         <small className="faint">{t(album.artistsTagged ? 'packaging.editor.meta.artistSplitTagged' : 'packaging.editor.meta.artistSplitHint')}</small>
       </label>
       <label className="field">
+        {t('packaging.editor.meta.year')}
+        <input className="input" name="year" inputMode="numeric" value={f.year} placeholder={o.year ? String(o.year) : 'YYYY'} maxLength={4}
+          onChange={(e) => setF({ ...f, year: e.target.value.replace(/\D/g, '') })} />
+        <small className="faint">{t('packaging.editor.meta.yearHint')}</small>
+      </label>
+      <label className="field">
         {t('packaging.editor.meta.releaseDate')}
         <input className="input" name="releaseDate" value={f.releaseDate} onChange={set('releaseDate')} placeholder={o.releaseDate ?? 'YYYY-MM-DD'} maxLength={10} />
         <small className="faint">{t('packaging.editor.meta.releaseDateHint')}</small>
       </label>
-      <label className="field">
+      <label className="field span2">
         {t('packaging.editor.meta.genre')}
         <input className="input" value={f.genre} onChange={set('genre')} placeholder={o.genre} />
       </label>

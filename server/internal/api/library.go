@@ -65,9 +65,10 @@ type AlbumView struct {
 	ArtistID string `json:"artistId,omitempty"`
 	// Artists are the people Artist names: more than one for a joint credit
 	Artists []ArtistRef `json:"artists"`
-	// ReleaseDate is YYYY, YYYY-MM or YYYY-MM-DD, and Year its year
-	ReleaseDate string `json:"releaseDate,omitempty"`
+	// Year is when the album first came out, ReleaseDate when this edition did:
+	// YYYY, YYYY-MM or YYYY-MM-DD
 	Year        int    `json:"year,omitempty"`
+	ReleaseDate string `json:"releaseDate,omitempty"`
 	// Digital: only released online, marked by hand
 	Digital   bool   `json:"digital,omitempty"`
 	Genre     string `json:"genre,omitempty"`
@@ -131,8 +132,10 @@ type DiscView struct {
 type AlbumDetail struct {
 	AlbumView
 	Original struct {
-		Name        string `json:"name"`
-		Artist      string `json:"artist"`
+		Name   string `json:"name"`
+		Artist string `json:"artist"`
+		// Year is the one shown unless it is set in Liner
+		Year        int    `json:"year,omitempty"`
 		ReleaseDate string `json:"releaseDate,omitempty"`
 		Genre       string `json:"genre,omitempty"`
 	} `json:"original"`
@@ -228,8 +231,8 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 		SongCount: a.SongCount, Duration: a.Duration, Created: a.Created, Starred: a.Starred != "",
 		CoverURL: coverURL(a.CoverArt), SourceCoverURL: coverURL(a.CoverArt),
 	}
-	v.ReleaseDate = albumReleaseDate(&a, x.meta[a.ID])
-	v.Year = releaseYear(v.ReleaseDate)
+	dates := datesOf(&a, x.meta[a.ID])
+	v.Year, v.ReleaseDate = dates.Year, dates.Date
 	if m, ok := x.meta[a.ID]; ok {
 		if m.Title != "" {
 			v.Name = m.Title
@@ -272,8 +275,8 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 
 var listTypes = map[string]bool{
 	"newest": true, "recent": true, "frequent": true, "random": true, "highest": true,
-	"alphabeticalByName": true, "alphabeticalByArtist": true, "starred": true, "byYear": true, "byGenre": true,
-	byReleaseDate: true,
+	"alphabeticalByName": true, "alphabeticalByArtist": true, "starred": true, "byGenre": true,
+	byYear: true, byReleaseDate: true,
 }
 
 func (s *Server) listAlbums(c *gin.Context) {
@@ -291,10 +294,6 @@ func (s *Server) listAlbums(c *gin.Context) {
 			extra.Set(k, v)
 		}
 	}
-	if typ == "byYear" && extra.Get("fromYear") == "" {
-		extra.Set("fromYear", "0")
-		extra.Set("toYear", "3000")
-	}
 	order := c.DefaultQuery("order", listOrder(typ))
 	if order != "asc" && order != "desc" {
 		bad(c, "order must be asc or desc")
@@ -302,11 +301,11 @@ func (s *Server) listAlbums(c *gin.Context) {
 	}
 	var albums []subsonic.Album
 	var err error
-	if typ == byReleaseDate {
-		albums, err = s.albumsByReleaseDate(c, order, size, max(offset, 0))
+	if typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
+		albums, err = s.albumsByDate(c, typ, order, size, max(offset, 0))
 	} else if order == listOrder(typ) || typ == "random" {
 		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
-	} else if typ == "byYear" {
+	} else if typ == byYear {
 		// Navidrome turns the years around when the first is the later one
 		extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
 		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
@@ -349,6 +348,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	d.CanEditFiles = s.isAdmin(session(c)) && s.tags.ready()
 	d.ArtistsTagged = taggedArtists(a, d.Artist)
 	d.Original.Name, d.Original.Artist, d.Original.ReleaseDate, d.Original.Genre = a.Name, a.Artist, sourceReleaseDate(a), a.Genre
+	d.Original.Year = datesOf(a, store.AlbumMeta{ReleaseDate: d.ReleaseDate}).Year
 	if m, ok := x.meta[id]; ok {
 		d.Notes, d.ObiText, d.ReleaseID = m.Notes, m.ObiText, m.ReleaseID
 	}
@@ -541,7 +541,9 @@ func (s *Server) getArtist(c *gin.Context) {
 	for i, al := range list {
 		albums[i] = x.view(al)
 	}
-	slices.SortStableFunc(albums, func(a, b AlbumView) int { return compareReleaseDates(a.ReleaseDate, b.ReleaseDate, true) })
+	slices.SortStableFunc(albums, func(a, b AlbumView) int {
+		return compareYears(albumDates{a.Year, a.ReleaseDate}, albumDates{b.Year, b.ReleaseDate}, true)
+	})
 	songs, err := s.artistSongs(c, a, ids)
 	if err != nil {
 		fail(c, err)

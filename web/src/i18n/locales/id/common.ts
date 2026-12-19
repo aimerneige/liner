@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb tidak menjawab dengan benar. Coba lagi nanti.',
     discIncomplete: 'VGMdb mencari berdasarkan durasi semua lagu di disk. Disk ini kekurangan lagu atau nomor trek.',
     releaseNotLinked: 'Tautkan dahulu rilisan MusicBrainz di bagian “Rilisan”',
+    badYear: 'Isi tahun dengan empat angka, mis. 2019',
     badReleaseDate: 'Isi tanggal rilis sebagai 2019, 2019-06, atau 2019-06-19',
     noExactArtist: 'Tidak ada artis dengan nama yang persis sama; pilih kandidat atau unggah gambar',
     uploadedCover: 'Album ini punya sampul unggahan; hapus dulu',

@@ -8,6 +8,7 @@ export const library = {
     newest: 'Zuletzt hinzugefügt',
     alphabeticalByName: 'Albumname',
     alphabeticalByArtist: 'Künstler',
+    byYear: 'Jahr',
     byReleaseDate: 'Veröffentlichungsdatum',
     recent: 'Zuletzt gehört',
     frequent: 'Meistgehört',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Cover für {found} Alben ergänzt',
     resultWithMissed: 'Cover für {found} Alben ergänzt ({missed} ohne sicheren Treffer – auf ihrer Bearbeitungsseite auswählen oder hochladen)',
   },
+  released: 'erschienen {date}',
   digital: 'Digitale Veröffentlichung',
   albumCard: {
     playAlbum: '{name} abspielen',

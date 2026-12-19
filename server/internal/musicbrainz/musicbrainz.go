@@ -84,10 +84,12 @@ func releaseIn(s string) string {
 
 // Release is one edition of an album.
 type Release struct {
-	ID        string   `json:"id"`
-	Title     string   `json:"title"`
-	Artist    string   `json:"artist"`
-	Date      string   `json:"date,omitempty"` // YYYY, YYYY-MM or YYYY-MM-DD
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Artist string `json:"artist"`
+	Date   string `json:"date,omitempty"` // YYYY, YYYY-MM or YYYY-MM-DD
+	// FirstYear is when the album first came out, in any edition; 0 = unknown.
+	FirstYear int      `json:"firstYear,omitempty"`
 	Country   string   `json:"country,omitempty"`
 	Labels    []string `json:"labels"`
 	CatalogNo []string `json:"catalogNo"`
@@ -181,7 +183,8 @@ type mbRelease struct {
 		} `json:"label"`
 	} `json:"label-info"`
 	ReleaseGroup struct {
-		ID string `json:"id"`
+		ID    string `json:"id"`
+		First string `json:"first-release-date"` // as Date
 	} `json:"release-group"`
 	Artwork struct {
 		Count int `json:"count"`
@@ -242,6 +245,9 @@ func (m *mbRelease) release() Release {
 	r := Release{
 		ID: m.ID, Title: m.Title, Artist: m.ArtistCredit.String(), Date: m.Date, Country: m.Country, Barcode: m.Barcode,
 		Labels: []string{}, CatalogNo: []string{}, Media: []Media{}, Lang: langtag.OfRelease(m.Text.Language, m.Text.Script),
+	}
+	if first := m.ReleaseGroup.First; len(first) >= 4 {
+		r.FirstYear, _ = strconv.Atoi(first[:4])
 	}
 	for _, l := range m.LabelInfo {
 		if l.CatalogNumber != "[none]" {
@@ -325,7 +331,7 @@ func (c *Client) Release(ctx context.Context, id string) (*Release, error) {
 		return nil, ErrNotFound
 	}
 	var m mbRelease
-	inc := "recordings artist-credits labels recording-level-rels work-rels work-level-rels artist-rels url-rels"
+	inc := "recordings artist-credits labels recording-level-rels work-rels work-level-rels artist-rels url-rels release-groups"
 	if err := c.api(ctx, "/release/"+id, url.Values{"inc": {inc}}, &m); err != nil {
 		return nil, err
 	}

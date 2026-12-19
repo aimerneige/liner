@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb から正常な応答がありません。後でもう一度お試しください。',
     discIncomplete: 'VGMdb はディスク全体の曲の長さで検索します。このディスクは曲またはトラック番号が欠けています。',
     releaseNotLinked: '先に「リリース」で MusicBrainz のリリースを関連付けてください',
+    badYear: '年は 2019 のように4桁で入力してください',
     badReleaseDate: '発売日は 2019、2019-06、2019-06-19 のいずれかの形式で入力してください',
     noExactArtist: '名前が完全に一致するアーティストが見つかりません。候補から選ぶか、画像をアップロードしてください',
     uploadedCover: 'このアルバムにはアップロードしたカバーがあります。先に削除してください',

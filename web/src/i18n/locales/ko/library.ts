@@ -8,6 +8,7 @@ export const library = {
     newest: '최근 추가',
     alphabeticalByName: '앨범명',
     alphabeticalByArtist: '아티스트',
+    byYear: '발매 연도',
     byReleaseDate: '발매일',
     recent: '최근 재생',
     frequent: '자주 재생',
@@ -26,6 +27,7 @@ export const library = {
     result: '앨범 {found}장의 커버를 채웠습니다',
     resultWithMissed: '앨범 {found}장의 커버를 채웠습니다 ({missed}장은 확실한 일치 항목이 없어 앨범 편집 페이지에서 직접 선택하거나 업로드할 수 있습니다)',
   },
+  released: '{date} 발매',
   digital: '디지털 앨범',
   albumCard: {
     playAlbum: '{name} 재생',

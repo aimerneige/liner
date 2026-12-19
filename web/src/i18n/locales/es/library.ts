@@ -8,6 +8,7 @@ export const library = {
     newest: 'Añadidos recientemente',
     alphabeticalByName: 'Nombre del álbum',
     alphabeticalByArtist: 'Artista',
+    byYear: 'Año',
     byReleaseDate: 'Fecha de lanzamiento',
     recent: 'Escuchados recientemente',
     frequent: 'Más escuchados',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Portadas añadidas a {found} álbumes',
     resultWithMissed: 'Portadas añadidas a {found} álbumes ({missed} sin coincidencia segura: elige o sube una en su página de edición)',
   },
+  released: 'publicado: {date}',
   digital: 'Lanzamiento digital',
   albumCard: {
     playAlbum: 'Reproducir {name}',

@@ -17,7 +17,7 @@ import { ReleaseCredits } from '../components/ReleaseCredits'
 import { TrackList } from '../components/TrackList'
 import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useI18n } from '../i18n'
-import { fmtReleaseDate } from '../lib/releaseDate'
+import { albumDates } from '../lib/releaseDate'
 import { DigitalMark } from '../components/DigitalMark'
 import { discTag } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
@@ -231,7 +231,7 @@ export default function AlbumPage() {
             >
               <div className="album-kicker">
                 {base?.genre && <span>{base.genre}</span>}
-                {base?.releaseDate && <span>{fmtReleaseDate(base.releaseDate, locale)}</span>}
+                {!!(base?.year || base?.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
                 {base?.digital && <DigitalMark />}
               </div>
               <h1 className="album-title">{base?.name ?? ' '}</h1>

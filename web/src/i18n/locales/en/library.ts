@@ -8,6 +8,7 @@ export const library = {
     newest: 'Recently Added',
     alphabeticalByName: 'Album Name',
     alphabeticalByArtist: 'Artist',
+    byYear: 'Year',
     byReleaseDate: 'Release date',
     recent: 'Recently Played',
     frequent: 'Most Played',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Added covers to {found} albums',
     resultWithMissed: 'Added covers to {found} albums ({missed} had no certain match — pick or upload on their edit page)',
   },
+  released: 'released {date}',
   digital: 'Digital release',
   albumCard: {
     playAlbum: 'Play {name}',

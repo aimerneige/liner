@@ -27,20 +27,28 @@ func TestParseReleaseDate(t *testing.T) {
 	}
 }
 
-func TestSourceReleaseDate(t *testing.T) {
+func TestDatesOf(t *testing.T) {
+	tagged := func(y, m, d int) *subsonic.ItemDate { return &subsonic.ItemDate{Year: y, Month: m, Day: d} }
 	for _, c := range []struct {
 		album subsonic.Album
-		want  string
+		meta  store.AlbumMeta
+		want  albumDates
 	}{
-		{subsonic.Album{}, ""},
-		{subsonic.Album{Year: 2017}, "2017"},
-		{subsonic.Album{Year: 2017, ReleaseDate: &subsonic.ItemDate{}}, "2017"}, // Navidrome without the tag
-		{subsonic.Album{Year: 2017, ReleaseDate: &subsonic.ItemDate{Year: 2017, Month: 1, Day: 27}}, "2017-01-27"},
-		{subsonic.Album{Year: 1973, ReleaseDate: &subsonic.ItemDate{Year: 2011, Month: 9}}, "2011-09"},
-		{subsonic.Album{Year: 2017, ReleaseDate: &subsonic.ItemDate{Year: 2017, Month: 2, Day: 31}}, "2017"},
+		{subsonic.Album{}, store.AlbumMeta{}, albumDates{}},
+		// Navidrome without the tag: a year is not a release date
+		{subsonic.Album{Year: 2017, ReleaseDate: tagged(0, 0, 0)}, store.AlbumMeta{}, albumDates{2017, ""}},
+		{subsonic.Album{Year: 2017, ReleaseDate: tagged(2017, 1, 27)}, store.AlbumMeta{}, albumDates{2017, "2017-01-27"}},
+		{subsonic.Album{Year: 2017, ReleaseDate: tagged(2017, 2, 31)}, store.AlbumMeta{}, albumDates{2017, ""}},
+		// a reissue keeps the year the album first came out
+		{subsonic.Album{Year: 1973, ReleaseDate: tagged(2011, 9, 0)}, store.AlbumMeta{}, albumDates{1973, "2011-09"}},
+		{subsonic.Album{Year: 1973}, store.AlbumMeta{ReleaseDate: "2011-09-26"}, albumDates{1973, "2011-09-26"}},
+		{subsonic.Album{Year: 2011}, store.AlbumMeta{Year: 1973}, albumDates{1973, ""}},
+		{subsonic.Album{Year: 2011, ReleaseDate: tagged(2011, 9, 0)}, store.AlbumMeta{Year: 1973, ReleaseDate: "2016"}, albumDates{1973, "2016"}},
+		// only the edition is known
+		{subsonic.Album{}, store.AlbumMeta{ReleaseDate: "2025-01-18"}, albumDates{2025, "2025-01-18"}},
 	} {
-		if got := sourceReleaseDate(&c.album); got != c.want {
-			t.Errorf("%+v: %q, want %q", c.album, got, c.want)
+		if got := datesOf(&c.album, c.meta); got != c.want {
+			t.Errorf("%+v %+v: %+v, want %+v", c.album, c.meta, got, c.want)
 		}
 	}
 }
@@ -112,11 +120,21 @@ func TestReleaseDates(t *testing.T) {
 	check(list+"&size=2&offset=9", "")
 	check("/api/artists/x", "late day year none")
 
+	// by year: the same albums here, a day after its bare year
+	check("/api/albums?type=byYear&order=asc", "year day late none")
+	check("/api/albums?type=byYear&order=desc&size=2&offset=1", "day year")
+
 	// Liner's own dates count, also for albums the file says nothing of
 	admin.want(200, "PUT", "/api/albums/none/meta", gin.H{"releaseDate": "2019.6.1"})
-	admin.want(200, "PUT", "/api/albums/late/meta", gin.H{"year": 2018}) // as clients before this one say it
+	admin.want(200, "PUT", "/api/albums/late/meta", gin.H{"year": 2018})
 	check(list, "late year none day")
 	check("/api/artists/x", "day none year late")
+	// a reissue is old by its year and new by its date
+	admin.want(200, "PUT", "/api/albums/day/meta", gin.H{"year": 1990})
+	check("/api/albums?type=byYear&order=asc", "day late year none")
+	check("/api/albums?type=byYear&order=desc", "none year late day")
+	check(list, "late year none day")
+	check("/api/artists/x", "none year late day")
 
 	get := func(id string) (d AlbumDetail) {
 		t.Helper()
@@ -128,7 +146,14 @@ func TestReleaseDates(t *testing.T) {
 	if d := get("none"); d.ReleaseDate != "2019-06-01" || d.Year != 2019 || d.Original.ReleaseDate != "" {
 		t.Errorf("%+v", d)
 	}
-	if d := get("late"); d.ReleaseDate != "2018" || d.Year != 2018 || d.Original.ReleaseDate != "2021" {
+	if d := get("late"); d.ReleaseDate != "" || d.Year != 2018 || d.Original.Year != 2021 {
+		t.Errorf("%+v", d)
+	}
+	if d := get("day"); d.ReleaseDate != "2019-06-19" || d.Year != 1990 || d.Original.Year != 2019 {
+		t.Errorf("%+v", d)
+	}
+	// the year shown without one of Liner's may come from Liner's date
+	if d := get("none"); d.Original.Year != 2019 {
 		t.Errorf("%+v", d)
 	}
 	// nonsense is refused and changes nothing; an empty date is the file's
@@ -139,7 +164,21 @@ func TestReleaseDates(t *testing.T) {
 	if d := get("none"); d.ReleaseDate != "2019-06-01" {
 		t.Errorf("%+v", d)
 	}
+	for _, year := range []int{19, -1, 20199} {
+		if w := admin.do("PUT", "/api/albums/none/meta", gin.H{"year": year}); w.Code != 400 || !strings.Contains(w.Body.String(), "badYear") {
+			t.Errorf("%d: %d %s", year, w.Code, w.Body)
+		}
+	}
+	// each is saved by itself; a save that does not name the date keeps it
+	admin.want(200, "PUT", "/api/albums/none/meta", gin.H{"year": 1999})
+	if d := get("none"); d.ReleaseDate != "2019-06-01" || d.Year != 1999 {
+		t.Errorf("%+v", d)
+	}
 	admin.want(200, "PUT", "/api/albums/none/meta", gin.H{"releaseDate": "", "year": 1999})
+	if d := get("none"); d.ReleaseDate != "" || d.Year != 1999 {
+		t.Errorf("%+v", d)
+	}
+	admin.want(200, "PUT", "/api/albums/none/meta", gin.H{"releaseDate": ""})
 	if d := get("none"); d.ReleaseDate != "" || d.Year != 0 {
 		t.Errorf("%+v", d)
 	}
@@ -173,7 +212,7 @@ func TestDigitalMark(t *testing.T) {
 	}
 	var m store.AlbumMeta
 	s.db.First(&m, "album_id = ?", "a")
-	if m.Year != 2025 {
+	if m.Year != 0 { // the date says nothing of the first year
 		t.Errorf("year %d", m.Year)
 	}
 }

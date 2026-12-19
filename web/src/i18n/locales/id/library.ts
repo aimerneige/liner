@@ -8,6 +8,7 @@ export const library = {
     newest: 'Baru Ditambahkan',
     alphabeticalByName: 'Nama Album',
     alphabeticalByArtist: 'Artis',
+    byYear: 'Tahun',
     byReleaseDate: 'Tanggal rilis',
     recent: 'Baru Diputar',
     frequent: 'Paling Sering Diputar',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Sampul ditambahkan ke {found} album',
     resultWithMissed: 'Sampul ditambahkan ke {found} album ({missed} tidak punya kecocokan pasti — pilih atau unggah di halaman editnya)',
   },
+  released: 'dirilis {date}',
   digital: 'Rilisan digital',
   albumCard: {
     playAlbum: 'Putar {name}',

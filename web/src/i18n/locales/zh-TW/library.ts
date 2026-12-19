@@ -8,6 +8,7 @@ export const library = {
     newest: '最近加入',
     alphabeticalByName: '專輯名稱',
     alphabeticalByArtist: '藝人',
+    byYear: '年份',
     byReleaseDate: '發行日期',
     recent: '最近播放',
     frequent: '最常播放',
@@ -26,6 +27,7 @@ export const library = {
     result: '已為 {found} 張專輯補上封面',
     resultWithMissed: '已為 {found} 張專輯補上封面，{missed} 張沒有找到可靠配對（可在專輯編輯頁挑選或上傳）',
   },
+  released: '{date}發行',
   digital: '數位專輯',
   albumCard: {
     playAlbum: '播放 {name}',

@@ -37,8 +37,9 @@ done
 [ "$(curl -sf -b "$JAR" "$B/albums/$AID" | json 'd["color"]+"|"+d["notes"]')" = '#445566|多字节 ✓' ] || fail "meta roundtrip"
 
 # a release date and the digital mark, and the list sorted by it
-curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d '{"color":"#445566","notes":"多字节 ✓","releaseDate":"2099.1.6","digital":true}' "$B/albums/$AID/meta" >/dev/null || fail "release date"
-[ "$(curl -sf -b "$JAR" "$B/albums?type=byReleaseDate&size=1" | json 'd["albums"][0]["id"]+" "+d["albums"][0]["releaseDate"]+" "+str(d["albums"][0]["digital"])')" = "$AID 2099-01-06 True" ] || fail "sorted by release date"
+curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d '{"color":"#445566","notes":"多字节 ✓","year":1990,"releaseDate":"2099.1.6","digital":true}' "$B/albums/$AID/meta" >/dev/null || fail "release date"
+[ "$(curl -sf -b "$JAR" "$B/albums?type=byReleaseDate&size=1" | json 'd["albums"][0]["id"]+" "+d["albums"][0]["releaseDate"]+" "+str(d["albums"][0]["year"])+" "+str(d["albums"][0]["digital"])')" = "$AID 2099-01-06 1990 True" ] || fail "sorted by release date"
+[ "$(curl -sf -b "$JAR" "$B/albums?type=byYear&order=asc&size=1" | json 'd["albums"][0]["id"]')" = "$AID" ] || fail "sorted by year"
 
 # picture (replaces previous cover)
 IMG=$(mktemp --suffix=.png)

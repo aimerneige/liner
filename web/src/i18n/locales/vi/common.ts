@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb không phản hồi bình thường. Hãy thử lại sau.',
     discIncomplete: 'VGMdb tìm theo thời lượng của mọi bài trên đĩa. Đĩa này thiếu bài hoặc số thứ tự bài.',
     releaseNotLinked: 'Hãy liên kết bản phát hành MusicBrainz trong mục “Bản phát hành” trước',
+    badYear: 'Nhập năm gồm bốn chữ số, ví dụ 2019',
     badReleaseDate: 'Nhập ngày phát hành dạng 2019, 2019-06 hoặc 2019-06-19',
     noExactArtist: 'Không có nghệ sĩ nào trùng tên chính xác; hãy chọn một ứng viên hoặc tải ảnh lên',
     uploadedCover: 'Album này có bìa đã tải lên; hãy xóa nó trước',

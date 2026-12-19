@@ -6,6 +6,7 @@ export const library = {
     newest: '最近添加',
     alphabeticalByName: '专辑名',
     alphabeticalByArtist: '艺术家',
+    byYear: '年份',
     byReleaseDate: '发行日期',
     recent: '最近播放',
     frequent: '最常播放',
@@ -24,6 +25,7 @@ export const library = {
     result: '为 {found} 张专辑补上了封面',
     resultWithMissed: '为 {found} 张专辑补上了封面，{missed} 张没有找到可靠匹配（可在专辑编辑页挑选或上传）',
   },
+  released: '{date}发行',
   digital: '网络专辑',
   albumCard: {
     playAlbum: '播放 {name}',

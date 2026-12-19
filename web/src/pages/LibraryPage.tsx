@@ -97,8 +97,8 @@ export default function LibraryPage() {
       .then((r) => {
         if (!alive || memo.key !== key) return
         const fresh = new Map(r.albums.map((a) => [a.id, a]))
-        // a corrected release date moves the album
-        const next = type === 'byReleaseDate' && r.albums.length >= memo.albums.length ? r.albums : memo.albums.map((a) => fresh.get(a.id) ?? a)
+        // a corrected year or release date moves the album
+        const next = (type === 'byYear' || type === 'byReleaseDate') && r.albums.length >= memo.albums.length ? r.albums : memo.albums.map((a) => fresh.get(a.id) ?? a)
         memo.albums = next
         setAlbums(next)
       })

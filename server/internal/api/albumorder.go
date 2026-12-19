@@ -10,14 +10,18 @@ import (
 	"liner/internal/subsonic"
 )
 
-// byReleaseDate is the one list type Navidrome does not have.
-const byReleaseDate = "byReleaseDate"
+// The list types sorted here, with the dates set in Liner. Navidrome has none
+// by release date, and sorts by year for a range of years only.
+const (
+	byReleaseDate = "byReleaseDate"
+	byYear        = "byYear"
+)
 
 // listOrder is the direction Navidrome itself lists this type in: names and
 // years going up, dates and numbers of plays going down.
 func listOrder(typ string) string {
 	switch typ {
-	case "alphabeticalByName", "alphabeticalByArtist", "byYear", "byGenre":
+	case "alphabeticalByName", "alphabeticalByArtist", byYear, "byGenre":
 		return "asc"
 	}
 	return "desc"

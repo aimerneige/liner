@@ -8,6 +8,7 @@ export const library = {
     newest: '最近追加',
     alphabeticalByName: 'アルバム名',
     alphabeticalByArtist: 'アーティスト',
+    byYear: 'リリース年',
     byReleaseDate: '発売日',
     recent: '最近再生',
     frequent: 'よく再生',
@@ -26,6 +27,7 @@ export const library = {
     result: '{found} 枚のアルバムにジャケットを追加しました',
     resultWithMissed: '{found} 枚のアルバムにジャケットを追加しました（{missed} 枚は確実な一致がありませんでした。編集ページで選択またはアップロードできます）',
   },
+  released: '{date}発売',
   digital: '配信限定',
   albumCard: {
     playAlbum: '{name} を再生',

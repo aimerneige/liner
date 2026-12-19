@@ -8,6 +8,7 @@ export const library = {
     newest: 'เพิ่มล่าสุด',
     alphabeticalByName: 'ชื่ออัลบั้ม',
     alphabeticalByArtist: 'ศิลปิน',
+    byYear: 'ปี',
     byReleaseDate: 'วันที่วางจำหน่าย',
     recent: 'เล่นล่าสุด',
     frequent: 'เล่นบ่อยที่สุด',
@@ -26,6 +27,7 @@ export const library = {
     result: 'เพิ่มปกให้ {found} อัลบั้ม',
     resultWithMissed: 'เพิ่มปกให้ {found} อัลบั้ม ({missed} อัลบั้มไม่พบที่ตรงแน่ชัด — เลือกหรืออัปโหลดในหน้าแก้ไข)',
   },
+  released: 'วางจำหน่าย {date}',
   digital: 'อัลบั้มดิจิทัล',
   albumCard: {
     playAlbum: 'เล่น {name}',

@@ -231,6 +231,8 @@ func TestReleaseCredits(t *testing.T) {
 	person := func(kind, name string) object { return object{"type": kind, "artist": object{"name": name}} }
 	c, _ := fake(t, func(*http.Request) any {
 		o := rel(idLevel5, "X", "Y", []string{"a|1"})
+		o["date"] = "2020-06-19"
+		o["release-group"] = object{"id": idGroup, "first-release-date": "1990-05"}
 		o["relations"] = []object{{"type": "vgmdb", "url": object{"resource": "https://vgmdb.net/album/79"}}}
 		o["label-info"] = []object{{"catalog-number": "A-1", "label": object{"name": "L"}}, {"catalog-number": "A-2", "label": object{"name": "L"}}, {"catalog-number": "[none]"}}
 		track := o["media"].([]object)[0]["tracks"].([]object)[0]
@@ -247,6 +249,9 @@ func TestReleaseCredits(t *testing.T) {
 	want := map[string][]string{"arranger": {"Arr"}, "composer": {"W"}, "lyricist": {"W", "Lyr"}}
 	if got := r.Media[0].Tracks[0].Credits; !reflect.DeepEqual(got, want) {
 		t.Errorf("credits %v", got)
+	}
+	if r.Date != "2020-06-19" || r.FirstYear != 1990 {
+		t.Errorf("dates %q %d", r.Date, r.FirstYear)
 	}
 	if r.VGMdb != "https://vgmdb.net/album/79" || !reflect.DeepEqual(r.CatalogNo, []string{"A-1", "A-2"}) || !reflect.DeepEqual(r.Labels, []string{"L"}) {
 		t.Errorf("release %+v", r)

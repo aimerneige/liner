@@ -8,6 +8,7 @@ export const library = {
     newest: 'Aggiunti di recente',
     alphabeticalByName: 'Nome album',
     alphabeticalByArtist: 'Artista',
+    byYear: 'Anno',
     byReleaseDate: 'Data di uscita',
     recent: 'Ascoltati di recente',
     frequent: 'Più ascoltati',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Copertine aggiunte a {found} album',
     resultWithMissed: 'Copertine aggiunte a {found} album ({missed} senza corrispondenza certa — scegli o carica dalla loro pagina di modifica)',
   },
+  released: 'uscito: {date}',
   digital: 'Uscita digitale',
   albumCard: {
     playAlbum: 'Riproduci {name}',

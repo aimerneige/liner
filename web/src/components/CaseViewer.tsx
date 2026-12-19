@@ -24,7 +24,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useI18n } from '../i18n'
-import { fmtReleaseDate } from '../lib/releaseDate'
+import { albumDates } from '../lib/releaseDate'
 import { DigitalMark } from './DigitalMark'
 import { albumCache } from '../lib/cache'
 import { shownExtras } from '../lib/extras'
@@ -555,7 +555,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           <div className="cv-titles">
             <div className="cv-kicker">
               {base.genre && <span>{base.genre}</span>}
-              {base.releaseDate && <span>{fmtReleaseDate(base.releaseDate, locale)}</span>}
+              {!!(base.year || base.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
               {base.digital && <DigitalMark />}
               {detail && <span>{fmtLong(detail.duration)}</span>}
               <span>

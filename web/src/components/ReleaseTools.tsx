@@ -27,6 +27,7 @@ export type ImportScan = (target: ScanTarget, file: File, batch: Batch) => Promi
 export interface MetaPatch {
   title?: string
   artist?: string
+  year?: string
   releaseDate?: string
   /** only released online */
   digital?: boolean
@@ -193,9 +194,10 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
     [
       ['title', t('packaging.editor.meta.albumTitle'), album.name, release.title],
       ['artist', t('packaging.editor.meta.artist'), album.artist, release.artist],
+      ['year', t('packaging.editor.meta.year'), String(album.year || ''), String(release.firstYear || '')],
       ['releaseDate', t('packaging.editor.meta.releaseDate'), album.releaseDate ?? '', release.date],
     ] as const
-  ).filter(([key, , mine, theirs]) => (key === 'releaseDate' ? tellsMore(mine, theirs) : theirs && theirs !== mine))
+  ).filter(([key, , mine, theirs]) => (key === 'releaseDate' ? tellsMore(album, theirs) : theirs && theirs !== mine))
   const songs = album.discs.flatMap((d) => d.tracks).filter((s) => release.songs[s.id]?.title && !allTitles(s).includes(release.songs[s.id].title))
   if (!fields.length && !songs.length && !digital) return null
 

@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb가 정상적으로 응답하지 않습니다. 나중에 다시 시도하세요.',
     discIncomplete: 'VGMdb는 디스크 전체의 곡 길이로 검색합니다. 이 디스크에는 빠진 곡이나 트랙 번호가 있습니다.',
     releaseNotLinked: '먼저 “발매반”에서 MusicBrainz 발매반을 연결하세요',
+    badYear: '연도는 2019처럼 네 자리로 입력하세요',
     badReleaseDate: '발매일은 2019, 2019-06 또는 2019-06-19 형식으로 입력하세요',
     noExactArtist: '이름이 정확히 일치하는 아티스트가 없습니다. 후보에서 고르거나 이미지를 업로드하세요',
     uploadedCover: '이 앨범에는 업로드한 커버가 있습니다. 먼저 삭제하세요',

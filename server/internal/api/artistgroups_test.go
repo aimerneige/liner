@@ -225,7 +225,8 @@ func TestAlbumOrder(t *testing.T) {
 		"type=newest&order=asc&size=2&offset=2": "a1 false",
 		"type=newest&order=asc&size=2&offset=9": "false",
 		"type=alphabeticalByName&order=desc":    "a3 a2 a1 false",
-		"type=byYear&order=desc&size=1":         "a1 true", // Navidrome does it
+		// Navidrome sorts a range of years, the later one first to turn it around
+		"type=byYear&fromYear=1990&toYear=3000&order=desc&size=1": "a1 true",
 	} {
 		if got := get(q); got != want {
 			t.Errorf("%s: %s, want %s", q, got, want)

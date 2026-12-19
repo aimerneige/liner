@@ -8,6 +8,7 @@ export const library = {
     newest: 'Недавно добавленные',
     alphabeticalByName: 'Название альбома',
     alphabeticalByArtist: 'Исполнитель',
+    byYear: 'Год',
     byReleaseDate: 'Дата выхода',
     recent: 'Недавно прослушанные',
     frequent: 'Самые популярные',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Обложки добавлены альбомам: {found}',
     resultWithMissed: 'Обложки добавлены альбомам: {found} (для {missed} нет точного совпадения — выберите или загрузите на странице редактирования)',
   },
+  released: 'издание: {date}',
   digital: 'Цифровой релиз',
   albumCard: {
     playAlbum: 'Играть {name}',

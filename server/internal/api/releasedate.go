@@ -13,8 +13,10 @@ import (
 	"liner/internal/subsonic"
 )
 
-// An album's release date is YYYY, YYYY-MM or YYYY-MM-DD, as much of it as is
-// known. The one set in Liner goes before the file's. Its year is the album's.
+// An album has a year, when it first came out, and a release date, when this
+// edition did: for a reissue they are far apart. The date is YYYY, YYYY-MM or
+// YYYY-MM-DD, as much of it as is known. What is set in Liner goes before the
+// file's.
 
 var reDate = regexp.MustCompile(`^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$`)
 
@@ -53,22 +55,45 @@ func releaseYear(date string) int {
 	return year
 }
 
-// sourceReleaseDate is the date Navidrome knows: it reports a day only for
-// files with a release date tag, else the year alone.
+// sourceReleaseDate is the date Navidrome knows: only that of files with a
+// release date tag.
 func sourceReleaseDate(a *subsonic.Album) string {
-	if d := a.ReleaseDate; d != nil && d.Year > 0 {
-		s := fmt.Sprintf("%04d", d.Year)
-		if d.Month > 0 {
-			s += fmt.Sprintf("-%02d", d.Month)
-			if d.Day > 0 {
-				s += fmt.Sprintf("-%02d", d.Day)
-			}
-		}
-		if s, ok := parseReleaseDate(s); ok {
-			return s
+	d := a.ReleaseDate
+	if d == nil || d.Year <= 0 {
+		return ""
+	}
+	s := fmt.Sprintf("%04d", d.Year)
+	if d.Month > 0 {
+		s += fmt.Sprintf("-%02d", d.Month)
+		if d.Day > 0 {
+			s += fmt.Sprintf("-%02d", d.Day)
 		}
 	}
-	return yearDate(a.Year)
+	s, _ = parseReleaseDate(s)
+	return s
+}
+
+type albumDates struct {
+	Year int
+	Date string
+}
+
+// datesOf are the year and date shown. An album whose first year nobody knows
+// is as old as its edition. Navidrome's own year is the original one, if the
+// files have it.
+func datesOf(a *subsonic.Album, m store.AlbumMeta) albumDates {
+	date := cmp.Or(m.ReleaseDate, sourceReleaseDate(a))
+	return albumDates{cmp.Or(m.Year, max(a.Year, 0), releaseYear(date)), date}
+}
+
+// compareDates is by release date, or the year where there is none.
+func compareDates(a, b albumDates, desc bool) int {
+	return compareReleaseDates(cmp.Or(a.Date, yearDate(a.Year)), cmp.Or(b.Date, yearDate(b.Year)), desc)
+}
+
+// compareYears is by the first year, and by release date within one.
+func compareYears(a, b albumDates, desc bool) int {
+	return cmp.Or(compareReleaseDates(yearDate(a.Year), yearDate(b.Year), desc), compareDates(a, b, desc))
 }
 
 func yearDate(year int) string {
@@ -76,12 +101,6 @@ func yearDate(year int) string {
 		return ""
 	}
 	return fmt.Sprintf("%04d", year)
-}
-
-// albumReleaseDate is the date shown: Liner's, or else the file's.
-func albumReleaseDate(a *subsonic.Album, m store.AlbumMeta) string {
-	// rows from before there were dates have only a year
-	return cmp.Or(m.ReleaseDate, yearDate(m.Year), sourceReleaseDate(a))
 }
 
 // compareReleaseDates puts an album without a date last in either direction. A
@@ -96,10 +115,14 @@ func compareReleaseDates(a, b string, desc bool) int {
 	return cmp.Compare(a, b)
 }
 
-// albumsByReleaseDate is a page of all albums by release date. Navidrome can
-// sort by year at most and knows nothing of Liner's dates.
-func (s *Server) albumsByReleaseDate(ctx context.Context, order string, size, offset int) ([]subsonic.Album, error) {
-	return s.wholeList(byReleaseDate+"\x00"+order, size, offset, func() ([]subsonic.Album, error) {
+// albumsByDate is a page of all albums by release date or year (typ).
+// Navidrome knows nothing of those set in Liner.
+func (s *Server) albumsByDate(ctx context.Context, typ, order string, size, offset int) ([]subsonic.Album, error) {
+	compare := compareDates
+	if typ == byYear {
+		compare = compareYears
+	}
+	return s.wholeList(typ+"\x00"+order, size, offset, func() ([]subsonic.Album, error) {
 		all, err := s.allAlbums(ctx, "alphabeticalByName", nil)
 		if err != nil {
 			return nil, err
@@ -112,13 +135,13 @@ func (s *Server) albumsByReleaseDate(ctx context.Context, order string, size, of
 		for _, m := range metas {
 			byAlbum[m.AlbumID] = m
 		}
-		dates := make(map[string]string, len(all))
+		dates := make(map[string]albumDates, len(all))
 		for i := range all {
-			dates[all[i].ID] = albumReleaseDate(&all[i], byAlbum[all[i].ID])
+			dates[all[i].ID] = datesOf(&all[i], byAlbum[all[i].ID])
 		}
 		// albums of the same date stay sorted by name
 		slices.SortStableFunc(all, func(a, b subsonic.Album) int {
-			return compareReleaseDates(dates[a.ID], dates[b.ID], order == "desc")
+			return compare(dates[a.ID], dates[b.ID], order == "desc")
 		})
 		return all, nil
 	})

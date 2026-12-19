@@ -40,6 +40,9 @@ await step('find', async () => {
 })
 
 await step('details', async () => {
+  // the first year comes from the release group, the date from the release
+  const release = await page.evaluate((id) => fetch(`/api/albums/${id}/release`).then((r) => r.json()).then((r) => r.release), id)
+  check(release.firstYear === 2009, 'first year ' + release.firstYear)
   const boxes = card.locator('.rel-diff input')
   if (await boxes.count()) {
     for (const b of await boxes.all()) await b.check()

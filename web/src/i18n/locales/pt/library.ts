@@ -8,6 +8,7 @@ export const library = {
     newest: 'Adicionados recentemente',
     alphabeticalByName: 'Nome do álbum',
     alphabeticalByArtist: 'Artista',
+    byYear: 'Ano',
     byReleaseDate: 'Data de lançamento',
     recent: 'Tocados recentemente',
     frequent: 'Mais tocados',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Capas adicionadas a {found} álbuns',
     resultWithMissed: 'Capas adicionadas a {found} álbuns ({missed} sem correspondência certa — escolha ou envie na página de edição)',
   },
+  released: 'lançado: {date}',
   digital: 'Lançamento digital',
   albumCard: {
     playAlbum: 'Tocar {name}',

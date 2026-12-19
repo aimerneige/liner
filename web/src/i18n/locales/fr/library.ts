@@ -8,6 +8,7 @@ export const library = {
     newest: 'Ajoutés récemment',
     alphabeticalByName: 'Nom de l’album',
     alphabeticalByArtist: 'Artiste',
+    byYear: 'Année',
     byReleaseDate: 'Date de sortie',
     recent: 'Écoutés récemment',
     frequent: 'Les plus écoutés',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Pochettes ajoutées à {found} albums',
     resultWithMissed: 'Pochettes ajoutées à {found} albums ({missed} sans correspondance sûre — choisissez ou importez-les sur leur page de modification)',
   },
+  released: 'sorti : {date}',
   digital: 'Sortie numérique',
   albumCard: {
     playAlbum: 'Lire {name}',

@@ -65,6 +65,7 @@ export const common = {
     vgmdbFailed: 'VGMdb did not answer properly. Try again later.',
     discIncomplete: 'VGMdb is searched by the lengths of all tracks on a disc. This one lacks tracks or track numbers.',
     releaseNotLinked: 'Link the album to its MusicBrainz release under “Release” first',
+    badYear: 'Enter the year with four digits, e.g. 2019',
     badReleaseDate: 'Enter the release date as 2019, 2019-06 or 2019-06-19',
     noExactArtist: 'No artist has exactly this name; pick a candidate or upload a picture',
     uploadedCover: 'This album has an uploaded cover; remove it first',

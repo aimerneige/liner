@@ -8,6 +8,7 @@ export const library = {
     newest: 'Mới thêm gần đây',
     alphabeticalByName: 'Tên album',
     alphabeticalByArtist: 'Nghệ sĩ',
+    byYear: 'Năm',
     byReleaseDate: 'Ngày phát hành',
     recent: 'Phát gần đây',
     frequent: 'Phát nhiều nhất',
@@ -26,6 +27,7 @@ export const library = {
     result: 'Đã bổ sung ảnh bìa cho {found} album',
     resultWithMissed: 'Đã bổ sung ảnh bìa cho {found} album ({missed} album chưa tìm thấy kết quả khớp chắc chắn — có thể chọn hoặc tải lên tại trang chỉnh sửa album)',
   },
+  released: 'phát hành {date}',
   digital: 'Album kỹ thuật số',
   albumCard: {
     playAlbum: 'Phát {name}',
