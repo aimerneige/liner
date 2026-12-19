@@ -8,7 +8,9 @@ export const common = {
     choose: 'Choose an artist from MusicBrainz',
     empty: 'No artwork found',
     replace: 'Replace existing image',
-    settings: 'Enter at least one key. Manual searches send artist names to MusicBrainz and artist or release group IDs to Fanart.tv.',
+    getKey: 'Get a personal key',
+    guide: 'Register or sign in, then generate or copy your key under “Personal API keys”. You only need to fill in Personal API Key.',
+    settings: 'Manual searches send artist names to MusicBrainz and artist or release group IDs to Fanart.tv.',
   },
   nav: {
     albums: 'Albums',

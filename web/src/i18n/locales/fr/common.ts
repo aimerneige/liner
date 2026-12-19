@@ -8,7 +8,9 @@ export const common = {
     choose: 'Choisir un artiste sur MusicBrainz',
     empty: 'Aucune image trouvée',
     replace: 'Remplacer l’image actuelle',
-    settings: 'Saisissez au moins une clé. Les recherches manuelles transmettent le nom de l’artiste à MusicBrainz et l’identifiant de l’artiste ou du groupe de parutions à Fanart.tv.',
+    getKey: 'Obtenir une clé personnelle',
+    guide: 'Inscrivez-vous ou connectez-vous, puis générez ou copiez votre clé sous « Personal API keys ». Le champ Personal API Key suffit.',
+    settings: 'Les recherches manuelles transmettent le nom de l’artiste à MusicBrainz et l’identifiant de l’artiste ou du groupe de parutions à Fanart.tv.',
   },
   nav: {
     albums: 'Albums',

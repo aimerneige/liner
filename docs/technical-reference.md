@@ -223,7 +223,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer） ※ |
 | `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
-| `LINER_FANART_API_KEY` / `LINER_FANART_CLIENT_KEY` | 空 | Fanart.tv 项目密钥和个人密钥。至少一项有效且 MusicBrainz 开启时可查找图片。手动查找时把艺术家名发给 MusicBrainz，把艺术家或发行组 ID 发给 Fanart.tv ※ |
+| `LINER_FANART_API_KEY` / `LINER_FANART_CLIENT_KEY` | 空 | 前者为项目密钥，后者为个人密钥。自部署只需[申请并配置个人密钥](fanart.md)，同时开启 MusicBrainz。手动查找时把艺术家名发给 MusicBrainz，把艺术家或发行组 ID 发给 Fanart.tv ※ |
 | `LINER_VGMDB` | `false` | 允许编辑者从 VGMdb 查找其他语言的歌名（会把那张碟片的曲目时长发给 VGMdb），无需密钥 ※ |
 
 ## 手机操作

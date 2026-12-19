@@ -6,7 +6,9 @@ export const common = {
     choose: '先在 MusicBrainz 中选择艺术家',
     empty: '没有找到可用的图片',
     replace: '替换已有图片',
-    settings: '至少填写一项密钥。手动查找时会向 MusicBrainz 发送艺术家名，向 Fanart.tv 发送艺术家或发行组 ID。',
+    getKey: '申请个人密钥',
+    guide: '注册或登录后，在「Personal API keys」生成或复制密钥。只填 Personal API Key 即可。',
+    settings: '手动查找时会向 MusicBrainz 发送艺术家名，向 Fanart.tv 发送艺术家或发行组 ID。',
   },
   nav: {
     albums: '专辑',

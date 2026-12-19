@@ -8,7 +8,9 @@ export const common = {
     choose: 'MusicBrainz でアーティストを選択',
     empty: '画像が見つかりません',
     replace: '現在の画像を置き換える',
-    settings: 'キーを1つ以上入力してください。手動検索時にアーティスト名を MusicBrainz に、アーティストまたはリリースグループの ID を Fanart.tv に送信します。',
+    getKey: '個人キーを取得',
+    guide: '登録またはログイン後、「Personal API keys」でキーを発行またはコピーし、Personal API Key 欄だけに入力してください。',
+    settings: '手動検索時にアーティスト名を MusicBrainz に、アーティストまたはリリースグループの ID を Fanart.tv に送信します。',
   },
   nav: {
     albums: 'アルバム',

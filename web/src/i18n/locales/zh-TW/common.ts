@@ -8,7 +8,9 @@ export const common = {
     choose: '先在 MusicBrainz 選擇藝人',
     empty: '找不到可用的圖片',
     replace: '取代現有圖片',
-    settings: '至少填寫一組金鑰。手動搜尋時會向 MusicBrainz 傳送藝人名稱，向 Fanart.tv 傳送藝人或發行群組 ID。',
+    getKey: '申請個人金鑰',
+    guide: '註冊或登入後，在「Personal API keys」產生或複製金鑰。只需填寫 Personal API Key。',
+    settings: '手動搜尋時會向 MusicBrainz 傳送藝人名稱，向 Fanart.tv 傳送藝人或發行群組 ID。',
   },
   nav: {
     albums: '專輯',

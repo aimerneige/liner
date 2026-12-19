@@ -34,7 +34,7 @@ Liner 想把它们找回来：
 - 手边没有扫描仪？在 MusicBrainz 里找到这张专辑的发行版本，就能导入 Cover Art Archive 的封面、背卡、歌词本、碟面和 OBI 扫描图，专辑页还会显示品番、厂牌和词曲编人员。
 - 歌名可以存日文、罗马字、英文等多种语言，选一种作为主要语言，另一种用小字显示；也能从 VGMdb 或 MusicBrainz 查找。
 - 缺封面的专辑可以一键从 Deezer、iTunes 补全；艺术家照片可以上传或自动获取。
-- 在「设置 → 服务器 → Fanart.tv」填写[项目密钥或个人密钥](https://fanart.tv/get-an-api-key/)，保持 MusicBrainz 开启。关联发行版本后，在「专辑 → 编辑 → 发行版本」挑选透明碟面或封面，核对版本和目标碟号再导入。艺术家页也能挑选头像、Logo 和背景。密钥由服务器保存，同一实例的编辑者共用。
+- [申请并配置 Fanart.tv 免费个人密钥](docs/fanart.md)，保持 MusicBrainz 开启。关联发行版本后，在「专辑 → 编辑 → 发行版本」挑选透明碟面或封面，核对版本和目标碟号再导入。艺术家页也能挑选头像、Logo 和背景。密钥由服务器保存，同一实例的编辑者共用。
 - MusicBrainz 提供 Discogs 链接时，可在专辑制作信息中打开对应发行页。没有链接时可在编辑页按条码或品番前往 Discogs 搜索。
 - 所有图片只存在 Liner 里，不写回音乐文件。
 
@@ -141,6 +141,7 @@ Liner 以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）开源�
 
 ## 文档
 
+- [Fanart.tv 个人密钥申请、配置与验证](docs/fanart.md)
 - [技术参考（归档）](docs/technical-reference.md)：架构、配置项、API、本地开发与测试
 - [珠宝盒术语规范](docs/jewel-case-terminology.md)
 - [界面多语言说明](web/src/i18n/README.md)

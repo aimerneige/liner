@@ -228,10 +228,10 @@ function FanartForm({ settings, onSaved }: { settings: ServerSettings; onSaved: 
   const state = settings.fanart
   return (
     <form className="llm-form" onSubmit={(e) => { e.preventDefault(); void save('save') }}>
-      <Row stacked label={<a href="https://fanart.tv/get-an-api-key/" target="_blank" rel="noreferrer">Fanart.tv API ↗</a>}
-        hint={settings.musicbrainz.value ? t('common.fanart.settings') : t('common.errors.releaseLookupOff')}>
+      <Row stacked label={<a href="https://fanart.tv/get-an-api-key/" target="_blank" rel="noreferrer">{t('common.fanart.getKey')} ↗</a>}
+        hint={<>{t('common.fanart.guide')} {!settings.musicbrainz.value && t('common.errors.releaseLookupOff')}</>}>
         <div className="set-inline">
-          {(['project', 'personal'] as const).map((k) => (
+          {(['personal', 'project'] as const).map((k) => (
             <label key={k} className="field">
               {k === 'project' ? 'Project API Key' : 'Personal API Key'}
               <input type="password" autoComplete="new-password" className="input" maxLength={256} value={keys[k]}
@@ -245,6 +245,7 @@ function FanartForm({ settings, onSaved }: { settings: ServerSettings; onSaved: 
           {(state.project || state.personal) && <button className="btn ghost" type="button" disabled={busy} onClick={() => void save('clear')}>{t('common.actions.clear')}</button>}
           {state.saved && <button className="btn ghost" type="button" disabled={busy} onClick={() => void save('reset')}>{t('settings.server.useDefault')}</button>}
         </div>
+        <small>{t('common.fanart.settings')}</small>
       </Row>
     </form>
   )

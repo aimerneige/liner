@@ -8,7 +8,9 @@ export const common = {
     choose: 'Pilih artis dari MusicBrainz',
     empty: 'Gambar tidak ditemukan',
     replace: 'Ganti gambar saat ini',
-    settings: 'Masukkan minimal satu kunci. Pencarian manual mengirim nama artis ke MusicBrainz dan ID artis atau grup rilis ke Fanart.tv.',
+    getKey: 'Dapatkan kunci pribadi',
+    guide: 'Daftar atau masuk, lalu buat atau salin kunci di bagian “Personal API keys”. Cukup isi kolom Personal API Key.',
+    settings: 'Pencarian manual mengirim nama artis ke MusicBrainz dan ID artis atau grup rilis ke Fanart.tv.',
   },
   nav: {
     albums: 'Album',

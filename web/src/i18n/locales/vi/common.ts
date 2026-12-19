@@ -8,7 +8,9 @@ export const common = {
     choose: 'Chọn nghệ sĩ trên MusicBrainz',
     empty: 'Không tìm thấy ảnh',
     replace: 'Thay ảnh hiện có',
-    settings: 'Nhập ít nhất một khóa. Khi tìm thủ công, tên nghệ sĩ được gửi đến MusicBrainz và ID nghệ sĩ hoặc nhóm phát hành được gửi đến Fanart.tv.',
+    getKey: 'Lấy khóa cá nhân',
+    guide: 'Đăng ký hoặc đăng nhập rồi tạo hoặc sao chép khóa trong mục “Personal API keys”. Bạn chỉ cần điền ô Personal API Key.',
+    settings: 'Khi tìm thủ công, tên nghệ sĩ được gửi đến MusicBrainz và ID nghệ sĩ hoặc nhóm phát hành được gửi đến Fanart.tv.',
   },
   nav: {
     albums: 'Album',
