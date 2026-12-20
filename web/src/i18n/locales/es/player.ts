@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'Página siguiente',
     jumpToCurrentSong: 'Ir a la canción actual',
     openBooklet: 'Abrir el libreto',
+    magnifier: 'Lupa',
+    magnifierClose: 'Cerrar lupa',
+    magnifierHint: 'Arrastra para ampliar · rueda para ajustar el zoom',
   },
   songKind: {
     normal: 'Normal',

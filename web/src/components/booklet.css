@@ -42,6 +42,7 @@
   position: absolute;
   top: 18px;
   right: 18px;
+  z-index: 20;
 }
 .bk-book {
   /* height of a page; --ratio is its width by its height */
@@ -195,6 +196,8 @@
   overflow: hidden;
 }
 .bk-nav {
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -327,4 +330,315 @@
 @media (prefers-reduced-motion: reduce) {
   .bk-paper, .bk-spread { transition: none; }
   .bk-leaf-shade { animation: none; }
+  .bk-loupe-bezel, .bk-loupe-handle-svg { transition: none; }
+}
+
+/* ---------- flat magnification stepper in nav ---------- */
+.bk-loupe-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+.bk-loupe-zoom .icon-btn.sm {
+  width: 24px;
+  height: 24px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.bk-loupe-zoom .icon-btn.sm:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.bk-loupe-zoom-val {
+  min-width: 34px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.9);
+  user-select: none;
+}
+
+/* ---------- physical optical magnifying glass ---------- */
+.bk-loupe-pos {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 15;
+  pointer-events: none;
+  will-change: transform;
+}
+.bk-loupe-body {
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bk-loupe-bezel,
+.bk-loupe-aperture,
+.bk-loupe-handle {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.bk-loupe-body.dragging .bk-loupe-bezel,
+.bk-loupe-body.dragging .bk-loupe-aperture,
+.bk-loupe-body.dragging .bk-loupe-handle {
+  cursor: grabbing;
+}
+
+/* turned walnut handle & brass ferrule seated radially at 42° down-right */
+.bk-loupe-handle {
+  position: absolute;
+  left: calc(var(--lens) / 2 + var(--bezel) - 6px);
+  top: -19px;
+  transform-origin: calc(-1 * (var(--lens) / 2 + var(--bezel) - 6px)) 50%;
+  transform: rotate(42deg);
+}
+.bk-loupe-handle-svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(10px 18px 14px rgba(0, 0, 0, 0.54));
+  transition: filter 0.2s ease;
+}
+.bk-loupe-body.dragging .bk-loupe-handle-svg {
+  filter: drop-shadow(16px 28px 22px rgba(0, 0, 0, 0.44));
+}
+
+/* machined satin-brass circular rim */
+.bk-loupe-bezel {
+  position: absolute;
+  left: calc(-1 * (var(--lens) / 2 + var(--bezel)));
+  top: calc(-1 * (var(--lens) / 2 + var(--bezel)));
+  width: calc(var(--lens) + var(--bezel) * 2);
+  height: calc(var(--lens) + var(--bezel) * 2);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      rgba(0, 0, 0, 0.04) 1px,
+      rgba(0, 0, 0, 0.04) 2px
+    ),
+    conic-gradient(
+      from 315deg,
+      #f8ebd0 0deg,
+      #c6a464 38deg,
+      #775b2c 88deg,
+      #4a3616 132deg,
+      #9d7d43 178deg,
+      #e6cf98 220deg,
+      #a8864b 262deg,
+      #634a22 302deg,
+      #e5cd96 336deg,
+      #f8ebd0 360deg
+    );
+  box-shadow:
+    12px 22px 30px rgba(0, 0, 0, 0.58),
+    4px 8px 12px rgba(0, 0, 0, 0.36),
+    inset 0 1.5px 2px rgba(255, 249, 230, 0.78),
+    inset 0 -2px 3px rgba(38, 25, 7, 0.82),
+    0 0 0 1px rgba(42, 30, 12, 0.72);
+  transition: box-shadow 0.2s ease;
+}
+.bk-loupe-body.dragging .bk-loupe-bezel {
+  box-shadow:
+    18px 34px 44px rgba(0, 0, 0, 0.48),
+    6px 12px 18px rgba(0, 0, 0, 0.3),
+    inset 0 1.5px 2px rgba(255, 249, 230, 0.78),
+    inset 0 -2px 3px rgba(38, 25, 7, 0.82),
+    0 0 0 1px rgba(42, 30, 12, 0.72);
+}
+.bk-loupe-bezel-lip {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 135deg,
+    #f0deba 0deg,
+    #8d6f3b 70deg,
+    #493414 140deg,
+    #bfa061 215deg,
+    #f6e7c5 290deg,
+    #a9884c 330deg,
+    #f0deba 360deg
+  );
+  box-shadow:
+    inset 0 1px 2px rgba(255, 248, 226, 0.45),
+    0 0 0 1px rgba(48, 34, 13, 0.48);
+  pointer-events: none;
+}
+
+/* circular optical aperture */
+.bk-loupe-aperture {
+  position: absolute;
+  left: calc(-1 * var(--lens) / 2);
+  top: calc(-1 * var(--lens) / 2);
+  width: var(--lens);
+  height: var(--lens);
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #16141c;
+  box-shadow: 0 0 0 1.5px rgba(24, 16, 6, 0.85);
+}
+
+/* native-resolution magnified mirror inside the lens */
+.bk-loupe-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.bk-loupe-world .bk-image img {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bk-loupe-world .bk-caption {
+  padding: calc(18px * var(--lz, 1)) calc(22px * var(--lz, 1));
+  font-size: calc(14px * var(--lz, 1));
+}
+.bk-loupe-world .bk-text {
+  overflow: hidden;
+}
+.bk-loupe-world .bk-text h3 {
+  font-size: calc(clamp(18px, 1.8vw, 28px) * var(--lz, 1));
+}
+.bk-loupe-world .bk-text-body {
+  font-size: calc(clamp(13px, 1.05vw, 16px) * var(--lz, 1));
+}
+.bk-loupe-world .bk-gen-title {
+  font-size: calc(clamp(24px, 3vw, 46px) * var(--lz, 1));
+}
+.bk-loupe-world .bk-gen-artist {
+  font-size: calc(1rem * var(--lz, 1));
+}
+
+.bk-loupe-spread {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+.bk-loupe-spread.top {
+  flex-direction: column-reverse;
+}
+.bk-loupe-half {
+  position: relative;
+  width: 50%;
+  height: 100%;
+}
+.bk-loupe-spread.top .bk-loupe-half {
+  width: 100%;
+  height: 50%;
+}
+.bk-loupe-half.left .bk-page {
+  box-shadow: inset calc(-24px * var(--lz, 1)) 0 calc(30px * var(--lz, 1)) calc(-24px * var(--lz, 1)) rgba(0, 0, 0, 0.45);
+}
+.bk-loupe-half.right .bk-page {
+  box-shadow: inset calc(24px * var(--lz, 1)) 0 calc(30px * var(--lz, 1)) calc(-24px * var(--lz, 1)) rgba(0, 0, 0, 0.45);
+}
+.bk-loupe-spread.top .bk-loupe-half.right .bk-page {
+  box-shadow: inset 0 calc(-24px * var(--lz, 1)) calc(30px * var(--lz, 1)) calc(-24px * var(--lz, 1)) rgba(0, 0, 0, 0.45);
+}
+.bk-loupe-spread.top .bk-loupe-half.left .bk-page {
+  box-shadow: inset 0 calc(24px * var(--lz, 1)) calc(30px * var(--lz, 1)) calc(-24px * var(--lz, 1)) rgba(0, 0, 0, 0.45);
+}
+.bk-loupe-gutter {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 8%;
+  margin-left: -4%;
+  background: linear-gradient(90deg, transparent, #271d1640 46%, #150b0880 50%, #fff2 52%, transparent);
+}
+.bk-loupe-gutter::before,
+.bk-loupe-gutter::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1.5px * var(--lz, 1));
+  top: 21%;
+  height: 8%;
+  width: calc(3px * var(--lz, 1));
+  background: linear-gradient(90deg, #655f56, #f9f9ed, #726d63);
+  border-radius: calc(2px * var(--lz, 1));
+}
+.bk-loupe-gutter::after {
+  top: 71%;
+}
+.bk-loupe-spread.top .bk-loupe-gutter {
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 8%;
+  margin: -4% 0 0;
+  background: linear-gradient(180deg, transparent, #271d1640 46%, #150b0880 50%, #fff2 52%, transparent);
+}
+.bk-loupe-spread.top .bk-loupe-gutter::before,
+.bk-loupe-spread.top .bk-loupe-gutter::after {
+  left: 21%;
+  top: calc(50% - 1.5px * var(--lz, 1));
+  width: 8%;
+  height: calc(3px * var(--lz, 1));
+  background: linear-gradient(180deg, #655f56, #f9f9ed, #726d63);
+}
+.bk-loupe-spread.top .bk-loupe-gutter::after {
+  left: 71%;
+}
+
+.bk-loupe-single,
+.bk-loupe-fold {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.bk-loupe-fold-grid {
+  display: grid;
+}
+.bk-loupe-fold-cell {
+  position: relative;
+  overflow: hidden;
+  background: #ece7db;
+  box-shadow: inset 0 0 1px #24191077;
+}
+.bk-loupe-creases {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+.bk-loupe-crease-cell {
+  box-shadow: inset 0 0 1px rgba(36, 25, 16, 0.35);
+}
+
+/* convex glass dome specular reflections & edge Fresnel tint */
+.bk-loupe-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.32),
+    inset 0 0 22px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1.5px rgba(226, 240, 255, 0.36),
+    inset 0 2px 4px rgba(255, 255, 255, 0.45);
+}
+.bk-loupe-glare {
+  display: block;
 }

@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'Halaman berikutnya',
     jumpToCurrentSong: 'Lompat ke lagu saat ini',
     openBooklet: 'Buka buklet',
+    magnifier: 'Kaca pembesar',
+    magnifierClose: 'Tutup kaca pembesar',
+    magnifierHint: 'Seret untuk memperbesar · gulir untuk atur perbesaran',
   },
   songKind: {
     normal: 'Normal',

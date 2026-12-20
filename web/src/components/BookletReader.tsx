@@ -1,5 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Disc3, Grid2X2, RotateCcw, ZoomIn, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Disc3, Grid2X2, Minus, Plus, RotateCcw, Search, ZoomIn, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { sized, type AlbumDetail, type Extra } from '../api/client'
@@ -9,10 +9,11 @@ import { useLastingLook } from './useCaseLooks'
 import { getCaseSpec } from '../packaging/album'
 import type { BookletFormat } from '../packaging/types'
 import { foldGrid, getBookletLayout, swapSpreadPairs } from '../packaging/booklet'
+import { BookletLoupe, LOUPE_DEFAULT_ZOOM, LOUPE_MAX_ZOOM, LOUPE_MIN_ZOOM } from './BookletLoupe'
 import { Foldout } from './Foldout'
 import './booklet.css'
 
-interface Page {
+export interface Page {
   key: string
   image?: string
   title?: string
@@ -21,7 +22,7 @@ interface Page {
   kind: 'cover' | 'page' | 'back' | 'blank'
 }
 
-function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
+export function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
   if (!page || page.kind === 'blank') return <div className="bk-page bk-blank" />
   if (page.image)
     return (
@@ -125,6 +126,9 @@ export function BookletReader({
   const [target, setTarget] = useState(spread)
   const [overview, setOverview] = useState(bound < 0 || count === 1)
   const [replay, setReplay] = useState(0)
+  const [loupe, setLoupe] = useState(false)
+  const [loupeZoom, setLoupeZoom] = useState(LOUPE_DEFAULT_ZOOM)
+  const rootRef = useRef<HTMLDivElement>(null)
   const prev = useRef({ id, wide, format, songId })
   useEffect(() => {
     const old = prev.current
@@ -134,6 +138,7 @@ export function BookletReader({
       setSpread(next)
       setTarget(next)
       setOverview(bound < 0 || count === 1)
+      if (old.id !== id) setLoupe(false)
     } else if (old.songId !== songId && boundSpread >= 0) {
       setTarget(boundSpread)
       setOverview(count === 1)
@@ -212,9 +217,14 @@ export function BookletReader({
   const closing = turn === 'prev' ? spread - 1 : turn === 'next' ? spread + 1 : spread
   const toggleLabel = t(all ? 'packaging.editor.booklet.focus' : 'packaging.editor.booklet.overview')
   const replayLabel = t('packaging.editor.booklet.replay')
+  const loupeLabel = t(loupe ? 'player.booklet.magnifierClose' : 'player.booklet.magnifier')
+  const stepLoupeZoom = (delta: number) =>
+    setLoupeZoom((z) => Math.round(Math.max(LOUPE_MIN_ZOOM, Math.min(LOUPE_MAX_ZOOM, z + delta)) * 100) / 100)
+  const loupeSyncKey = `${id}:${spread}:${target}:${closing}:${overview}:${wide}:${top}:${folded}:${replay}`
 
   const content = (
     <motion.div
+      ref={rootRef}
       className={'bk' + (embedded ? ' embedded' : '') + (folded ? ' folded' : '')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -306,6 +316,28 @@ export function BookletReader({
           )}
         </motion.div>
       )}
+      <AnimatePresence>
+        {loupe && (
+          <BookletLoupe
+            rootRef={rootRef}
+            album={album}
+            pages={pages}
+            folded={folded}
+            format={format}
+            wide={wide}
+            top={top}
+            singleScan={singleScan}
+            left={left}
+            right={right}
+            activePage={pages[target]}
+            closed={closing === 0 || closing * 2 === layout.length}
+            zoom={loupeZoom}
+            onZoomChange={setLoupeZoom}
+            onClose={() => setLoupe(false)}
+            syncKey={loupeSyncKey}
+          />
+        )}
+      </AnimatePresence>
       <div className="bk-nav" onClick={(e) => e.stopPropagation()}>
         <button
           className="icon-btn"
@@ -326,6 +358,38 @@ export function BookletReader({
         >
           {top ? <ChevronDown size={22} /> : <ChevronRight size={22} />}
         </button>
+        <button
+          className={'icon-btn' + (loupe ? ' on' : '')}
+          aria-pressed={loupe}
+          aria-label={loupeLabel}
+          title={loupeLabel}
+          onClick={() => setLoupe((on) => !on)}
+        >
+          <Search size={19} />
+        </button>
+        {loupe && (
+          <div className="bk-loupe-zoom" role="group" aria-label={t('packaging.caseActions.zoomScale')}>
+            <button
+              className="icon-btn sm"
+              disabled={loupeZoom <= LOUPE_MIN_ZOOM}
+              aria-label={t('packaging.caseActions.zoomOut')}
+              title={t('packaging.caseActions.zoomOut')}
+              onClick={() => stepLoupeZoom(-0.5)}
+            >
+              <Minus size={14} />
+            </button>
+            <span className="bk-loupe-zoom-val">{loupeZoom.toFixed(1)}×</span>
+            <button
+              className="icon-btn sm"
+              disabled={loupeZoom >= LOUPE_MAX_ZOOM}
+              aria-label={t('packaging.caseActions.zoomIn')}
+              title={t('packaging.caseActions.zoomIn')}
+              onClick={() => stepLoupeZoom(0.5)}
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+        )}
         {folded && count > 1 && (
           <button className="icon-btn" aria-label={toggleLabel} title={toggleLabel} onClick={() => setOverview(!overview)}>
             {all ? <ZoomIn size={19} /> : <Grid2X2 size={19} />}

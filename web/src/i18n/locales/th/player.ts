@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'หน้าถัดไป',
     jumpToCurrentSong: 'ไปยังเพลงปัจจุบัน',
     openBooklet: 'เปิดสมุดเนื้อเพลง',
+    magnifier: 'แว่นขยาย',
+    magnifierClose: 'ปิดแว่นขยาย',
+    magnifierHint: 'ลากเพื่อขยาย · เลื่อนล้อเมาส์เพื่อปรับกำลังขยาย',
   },
   songKind: {
     normal: 'ปกติ',

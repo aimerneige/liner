@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'Следующая страница',
     jumpToCurrentSong: 'К текущему треку',
     openBooklet: 'Открыть буклет',
+    magnifier: 'Лупа',
+    magnifierClose: 'Закрыть лупу',
+    magnifierHint: 'Перетаскивайте для увеличения · колёсико меняет масштаб',
   },
   songKind: {
     normal: 'Обычный',

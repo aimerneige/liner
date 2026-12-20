@@ -56,6 +56,9 @@ export const player = {
     nextPage: '下一页',
     jumpToCurrentSong: '回到当前歌曲页',
     openBooklet: '打开歌词本',
+    magnifier: '放大镜',
+    magnifierClose: '关闭放大镜',
+    magnifierHint: '拖动查看细节 · 滚轮调节倍率',
   },
   songKind: {
     normal: '普通',

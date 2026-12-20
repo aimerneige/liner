@@ -58,6 +58,9 @@ export const player = {
     nextPage: '次のページ',
     jumpToCurrentSong: '再生中の曲のページへ',
     openBooklet: 'ブックレットを開く',
+    magnifier: '虫眼鏡',
+    magnifierClose: '虫眼鏡を閉じる',
+    magnifierHint: 'ドラッグで拡大・ホイールで倍率変更',
   },
   songKind: {
     normal: '通常',

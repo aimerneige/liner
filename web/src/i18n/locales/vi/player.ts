@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'Trang sau',
     jumpToCurrentSong: 'Chuyển đến trang bài đang phát',
     openBooklet: 'Mở sách lời nhạc',
+    magnifier: 'Kính lúp',
+    magnifierClose: 'Đóng kính lúp',
+    magnifierHint: 'Kéo để phóng to · cuộn để chỉnh độ phóng đại',
   },
   songKind: {
     normal: 'Thường',

@@ -58,6 +58,9 @@ export const player = {
     nextPage: '下一頁',
     jumpToCurrentSong: '回到目前歌曲頁',
     openBooklet: '開啟歌詞本',
+    magnifier: '放大鏡',
+    magnifierClose: '關閉放大鏡',
+    magnifierHint: '拖曳檢視細節 · 滾輪調整倍率',
   },
   songKind: {
     normal: '一般',

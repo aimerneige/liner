@@ -58,6 +58,9 @@ export const player = {
     nextPage: '다음 페이지',
     jumpToCurrentSong: '현재 재생 곡 페이지로 이동',
     openBooklet: '북클릿 열기',
+    magnifier: '돋보기',
+    magnifierClose: '돋보기 닫기',
+    magnifierHint: '드래그하여 확대 · 휠로 배율 조절',
   },
   songKind: {
     normal: '일반',

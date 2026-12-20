@@ -58,6 +58,9 @@ export const player = {
     nextPage: 'Nächste Seite',
     jumpToCurrentSong: 'Zum aktuellen Titel springen',
     openBooklet: 'Booklet öffnen',
+    magnifier: 'Lupe',
+    magnifierClose: 'Lupe schließen',
+    magnifierHint: 'Ziehen zum Vergrößern · Scrollen für Zoom',
   },
   songKind: {
     normal: 'Normal',
