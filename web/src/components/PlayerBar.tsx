@@ -56,17 +56,17 @@ export function PlayerBar() {
             >
               <button className="pb-art" onClick={() => P.setNowPlaying(true)} aria-label={t('player.bar.expandNowPlaying')}>
                 <Disc art={typeof discArt === 'object' ? discArt : sized(discArt ?? song.coverUrl, 160)} size={54} spinning={playing} className="pb-disc" />
-                <motion.img
+                <motion.span
                   layoutId="np-cover"
-                  className="pb-cover"
-                  src={sized(song.coverUrl, 160)}
-                  alt=""
+                  className="pb-sleeve"
                   animate={{ x: playing ? -16 : 0 }}
                   transition={{ type: 'spring', stiffness: 200, damping: 22 }}
-                />
-                <span className="pb-expand">
-                  <ChevronUp size={16} />
-                </span>
+                >
+                  <img className="pb-cover" src={sized(song.coverUrl, 160)} alt="" />
+                  <span className="pb-expand">
+                    <ChevronUp size={16} />
+                  </span>
+                </motion.span>
               </button>
               <div className="pb-meta">
                 <div className="pb-title">{song.title}</div>
