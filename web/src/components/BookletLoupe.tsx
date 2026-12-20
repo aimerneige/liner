@@ -117,6 +117,7 @@ export function BookletLoupe({
   }, [onClose])
 
   const grid = folded ? foldGrid(format === 'sheet' ? 'sheet' : 'accordion', pages.length, top) : null
+  const gridColumns = grid?.columns ?? 0
 
   const applyTransform = useCallback(() => {
     const posEl = posElRef.current
@@ -164,8 +165,8 @@ export function BookletLoupe({
           const maxB = Math.max(first.bottom, last.bottom)
           targetRect = new DOMRect(minL, minT, Math.max(1, maxR - minL), Math.max(1, maxB - minT))
           focusRect = targetRect
-          if (paper && paper.offsetWidth > 0 && grid) {
-            textScale = targetRect.width / grid.columns / paper.offsetWidth
+          if (paper && paper.offsetWidth > 0 && gridColumns > 0) {
+            textScale = targetRect.width / gridColumns / paper.offsetWidth
           }
         }
       } else if (wide) {
@@ -191,6 +192,15 @@ export function BookletLoupe({
       if (!targetRect || !targetRect.width || !targetRect.height) return
 
       const f = focusRect ?? targetRect
+      const bothSpreadPages = !folded && wide && !!left && !!right
+      const focusX =
+        bothSpreadPages && !top
+          ? targetRect.left - rootRect.left + targetRect.width * 0.3
+          : f.left - rootRect.left + f.width / 2
+      const focusY =
+        bothSpreadPages && top
+          ? targetRect.top - rootRect.top + targetRect.height * 0.3
+          : f.top - rootRect.top + f.height * 0.44
       const metrics: TargetMetrics = {
         relLeft: targetRect.left - rootRect.left,
         relTop: targetRect.top - rootRect.top,
@@ -199,8 +209,8 @@ export function BookletLoupe({
         textScale,
         rootW: rootRect.width,
         rootH: rootRect.height,
-        focusX: f.left - rootRect.left + f.width / 2,
-        focusY: f.top - rootRect.top + f.height / 2,
+        focusX,
+        focusY,
       }
       metricsRef.current = metrics
 
@@ -257,7 +267,7 @@ export function BookletLoupe({
       }
       applyTransform()
     },
-    [rootRef, folded, wide, left, right, grid, applyTransform],
+    [rootRef, folded, wide, top, left, right, gridColumns, applyTransform],
   )
 
   // Measure on mount, zoom change, lens diameter change, and track CSS transitions during page turns / foldout focus.

@@ -67,18 +67,18 @@ try {
   await page.waitForTimeout(500)
   await page.screenshot({ path: (process.argv[2] ?? '.') + '/booklet-loupe-spread.png' })
 
-  // Drag the magnifying glass across the spread and verify it moves without turning pages.
+  // Drag the magnifying glass across the spread onto the right-page micro-print scan and verify it moves without turning pages.
   const lensBefore = await page.locator('.bk-loupe-aperture').boundingBox()
   const worldBefore = await page.locator('.bk-loupe-world').evaluate((el) => el.style.transform)
   await page.mouse.move(lensBefore.x + lensBefore.width / 2, lensBefore.y + lensBefore.height / 2)
   await page.mouse.down()
-  await page.mouse.move(lensBefore.x + lensBefore.width / 2 + 160, lensBefore.y + lensBefore.height / 2 - 40, { steps: 10 })
+  await page.mouse.move(lensBefore.x + lensBefore.width / 2 + 430, lensBefore.y + lensBefore.height / 2 + 55, { steps: 12 })
   await page.mouse.up()
   await page.waitForTimeout(200)
   const lensAfter = await page.locator('.bk-loupe-aperture').boundingBox()
   const worldAfter = await page.locator('.bk-loupe-world').evaluate((el) => el.style.transform)
-  expect(Math.abs((lensAfter.x - lensBefore.x) - 160)).toBeLessThan(6)
-  expect(Math.abs((lensAfter.y - lensBefore.y) - (-40))).toBeLessThan(6)
+  expect(Math.abs((lensAfter.x - lensBefore.x) - 430)).toBeLessThan(6)
+  expect(Math.abs((lensAfter.y - lensBefore.y) - 55)).toBeLessThan(6)
   expect(worldAfter).not.toEqual(worldBefore)
   await expect(page.locator('.bk-count')).toHaveText('2–3 / 7')
 
@@ -168,6 +168,10 @@ try {
   expect(rows).toEqual([...rows].sort((a, b) => a - b))
   await page.locator('.bk-panel').nth(1).click()
   await expect(page.locator('.bk-count')).toHaveText('2 / 5')
+  await page.getByRole('button', { name: '放大镜' }).click()
+  await expect(page.locator('.bk-loupe-fold')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bk-loupe-body')).toHaveCount(0)
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('.bk-count')).toHaveText('3 / 5')
   await page.keyboard.press('Escape')
