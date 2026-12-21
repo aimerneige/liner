@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeftRight, Archive, Check, Search, SeparatorVertical } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeftRight, Archive, Check, ListChecks, Search, SeparatorVertical } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, type Album, type ShelfDivider } from '../api/client'
 import { DividerEditor } from '../components/DividerEditor'
-import { albumEntry, dividerEntry, mergeLayout, moveEntry, ofFormat, sortAlbums, toItems, type ShelfEntry, type ShelfFormat } from '../lib/shelf'
+import {
+  albumEntry, dividerEntry, mergeLayout, moveEntry, ofFormat, selectAlbum, sortAlbums, toItems,
+  type ShelfEntry, type ShelfFormat, type ShelfSelection,
+} from '../lib/shelf'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useT } from '../i18n'
@@ -57,7 +60,9 @@ export default function CabinetPage() {
   const [genre, setGenre] = useState('')
   const [chosenFormat, setChosenFormat] = useState(savedFormat)
   const [arranging, setArranging] = useState(false)
+  const [selection, setSelection] = useState<ShelfSelection>()
   const [open, setOpen] = useState<{ album: Album; from: DOMRect } | null>(null)
+  const openAlbum = useCallback((album: Album, el: HTMLElement) => setOpen({ album, from: el.getBoundingClientRect() }), [])
   const [editing, setEditing] = useState<{ id: string; from: DOMRect } | null>(null)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const saveTimer = useRef(0)
@@ -145,9 +150,14 @@ export default function CabinetPage() {
   }
   useEffect(() => () => pending.current?.(), [])
 
+  const select = useCallback((id: string, shift: boolean) => {
+    setSelection((current) => selectAlbum(albums, current, id, shift))
+  }, [albums])
   const move = (id: string, overId: string) => {
-    const next = moveEntry(entries, id, overId)
-    if (next !== entries) commit(next)
+    const next = moveEntry(entries, id, overId, selection?.ids)
+    if (next === entries) return
+    commit(next)
+    if (selection?.ids.has(id)) setSelection({ ids: new Set() })
   }
   const toggleFlat = (id: string) =>
     commit(entries.map((e) => (e.kind === 'album' && e.id === id ? albumEntry({ ...e.album, shelfFlat: !e.album.shelfFlat }) : e)))
@@ -221,16 +231,27 @@ export default function CabinetPage() {
           </>
         )}
         {canEdit && arranging && (
-          <button className="btn" onClick={addDivider}>
-            <SeparatorVertical size={15} />
-            {t('library.cabinet.addDivider')}
-          </button>
+          <>
+            <button
+              className="btn"
+              aria-pressed={!!selection}
+              onClick={() => setSelection(selection ? undefined : { ids: new Set() })}
+            >
+              <ListChecks size={15} />
+              {t('library.cabinet.batchMove')}
+            </button>
+            <button className="btn" onClick={addDivider}>
+              <SeparatorVertical size={15} />
+              {t('library.cabinet.addDivider')}
+            </button>
+          </>
         )}
         {canEdit && (
           <button
             className={'btn' + (arranging ? ' primary' : '')}
             onClick={() => {
               setArranging(!arranging)
+              setSelection(undefined)
               setEditing(null)
             }}
             disabled={loading}
@@ -243,7 +264,12 @@ export default function CabinetPage() {
       <AnimatePresence>
         {arranging && (
           <motion.p className="cab-hint faint" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            {t('library.cabinet.arrangeHint')}
+            {selection ? (
+              <>
+                <strong aria-live="polite">{t('library.cabinet.selected', { count: selection.ids.size })}</strong>{' '}
+                {t('library.cabinet.batchHint')}
+              </>
+            ) : t('library.cabinet.arrangeHint')}
           </motion.p>
         )}
       </AnimatePresence>
@@ -263,7 +289,9 @@ export default function CabinetPage() {
           entries={shown}
           arranging={arranging}
           pulledId={open?.album.id}
-          onOpen={(album, el) => setOpen({ album, from: el.getBoundingClientRect() })}
+          onOpen={openAlbum}
+          selected={selection?.ids}
+          onSelect={select}
           onMove={move}
           onToggleFlat={toggleFlat}
           onEditDivider={(id, el) => setEditing({ id, from: el.getBoundingClientRect() })}

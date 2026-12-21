@@ -130,6 +130,7 @@ function Shell() {
   // global keyboard shortcuts (ignored while typing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, .ui-select, [contenteditable], dialog[open]')) return
       const P = usePlayer.getState()

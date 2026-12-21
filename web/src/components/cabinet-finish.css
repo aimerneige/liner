@@ -167,6 +167,34 @@
 .shelf .spine-slot[data-peek] + .spine-slot .spine-gloss { box-shadow: inset 5px 0 7px #07040780 }
 
 /* ---------- arranging: shelves, piles of flat cases, dividers ---------- */
+.cabinet-head .btn[aria-pressed=true] {
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.cab-hint strong { color: var(--accent-fg); margin-inline-end: .5em }
+.shelf.selecting .spine[aria-pressed=false] { cursor: pointer; touch-action: pan-y pinch-zoom }
+.shelf.selecting .spine[aria-pressed=true] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.shelf.selecting .spine[aria-pressed=true]:not(.flat, .dragging) { translate: 0 -12px }
+.shelf.selecting .spine.flat[aria-pressed=true]:not(.dragging) { translate: -10px 0 }
+.shelf.selecting .spine:focus-visible { outline: 2px solid white; outline-offset: 1px }
+.shelf-row:has(.dragging) { z-index: 1 }
+.spine-batch-count {
+  position: absolute;
+  z-index: 6;
+  top: -20px;
+  left: 50%;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+  font: 600 13px/24px var(--sans);
+  text-align: center;
+  pointer-events: none;
+}
 .page .shelf.arranging .shelf-row { outline: none }
 .page .shelf.arranging {
   outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);

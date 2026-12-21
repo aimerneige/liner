@@ -49,16 +49,21 @@ interface SpineProps {
   arranging: boolean
   pulled: boolean
   marker: Marker
+  /** Undefined outside batch mode, zero for an unselected album. */
+  batchSize?: number
+  onSelect: (id: string, shift: boolean) => void
   onOpen: (album: Album, el: HTMLElement) => void
   onToggleFlat: (id: string) => void
 }
 
-const Spine = memo(function Spine({ album, index, arranging, pulled, marker, onOpen, onToggleFlat }: SpineProps) {
+const Spine = memo(function Spine({ album, index, arranging, pulled, marker, batchSize, onSelect, onOpen, onToggleFlat }: SpineProps) {
   const t = useT()
   const ref = useRef<HTMLButtonElement | null>(null)
   const colors = useSpineColor(album, ref)
   const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
-  const sortable = useSortable({ id: album.id, disabled: !arranging })
+  const selecting = batchSize !== undefined
+  const draggable = arranging && batchSize !== 0
+  const sortable = useSortable({ id: album.id, disabled: { draggable: !draggable, droppable: !arranging } })
   const flat = !!album.shelfFlat
   // the left spine as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
@@ -92,7 +97,13 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, onO
     </>
   )
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (arranging && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'r') {
+    // Space selects, Enter starts a keyboard drag. Keep Space away from the player.
+    if (selecting && e.key === ' ' && !sortable.isSorting) {
+      e.preventDefault()
+      if (!e.repeat) onSelect(album.id, e.shiftKey)
+      return
+    }
+    if (!selecting && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'r') {
       e.preventDefault()
       onToggleFlat(album.id)
       return
@@ -114,7 +125,9 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, onO
           ref.current = el
           sortable.setNodeRef(el)
         }}
-        {...(arranging ? { ...sortable.attributes, ...sortable.listeners, onKeyDown } : {})}
+        {...(draggable ? { ...sortable.attributes, ...sortable.listeners } : {})}
+        onKeyDown={arranging ? onKeyDown : undefined}
+        aria-pressed={selecting ? !!batchSize : sortable.attributes['aria-pressed']}
         data-spine={album.id}
         data-case-type={art.caseType}
         className={
@@ -136,21 +149,29 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, onO
             transition: sortable.transition,
           } as CSSProperties
         }
-        onClick={() => {
+        onClick={(event) => {
           if (!ref.current) return
-          if (arranging) onToggleFlat(album.id)
-          else onOpen(album, ref.current)
+          if (!arranging) onOpen(album, ref.current)
+          else if (selecting || event.ctrlKey || event.metaKey || event.shiftKey) onSelect(album.id, event.shiftKey)
+          else onToggleFlat(album.id)
         }}
         aria-label={
-          arranging
-            ? t(flat ? 'library.cabinet.dragToMoveFlat' : 'library.cabinet.dragToMove', { name: album.name })
-            : t('library.cabinet.pullOut', { name: album.name })
+          !arranging
+            ? t('library.cabinet.pullOut', { name: album.name })
+            : selecting
+              ? album.name
+              : t(flat ? 'library.cabinet.dragToMoveFlat' : 'library.cabinet.dragToMove', { name: album.name })
         }
       >
         {/* lying down, the spine as it stands turned a quarter to the left */}
         {flat ? <span className="spine-turn">{face}</span> : face}
         <span className="spine-hit" aria-hidden="true" />
       </button>
+      {sortable.isDragging && batchSize !== undefined && batchSize > 1 && (
+        <span className="spine-batch-count" aria-hidden="true" style={{ transform: CSS.Translate.toString(sortable.transform) }}>
+          {batchSize}
+        </span>
+      )}
     </motion.div>
   )
 })
@@ -198,6 +219,8 @@ const Divider = memo(function Divider({ entry, arranging, marker, onEdit }: Divi
 interface ShelfProps {
   entries: ShelfEntry[]
   arranging?: boolean
+  selected?: ReadonlySet<string>
+  onSelect: (id: string, shift: boolean) => void
   /** album currently pulled out (its slot stays empty) */
   pulledId?: string | null
   onOpen: (album: Album, el: HTMLElement) => void
@@ -209,7 +232,7 @@ interface ShelfProps {
 // the others stay put while dragging; a marker shows where the item would go
 const stayPut = () => null
 
-export function Shelf({ entries, arranging = false, pulledId, onOpen, onMove, onToggleFlat, onEditDivider }: ShelfProps) {
+export function Shelf({ entries, arranging = false, selected, onSelect, pulledId, onOpen, onMove, onToggleFlat, onEditDivider }: ShelfProps) {
   const root = useRef<HTMLDivElement>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -227,6 +250,7 @@ export function Shelf({ entries, arranging = false, pulledId, onOpen, onMove, on
 
   const dragOver = (e: DragOverEvent) => {
     if (!e.over || e.over.id === e.active.id) return setOver(undefined)
+    if (selected?.has(String(e.active.id)) && selected.has(String(e.over.id))) return setOver(undefined)
     const from = ids.indexOf(String(e.active.id))
     const to = ids.indexOf(String(e.over.id))
     setOver({ id: String(e.over.id), marker: from < to ? 'after' : 'before' })
@@ -238,7 +262,7 @@ export function Shelf({ entries, arranging = false, pulledId, onOpen, onMove, on
   const markerOf = (id: string) => (over?.id === id ? over.marker : undefined)
   let index = 0
   return (
-    <div ref={root} className={'shelf' + (arranging ? ' arranging' : '')}>
+    <div ref={root} className={'shelf' + (arranging ? ' arranging' : '') + (selected ? ' selecting' : '')}>
       {!arranging && !pulledId && <ShelfLens root={root} albums={albums} />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragOver={dragOver} onDragEnd={end} onDragCancel={() => setOver(undefined)}>
         <SortableContext items={ids} strategy={stayPut}>
@@ -253,6 +277,8 @@ export function Shelf({ entries, arranging = false, pulledId, onOpen, onMove, on
                     album={e.album}
                     index={index++}
                     arranging={arranging}
+                    batchSize={selected && (selected.has(e.id) ? selected.size : 0)}
+                    onSelect={onSelect}
                     pulled={pulledId === e.id}
                     marker={markerOf(e.id)}
                     onOpen={onOpen}

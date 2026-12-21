@@ -106,17 +106,41 @@ export function layoutShelves(entries: ShelfEntry[], thicknessMm: (a: Album) => 
   return shelves
 }
 
-/** Moves the entry `id` to where `overId` is; an album dropped on another takes up its orientation. */
-export function moveEntry(entries: ShelfEntry[], id: string, overId: string): ShelfEntry[] {
+export interface ShelfSelection {
+  ids: Set<string>
+  anchor?: string
+}
+
+/** Shift extends the selection in cabinet order, skipping dividers. */
+export function selectAlbum(albums: Album[], selection: ShelfSelection | undefined, id: string, shift: boolean): ShelfSelection {
+  const ids = new Set(selection?.ids)
+  if (shift && selection?.anchor && selection.anchor !== id) {
+    const from = albums.findIndex((a) => a.id === selection.anchor)
+    const to = albums.findIndex((a) => a.id === id)
+    if (from < 0 || to < 0) return selection
+    for (let i = Math.min(from, to); i <= Math.max(from, to); i++) ids.add(albums[i].id)
+    return { ids, anchor: selection.anchor }
+  }
+  if (ids.has(id)) ids.delete(id)
+  else ids.add(id)
+  return { ids, anchor: ids.has(id) ? id : undefined }
+}
+
+/** Dragging a selected album moves the whole selection in shelf order.
+ * The grabbed spine determines the side of the target, just like the drop marker. */
+export function moveEntry(entries: ShelfEntry[], id: string, overId: string, selected?: ReadonlySet<string>): ShelfEntry[] {
   const from = entries.findIndex((e) => e.id === id)
   const to = entries.findIndex((e) => e.id === overId)
   if (from < 0 || to < 0 || from === to) return entries
-  const next = entries.slice()
-  let [moved] = next.splice(from, 1)
+  const group = entries[from].kind === 'album' && selected?.has(id) ? selected : undefined
+  const moving = (e: ShelfEntry) => group ? e.kind === 'album' && group.has(e.id) : e.id === id
   const over = entries[to]
-  if (moved.kind === 'album' && over.kind === 'album' && !!moved.album.shelfFlat !== !!over.album.shelfFlat) {
-    moved = albumEntry({ ...moved.album, shelfFlat: !!over.album.shelfFlat })
-  }
-  next.splice(to, 0, moved)
-  return next
+  if (moving(over)) return entries
+  const moved = entries.filter(moving).map((e) => {
+    if (e.kind !== 'album' || over.kind !== 'album' || !!e.album.shelfFlat === !!over.album.shelfFlat) return e
+    return albumEntry({ ...e.album, shelfFlat: !!over.album.shelfFlat })
+  })
+  const rest = entries.filter((e) => !moving(e))
+  const at = rest.indexOf(over) + (from < to ? 1 : 0)
+  return [...rest.slice(0, at), ...moved, ...rest.slice(at)]
 }

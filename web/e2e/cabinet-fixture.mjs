@@ -419,16 +419,37 @@ try {
   await spine.nth(2).hover()
   await page.waitForTimeout(250)
   assert.equal(await page.locator('.cab-lens').count(), 0)
-  const a = await spine.nth(6).boundingBox()
-  const b = await spine.nth(9).boundingBox()
-  await page.mouse.move(a.x + a.width / 2, a.y + 90)
-  await page.mouse.down()
-  await page.mouse.move(b.x + b.width / 2, b.y + 90, { steps: 18 })
-  await page.waitForTimeout(250)
-  await page.mouse.up()
-  await page.waitForTimeout(300)
+  const dragSpine = async (from, to) => {
+    const a = await spine.nth(from).boundingBox()
+    const b = await spine.nth(to).boundingBox()
+    await page.mouse.move(a.x + a.width / 2, a.y + 90)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2, b.y + 90, { steps: 18 })
+    await page.waitForTimeout(250)
+    const saved = page.waitForResponse(res => res.url().endsWith('/api/shelf/order'))
+    await page.mouse.up()
+    await saved
+    await page.waitForTimeout(300) // let the spines settle and the drag sensor release clicks
+  }
+  await dragSpine(6, 9)
   assert.equal(savedOrder?.[9], '6')
   assert.equal(await spine.nth(9).getAttribute('data-spine'), '6')
+  // Pick backwards across the reordered spines, leaving one out of the group.
+  const batch = page.getByRole('button', { name: '批量移动' })
+  const picked = page.locator('.spine[aria-pressed=true]')
+  const previous = savedItems
+  await batch.click()
+  await spine.nth(10).click()
+  await spine.nth(7).click({ modifiers: ['Shift'] })
+  await spine.nth(8).press('Space')
+  assert.deepEqual(await picked.evaluateAll(els => els.map(el => el.dataset.spine)), ['8', '6', '10'])
+  assert.equal(savedItems, previous, 'selecting albums does not save or rotate them')
+  await shot('arrange-batch')
+  await dragSpine(9, 13)
+  assert.deepEqual(savedOrder.slice(6, 15), ['7', '9', '11', '12', '13', '8', '6', '10', '14'])
+  assert.deepEqual(await spine.evaluateAll(els => els.map(el => el.dataset.spine)), savedOrder)
+  assert.equal(await picked.count(), 0)
+  await batch.click()
   // clicking lays a case down; flat neighbours pile up
   const flatIds = [await spine.nth(2).getAttribute('data-spine'), await spine.nth(3).getAttribute('data-spine')]
   await spine.nth(2).click()
