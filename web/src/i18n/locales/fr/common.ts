@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'Ces fichiers ont été modifiés depuis ; annuler écrasera ces modifications',
     tagHistoryFailed: 'L’historique des modifications de tags ne peut être ni lu ni écrit',
     albumFilesNotFound: 'Aucun fichier de cet album n’a été trouvé dans le dossier de musique',
+    albumEmpty: 'L\'album n\'a aucun titre',
+    writebackConflict: 'L\'écriture écraserait d\'autres fichiers ; rien n\'a été modifié',
     badRequest: 'Requête invalide',
   },
   format: {

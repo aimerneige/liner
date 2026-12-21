@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'ไฟล์เหล่านี้ถูกแก้อีกภายหลัง การยกเลิกจะเขียนทับการแก้ไขนั้น',
     tagHistoryFailed: 'อ่านหรือเขียนประวัติการแก้แท็กไม่ได้',
     albumFilesNotFound: 'ไม่พบไฟล์ของอัลบั้มนี้ในโฟลเดอร์เพลง',
+    albumEmpty: 'อัลบั้มนี้ไม่มีเพลง',
+    writebackConflict: 'การเขียนกลับจะทับไฟล์อื่น จึงยกเลิก',
     badRequest: 'คำขอไม่ถูกต้อง',
   },
   format: {

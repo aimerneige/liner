@@ -117,6 +117,8 @@ export const common = {
     undoConflict: '這些檔案之後又被改過，復原會覆蓋之後的修改',
     tagHistoryFailed: '無法讀寫標籤編輯歷史',
     albumFilesNotFound: '在音樂資料夾裡找不到這張專輯的檔案',
+    albumEmpty: '這張專輯沒有歌曲',
+    writebackConflict: '寫回會覆蓋其他檔案，已取消',
     badRequest: '請求無效',
   },
   format: {

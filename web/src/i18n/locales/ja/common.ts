@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'これらのファイルはその後さらに変更されています。元に戻すとその変更は上書きされます',
     tagHistoryFailed: 'タグ編集の履歴を読み書きできません',
     albumFilesNotFound: '音楽フォルダにこのアルバムのファイルが見つかりません',
+    albumEmpty: 'このアルバムには曲がありません',
+    writebackConflict: '書き戻すと他のファイルを上書きするため、中止しました',
     badRequest: '無効なリクエストです',
   },
   format: {

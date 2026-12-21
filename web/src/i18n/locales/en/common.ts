@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'These files were changed again since; undoing overwrites those changes',
     tagHistoryFailed: 'The tag edit history cannot be read or written',
     albumFilesNotFound: 'None of this album’s files was found in the music folder',
+    albumEmpty: 'The album has no songs',
+    writebackConflict: 'Writing back would overwrite other files; nothing was changed',
     badRequest: 'Invalid request',
   },
   format: {

@@ -115,6 +115,8 @@ export const common = {
     undoConflict: '这些文件之后又被改过，撤销会覆盖之后的修改',
     tagHistoryFailed: '无法读写标签编辑历史',
     albumFilesNotFound: '在音乐文件夹里找不到这张专辑的文件',
+    albumEmpty: '这张专辑没有歌曲',
+    writebackConflict: '写回会覆盖其他文件，已取消',
     badRequest: '请求无效',
   },
   format: {

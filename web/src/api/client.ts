@@ -990,6 +990,8 @@ export const api = {
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
+  /** a zip of the album: its files tagged with what Liner knows, lyrics, scans and liner.json */
+  albumExportUrl: (id: string) => `/api/albums/${encodeURIComponent(id)}/export`,
   /** replaces all titles of the songs given; an empty `main` shows the file's */
   saveSongTitles: (id: string, songs: Record<string, { main: string; titles: Record<string, string> }>) =>
     request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { songs }).then(withExtraDiscs),
@@ -1262,12 +1264,44 @@ export interface TagHistorySummary {
   folder: string
   note?: string
   count: number
+  /** "writeback": an album's write-back, which also moved and added files */
+  kind?: 'writeback'
   undoOf?: string
   undoneBy?: string
 }
 
 export interface TagHistoryEntry extends Omit<TagHistorySummary, 'count'> {
   files: { path: string; before: FileTags; after: FileTags }[]
+  moves?: { from: string; to: string }[]
+  added?: { path: string; before?: string }[]
+  pictures?: { path: string }[]
+}
+
+export interface WritebackProblem {
+  code: string
+  path?: string
+}
+
+/** What writing an album back into its music files changes. */
+export interface WritebackPlan {
+  folder: { from: string; to: string }
+  files: {
+    songId: string
+    title: string
+    from: string
+    to: string
+    tags?: Record<string, { before: string[]; after: string[] }>
+    cover?: boolean
+    lyrics?: string[]
+  }[]
+  scans: string[]
+  /** songs whose files are not in the music folder */
+  missing: string[]
+  /** what is left as it is, and why */
+  warnings: WritebackProblem[]
+  /** what stops the write-back */
+  conflicts: WritebackProblem[]
+  changes: number
 }
 
 /** A folder of songs whose tags lack the album (Navidrome's "[Unknown Album]") or its artist. */
@@ -1297,5 +1331,8 @@ export const tagsApi = {
   save: (folder: string, changes: TagChange[]) => request<TagSaveResult>('POST', '/tags/save', { folder, changes }),
   history: () => request<{ entries: TagHistorySummary[] }>('GET', '/tags/history'),
   historyEntry: (id: string) => request<TagHistoryEntry>('GET', `/tags/history/${encodeURIComponent(id)}`),
+  /** what writing the album back into its files changes, then doing it */
+  writebackPlan: (id: string) => request<WritebackPlan>('GET', `/tags/album/${encodeURIComponent(id)}/writeback`),
+  writeback: (id: string) => request<TagSaveResult & { plan?: WritebackPlan }>('POST', `/tags/album/${encodeURIComponent(id)}/writeback`),
   undo: (id: string, force = false) => request<TagSaveResult>('POST', `/tags/history/${encodeURIComponent(id)}/undo` + q({ force: force ? 1 : undefined })),
 }

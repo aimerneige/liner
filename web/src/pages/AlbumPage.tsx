@@ -3,7 +3,7 @@ import { MobileSheet } from '../components/MobileSheet'
 import { QueueActions } from '../components/SongActions'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, FileAudio, FileText, Gift, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
+import { Archive, BookOpen, Download, Ellipsis, FileAudio, FileText, FolderSync, Gift, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, tagsApi, type Album, type AlbumDetail, type Song } from '../api/client'
@@ -16,6 +16,7 @@ import { Disc } from '../components/Disc'
 import { ReleaseCredits } from '../components/ReleaseCredits'
 import { TrackList } from '../components/TrackList'
 import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
+import { WritebackDialog } from './WritebackDialog'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
 import { DigitalMark } from '../components/DigitalMark'
@@ -42,6 +43,7 @@ export default function AlbumPage() {
   const [extrasOpen, setExtrasOpen] = useState(false)
   const [inspect, setInspect] = useState(false)
   const [lyricsOpen, setLyricsOpen] = useState(false)
+  const [writeback, setWriteback] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
@@ -170,11 +172,29 @@ export default function AlbumPage() {
                   </button>
                 </>
               )}
+              {album.canEdit && (
+                <a className="sheet-action" href={api.albumExportUrl(id)} download onClick={() => setMore(false)}>
+                  <Download />
+                  {t('library.album.export')}
+                </a>
+              )}
               {album.canEditFiles && (
-                <button className="sheet-action" onClick={() => void openFiles()}>
-                  <FileAudio />
-                  {t('library.album.musicFiles')}
-                </button>
+                <>
+                  <button className="sheet-action" onClick={() => void openFiles()}>
+                    <FileAudio />
+                    {t('library.album.musicFiles')}
+                  </button>
+                  <button
+                    className="sheet-action"
+                    onClick={() => {
+                      setMore(false)
+                      setWriteback(true)
+                    }}
+                  >
+                    <FolderSync />
+                    {t('library.album.writeback')}
+                  </button>
+                </>
               )}
             </MobileSheet>
           )}
@@ -301,15 +321,28 @@ export default function AlbumPage() {
                         <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                           <Pencil size={15} /> {t('common.actions.edit')}
                         </button>
+                        <a className="icon-btn" href={api.albumExportUrl(id)} download aria-label={t('library.album.export')} title={t('library.album.exportHint')}>
+                          <Download size={18} />
+                        </a>
                         {album.canEditFiles && (
-                          <button
-                            className="icon-btn"
-                            onClick={() => void openFiles()}
-                            aria-label={t('library.album.musicFiles')}
-                            title={t('library.album.musicFiles')}
-                          >
-                            <FileAudio size={18} />
-                          </button>
+                          <>
+                            <button
+                              className="icon-btn"
+                              onClick={() => void openFiles()}
+                              aria-label={t('library.album.musicFiles')}
+                              title={t('library.album.musicFiles')}
+                            >
+                              <FileAudio size={18} />
+                            </button>
+                            <button
+                              className="icon-btn"
+                              onClick={() => setWriteback(true)}
+                              aria-label={t('library.album.writeback')}
+                              title={t('library.album.writebackHint')}
+                            >
+                              <FolderSync size={18} />
+                            </button>
+                          </>
                         )}
                       </span>
                     )}
@@ -343,6 +376,9 @@ export default function AlbumPage() {
         {extrasOpen && album && <ExtrasViewer album={album} onClose={() => setExtrasOpen(false)} />}
         {lyricsOpen && album && (
           <AlbumLyricsDialog albumId={album.id} title={album.name} onClose={() => setLyricsOpen(false)} onChanged={() => void load()} />
+        )}
+        {writeback && album && (
+          <WritebackDialog albumId={album.id} title={album.name} onClose={() => setWriteback(false)} onDone={() => void load()} />
         )}
         {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} lookFrom="album" onClose={() => setInspect(false)} />}
       </AnimatePresence>

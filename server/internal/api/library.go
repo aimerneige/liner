@@ -353,10 +353,16 @@ func (s *Server) getAlbum(c *gin.Context) {
 }
 
 func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
-	id := c.Param("id")
-	x := s.loadExtras([]string{id})
-	d := AlbumDetail{AlbumView: x.view(*a), CanEdit: s.canEdit(session(c))}
+	d := s.albumDetail(c.Param("id"), a)
+	d.CanEdit = s.canEdit(session(c))
 	d.CanEditFiles = s.isAdmin(session(c)) && s.tags.ready()
+	c.JSON(200, d)
+}
+
+// albumDetail is everything Liner shows of an album, as it shows it.
+func (s *Server) albumDetail(id string, a *subsonic.Album) AlbumDetail {
+	x := s.loadExtras([]string{id})
+	d := AlbumDetail{AlbumView: x.view(*a)}
 	d.ArtistsTagged = taggedArtists(a, d.Artist)
 	d.Original.Name, d.Original.Artist, d.Original.ReleaseDate, d.Original.Genre = a.Name, a.Artist, sourceReleaseDate(a), a.Genre
 	d.Original.Year = datesOf(a, store.AlbumMeta{ReleaseDate: d.ReleaseDate}).Year
@@ -431,7 +437,7 @@ func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	if d.Discs == nil {
 		d.Discs = []DiscView{}
 	}
-	c.JSON(200, d)
+	return d
 }
 
 func (s *Server) bookletViews(albumID string) []BookletPageView {

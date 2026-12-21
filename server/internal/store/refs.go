@@ -156,6 +156,9 @@ func syncLibrary(tx *gorm.DB, lib Library, now time.Time) (res LibrarySync, err 
 		return res, err
 	}
 	st.merge(lib)
+	if err := st.followMoves(); err != nil {
+		return res, err
+	}
 	if err := st.autoLink(); err != nil {
 		return res, err
 	}

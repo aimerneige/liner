@@ -151,6 +151,7 @@ func (s *Server) Router() *gin.Engine {
 	e := a.Group("", s.requireEditor)
 	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
+	e.GET("/albums/:id/export", s.exportAlbum)
 	e.PUT("/albums/:id/language", s.putAlbumLanguage)
 	e.PATCH("/albums/:id/song-titles", s.patchSongTitles)
 	e.GET("/albums/:id/titles/vgmdb", s.vgmdbDiscs)
@@ -246,6 +247,9 @@ func (s *Server) Router() *gin.Engine {
 	tg.GET("/history", s.tagsHistoryList)
 	tg.GET("/history/:id", s.tagsHistoryGet)
 	tg.POST("/history/:id/undo", s.tagsUndo)
+	// an album's write-back: shown, then done
+	tg.GET("/album/:id/writeback", s.previewWriteback)
+	tg.POST("/album/:id/writeback", s.applyWriteback)
 
 	s.mountWeb(r)
 	return r

@@ -7,6 +7,11 @@
 - **技术栈**：`server/`（Go 1.26 + Gin + GORM，SQLite 使用纯 Go `glebarez/sqlite`，**保持 CGO-free**）+ `web/`（Vite + React + TypeScript + Zustand + Three.js）。
 - **独立账号体系**：Liner 维护自己的用户与角色系统（`admin` 可读写、`readonly` 只读且隐藏编辑入口），**绝不将 Liner 登录或权限绑定到 Navidrome 账号**。Navidrome 仅是管理员在设置页配置的后端服务；数据库内保存的配置优先于环境变量 / Compose 默认值。
 - **音乐文件标签编辑**：位于 `/tags`（仅管理员可见），默认关闭，仅在配置 `LINER_MUSIC_DIR` 时启用。该功能会直接修改源音频文件，变更历史记录在 `<LINER_DATA_DIR>/tag-history`。
+- **专辑导出与写回**（`server/internal/api/albumpack.go`）：两者共用同一份「专辑包」。
+  - 导出（编辑者）：生成 zip，内含带标签的音频副本、`.lrc` 歌词、`Scans/` 图片和 `liner.json`，源文件不动。
+  - 写回（管理员，需启用标签编辑）：先预览再执行，整步记入标签历史，可撤销。只写入 Liner 设置过的值，绝不清空文件里已有的标签：`year` 写入 `ORIGINALDATE`，`release date` 写入 `RELEASEDATE` 和 `DATE`；联合艺人拆分写成多值 `ARTISTS`/`ALBUMARTISTS`。
+  - 文件夹与文件名规范为 `艺人/专辑 (年份)/[碟号-]曲号 标题.ext`。文件夹里有其他专辑的音频时不改文件夹名；有 CUE 时不改文件名；任何目标已存在即为冲突，不执行写回。
+  - 写回会改变 Navidrome 的 ID，所以要把新路径记入 `file_moves`，由下次库同步据此把 Liner 数据迁到新 ID 上。
 
 ## 开发与测试约定
 

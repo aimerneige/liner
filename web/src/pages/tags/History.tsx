@@ -7,6 +7,15 @@ import { toast } from '../../store/ui'
 import { reportSave } from './Editor'
 import { fieldName, same, show } from './fields'
 
+const isTemp = (p: string) => (p.split('/').pop() ?? '').startsWith('.liner-move-')
+
+/** a write-back's moves, those through a temporary name made one */
+function shownMoves(moves: { from: string; to: string }[] = []) {
+  return moves
+    .filter((m) => !isTemp(m.from))
+    .map((m) => (isTemp(m.to) ? { from: m.from, to: moves.find((n) => n.from === m.to)?.to ?? m.to } : m))
+}
+
 /** Every write to the files, each of which can be undone. */
 export function History({ onOpen }: { onOpen: (p: string) => void }) {
   const t = useT()
@@ -75,6 +84,7 @@ export function History({ onOpen }: { onOpen: (p: string) => void }) {
                 <div className="tg-hist-main" onClick={() => void toggle(s.id)}>
                   <div>
                     <b>{s.folder || t('tags.library')}</b>
+                    {s.kind === 'writeback' && <em className="chip">{t('tags.history.writebackTag')}</em>}
                     {s.undoOf && <em className="chip">{t('tags.history.undoTag')}</em>}
                     {s.undoneBy && <em className="chip">{t('tags.history.undoneTag')}</em>}
                   </div>
@@ -95,6 +105,19 @@ export function History({ onOpen }: { onOpen: (p: string) => void }) {
               {e && e !== 'loading' && (
                 <table className="tg-hist-diff">
                   <tbody>
+                    {shownMoves(e.moves).map((m) => (
+                      <tr key={'m' + m.from}>
+                        <td className="dim">{t('tags.history.moved')}</td>
+                        <td className="old">{m.from}</td>
+                        <td className="new">{m.to}</td>
+                      </tr>
+                    ))}
+                    {e.added?.map((a) => (
+                      <tr key={'a' + a.path}>
+                        <td className="dim">{t(a.before ? 'tags.history.replaced' : 'tags.history.added')}</td>
+                        <td colSpan={2}>{a.path}</td>
+                      </tr>
+                    ))}
                     {e.files.map((f) => {
                       const keys = [...new Set([...Object.keys(f.before), ...Object.keys(f.after)])].filter((k) => !same(f.before[k], f.after[k]))
                       return (

@@ -296,3 +296,104 @@
     position: relative;
   }
 }
+
+/* writing an album back into its files */
+.pick-modal.writeback {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(86vh, 860px);
+}
+.wb-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  min-height: 0;
+}
+.wb-body h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.wb-note {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 13px;
+}
+.wb-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+}
+.wb-note.danger > svg,
+.wb-note.danger b {
+  color: var(--danger, #d33);
+}
+.wb-move,
+.wb-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  word-break: break-all;
+}
+.wb-move .old,
+.wb-file .old {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.wb-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wb-files > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.wb-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.wb-chips:empty {
+  display: none;
+}
+.wb-diff {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.wb-diff td {
+  padding: 3px 8px 3px 0;
+  vertical-align: top;
+  word-break: break-word;
+}
+.wb-diff .dim {
+  width: 9em;
+  color: var(--text-3);
+}
+.wb-diff .old {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.wb-scans {
+  font-size: 12px;
+  word-break: break-all;
+}
+.wb-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  background: rgb(var(--surface) / 0.97);
+  font-size: 12px;
+}

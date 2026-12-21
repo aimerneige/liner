@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'Các tệp này đã bị sửa tiếp sau đó; hoàn tác sẽ ghi đè các thay đổi đó',
     tagHistoryFailed: 'Không đọc hoặc ghi được lịch sử sửa thẻ',
     albumFilesNotFound: 'Không tìm thấy tệp nào của album này trong thư mục nhạc',
+    albumEmpty: 'Album này không có bài hát',
+    writebackConflict: 'Việc ghi sẽ đè lên tệp khác nên đã hủy',
     badRequest: 'Yêu cầu không hợp lệ',
   },
   format: {

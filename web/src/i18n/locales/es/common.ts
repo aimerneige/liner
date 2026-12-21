@@ -117,6 +117,8 @@ export const common = {
     undoConflict: 'Estos archivos se modificaron de nuevo después; deshacer sobrescribirá esos cambios',
     tagHistoryFailed: 'No se puede leer ni escribir el historial de edición de etiquetas',
     albumFilesNotFound: 'No se encontró ningún archivo de este álbum en la carpeta de música',
+    albumEmpty: 'El álbum no tiene canciones',
+    writebackConflict: 'Escribir sobrescribiría otros archivos; no se cambió nada',
     badRequest: 'Solicitud no válida',
   },
   format: {

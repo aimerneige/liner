@@ -300,13 +300,26 @@ func (l *Library) Write(c Change) (before, after File, err error) {
 	if c.Replace {
 		opts = taglib.Clear
 	}
+	if err := rewrite(full, st.Mode().Perm(), props, func(tmp string) error {
+		if err := taglib.WriteTags(tmp, tags, opts); err != nil {
+			return fmt.Errorf("write tags: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return before, after, err
+	}
+	after = readFile(full, rel)
+	return before, after, nil
+}
 
-	// Write into a copy beside the original (same filesystem, same
-	// extension so TagLib knows the format), check it, then swap it in.
+// rewrite changes a copy beside the original (same filesystem, same
+// extension so TagLib knows the format), checks that the copy still holds the
+// same audio, and then swaps it in.
+func rewrite(full string, perm fs.FileMode, props taglib.Properties, change func(tmp string) error) error {
 	tmp := filepath.Join(filepath.Dir(full), tmpPrefix+randHex(6)+filepath.Ext(full))
-	if err := copyFile(full, tmp, st.Mode().Perm()); err != nil {
+	if err := copyFile(full, tmp, perm); err != nil {
 		os.Remove(tmp)
-		return before, after, fmt.Errorf("copy: %w", err)
+		return fmt.Errorf("copy: %w", err)
 	}
 	keep := false
 	defer func() {
@@ -314,25 +327,24 @@ func (l *Library) Write(c Change) (before, after File, err error) {
 			os.Remove(tmp)
 		}
 	}()
-	if err := taglib.WriteTags(tmp, tags, opts); err != nil {
-		return before, after, fmt.Errorf("write tags: %w", err)
+	if err := change(tmp); err != nil {
+		return err
 	}
 	np, err := taglib.ReadProperties(tmp)
 	if err != nil {
-		return before, after, fmt.Errorf("read back: %w", err)
+		return fmt.Errorf("read back: %w", err)
 	}
 	if np.Length != props.Length || np.SampleRate != props.SampleRate || np.Channels != props.Channels {
-		return before, after, ErrChanged
+		return ErrChanged
 	}
 	if err := syncFile(tmp); err != nil {
-		return before, after, err
+		return err
 	}
 	if err := os.Rename(tmp, full); err != nil {
-		return before, after, err
+		return err
 	}
 	keep = true
-	after = readFile(full, rel)
-	return before, after, nil
+	return nil
 }
 
 // Walk calls fn for every folder under the root (relative paths), stopping

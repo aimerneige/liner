@@ -4,6 +4,7 @@ package taghistory
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -21,8 +22,32 @@ type FileChange struct {
 	After  map[string][]string `json:"after"`
 }
 
+// Move is a file or folder renamed, in the order the moves were made.
+type Move struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// Added is a file written beside the music; Before is the blob of the file it
+// replaced ("" if there was none).
+type Added struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Before string `json:"before,omitempty"`
+}
+
+// Picture is an embedded cover changed; the blobs of the pictures before and
+// after ("" for none).
+type Picture struct {
+	Path   string `json:"path"`
+	Before string `json:"before,omitempty"`
+	After  string `json:"after,omitempty"`
+}
+
 type Entry struct {
-	ID       string       `json:"id"`
+	ID string `json:"id"`
+	// Kind is KindWriteback for an album's write-back, else a tag save.
+	Kind     string       `json:"kind,omitempty"`
 	Time     time.Time    `json:"time"`
 	User     string       `json:"user"`
 	Folder   string       `json:"folder"`
@@ -30,7 +55,17 @@ type Entry struct {
 	Files    []FileChange `json:"files"`
 	UndoOf   string       `json:"undoOf,omitempty"`   // this entry undid that one
 	UndoneBy string       `json:"undoneBy,omitempty"` // this entry was undone by that one
+
+	// a write-back also moved files, embedded pictures and added files; Files
+	// are named where they ended up. NavRoot is where Navidrome has the music
+	// folder, to find the songs by their paths.
+	Moves    []Move    `json:"moves,omitempty"`
+	Pictures []Picture `json:"pictures,omitempty"`
+	Added    []Added   `json:"added,omitempty"`
+	NavRoot  string    `json:"navRoot,omitempty"`
 }
+
+const KindWriteback = "writeback"
 
 // Summary is an Entry without the tag maps, for listing.
 type Summary struct {
@@ -40,6 +75,7 @@ type Summary struct {
 	Folder   string    `json:"folder"`
 	Note     string    `json:"note,omitempty"`
 	Count    int       `json:"count"`
+	Kind     string    `json:"kind,omitempty"`
 	UndoOf   string    `json:"undoOf,omitempty"`
 	UndoneBy string    `json:"undoneBy,omitempty"`
 }
@@ -150,10 +186,37 @@ func (s *Store) List(folder string, limit int) ([]Summary, error) {
 			continue
 		}
 		out = append(out, Summary{ID: e.ID, Time: e.Time, User: e.User, Folder: e.Folder, Note: e.Note,
-			Count: len(e.Files), UndoOf: e.UndoOf, UndoneBy: e.UndoneBy})
+			Count: max(len(e.Files), len(e.Moves)+len(e.Added)), Kind: e.Kind, UndoOf: e.UndoOf, UndoneBy: e.UndoneBy})
 		if limit > 0 && len(out) >= limit {
 			break
 		}
 	}
 	return out, nil
+}
+
+// PutBlob keeps bytes an entry may need to restore (a picture, a file it
+// replaced) and names them by their SHA-256.
+func (s *Store) PutBlob(data []byte) (string, error) {
+	sum := sha256.Sum256(data)
+	name := hex.EncodeToString(sum[:])
+	dir := filepath.Join(s.dir, "blobs")
+	p := filepath.Join(dir, name)
+	if _, err := os.Stat(p); err == nil {
+		return name, nil
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return "", err
+	}
+	return name, os.Rename(tmp, p)
+}
+
+func (s *Store) Blob(name string) ([]byte, error) {
+	if len(name) != 64 || strings.Trim(name, "0123456789abcdef") != "" {
+		return nil, ErrNotFound
+	}
+	return os.ReadFile(filepath.Join(s.dir, "blobs", name))
 }

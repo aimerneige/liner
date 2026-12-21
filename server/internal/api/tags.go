@@ -327,6 +327,10 @@ func (s *Server) tagsUndo(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": "this save was undone already", "code": "alreadyUndone"})
 		return
 	}
+	if old.Kind == taghistory.KindWriteback {
+		s.undoWriteback(c, old, force)
+		return
+	}
 	var changes []tagfile.Change
 	conflicts := []string{}
 	for _, f := range old.Files {
