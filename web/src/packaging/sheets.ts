@@ -43,6 +43,13 @@ export const stackedPanel = (id: PanelId): PanelId => (id === 'page_left' ? 'pag
 /** board thickness of the paper outer case, with the play around the case in it */
 export const SLIPCASE_WALL_MM = 0.8
 
+/** Asset IDs follow the flat scan. Viewed from the front of a plastic
+ * case, the hinge is the right fold of the outward-facing back insert.
+ * A paper jacket has just one spine between its back and front. */
+export function outerSpinePanel(hasPlasticShell: boolean, side: 'left' | 'right') {
+  return hasPlasticShell && side === 'left' ? 'spine_right' : 'spine'
+}
+
 export function getSheet(kind: SheetKind, album: ObiAlbum): Sheet {
   const spec = getCaseSpec(album)
   const spineMm = getSpineWidthMm(album)

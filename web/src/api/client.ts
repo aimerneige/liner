@@ -258,7 +258,9 @@ export interface Album {
   caseCoverUrl?: string
   /** Navidrome's own cover (coverUrl may be an uploaded replacement) */
   sourceCoverUrl: string
+  /** Outer folds in scan order. On plastic cases the right fold faces the shelf. */
   spineUrl?: string
+  rightSpineUrl?: string
   obiUrl?: string
   /** paper outer case, unfolded */
   slipcaseUrl?: string

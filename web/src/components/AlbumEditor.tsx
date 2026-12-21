@@ -46,6 +46,7 @@ import {
   composePanels,
   getSheet,
   joinPanels,
+  outerSpinePanel,
   panelBackground,
   sheetPackaging,
   type PanelId,
@@ -402,6 +403,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     slipcase_top: art.slipcase?.top ?? '',
     slipcase_bottom: art.slipcase?.bottom ?? '',
   }
+  const slipSpine = previews[outerSpinePanel(art.hasPlasticShell, 'left')]
 
   /**
    * One panel of an OBI or outer case scanned alone takes its place in the
@@ -431,7 +433,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const spans = [[0, a], [a, b], [b, 1]]
     const totalMm = full.reduce((sum, p) => sum + p.mm, 0)
     // without a scan the outer case repeats the back, spine and front of the case
-    const same = [art.backInlay, art.spineInlay, art.frontCover]
+    const same = [art.backInlay, slipSpine, art.frontCover]
     const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
     return {
       whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),
@@ -626,7 +628,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       const [a, b] = art.slipcase?.folds ?? [0.45, 0.55]
       const url = art.slipcase?.url
       const spans = [[0, a], [a, b], [b, 1]]
-      const same = [previews.back, previews.spine, previews.front]
+      const same = [previews.back, slipSpine, previews.front]
       shown = layout.map((p, i) => ({ ...p, ...(url ? { background: panelBackground(url, spans[i][0], spans[i][1]) } : { url: same[i] }) }))
     } else {
       shown = layout.map((p) => {

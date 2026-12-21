@@ -113,6 +113,25 @@ func doForm(r http.Handler, method, path string, fields map[string]string) *http
 	return w
 }
 
+func TestShelfSpineAssets(t *testing.T) {
+	s, _ := testServer(t)
+	folds := []store.Asset{
+		{AlbumID: "a", Kind: store.KindSpine},
+		{AlbumID: "a", Kind: store.KindSpineRight},
+		{AlbumID: "b", Kind: store.KindSpineRight},
+	}
+	if err := s.db.Create(&folds).Error; err != nil {
+		t.Fatal(err)
+	}
+	extras := s.loadExtras([]string{"a", "b"})
+	a := extras.view(subsonic.Album{ID: "a"})
+	b := extras.view(subsonic.Album{ID: "b"})
+	if a.SpineURL != assetURL(folds[0].ID) || a.RightSpineURL != assetURL(folds[1].ID) ||
+		b.SpineURL != "" || b.RightSpineURL != assetURL(folds[2].ID) {
+		t.Fatalf("incorrect shelf folds: a=(%q, %q), b=(%q, %q)", a.SpineURL, a.RightSpineURL, b.SpineURL, b.RightSpineURL)
+	}
+}
+
 func TestSlipcaseAsset(t *testing.T) {
 	s, r := testServer(t)
 	var img bytes.Buffer

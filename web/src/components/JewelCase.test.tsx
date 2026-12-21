@@ -4,6 +4,31 @@ import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
 import { JewelCase } from './JewelCase'
 
+it.each(['jewel', 'slim', 'fatbox'] as const)('folds the outer scan around a %s from the rear, keeping the inside in front view', (caseType) => {
+  const album = packAlbum({
+    id: 'folds', name: 'Folds', artist: 'River', songCount: 1, duration: 240,
+    starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover', packaging: { caseType, slipcaseEnabled: true },
+    spineUrl: '/outer-left', rightSpineUrl: '/outer-right',
+  })
+  const art = caseArt({ ...album, spineInsideUrl: '/inner-left', rightSpineInsideUrl: '/inner-right' })
+  const render = (blankPanels: string[]) => {
+    const html = renderToStaticMarkup(
+      <JewelCase height={400} view="back" art={{ ...art, blankPanels }} title={art.title} playing={false} />,
+    )
+    return new DOMParser().parseFromString(html, 'text/html')
+  }
+  const dom = render([])
+  const src = (selector: string) => dom.querySelector(selector)?.getAttribute('src')
+  expect(src('.jc-left .jc-spine-paper')).toBe('/outer-right')
+  expect(src('.jc-right .jc-spine-paper')).toBe('/outer-left')
+  expect(src('.jc-slip-paper')).toBe('/outer-right')
+  expect(src('.jc-spine-inside.left img')).toBe('/inner-left')
+  expect(src('.jc-spine-inside.right img')).toBe('/inner-right')
+  const blank = render(['spine_right'])
+  expect(blank.querySelector('.jc-left .jc-spine-paper, .jc-slip-paper')).toBeNull()
+  expect(blank.querySelector('.jc-right .jc-spine-paper')?.getAttribute('src')).toBe('/outer-left')
+})
+
 it.each(['front', 'open'] as const)('keeps the plastic and disc but no printed parts in the %s view', (view) => {
   const art = caseArt(packAlbum({
     id: 'a', name: '蓝色时刻 <Live>', artist: 'River & Sky', year: 2025, genre: '', songCount: 1,
@@ -28,11 +53,14 @@ it.each(['front', 'open'] as const)('keeps the plastic and disc but no printed p
 it.each(['digipak', 'sleeve'] as const)('keeps a %s centred without moulded booklet stops', (caseType) => {
   const art = caseArt(packAlbum({
     id: 'paper', name: 'Paper', artist: 'River', songCount: 1, duration: 240,
-    starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover', packaging: { caseType },
+    starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover', packaging: { caseType }, spineUrl: '/jacket',
   }))
   expect(art.bookletSeat).toBe(0)
   const html = renderToStaticMarkup(<JewelCase height={400} view="open" art={art} title={art.title} playing={false} />)
   expect(html).not.toContain('bookletStop')
+  const dom = new DOMParser().parseFromString(html, 'text/html')
+  expect(dom.querySelector('.jc-left .jc-spine-paper')?.getAttribute('src')).toBe('/jacket')
+  expect(dom.querySelector('.jc-right .jc-spine-paper')).toBeNull()
 })
 
 it('shows the data side through an empty clear tray only while the disc is seated', () => {

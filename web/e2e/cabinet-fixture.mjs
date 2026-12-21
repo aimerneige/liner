@@ -22,6 +22,8 @@ const albums = Array.from({ length: 95 }, (_, i) => ({
 albums[1].packaging.extraDiscs = [{ no: 2, format: 'bd' }]
 const insert = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 118"><rect width="138" height="118" fill="#168d84"/></svg>'
 const trayCard = { kind: 'back_inside', url: 'data:image/svg+xml,' + encodeURIComponent(insert) }
+// A list item has no detail assets. The right fold of the outer scan faces the shelf.
+albums[6].rightSpineUrl = trayCard.url
 const tracks = Array.from({ length: 10 }, (_, i) => ({
   title: ['Departure', 'Bluer Than Blue', 'An Empty Street', 'Last Summer', 'Northbound', 'Offshore', 'Two Moons', 'A Long Way', 'Dawn', 'Epilogue'][i],
   duration: 220, track: i + 1, discNumber: 1, albumId: '0', id: 'track-' + i,
@@ -322,6 +324,7 @@ try {
   assert.equal(await shelfTitle(0), 6.5)
   assert.equal(await shelfTitle(1), 6.5, 'a thicker case does not enlarge the title')
   assert.ok(await shelfTitle(5) < 6.5, 'the slim fold limits the title width')
+  assert.equal(await spine.nth(6).locator('.spine-paper').getAttribute('src'), albums[6].rightSpineUrl)
   const slots = page.locator('.spine-slot')
   const rows = await slots.evaluateAll(elements => [...new Set(elements.map(el => el.offsetTop))])
   assert.ok(rows.length >= 2)

@@ -1,17 +1,19 @@
 import { SPINE_TYPE_MM } from '../packaging/album'
 import type { CaseArt } from '../packaging/caseArt'
+import { outerSpinePanel } from '../packaging/sheets'
 
 /**
  * The spine fold of the back insert: the uploaded scan, or the artist and
  * title set vertically on what the print style has for a spine.
  */
 export function SpinePaper({ art, side = 'left', className }: {
-  art: Pick<CaseArt, 'blankPanels' | 'title' | 'year' | 'artist' | 'ink' | 'color' | 'spineUpload' | 'spineRightUpload' | 'spinePrint' | 'spineWidthMm'>
+  art: Pick<CaseArt, 'hasPlasticShell' | 'blankPanels' | 'title' | 'year' | 'artist' | 'ink' | 'color' | 'spineUpload' | 'spineRightUpload' | 'spinePrint' | 'spineWidthMm'>
   side?: 'left' | 'right'
   className: string
 }) {
-  if (art.blankPanels.includes(side === 'left' ? 'spine' : 'spine_right')) return null
-  const src = side === 'left' ? art.spineUpload : art.spineRightUpload
+  const panel = outerSpinePanel(art.hasPlasticShell, side)
+  if (art.blankPanels.includes(panel)) return null
+  const src = panel === 'spine' ? art.spineUpload : art.spineRightUpload
   if (src) return <img className={className} data-mesh="spineInlay" src={src} alt="" draggable={false} />
   return (
     <span

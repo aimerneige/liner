@@ -81,9 +81,11 @@ type AlbumView struct {
 	SourceCoverURL string `json:"sourceCoverUrl"`
 	// the uploaded front of the case (booklet front), when it is not the album cover
 	CaseCoverURL string `json:"caseCoverUrl,omitempty"`
-	SpineURL     string `json:"spineUrl,omitempty"`
-	ObiURL       string `json:"obiUrl,omitempty"`
-	SlipcaseURL  string `json:"slipcaseUrl,omitempty"`
+	// Outer folds in scan order. The right fold is visible on the shelf for plastic cases.
+	SpineURL      string `json:"spineUrl,omitempty"`
+	RightSpineURL string `json:"rightSpineUrl,omitempty"`
+	ObiURL        string `json:"obiUrl,omitempty"`
+	SlipcaseURL   string `json:"slipcaseUrl,omitempty"`
 	// uploaded label of the first disc, if any
 	DiscURL string `json:"discUrl,omitempty"`
 	Color   string `json:"color,omitempty"`
@@ -179,20 +181,22 @@ func songView(s subsonic.Song) SongView {
 
 // albumExtras is the Liner-side data needed to decorate a list of albums.
 type albumExtras struct {
-	meta   map[string]store.AlbumMeta
-	covers map[string]uint
-	fronts map[string]uint
-	spines map[string]uint
-	obis   map[string]uint
-	slips  map[string]uint
-	discs  map[string]uint
-	marks  creditMarks
+	meta        map[string]store.AlbumMeta
+	covers      map[string]uint
+	fronts      map[string]uint
+	spines      map[string]uint
+	rightSpines map[string]uint
+	obis        map[string]uint
+	slips       map[string]uint
+	discs       map[string]uint
+	marks       creditMarks
 }
 
 func (s *Server) loadExtras(ids []string) albumExtras {
 	x := albumExtras{
 		meta: map[string]store.AlbumMeta{}, covers: map[string]uint{}, fronts: map[string]uint{},
-		spines: map[string]uint{}, obis: map[string]uint{}, slips: map[string]uint{}, discs: map[string]uint{},
+		spines: map[string]uint{}, rightSpines: map[string]uint{},
+		obis: map[string]uint{}, slips: map[string]uint{}, discs: map[string]uint{},
 	}
 	if len(ids) == 0 {
 		return x
@@ -204,7 +208,9 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 		x.meta[m.AlbumID] = m
 	}
 	var assets []store.Asset
-	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{store.KindCover, store.KindFront, store.KindSpine, store.KindObi, store.KindSlipcase, store.KindDisc}).
+	s.db.Select("id", "album_id", "kind", "disc_no").Where("album_id IN ? AND kind IN ?", ids, []string{
+		store.KindCover, store.KindFront, store.KindSpine, store.KindSpineRight, store.KindObi, store.KindSlipcase, store.KindDisc,
+	}).
 		Order("disc_no DESC").Find(&assets)
 	for _, a := range assets {
 		switch a.Kind {
@@ -214,6 +220,8 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 			x.fronts[a.AlbumID] = a.ID
 		case store.KindSpine:
 			x.spines[a.AlbumID] = a.ID
+		case store.KindSpineRight:
+			x.rightSpines[a.AlbumID] = a.ID
 		case store.KindObi:
 			x.obis[a.AlbumID] = a.ID
 		case store.KindSlipcase:
@@ -260,6 +268,9 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 	}
 	if id, ok := x.spines[a.ID]; ok {
 		v.SpineURL = assetURL(id)
+	}
+	if id, ok := x.rightSpines[a.ID]; ok {
+		v.RightSpineURL = assetURL(id)
 	}
 	if id, ok := x.obis[a.ID]; ok {
 		v.ObiURL = assetURL(id)
