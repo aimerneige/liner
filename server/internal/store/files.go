@@ -12,11 +12,13 @@ import (
 // Files is where Liner keeps pictures. The database only describes them.
 //
 //	<data dir>/assets  original pictures, named by their SHA-256: back this up
+//	<data dir>/scans   Cover Art Archive scans kept on purpose, likewise: back this up
 //	<data dir>/cache   can be deleted at any time, it fills up again
 type Files struct {
 	Assets FileDir // Asset.SHA256
 	Thumbs FileDir // smaller or turned copies of assets
 	Remote FileDir // RemoteImage.Key
+	Scans  FileDir // ReleaseScan.SHA256
 }
 
 // OpenFiles prepares the folders in dataDir.
@@ -25,8 +27,9 @@ func OpenFiles(dataDir string) (*Files, error) {
 		Assets: FileDir(filepath.Join(dataDir, "assets")),
 		Thumbs: FileDir(filepath.Join(dataDir, "cache", "thumbs")),
 		Remote: FileDir(filepath.Join(dataDir, "cache", "remote")),
+		Scans:  FileDir(filepath.Join(dataDir, "scans")),
 	}
-	for _, d := range []FileDir{f.Assets, f.Thumbs, f.Remote} {
+	for _, d := range []FileDir{f.Assets, f.Thumbs, f.Remote, f.Scans} {
 		if err := checkWritableDir(string(d)); err != nil {
 			return nil, err
 		}

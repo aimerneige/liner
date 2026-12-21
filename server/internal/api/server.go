@@ -38,11 +38,13 @@ type Server struct {
 	fanart    *fanart.Client
 	covers    *coverart.Finder
 	releases  *musicbrainz.Client
-	vgmdb     *vgmdb.Client
-	fonts     *fonts.Dir
-	sessions  *sessionCache
-	users     *userCache
-	limiter   *failLimiter
+	// scans keeps Cover Art Archive scans when an editor asks
+	scans    scanArchive
+	vgmdb    *vgmdb.Client
+	fonts    *fonts.Dir
+	sessions *sessionCache
+	users    *userCache
+	limiter  *failLimiter
 
 	saved *savedSettings
 	// settingsMu is held while a setting changes.
@@ -168,6 +170,9 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/fanart/:scope/:mbid/:kind/:image", s.fanartImages)
 	e.GET("/releases/:release/scans", s.releaseScans)
 	e.GET("/releases/:release/scans/:file", s.serveReleaseScan)
+	e.GET("/scan-archive", s.archiveStatus)
+	e.POST("/albums/:id/release/archive", s.archiveAlbum)
+	e.DELETE("/scan-archive/job", s.stopArchive)
 	e.POST("/albums/:id/booklet", s.createBookletPage)
 	e.PATCH("/booklet/:pageId", s.updateBookletPage)
 	e.DELETE("/booklet/:pageId", s.deleteBookletPage)
@@ -218,6 +223,7 @@ func (s *Server) Router() *gin.Engine {
 	adm.DELETE("/settings/library/links/:group", s.deleteLibraryLink)
 	adm.POST("/settings/library/dismissed", s.dismissLibraryData)
 	adm.PUT("/settings/switch/:key", s.putSwitch)
+	adm.POST("/settings/scan-archive", s.archiveLibrary)
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.DELETE("/settings/llm", s.deleteLLM)
 	adm.POST("/settings/llm/test", s.testLLM)

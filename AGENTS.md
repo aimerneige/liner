@@ -20,6 +20,7 @@
 - **Year 与 Release Date 分离**：`year` 表示首版发行年份，`release date` 表示当前收藏版本的发行日期（`YYYY`、`YYYY-MM` 或 `YYYY-MM-DD`）。两者分别编辑、排序并从 MusicBrainz 读取，**绝不合并，也绝不用 `release date` 覆盖 `year`**。卡片、书脊和自动生成内页均使用 `year`；`release date` 缺失时仅可在排序时回退到 `year`。
 - **外部数据源边界**：
   - 发行元数据与实体扫图主来源为 **MusicBrainz + Cover Art Archive (CAA)**；其他来源评估见 `docs/artwork-sources.md` 与 `docs/fanart.md`。
+  - **CAA 原图默认按需转发、不缓存**；只有在开启「扫描图存档」后由编辑者主动点击，才会永久保存到 `scans/`。整库批量存档必须保守限速（请求间隔约 20 秒，失败后退避，连续失败即停）。关闭开关只隐藏入口，**绝不删除已存档的图片**。所有对 MusicBrainz / CAA 的请求在 User-Agent 中标明 `bot`，批量存档另带 `scan-archive` 标记。
   - **VGMdb**：仅通过 CDDB 网关按曲目时长查询多语言曲目标题，且必须满足：仅编辑者主动搜索时单张查询、遵守 `robots.txt` 限速并缓存、默认关闭（`LINER_VGMDB` / 设置页开启）。**禁止**抓取 VGMdb 网页、绕过 Cloudflare 或抓取图片，也不要在测试中对 VGMdb 发起批量查询。
 
 ## UI、包装与 3D 交互规范

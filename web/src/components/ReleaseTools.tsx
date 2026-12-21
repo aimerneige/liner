@@ -1,14 +1,15 @@
-import { Check, ExternalLink, Images, RefreshCw, Search, Unlink } from 'lucide-react'
+import { Check, ExternalLink, HardDrive, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, scanUrl, type Asset, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
-import { useT } from '../i18n'
+import { serverErrorMessage, useT } from '../i18n'
 import { filledTargets, guessTarget, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { tellsMore } from '../lib/releaseDate'
 import { allTitles } from '../lib/songTitles'
 import { UNKNOWN_LANG } from '../lyrics/langs'
 import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
+import { useScanArchive } from '../lib/useScanArchive'
 import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
 
@@ -300,6 +301,7 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   const [images, setImages] = useState<ReleaseImage[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const archiveOn = useUI((s) => !!s.me?.scanArchive)
 
   const load = async (refetch?: 1) => {
     setBusy(true)
@@ -338,8 +340,9 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
         </>
       ) : (
         <>
-          <ScanPicker album={album} release={release} images={images} onImport={onImport} />
+          <ScanPicker album={album} release={release} images={images} onImport={onImport} showKept={archiveOn} />
           {again}
+          {archiveOn && <KeepScans album={album} images={images} onKept={() => void load()} />}
         </>
       )}
       <p className="faint ed-hint rel-vgmdb">
@@ -352,8 +355,65 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   )
 }
 
+/** Keeps all of the release's scans on the server, when an editor asks; by default none are. */
+function KeepScans({ album, images, onKept }: { album: AlbumDetail; images: ReleaseImage[]; onKept: () => void }) {
+  const t = useT()
+  const [starting, setStarting] = useState(false)
+  const { status, setJob } = useScanArchive(true, (job) => {
+    if (job.scope === 'album' && job.albumId === album.id) onKept()
+  })
+  const job = status?.job
+  const mine = job?.scope === 'album' && job.albumId === album.id
+  const otherRunning = !!job?.running && !mine
+  const allKept = images.every((im) => im.kept)
+  const run = async (action: () => Promise<typeof job>) => {
+    setStarting(true)
+    try {
+      setJob((await action()) ?? null)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setStarting(false)
+    }
+  }
+  return (
+    <div className="rel-keep">
+      {mine && job.running ? (
+        <>
+          <span className="faint" role="status">
+            <span className="spinner" /> {t('packaging.release.keeping', { count: job.saved })}
+          </span>
+          <button type="button" className="btn ghost sm" disabled={starting} onClick={() => void run(api.stopScanArchive)}>
+            <Square size={13} /> {t('packaging.release.keepStop')}
+          </button>
+        </>
+      ) : (
+        <button type="button" className="btn sm" disabled={starting || otherRunning} onClick={() => void run(() => api.archiveAlbumScans(album.id))}>
+          {starting ? <span className="spinner" /> : <HardDriveDownload size={14} />} {t(allKept ? 'packaging.release.keepAgain' : 'packaging.release.keep')}
+        </button>
+      )}
+      <p className="faint ed-hint">
+        {otherRunning
+          ? t('packaging.release.keepBusy')
+          : mine && !job.running
+            ? [
+                t('packaging.release.keepResult', { saved: job.saved, failed: job.failed }),
+                serverErrorMessage(job.error),
+              ].filter(Boolean).join(' ')
+            : t('packaging.release.keepHint')}
+      </p>
+    </div>
+  )
+}
+
 /** The scans as thumbnails: clicking one downloads the whole picture, then asks which part it is of. */
-function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; release: Release; images: ReleaseImage[]; onImport: ImportScan }) {
+function ScanPicker({ album, release, images, onImport, showKept }: {
+  album: AlbumDetail
+  release: Release
+  images: ReleaseImage[]
+  onImport: ImportScan
+  showKept?: boolean
+}) {
   const t = useT()
   const plastic = useMemo(() => caseArt(packAlbum(album)).hasPlasticShell, [album])
   const discs = album.discs.map((d) => d.no)
@@ -425,6 +485,11 @@ function ScanPicker({ album, release, images, onImport }: { album: AlbumDetail; 
           <button key={im.file} type="button" className="rel-scan" disabled={!!importing} onClick={() => void open(im)}>
             <span className="rel-thumb">
               <img src={scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
+              {showKept && im.kept && (
+                <span className="rel-kept" title={t('packaging.release.kept')}>
+                  <HardDrive size={12} aria-label={t('packaging.release.kept')} />
+                </span>
+              )}
               {loading === im.file && (
                 <span className="rel-loading" role="status">
                   <span className="spinner" /> {t('packaging.release.downloading')}

@@ -127,7 +127,15 @@ func (s *Server) writeRelease(c *gin.Context, a *subsonic.Album, id string) {
 	c.JSON(200, gin.H{"release": releaseView{Release: *r, Songs: r.Tracks(s.releaseAlbum(a))}})
 }
 
-// releaseScans lists a release's scans.
+// scanView is a scan as the client gets it.
+type scanView struct {
+	musicbrainz.Image
+	// Kept: the whole scan is kept on the server.
+	Kept bool `json:"kept,omitempty"`
+}
+
+// releaseScans lists a release's scans. When the archive cannot be reached,
+// the scans kept on the server still are.
 func (s *Server) releaseScans(c *gin.Context) {
 	if !s.releasesOn(c) {
 		return
@@ -137,13 +145,30 @@ func (s *Server) releaseScans(c *gin.Context) {
 		bad(c, "not a MusicBrainz release id")
 		return
 	}
-	images, err := cachedSearch(c, s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+	kept, err := store.KeptScans(s.db, id)
 	if err != nil {
-		log.Printf("scans of release %s: %v", id, err)
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error(), "code": "scansFailed"})
+		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"images": images})
+	images, err := cachedSearch(c, s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+	if err != nil {
+		originals, kerr := store.KeptOriginals(s.db, id)
+		if kerr != nil || len(originals) == 0 {
+			log.Printf("scans of release %s: %v", id, err)
+			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error(), "code": "scansFailed"})
+			return
+		}
+		log.Printf("scans of release %s: %v (showing the kept ones)", id, err)
+		images = make([]musicbrainz.Image, len(originals))
+		for i, o := range originals {
+			images[i] = musicbrainz.Image{File: o.File, Thumb: o.Thumb, Types: o.Types, Comment: o.Comment}
+		}
+	}
+	out := make([]scanView, len(images))
+	for i, im := range images {
+		out[i] = scanView{Image: im, Kept: kept[im.File]}
+	}
+	c.JSON(200, gin.H{"images": out})
 }
 
 // getAlbumRelease answers {"release": null} for an album without one.
@@ -205,8 +230,10 @@ func (s *Server) putAlbumRelease(c *gin.Context) {
 	s.writeRelease(c, a, body.ID)
 }
 
-// serveReleaseScan passes on a scan. Thumbnails are cached; whole scans are
-// asked for once, to be cut and uploaded.
+// serveReleaseScan passes on a scan: from the server if it is kept there,
+// else from the archive. Thumbnails are cached; whole scans are asked for
+// once, to be cut and uploaded, and not kept unless an editor asks for that,
+// see scanarchive.go.
 func (s *Server) serveReleaseScan(c *gin.Context) {
 	if !s.releasesOn(c) {
 		return
@@ -215,6 +242,12 @@ func (s *Server) serveReleaseScan(c *gin.Context) {
 	if !ok {
 		bad(c, "no such scan")
 		return
+	}
+	if data, mime, err := store.GetScan(s.db, s.files.Scans, c.Param("release"), c.Param("file")); err == nil {
+		writeRemotePicture(c, data, mime, nil)
+		return
+	} else if !errors.Is(err, store.ErrNotCached) {
+		log.Printf("kept scan %s/%s: %v", c.Param("release"), c.Param("file"), err)
 	}
 	if strings.Contains(c.Param("file"), "-") {
 		data, mime, err := s.cachedPicture(c, u, s.releases.Download)

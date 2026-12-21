@@ -152,6 +152,8 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		"canEdit":   s.canEdit(sess),
 		"fanart":    s.fanartOn(),
 		"netease":   s.settingOn(setNetEase),
+		// scanArchive: editors may keep scans on the server
+		"scanArchive": s.scanArchiveOn(),
 		// connected: a Navidrome account is configured (not: reachable)
 		"connected": s.creds().User != "",
 	}

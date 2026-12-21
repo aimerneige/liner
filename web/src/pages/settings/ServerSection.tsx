@@ -1,13 +1,15 @@
+import { HardDriveDownload, Square } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { api, ApiError, type LinkPreview, type NavidromeConnection, type ServerSettings } from '../../api/client'
-import { useT } from '../../i18n'
+import { api, ApiError, type LinkPreview, type NavidromeConnection, type ScanArchiveJob, type ServerSettings } from '../../api/client'
+import { serverErrorMessage, useT } from '../../i18n'
+import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { toast, useUI } from '../../store/ui'
 import { LLMForm } from './LLMForm'
 import { PreviewTable } from './PreviewTable'
 import { Group, Row, Switch } from './parts'
 
-type BoolKey = 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb'
+type BoolKey = 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive'
 
 export function ServerSection() {
   const t = useT()
@@ -64,6 +66,8 @@ export function ServerSection() {
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
         {toggle('albumCovers', t('settings.server.albumCovers'), t('settings.server.albumCoversHint'))}
         {toggle('musicbrainz', 'MusicBrainz', t('settings.server.musicbrainzHint'))}
+        {settings.musicbrainz.value && toggle('scanArchive', t('settings.server.scanArchive'), t('settings.server.scanArchiveHint'))}
+        {settings.musicbrainz.value && settings.scanArchive.value && <LibraryArchive />}
         {toggle('vgmdb', 'VGMdb', t('settings.server.vgmdbHint'))}
       </Group>
       <Group title="Fanart.tv">
@@ -74,6 +78,66 @@ export function ServerSection() {
       </Group>
       <p className="set-note">{t('settings.server.precedence')}</p>
     </>
+  )
+}
+
+/** Keeps the scans of every linked release on the server, one request every 20 seconds or so. */
+function LibraryArchive() {
+  const t = useT()
+  const [busy, setBusy] = useState(false)
+  const { status, refresh, setJob } = useScanArchive(true)
+  const job = status?.job
+  const run = async (action: () => Promise<ScanArchiveJob | null>) => {
+    setBusy(true)
+    try {
+      setJob(await action())
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(false)
+      void refresh()
+    }
+  }
+  const progress = (j: ScanArchiveJob) =>
+    t('settings.server.archiveProgress', { done: j.done, total: j.releases, saved: j.saved, failed: j.failed })
+  const kept = status?.kept
+  return (
+    <Row
+      stacked
+      label={t('settings.server.archiveLibrary')}
+      hint={
+        <>
+          {t('settings.server.archiveLibraryHint')}{' '}
+          {kept && t('settings.server.archiveKept', { releases: kept.releases, scans: kept.scans, size: kept.bytes ? formatBytes(kept.bytes) : '0 KB' })}
+        </>
+      }
+    >
+      <div className="set-inline">
+        {job?.running ? (
+          <>
+            <span role="status">
+              <span className="spinner" /> {job.scope === 'library' ? progress(job) : t('settings.server.archiveAlbumRunning')}
+            </span>
+            <button className="btn" disabled={busy} onClick={() => void run(api.stopScanArchive)}>
+              <Square size={14} /> {t('packaging.release.keepStop')}
+            </button>
+          </>
+        ) : (
+          <button className="btn" disabled={busy || !status} onClick={() => void run(api.archiveLibraryScans)}>
+            {busy ? <span className="spinner" /> : <HardDriveDownload size={15} />} {t('settings.server.archiveStart')}
+          </button>
+        )}
+      </div>
+      {job && !job.running && job.scope === 'library' && (
+        <small>
+          {[
+            t(job.stopped ? 'settings.server.archiveStopped' : 'settings.server.archiveDone'),
+            progress(job),
+            serverErrorMessage(job.error),
+          ].filter(Boolean).join(' ')}
+        </small>
+      )}
+    </Row>
   )
 }
 

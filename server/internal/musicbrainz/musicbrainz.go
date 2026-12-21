@@ -20,7 +20,25 @@ import (
 	"liner/internal/pace"
 )
 
-const userAgent = "music-library-client/1.0"
+// Every request says it comes from a program, so MusicBrainz and the Cover
+// Art Archive can tell it from people and, should it misbehave, block it.
+// Archiving scans in bulk says so as well, and can be blocked on its own.
+const (
+	userAgent     = "music-library-client/1.0 (bot)"
+	bulkUserAgent = "music-library-client/1.0 (bot; scan-archive)"
+)
+
+type bulkKey struct{}
+
+// Bulk marks the requests made with ctx as part of archiving scans in bulk.
+func Bulk(ctx context.Context) context.Context { return context.WithValue(ctx, bulkKey{}, true) }
+
+func agent(ctx context.Context) string {
+	if ctx.Value(bulkKey{}) == true {
+		return bulkUserAgent
+	}
+	return userAgent
+}
 
 // tries is how often a request is sent while MusicBrainz is busy.
 const tries = 7
@@ -292,7 +310,7 @@ func (c *Client) get(ctx context.Context, u string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", agent(ctx))
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, err

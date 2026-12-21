@@ -30,6 +30,7 @@ const (
 	setAlbumCovers  = "albumCovers"
 	setReleases     = "musicbrainz"
 	setVGMdb        = "vgmdb"
+	setScanArchive  = "scanArchive"
 
 	// The Navidrome connection is saved as a whole, see putNavidrome.
 	setNavidromeURL   = "navidromeUrl"
@@ -66,6 +67,10 @@ var switches = []switchDef{
 	{
 		key: setVGMdb,
 		def: func(c config.Config) bool { return c.EnableVGMdb },
+	},
+	{
+		key: setScanArchive,
+		def: func(c config.Config) bool { return c.EnableScanArchive },
 	},
 }
 

@@ -9,6 +9,8 @@ export interface Me {
   canEdit: boolean
   fanart?: boolean
   netease: boolean
+  /** editors may keep Cover Art Archive scans on the server */
+  scanArchive?: boolean
   /** a Navidrome account is configured; without one there is no library */
   connected: boolean
 }
@@ -68,6 +70,7 @@ export interface ServerSettings {
   albumCovers: ServerSwitch
   musicbrainz: ServerSwitch
   vgmdb: ServerSwitch
+  scanArchive: ServerSwitch
   llm: LLMSettings
 }
 
@@ -412,6 +415,32 @@ export interface ReleaseImage {
   thumb: string
   types: string[]
   comment?: string
+  /** the whole scan is kept on the server */
+  kept?: boolean
+}
+
+/** keeping a release's scans on the server, or those of the whole library */
+export interface ScanArchiveJob {
+  scope: 'album' | 'library'
+  albumId?: string
+  releases: number
+  /** releases gone through */
+  done: number
+  saved: number
+  /** were kept already */
+  kept: number
+  failed: number
+  running: boolean
+  stopped?: boolean
+  /** an error code, see common.errors */
+  error?: string
+  startedAt: string
+  finishedAt?: string
+}
+
+export interface ScanArchiveStatus {
+  job: ScanArchiveJob | null
+  kept: { releases: number; scans: number; bytes: number }
 }
 
 export interface FanartImage {
@@ -934,7 +963,7 @@ export const api = {
   saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
   clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),
   testLLM: () => request<{ ok: boolean; reply: string }>('POST', '/settings/llm/test'),
-  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
@@ -1085,6 +1114,13 @@ export const api = {
     request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release` + q({ refetch }), undefined, signal).then((r) => r.release),
   /** asks the Cover Art Archive; for editors only */
   releaseScans: (releaseId: string, refetch?: Refetch) => request<{ images: ReleaseImage[] }>('GET', `/releases/${releaseId}/scans` + q({ refetch })).then((r) => r.images),
+  scanArchive: () => request<ScanArchiveStatus>('GET', '/scan-archive'),
+  /** keeps all scans of the album's release on the server */
+  archiveAlbumScans: (albumId: string) =>
+    request<{ job: ScanArchiveJob }>('POST', `/albums/${encodeURIComponent(albumId)}/release/archive`).then((r) => r.job),
+  /** the same for every release albums are linked to, slowly; admins only */
+  archiveLibraryScans: () => request<{ job: ScanArchiveJob }>('POST', '/settings/scan-archive').then((r) => r.job),
+  stopScanArchive: () => request<{ job: ScanArchiveJob | null }>('DELETE', '/scan-archive/job').then((r) => r.job),
   /** '' takes the match back */
   saveRelease: (albumId: string, id: string) =>
     request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),

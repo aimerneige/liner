@@ -821,6 +821,29 @@
   text-align: center;
   background: rgb(var(--surface) / 0.82);
 }
+.rel-kept {
+  position: absolute;
+  inset-inline-end: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--ok);
+  background: rgb(var(--surface) / 0.9);
+}
+.rel-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+}
+.rel-keep .ed-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
 .rel-done {
   display: flex;
   align-items: center;
