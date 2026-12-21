@@ -1,7 +1,7 @@
 // Every printed part of an album case: the uploaded scan where there is one,
 // generated artwork in the album's colours where there is not, plus physical
 // case geometry (caseType, outer mm dimensions, tray material, disc formats).
-import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UNITS_PER_MM } from './album'
+import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, isSpineWidthMm, lidProfile, SCENE_UNITS_PER_MM } from './album'
 import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
 import { seedOf, type CoverScreen } from './coverScreen'
@@ -56,7 +56,7 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   hasInnerInlayUpload: boolean
   spineInlay: string
   rightSpineInlay: string
-  /** spine paper width as a fraction of the outer case thickness (clamped to <= 1) */
+  /** Visible fraction of the side, independent of the unfolded scan template. */
   spinePaper: number
   /** uploaded spine scans; without one the spine is set as text (SVG vertical text mangles mixed scripts) */
   spineUpload?: string
@@ -134,7 +134,13 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
     obi = { url: album.obiUrl || prints.obi(), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
   }
   const { spine } = prints
-  const [paperWidth, paperHeight] = [(spec.hasPlasticShell ? spineWidthMm : thicknessMm) * 10, spec.spineHeightMm * 10]
+  // Fit automatic artwork to the side behind the rim. A fatbox has two
+  // opposing covers. Explicit fold widths still come from the user's sheet.
+  const rims = caseType === 'fatbox' ? 2 : 1
+  const visibleMm = !spec.hasPlasticShell ? thicknessMm
+    : isSpineWidthMm(album.spineWidthMm) ? Math.min(spineWidthMm, thicknessMm)
+    : thicknessMm - rims * lidProfile(thicknessMm).rimMm
+  const [paperWidth, paperHeight] = [visibleMm * 10, spec.spineHeightMm * 10]
   const ground = spine.ground?.(paperWidth, paperHeight)
   return {
     caseType,
@@ -145,7 +151,7 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
     heightMm: spec.heightMm,
     thicknessMm,
     spineWidthMm,
-    spinePaper: spec.hasPlasticShell ? Math.min(1, spineWidthMm / Math.max(0.1, thicknessMm)) : 1,
+    spinePaper: visibleMm / thicknessMm,
     spineUpload: album.spineUrl,
     spineRightUpload: album.rightSpineUrl,
     year: album.year,

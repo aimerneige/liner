@@ -442,9 +442,9 @@
 /* Moulded thumb-grip opening indentation on the right edge */
 .jc-thumb-notch {
   position: absolute;
-  left: calc(var(--lip-d) - 0.5px);
+  left: var(--lip-d);
   top: 50%;
-  width: calc(max(2px, var(--mm) * 1.8));
+  width: min(var(--lip-d), var(--mm) * 1.2);
   height: calc(var(--H) * 0.2);
   translate: -50% -50%;
   border-radius: 99px;
@@ -518,8 +518,8 @@
   top: calc(var(--H) - var(--base-inset) - var(--D) / 2);
   transform: rotateX(-90deg);
 }
-/* The socket is full depth. The rest of the inset rail clears the booklet
-   and runs behind the outer flange when closed. */
+/* The socket is full depth. Behind the flange the rail clears the booklet,
+   meeting the thin front rim only at the opening edge. */
 .jc-top:has(.jc-socket), .jc-bottom:has(.jc-socket) {
   /* Soft clear-polystyrene rail so the inset hinge tab never prints a hard
      rectangular outline through the outer fluted lid flange. */
@@ -532,15 +532,20 @@
 .jc-top:has(.jc-socket) {
   --socket-y: calc(50% + var(--pivot-z));
   clip-path: polygon(0 calc(100% - var(--flange-d)), var(--hinge-bevel) 0, 100% 0,
-    100% calc(100% - var(--lip-d)), var(--hinge) calc(100% - var(--lip-d)), var(--hinge) 100%, 0 100%);
+    100% calc(100% - var(--lip-d)), calc(100% - var(--wall)) calc(100% - var(--lip-d)),
+    calc(100% - var(--wall)) calc(100% - var(--insert-d)), var(--hinge) calc(100% - var(--insert-d)), var(--hinge) 100%, 0 100%);
 }
 .jc-bottom:has(.jc-socket) {
   --socket-y: calc(50% - var(--pivot-z));
-  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--lip-d), 100% var(--lip-d),
+  clip-path: polygon(0 0, var(--hinge) 0, var(--hinge) var(--insert-d), calc(100% - var(--wall)) var(--insert-d),
+    calc(100% - var(--wall)) var(--lip-d), 100% var(--lip-d),
     100% 100%, var(--hinge-bevel) 100%, 0 var(--flange-d));
 }
 .jc:is([data-case-type=jewel], [data-case-type=slim]):not(.has-slip:not(.slip-off)) .jc-right {
   clip-path: inset(0 0 0 min(var(--lip-d), 100% - var(--paper)));
+}
+.jc[data-case-type=fatbox]:not(.has-slip:not(.slip-off)) .jc-right {
+  clip-path: inset(0 0 0 min(var(--lip-d), (100% - var(--paper)) / 2));
 }
 /* The rail on the top edge faces +Z in its local Y direction. */
 .jc-hinge-seat {
@@ -562,8 +567,8 @@
   border-radius: 50%;
   box-shadow: 0 0 0 var(--shell-line) rgba(20, 37, 54, 0.16), 0 0 0 calc(var(--shell-line) * 1.5) rgba(239, 250, 255, 0.22);
 }
-.jc-socket.rear { top: var(--lip-d) }
-.jc-bottom .jc-socket.rear { top: calc(100% - var(--lip-d)) }
+.jc-socket.rear { top: var(--insert-d) }
+.jc-bottom .jc-socket.rear { top: calc(100% - var(--insert-d)) }
 .jc-pin {
   --pin-r: calc(var(--socket-r) - var(--mm) * .12);
   --pin-length: calc(var(--mm) * 2.45);
@@ -916,7 +921,7 @@
 /* The arm spans the X/Z distance from the shared pin to the panel edge.
    Rotate about the eye so both ends remain attached throughout the turn. */
 .jc-leaf-arm {
-  --radius: min(var(--mm) * 2, var(--lip-d) * .8);
+  --radius: min(var(--mm) * 2, var(--insert-d) * .8);
   --reach: calc(var(--hinge) - var(--pivot-x));
   --drop: calc(var(--pivot-z) - var(--leaf-z));
   position: absolute;
@@ -1020,7 +1025,7 @@
   --book-size: calc(var(--mm) * 120);
   --book-margin: calc((var(--H) - var(--book-size)) / 2);
   --book-side: calc(var(--book-margin) + var(--well-margin));
-  --book-depth: calc(var(--lip-d) * .59);
+  --book-depth: calc(var(--insert-d) * .59);
   transform: translateZ(calc(var(--D) / 2));
 }
 .jc-lid-flange {
@@ -1074,9 +1079,9 @@
 }
 
 /* The inner flank meets the paper at its rightmost seat. The polished
-   crest rises past the paper, short of the lip, with four walls down to the lid. */
+   crest rises past the paper, short of the tabs, with four walls down to the lid. */
 .jc-booklet-stop {
-  --rise: calc(var(--lip-d) * .76);
+  --rise: calc(var(--insert-d) * .76);
   position: absolute;
   right: calc(var(--book-margin) - var(--wall));
   width: var(--wall);
@@ -1295,7 +1300,7 @@
 }
 .jc-tabs.tab {
   inset: 0 0 0 var(--hinge);
-  transform: rotateY(180deg) translateZ(calc(var(--lip-d) * .91));
+  transform: rotateY(180deg) translateZ(calc(var(--insert-d) * .91));
 }
 .jc-tabs i {
   position: absolute;

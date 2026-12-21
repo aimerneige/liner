@@ -1,7 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useT } from '../i18n'
-import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, TRAY_SPINE_MM } from '../packaging/album'
+import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
 import type { DiscArtwork, DiscFormat } from '../packaging/types'
@@ -132,13 +132,11 @@ export function JewelCase({
   const W = H * (art.widthMm / art.heightMm)
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
   const hingeWidth = art.hasHinge ? TRAY_SPINE_MM * mm : 0
-  // The opening lip and booklet stay shallow. Only the top and bottom walls
-  // wrap around the base, entirely within the existing case depth. The left
-  // hinge ear extends almost to the back base before stepping up along the body.
-  const flangeDepth = D * .91
+  const { flangeMm, rimMm } = lidProfile(D / mm)
   // Keep the shared axis independent of changes to the moulded lip.
   const pinDepth = Math.min(D * .47, 4.4 * mm)
-  const lipDepth = art.hasPlasticShell
+  // The retention hardware reaches past the thin outer rim to hold the paper.
+  const insertDepth = art.hasPlasticShell
     ? art.caseType === 'fatbox'
       ? Math.min(D * 0.22, 4.0 * mm)
       : art.caseType === 'slim'
@@ -463,8 +461,9 @@ export function JewelCase({
     '--W': `${W}px`,
     '--H': `${H}px`,
     '--D': `${D}px`,
-    '--lip-d': `${lipDepth}px`,
-    '--flange-d': `${flangeDepth}px`,
+    '--lip-d': `${rimMm * mm}px`,
+    '--insert-d': `${insertDepth}px`,
+    '--flange-d': `${flangeMm * mm}px`,
     '--hinge-bevel': `${BEVEL_RUN_MM * mm}px`,
     '--wall': `${LID_WALL_MM * mm}px`,
     '--base-inset': `${art.hasPlasticShell ? (LID_WALL_MM + LID_CLEARANCE_MM) * mm : 0}px`,
@@ -609,7 +608,7 @@ export function JewelCase({
             <div className={'jc-edge jc-' + edge} key={edge}>
               {art.hasHinge && (
                 <>
-                  <HingeSeat width={art.widthMm} thickness={D / mm} depth={flangeDepth / mm} pivotX={hingePivotOffset / mm} />
+                  <HingeSeat width={art.widthMm} thickness={D / mm} depth={flangeMm} pivotX={hingePivotOffset / mm} />
                   <i className="jc-socket" />
                 </>
               )}
@@ -679,7 +678,8 @@ export function JewelCase({
                   <Suspense fallback={null}>
                     <LidFlanges
                       width={art.widthMm}
-                      depth={flangeDepth / mm}
+                      depth={flangeMm}
+                      rim={rimMm}
                       hinge={hingeWidth / mm}
                       pivotX={hingePivotOffset / mm}
                     />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
-import { caseArt } from './caseArt'
+import { caseArt, spineArt } from './caseArt'
 import { discTag, isSilentDisc, packAlbum, recordableLabel } from './liner'
 
 const baseAlbum: Album = {
@@ -33,6 +33,26 @@ const detailAlbum: AlbumDetail = {
 }
 
 describe('tray and spine material', () => {
+  it.each([
+    ['jewel', 10.4, 1.32496],
+    ['slim', 5.2, .66248],
+    ['fatbox', 24, 2.8],
+    ['digipak', 8, 0],
+    ['sleeve', 4, 0],
+  ] as const)('fits the automatic %s spine between the visible rims', (caseType, thickness, clear) => {
+    const art = spineArt(packAlbum({ ...baseAlbum, packaging: { caseType } }))
+    expect(art.thicknessMm).toBe(thickness)
+    expect(art.spinePaper * thickness).toBeCloseTo(thickness - clear, 4)
+  })
+
+  it('keeps template and custom fold sizes independent of the automatic display width', () => {
+    const album = packAlbum(baseAlbum)
+    expect(spineArt(album).spineWidthMm).toBe(6.5)
+    expect(spineArt({ ...album, spineWidthMm: 6.5 }).spinePaper).toBeCloseTo(6.5 / 10.4)
+    expect(spineArt({ ...album, caseThicknessMm: 15 }).spinePaper).toBeCloseTo(13.6 / 15)
+    expect(spineArt({ ...album, caseThicknessMm: 10, spineWidthMm: 12 }).spinePaper).toBe(1)
+  })
+
   it('seats booklets left, centre or right by album, independent of the disc and artwork', () => {
     const seats = new Set<number>()
     for (let i = 0; i < 12; i++) {

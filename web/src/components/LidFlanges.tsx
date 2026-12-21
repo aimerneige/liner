@@ -21,13 +21,14 @@ const pinFacets = Array.from({ length: pinSides }, (_, i) => ({
 interface FlangeDimensions {
   width: number
   depth: number
+  rim: number
   hinge: number
   pivotX: number
 }
 
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
-function flangeFaces({ width, depth, hinge, pivotX }: FlangeDimensions) {
+function flangeFaces({ width, depth, rim, hinge, pivotX }: FlangeDimensions) {
   const edge = matingEdge(width, depth, pivotX)
   const corner = Math.min(.72, depth * .12)
   const profile = new Shape()
@@ -39,8 +40,7 @@ function flangeFaces({ width, depth, hinge, pivotX }: FlangeDimensions) {
 
   // Leave a smooth front rim; start both the grip ridges and the relief slots
   // right at its inner edge so the smooth rim stays unbroken.
-  const gripTop = Math.min(1.4, depth * .14)
-  const slotFront = gripTop
+  const slotFront = rim
   const slotBack = slotFront + SLOT_HEIGHT_MM
   const slotRects: { x: number, y: number, width: number, height: number }[] = []
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
@@ -78,13 +78,13 @@ function flangeFaces({ width, depth, hinge, pivotX }: FlangeDimensions) {
     })
   }
   geometry.dispose()
-  return { outline, sides, slotRects, gripTop, edge }
+  return { outline, sides, slotRects, edge }
 }
 
 export default memo(function LidFlanges(dimensions: FlangeDimensions) {
   const id = useId()
-  const { width, depth } = dimensions
-  const { outline, sides, slotRects, gripTop, edge: lip } = useMemo(() => flangeFaces(dimensions), [dimensions])
+  const { width, depth, rim } = dimensions
+  const { outline, sides, slotRects, edge: lip } = useMemo(() => flangeFaces(dimensions), [dimensions])
   // End the ribs at the long edge so the projecting hinge lip stays smooth.
   const gripBottom = lip[0][1]
   return (['top', 'bottom'] as const).map(edge => (
@@ -123,7 +123,7 @@ export default memo(function LidFlanges(dimensions: FlangeDimensions) {
                     <use href={'#' + sheen + '-profile'} />
                   </clipPath>
                 </defs>
-                <rect className="jc-grip" x={0} y={gripTop} width={width} height={gripBottom - gripTop}
+                <rect className="jc-grip" x={0} y={rim} width={width} height={gripBottom - rim}
                   clipPath={`url(#${sheen}-clip)`} fill={`url(#${sheen}-grip)`} />
                 <g clipPath={`url(#${sheen}-clip)`} fill="none" strokeLinejoin="round">
                   <polyline points={lip.join(' ')} stroke="#0f2437" strokeOpacity=".36" strokeWidth=".78" />

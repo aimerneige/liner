@@ -102,7 +102,12 @@ async function checkNestedLid() {
       rise: -matrix(el).m43 / mm,
     }))
     const paperDepth = -matrix(inside.parentElement).m43 / mm
+    const tabDepth = -matrix(lid.querySelector('.jc-tabs.tab')).m43 / mm
     const lip = width(lid.querySelector('.jc-lid-flange.right'))
+    const sidePrints = [...root.querySelectorAll('.jc-spine-paper, .jc-spine-inside')].map(width)
+    const seams = ['left', 'right'].map(side =>
+      parseFloat(css(root.querySelector('.jc-edge-seam.' + side))[side === 'left' ? 'right' : 'left']) / mm)
+    const channel = width(root.querySelector('.jc-inner-edge'))
     // Exercise the entire travel even if both fixture albums get the same seat.
     const seat = Number(css(lid).getPropertyValue('--book-seat'))
     const positions = []
@@ -166,6 +171,7 @@ async function checkNestedLid() {
       const gripY = grip.y.baseVal.value
       const wallDepth = height(wall)
       const ridged = !wall.querySelector('svg.inner .jc-grip') &&
+        Math.abs(gripY - lip) < .02 &&
         Math.abs(grip.x.baseVal.value) < .01 &&
         Math.abs(grip.width.baseVal.value - parseFloat(css(wall).width) / mm) < .01 &&
         gripY >= Math.min(1.2, wallDepth * .12) && gripY <= Math.min(1.5, wallDepth * .16) &&
@@ -204,14 +210,20 @@ async function checkNestedLid() {
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
       return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
-    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, paperDepth, lip, positions, discGaps }
+    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, paperDepth, tabDepth,
+      lip, sidePrints, seams, channel, positions, discGaps }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
   assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
+  assert.ok(shell.seams.every(gap => Math.abs(gap - shell.lip) < .02), 'both seams follow the smooth rim')
+  assert.ok(Math.abs(shell.channel + shell.lip - shell.thickness) < .04, 'the rim meets the inside wall')
+  const printWidth = shell.thickness - shell.lip * (shell.type === 'fatbox' ? 2 : 1)
+  assert.equal(shell.sidePrints.length, 4)
+  assert.ok(shell.sidePrints.every(w => Math.abs(w - printWidth) < .04), 'spine and return faces fill the housing')
   assert.equal(shell.stops.length, 2)
   assert.ok(shell.stops[0].y < 40 && shell.stops[1].y > 85, 'clear finger space between stops')
   for (const stop of shell.stops) {
-    assert.ok(stop.rise > shell.paperDepth && stop.rise < shell.lip, 'stop catches paper and clears the base')
+    assert.ok(stop.rise > shell.paperDepth && stop.rise < shell.tabDepth, 'stop catches paper without reaching past the tabs')
     assert.ok(Math.abs(stop.gap - 2.5) < .05, 'stop touches the outermost seat')
   }
   for (const { pos, fold, gap, insideGap, binding, edge } of shell.positions) {
@@ -299,6 +311,9 @@ try {
   await page.waitForTimeout(1300)
   await shot('shelf')
   const spine = page.locator('.spine')
+  const shelfPaper = await spine.first().evaluate(el =>
+    parseFloat(getComputedStyle(el.querySelector('.spine-paper')).width) / parseFloat(getComputedStyle(el).width))
+  assert.ok(Math.abs(shelfPaper - .8726) < .003, 'standard shelf spine leaves only the smooth rim exposed')
   const slots = page.locator('.spine-slot')
   const rows = await slots.evaluateAll(elements => [...new Set(elements.map(el => el.offsetTop))])
   assert.ok(rows.length >= 2)

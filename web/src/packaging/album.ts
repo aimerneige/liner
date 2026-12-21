@@ -14,6 +14,13 @@ export const BOOKLET_TAB_OFFSET_MM = 40
 export const BOOKLET_TAB_DIAMETER_MM = 10
 export const LID_WALL_MM = 1.15
 export const LID_CLEARANCE_MM = .15
+
+/** The smooth band before the grip ribs continues around the opening edge. */
+export function lidProfile(thicknessMm: number) {
+  const flangeMm = thicknessMm * .91
+  return { flangeMm, rimMm: Math.min(1.4, flangeMm * .14) }
+}
+
 // 纸张的 118 mm 对应 300 场景单位，盒体和内部纸张共用此换算比例。
 export const SCENE_UNITS_PER_MM = 300 / SPINE_HEIGHT_MM
 export const CASE_WIDTH = 142 * SCENE_UNITS_PER_MM
