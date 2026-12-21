@@ -7,6 +7,8 @@ export const MAX_CASE_THICKNESS_MM = 60
 export const SPINE_HEIGHT_MM = 118
 export const DEFAULT_SPINE_WIDTH_MM = 6.5
 export const STANDARD_CASE_THICKNESS_MM = 10.4
+// Front-facing raised strip, independent of the folded spine paper.
+export const TRAY_SPINE_MM = 13
 // The four half-round tabs and the tray notches share the disc centre.
 export const BOOKLET_TAB_OFFSET_MM = 40
 export const BOOKLET_TAB_DIAMETER_MM = 10
@@ -29,7 +31,7 @@ export interface CaseSpec {
   backAspect: readonly [number, number]
   /** 是否有透明亚克力/聚苯乙烯外壳（纸盒 Digipak 与纸套 Sleeve 为纯卡纸外封） */
   hasPlasticShell: boolean
-  /** 正面左侧是否有 17 mm 独立透明铰链条 */
+  /** 正面左侧是否有 独立的托盘凸脊 */
   hasHinge: boolean
 }
 

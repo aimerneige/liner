@@ -1,7 +1,7 @@
 import { motion, useAnimate } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useT } from '../i18n'
-import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM } from '../packaging/album'
+import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, TRAY_SPINE_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { panelBackground } from '../packaging/sheets'
 import type { DiscArtwork, DiscFormat } from '../packaging/types'
@@ -131,7 +131,7 @@ export function JewelCase({
   const mm = H / art.heightMm
   const W = H * (art.widthMm / art.heightMm)
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
-  const hingeWidth = art.hasHinge ? W - H : 0
+  const hingeWidth = art.hasHinge ? TRAY_SPINE_MM * mm : 0
   // The opening lip and booklet stay shallow. Only the top and bottom walls
   // wrap around the base, entirely within the existing case depth. The left
   // hinge ear extends almost to the back base before stepping up along the body.

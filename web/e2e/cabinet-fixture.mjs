@@ -87,6 +87,18 @@ async function checkNestedLid() {
     const mm = parseFloat(css(root).getPropertyValue('--mm'))
     const matrix = el => new DOMMatrixReadOnly(css(el).transform)
     const height = el => parseFloat(css(el).height) / mm
+    const width = el => parseFloat(css(el).width) / mm
+    const spine = width(root.querySelector('.jc-hinge'))
+    // Each print is positioned by its centre inside the lid border.
+    // The inside print's local left edge faces the opening when closed.
+    const paperGap = el => (parseFloat(css(el.parentElement).borderLeftWidth) +
+      parseFloat(css(el).left)) / mm - width(el) / 2
+    const cover = root.querySelector('.jc-cover')
+    const fold = paperGap(cover)
+    const gap = width(root) - spine - fold - width(cover)
+    const insideGap = paperGap(root.querySelector('.jc-lid-in-paper'))
+    const exposed = [...root.querySelectorAll('.jc-well')].map(well =>
+      gap - parseFloat(css(well).right) / mm - (width(well) - width(well.querySelector('.jc-disc'))) / 2)
     const front = matrix(root.querySelector('.jc-lid')).m43 / mm
     const rear = matrix(root.querySelector('.jc-rear')).m43 / mm
     const walls = ['top', 'bottom'].map(edge => {
@@ -167,9 +179,13 @@ async function checkNestedLid() {
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
       return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
-    return { type: root.dataset.caseType, thickness: front - rear, walls }
+    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, fold, gap, insideGap, exposed }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
+  assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
+  assert.ok(Math.abs(shell.fold - 2.5) < .05 && Math.abs(shell.gap - 6.5) < .05, 'booklet sits towards the hinge')
+  assert.ok(Math.abs(shell.insideGap - shell.gap) < .05, 'mirrored booklet back lines up with the cover')
+  assert.ok(shell.exposed.every(mm => Math.abs(mm - 2) < .05), 'each disc extends just beyond the booklet')
   for (const wall of shell.walls) {
     assert.ok(wall.continuous, 'flange and hinge arm share one continuous outer surface')
     assert.ok(wall.fits, 'moving pin fits inside the fixed bore')

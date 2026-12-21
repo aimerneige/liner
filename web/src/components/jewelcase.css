@@ -613,6 +613,7 @@
 /* The back card, floor, hub seat, label and spring tips sit at different
    depths. Compress the stack for slim cases and under additional leaves. */
 .jc {
+  --well-margin: calc((var(--W) - var(--hinge) - var(--H)) / 2);
   --socket-r: min(var(--mm) * 1.0, var(--D) * .17);
   --tray-plastic: transparent;
   --tray-tooth: #e5f5ff99;
@@ -750,18 +751,15 @@
   backdrop-filter: blur(0.5px);
 }
 
-/* The 125 mm square is shared by the insert, the two mirrored leaf
-   faces and the disc. No positioning relative to a fractional CSS border. */
+/* Centre the square well on the tray beyond the spine. Both faces of
+   a flip tray have the same right margin, even when mirrored. */
 .jc-well {
   position: absolute;
   top: calc(-1 * var(--base-inset));
-  right: 0;
+  right: var(--well-margin);
   width: var(--H);
   height: var(--H);
   transform-style: preserve-3d;
-}
-.jc[data-case-type='digipak'] .jc-well {
-  right: calc((100% - var(--H)) / 2);
 }
 
 .jc-well > * {
@@ -1018,9 +1016,13 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+  --book-shift: var(--well-margin);
+  --book-size: calc(var(--mm) * 120);
+  --book-margin: calc((var(--H) - var(--book-size)) / 2);
   --book-depth: calc(var(--lip-d) * .59);
   transform: translateZ(calc(var(--D) / 2));
 }
+.jc:is([data-case-type=digipak], [data-case-type=sleeve]) .jc-lid { --book-shift: 0px }
 .jc-lid-flange {
   position: absolute;
 }
@@ -1073,10 +1075,10 @@
 
 .jc-booklet-edge {
   position: absolute;
-  top: 2%;
-  height: 96%;
+  top: var(--book-margin);
+  height: var(--book-size);
   width: var(--book-depth);
-  right: calc(var(--mm) * 2.5);
+  right: calc(var(--book-margin) + 2 * var(--book-shift));
   transform-origin: right;
   transform: rotateY(-90deg);
   background: repeating-linear-gradient(90deg, #efe9df, #7f7a74 var(--shell-line), #fffdf8 calc(var(--shell-line) * 2));
@@ -1084,7 +1086,7 @@
 
 /* A rounded fold on the bound side, individual page edges on the other. */
 .jc-booklet-edge.fold {
-  left: calc(var(--hinge) + var(--mm) * 2.5);
+  left: calc(var(--hinge) + var(--book-margin));
   transform-origin: left;
   transform: rotateY(90deg);
   background: linear-gradient(90deg, #0005, #fff3 38%, #0004), var(--case-bg);
@@ -1121,17 +1123,18 @@
   cursor: pointer;
 }
 
-/* 120 × 120 mm booklet inside the 125 mm square plastic lid (or 100% full-bleed on cardboard cases) */
+/* The inside face is rotated 180° about Y, reversing the binding offset. */
 .jc-cover,
 .jc-lid-in-paper {
   position: absolute;
   top: 50%;
-  left: 50%;
-  width: calc(var(--H) * 120 / 125);
-  height: calc(var(--H) * 120 / 125);
+  left: calc(50% - var(--book-shift));
+  width: var(--book-size);
+  height: var(--book-size);
   translate: -50% -50%;
   overflow: hidden;
 }
+.jc-lid-in-paper { left: calc(50% + var(--book-shift)) }
 .jc[data-case-type='digipak'] .jc-cover,
 .jc[data-case-type='sleeve'] .jc-cover,
 .jc[data-case-type='sleeve'] .jc-lid-in-paper {
