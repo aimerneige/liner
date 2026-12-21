@@ -2,7 +2,7 @@
 // in hairlines. Every case type shares this design; it is laid out on the real
 // proportions of each sheet, and kept clear of what a paper case hides.
 import type { Album, AlbumDisc } from './types'
-import { discCenterOnInlayMm, getCaseSpec, getCaseType, getSpineDepth } from './album'
+import { discCenterOnInlayMm, getCaseSpec, getCaseType, getSpineDepth, SPINE_HEIGHT_MM, SPINE_TYPE_MM } from './album'
 import { getObiLayout } from './obi'
 import { DISC_FORMAT_MARK, getDiscCountLabel, getDiscFormat, LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from './disc'
 import { contrast, coverDesign, coverStyles, getPackagingStyle, opening, packagingPattern, readableOn, type ArtworkDetails, type CoverStyle } from './motifs'
@@ -256,9 +256,10 @@ export function getSpineArtwork(
   const uploaded = side === 'left' ? album.spineUrl : album.rightSpineUrl
   if (uploaded) return uploaded
   const width = getSpineDepth(album) * 2
-  // 薄盒的侧脊比 18 号字还窄，字号随纸宽缩小。
+  // Match the case lettering in this sheet's 600-unit coordinate system.
+  const max = Math.min(SPINE_TYPE_MM * 600 / SPINE_HEIGHT_MM, width * .62)
   return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" data-cd-spine="${side}" width="${width * 3}" height="1800" viewBox="0 0 ${width} 600"${textRoot(album.title, album.artist)}>${credits(album)}
     <rect width="${width}" height="600" fill="${escapeXml(album.color)}"/>${ground ? `<g transform="scale(.5)">${ground(width * 2, 1200)}</g>` : ''}
-    ${vertical(joinMeta(album.artist, album.title), width / 2, 300, 540, { max: Math.min(18, width * 0.72), min: Math.min(9, width * 0.5), fill: escapeXml(album.ink), font: 'sans-serif' })}
+    ${vertical(joinMeta(album.artist, album.title), width / 2, 300, 540, { max, min: Math.min(9, width * .5), fill: escapeXml(album.ink), font: 'sans-serif' })}
   </svg>`)
 }

@@ -160,7 +160,6 @@
   margin-top: calc(var(--row) - var(--case-h));
 }
 .spine {
-  --paper-w: calc(var(--case-h) * var(--thick-mm, 10.4) / 125 * var(--paper-f, 0.625));
   --sbg: #444;
   --sink: #fff;
   position: relative;
@@ -236,7 +235,8 @@
   box-shadow: 0 0 10px var(--accent);
   animation: il-breathe 1.6s ease-in-out infinite;
 }
-/* spine set as text when there is no scan; sized off the paper so it fits any spine */
+/* The parent em is the printed title size at this case scale. Narrow folds
+   can reduce it, while the shelf keeps small print legible at thumbnail size. */
 .spine-set {
   display: flex;
   align-items: center;
@@ -252,11 +252,12 @@
   max-height: 92%;
   white-space: nowrap;
   overflow: hidden;
-  font-size: clamp(4px, calc(var(--paper-w, 12px) * 0.62), 12px);
+  --line-width: .62;
+  font-size: clamp(4px, max(var(--spine-min, 4px), 1em), calc(var(--paper-w) * var(--line-width)));
   line-height: 1;
 }
 .spine-set b {
-  font-weight: 700;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -268,6 +269,9 @@
 }
 /* the spine fold: spineWidthMm wide, 118 of 125 mm tall, centred */
 .spine-paper {
+  --mm: calc(var(--case-h) / 125);
+  --paper-w: calc(var(--mm) * var(--thick-mm, 10.4) * var(--paper-f, 0.625));
+  --spine-min: 6.5px;
   position: absolute;
   left: 50%;
   top: 50%;

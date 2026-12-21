@@ -5,6 +5,8 @@ export const MAX_SPINE_WIDTH_MM = 60
 export const MIN_CASE_THICKNESS_MM = 2
 export const MAX_CASE_THICKNESS_MM = 60
 export const SPINE_HEIGHT_MM = 118
+// Printed title size, independent of the plastic housing and visible fold width.
+export const SPINE_TYPE_MM = 7.5 * 25.4 / 72
 export const DEFAULT_SPINE_WIDTH_MM = 6.5
 export const STANDARD_CASE_THICKNESS_MM = 10.4
 // Front-facing raised strip, independent of the folded spine paper.

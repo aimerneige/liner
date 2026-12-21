@@ -105,6 +105,7 @@ async function checkNestedLid() {
     const tabDepth = -matrix(lid.querySelector('.jc-tabs.tab')).m43 / mm
     const lip = width(lid.querySelector('.jc-lid-flange.right'))
     const sidePrints = [...root.querySelectorAll('.jc-spine-paper, .jc-spine-inside')].map(width)
+    const spineTitles = [...root.querySelectorAll('.jc-spine-paper b')].map(el => parseFloat(css(el).fontSize))
     const seams = ['left', 'right'].map(side =>
       parseFloat(css(root.querySelector('.jc-edge-seam.' + side))[side === 'left' ? 'right' : 'left']) / mm)
     const channel = width(root.querySelector('.jc-inner-edge'))
@@ -211,7 +212,7 @@ async function checkNestedLid() {
       return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
     return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, paperDepth, tabDepth,
-      lip, sidePrints, seams, channel, positions, discGaps }
+      lip, sidePrints, spineTitles, mm, seams, channel, positions, discGaps }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
   assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
@@ -220,6 +221,9 @@ async function checkNestedLid() {
   const printWidth = shell.thickness - shell.lip * (shell.type === 'fatbox' ? 2 : 1)
   assert.equal(shell.sidePrints.length, 4)
   assert.ok(shell.sidePrints.every(w => Math.abs(w - printWidth) < .04), 'spine and return faces fill the housing')
+  const titlePx = Math.max(4, shell.mm * 7.5 * 25.4 / 72)
+  assert.equal(shell.spineTitles.length, 2)
+  assert.ok(shell.spineTitles.every(px => Math.abs(px - titlePx) < .02), 'both sides use 7.5 pt type at case scale')
   assert.equal(shell.stops.length, 2)
   assert.ok(shell.stops[0].y < 40 && shell.stops[1].y > 85, 'clear finger space between stops')
   for (const stop of shell.stops) {
@@ -314,6 +318,10 @@ try {
   const shelfPaper = await spine.first().evaluate(el =>
     parseFloat(getComputedStyle(el.querySelector('.spine-paper')).width) / parseFloat(getComputedStyle(el).width))
   assert.ok(Math.abs(shelfPaper - .8726) < .003, 'standard shelf spine leaves only the smooth rim exposed')
+  const shelfTitle = index => spine.nth(index).locator('.spine-set b').evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  assert.equal(await shelfTitle(0), 6.5)
+  assert.equal(await shelfTitle(1), 6.5, 'a thicker case does not enlarge the title')
+  assert.ok(await shelfTitle(5) < 6.5, 'the slim fold limits the title width')
   const slots = page.locator('.spine-slot')
   const rows = await slots.evaluateAll(elements => [...new Set(elements.map(el => el.offsetTop))])
   assert.ok(rows.length >= 2)

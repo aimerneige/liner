@@ -225,6 +225,17 @@ describe('generated packaging', () => {
     expect(decodeURIComponent(cover)).toContain('width="1000" height="1000" viewBox="0 0 600 600"')
   })
 
+  it('sets spine type at 7.5 points even on thick cases and scales down for narrow folds', () => {
+    const album = { ...details, color: '#536f78', ink: '#f3eee0', coverUrl: '' }
+    const sizeMm = (spineWidthMm: number) => {
+      const svg = decodeURIComponent(getSpineArtwork({ ...album, spineWidthMm }, 'left'))
+      return Number(svg.match(/<g font-size="([\d.]+)"/)?.[1]) * 118 / 600
+    }
+    expect(sizeMm(6.5) * 72 / 25.4).toBeCloseTo(7.5, 2)
+    expect(sizeMm(21)).toBe(sizeMm(6.5))
+    expect(sizeMm(2)).toBeCloseTo(1.24, 2)
+  })
+
   it('uses independent paper width and outer case thickness for generated artwork', () => {
     const album = { ...details, color: '#536f78', ink: '#f3eee0', coverUrl: '/cover.png', spineWidthMm: 6.5, caseThicknessMm: 14 }
     const depth = getSpineDepth(album)
