@@ -3,7 +3,7 @@ import { CASE_TYPES } from './album'
 import { caseArt } from './caseArt'
 import { turned } from './glow'
 import { artworkPalettes, contrast } from './motifs'
-import { playingTime, seconds } from './prints'
+import { insideArea, playingTime, seconds } from './prints'
 import { ARTWORK_STYLES, type Album, type CaseType } from './types'
 import { artworkPatterns, isUpright } from './washi'
 
@@ -21,6 +21,13 @@ const sheets = (a: Album) => {
   return { front: art.frontCover, back: art.backInlay, lid: art.insideFrontCover, tray: art.innerInlay, disc: art.discLabel, obi: art.obi!.url, spine: art.spineInlay }
 }
 const added = ARTWORK_STYLES.filter((style) => style !== 'geometric' && style !== 'halftone')
+
+it.each(CASE_TYPES)('centres printed rings on the disc in a %s tray', (type) => {
+  const a = album(type, { artworkStyle: 'geometric' })
+  const centre = type === 'digipak' ? [700, 625] : type === 'sleeve' ? [625, 625] : [755, 590]
+  expect(insideArea(a, 'back').disc).toEqual(centre)
+  expect(svgOf(caseArt(a).innerInlay)).toContain(`<circle cx="${centre[0] / 2}" cy="${centre[1] / 2}" r="312"`)
+})
 
 describe('the added print styles', () => {
   it('draw every sheet of every case, whatever is known of the album', () => {

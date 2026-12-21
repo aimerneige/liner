@@ -4,7 +4,7 @@
 import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, SCENE_UNITS_PER_MM } from './album'
 import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
-import type { CoverScreen } from './coverScreen'
+import { seedOf, type CoverScreen } from './coverScreen'
 import { getSpineArtwork } from './generatedCover'
 import { blend } from './motifs'
 import { getObiLayout } from './obi'
@@ -41,6 +41,8 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   hasPlasticShell: boolean
   hasHinge: boolean
   hasFlipTray: boolean
+  /** Lateral play under the lid tabs, as seen from the closed front. */
+  bookletSeat: -1 | 0 | 1
   widthMm: number
   heightMm: number
   thicknessMm: number
@@ -175,6 +177,8 @@ export function caseArt(album: PackAlbum, discIndex = 0, screen?: CoverScreen | 
     ...spine,
     ...resolveTray(album),
     hasFlipTray: discLabels.length > 1,
+    // Keep one physical position through page turns, edits and view changes.
+    bookletSeat: spine.hasPlasticShell ? ([-1, 0, 1] as const)[seedOf(album.id) % 3] : 0,
     frontCover: spine.blankPanels.includes('front') ? '' : album.frontCoverUrl || album.coverUrl || prints.front(),
     insideFrontCover: spine.blankPanels.includes('booklet_back') ? '' : album.bookletBackUrl || prints.inner('booklet'),
     insideFrontCoverTurn: getCaseSpec(album).hasPlasticShell ? bookletBackTurn(album) : 0,

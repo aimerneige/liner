@@ -474,6 +474,7 @@ export function JewelCase({
     '--pivot-x': `${hingePivotOffset}px`,
     '--pivot-z': `${art.hasHinge ? D / 2 - pinDepth : D / 2}px`,
     '--hinge': `${hingeWidth}px`,
+    '--book-seat': art.bookletSeat,
     '--mm': `${mm}px`,
     '--paper': `${art.spinePaper * 100}%`,
     '--paper-w': `${D * art.spinePaper}px`,
@@ -690,6 +691,12 @@ export function JewelCase({
                     </>
                   )}
                   <BookletTabs kind="tab" />
+                  {/* Two short moulded stops leave the middle free to lift the booklet. */}
+                  {['top', 'bottom'].map(edge => (
+                    <div key={edge} className={'jc-booklet-stop ' + edge} data-mesh="bookletStop" aria-hidden="true">
+                      <i /><i />
+                    </div>
+                  ))}
                   <div className="jc-lid-flange right" aria-hidden="true">
                     <i className="jc-lid-pull" />
                   </div>
@@ -730,12 +737,7 @@ export function JewelCase({
                   </div>
                 )}
                 {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
-                {art.hasPlasticShell && (
-                  <div className="jc-side-stops" aria-hidden="true">
-                    <i className="top" />
-                    <i className="bottom" />
-                  </div>
-                )}
+                {art.hasPlasticShell && <div className="jc-lid-rails" aria-hidden="true" />}
                 <div className="jc-glare" />
                 {/* once a tray is turned it covers the lid, and its own corners turn it back */}
                 {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}

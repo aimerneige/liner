@@ -1,6 +1,6 @@
 // What every print style has in common: the sheets it has to deliver, their real
 // sizes (10 units = 1 mm), and what a case hides of them.
-import { getCaseSpec, getCaseType } from './album'
+import { discCenterOnInlayMm, getCaseSpec, getCaseType } from './album'
 import type { CoverScreen } from './coverScreen'
 import { getDiscCountLabel } from './disc'
 import { blend, contrast, type ArtworkDetails } from './motifs'
@@ -102,7 +102,7 @@ export function insideArea(album: ArtworkDetails, side: 'booklet' | 'back'): Ins
   // the digipak holds a 126 × 115 mm card in the middle of its panel
   const [width, height, left, top] = side === 'back' ? [backWidth, backHeight, lid, 0]
     : type === 'digipak' ? [1260, 1150, 70, 50] : type === 'sleeve' ? [1250, 1250, 0, 0] : [1200, 1200, 0, 0]
-  const disc = [lid + (type === 'digipak' ? 700 : type === 'sleeve' ? 625 : 774), backHeight / 2]
+  const disc = [lid + discCenterOnInlayMm(album) * 10, backHeight / 2]
   return { width, height, left, top, spread: lid + backWidth, disc: [disc[0] - left, disc[1] - top] }
 }
 

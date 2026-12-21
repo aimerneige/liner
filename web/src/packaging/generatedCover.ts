@@ -2,7 +2,7 @@
 // in hairlines. Every case type shares this design; it is laid out on the real
 // proportions of each sheet, and kept clear of what a paper case hides.
 import type { Album, AlbumDisc } from './types'
-import { getCaseSpec, getCaseType, getSpineDepth } from './album'
+import { discCenterOnInlayMm, getCaseSpec, getCaseType, getSpineDepth } from './album'
 import { getObiLayout } from './obi'
 import { DISC_FORMAT_MARK, getDiscCountLabel, getDiscFormat, LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from './disc'
 import { contrast, coverDesign, coverStyles, getPackagingStyle, opening, packagingPattern, readableOn, type ArtworkDetails, type CoverStyle } from './motifs'
@@ -208,7 +208,7 @@ export function getInnerArtwork(
 }
 
 // 内页大部分被光盘挡住，因此把图形放大成围绕光盘的边框，文字放在左侧色带和四角露出的区域。
-// 塑料盒的光盘靠右：圆心约在 (387, 295)、半径约 300；纸盒的光盘居中，Digipak 的托盘只露出两侧各 7.5 mm。
+// 塑料盒的光盘靠右，纸盒的光盘居中，Digipak 的托盘只露出两侧各 7.5 mm。
 function insideBackArtwork(album: ArtworkDetails): string {
   const style = getPackagingStyle(album)
   const color = escapeXml(album.color)
@@ -217,7 +217,7 @@ function insideBackArtwork(album: ArtworkDetails): string {
   const type = getCaseType(album)
   const [width, height] = backSize(album)
   const sleeve = type === 'sleeve'
-  const [cx, cy] = getCaseSpec(album).hasPlasticShell ? [387, 295] : [width / 2, height / 2]
+  const [cx, cy] = [discCenterOnInlayMm(album) * UNITS_PER_MM, height / 2]
   const band = sleeve ? 40 : type === 'digipak' ? 37 : 64
   const left = band + 28
   // a sleeve's disc is as wide as the sleeve, and a pocket covers its foot: only the upper corners show

@@ -33,6 +33,17 @@ const detailAlbum: AlbumDetail = {
 }
 
 describe('tray and spine material', () => {
+  it('seats booklets left, centre or right by album, independent of the disc and artwork', () => {
+    const seats = new Set<number>()
+    for (let i = 0; i < 12; i++) {
+      const album = packAlbum({ ...detailAlbum, id: String(i) })
+      const seat = caseArt(album).bookletSeat
+      expect(caseArt({ ...album, title: 'Edited', trayType: 'solid' }, 1).bookletSeat).toBe(seat)
+      seats.add(seat)
+    }
+    expect(seats).toEqual(new Set([-1, 0, 1]))
+  })
+
   it('defaults to clear with a charcoal colour ready for solid mode', () => {
     expect(caseArt(packAlbum(baseAlbum))).toMatchObject({ trayType: 'clear', trayColor: '#1a1a1a' })
   })

@@ -31,7 +31,7 @@ export interface CaseSpec {
   backAspect: readonly [number, number]
   /** 是否有透明亚克力/聚苯乙烯外壳（纸盒 Digipak 与纸套 Sleeve 为纯卡纸外封） */
   hasPlasticShell: boolean
-  /** 正面左侧是否有 独立的托盘凸脊 */
+  /** 正面左侧是否有独立的托盘凸脊 */
   hasHinge: boolean
 }
 
@@ -128,6 +128,12 @@ export function getCaseType(album: Pick<Album, 'caseType'>): CaseType {
 
 export function getCaseSpec(album: Pick<Album, 'caseType'>): CaseSpec {
   return CASE_SPECS[getCaseType(album)]
+}
+
+/** The back sheet is centred in the whole case, the disc only in the tray. */
+export function discCenterOnInlayMm(album: Pick<Album, 'caseType'>): number {
+  const { backAspect, hasHinge } = getCaseSpec(album)
+  return (backAspect[0] + (hasHinge ? TRAY_SPINE_MM : 0)) / 2
 }
 
 export function getSpineHeightMm(album: Pick<Album, 'caseType'>): number {

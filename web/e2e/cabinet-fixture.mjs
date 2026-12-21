@@ -82,7 +82,7 @@ async function checkTealInsert(selector, position) {
 
 // Measure in case space, independent of camera perspective and zoom.
 async function checkNestedLid() {
-  const shell = await page.locator('[data-mesh=jewelCase]').evaluate(root => {
+  const shell = await page.locator('[data-mesh=jewelCase]').evaluate(async root => {
     const css = el => getComputedStyle(el)
     const mm = parseFloat(css(root).getPropertyValue('--mm'))
     const matrix = el => new DOMMatrixReadOnly(css(el).transform)
@@ -94,11 +94,36 @@ async function checkNestedLid() {
     const paperGap = el => (parseFloat(css(el.parentElement).borderLeftWidth) +
       parseFloat(css(el).left)) / mm - width(el) / 2
     const cover = root.querySelector('.jc-cover')
-    const fold = paperGap(cover)
-    const gap = width(root) - spine - fold - width(cover)
-    const insideGap = paperGap(root.querySelector('.jc-lid-in-paper'))
-    const exposed = [...root.querySelectorAll('.jc-well')].map(well =>
-      gap - parseFloat(css(well).right) / mm - (width(well) - width(well.querySelector('.jc-disc'))) / 2)
+    const lid = root.querySelector('[data-mesh="frontLid"]')
+    const inside = lid.querySelector('.jc-lid-in-paper')
+    const stops = [...lid.querySelectorAll('[data-mesh="bookletStop"]')].map(el => ({
+      gap: parseFloat(css(el).right) / mm + width(el),
+      y: parseFloat(css(el).top) / mm + height(el) / 2,
+      rise: -matrix(el).m43 / mm,
+    }))
+    const paperDepth = -matrix(inside.parentElement).m43 / mm
+    const lip = width(lid.querySelector('.jc-lid-flange.right'))
+    // Exercise the entire travel even if both fixture albums get the same seat.
+    const seat = Number(css(lid).getPropertyValue('--book-seat'))
+    const positions = []
+    for (const pos of new Set([seat, -1, 0, 1])) {
+      if (pos !== seat) {
+        lid.style.setProperty('--book-seat', String(pos))
+        // Reduced motion sets a nonzero transition duration even on static paper.
+        await Promise.all(lid.getAnimations({ subtree: true })
+          .filter(a => a instanceof CSSTransition && ['left', 'right'].includes(a.transitionProperty))
+          .map(a => a.finished))
+      }
+      const fold = paperGap(cover)
+      const gap = width(root) - spine - fold - width(cover)
+      const insideGap = paperGap(inside)
+      const binding = parseFloat(css(lid.querySelector('.jc-booklet-edge.fold')).left) / mm - spine
+      const edge = parseFloat(css(lid.querySelector('.jc-booklet-edge:not(.fold)')).right) / mm
+      positions.push({ pos, fold, gap, insideGap, binding, edge })
+    }
+    lid.style.removeProperty('--book-seat')
+    const discGaps = [...root.querySelectorAll('.jc-well')].map(well =>
+      parseFloat(css(well).right) / mm + (width(well) - width(well.querySelector('.jc-disc'))) / 2)
     const front = matrix(root.querySelector('.jc-lid')).m43 / mm
     const rear = matrix(root.querySelector('.jc-rear')).m43 / mm
     const walls = ['top', 'bottom'].map(edge => {
@@ -179,13 +204,23 @@ async function checkNestedLid() {
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
       return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
-    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, fold, gap, insideGap, exposed }
+    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, paperDepth, lip, positions, discGaps }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
   assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
-  assert.ok(Math.abs(shell.fold - 2.5) < .05 && Math.abs(shell.gap - 6.5) < .05, 'booklet sits towards the hinge')
-  assert.ok(Math.abs(shell.insideGap - shell.gap) < .05, 'mirrored booklet back lines up with the cover')
-  assert.ok(shell.exposed.every(mm => Math.abs(mm - 2) < .05), 'each disc extends just beyond the booklet')
+  assert.equal(shell.stops.length, 2)
+  assert.ok(shell.stops[0].y < 40 && shell.stops[1].y > 85, 'clear finger space between stops')
+  for (const stop of shell.stops) {
+    assert.ok(stop.rise > shell.paperDepth && stop.rise < shell.lip, 'stop catches paper and clears the base')
+    assert.ok(Math.abs(stop.gap - 2.5) < .05, 'stop touches the outermost seat')
+  }
+  for (const { pos, fold, gap, insideGap, binding, edge } of shell.positions) {
+    assert.ok([-1, 0, 1].includes(pos))
+    assert.ok(Math.abs(fold - (4.5 + pos * 2)) < .05 && Math.abs(gap - (4.5 - pos * 2)) < .05)
+    assert.ok(Math.abs(insideGap - gap) < .05, 'mirrored booklet back lines up with the cover')
+    assert.ok(Math.abs(binding - fold) < .05 && Math.abs(edge - gap) < .05, 'both edges move with the paper')
+  }
+  assert.ok(shell.discGaps.every(mm => Math.abs(mm - 4.5) < .05), 'discs stay centred on the tray')
   for (const wall of shell.walls) {
     assert.ok(wall.continuous, 'flange and hinge arm share one continuous outer surface')
     assert.ok(wall.fits, 'moving pin fits inside the fixed bore')
@@ -497,9 +532,12 @@ try {
   await types.first().waitFor()
   assert.equal(await types.first().getAttribute('aria-pressed'), 'true')
   assert.doesNotMatch(await spineTexture(), /repeating-linear-gradient/)
-  // At the closed angle the fatbox's folded spine paper occupies the left half.
+  // View the closed lid straight on. At -20° the deep fatbox spine paper
+  // projects across the narrow clear strip and obscures the insert.
   await page.locator('.jc-tray-insert').evaluate(img => img.decode())
-  await checkTealInsert('.jc-hinge', .78)
+  const straightOn = await page.addStyleTag({ content: '.jc { transform: none !important }' })
+  await checkTealInsert('.jc-hinge', .5)
+  await straightOn.evaluate(el => el.remove())
   await types.last().click()
   assert.equal(await color.inputValue(), '#1a1a1a')
   assert.equal(await page.locator('.jc-tray-insert').count(), 0)

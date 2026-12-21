@@ -16,12 +16,23 @@ it.each(['front', 'open'] as const)('keeps the plastic and disc but no printed p
   const dom = new DOMParser().parseFromString(html, 'text/html')
   expect(dom.querySelector('.jc-lid-front')).toBeTruthy()
   expect(dom.querySelector('.jc-tray-frame')).toBeTruthy()
+  expect(dom.querySelectorAll('[data-mesh="frontLid"] [data-mesh="bookletStop"]')).toHaveLength(2)
   expect(dom.querySelector('.jc-cover, .jc-lid-in-paper, .jc-insert, .jc-tray-insert, .jc-spine-paper, .jc-spine-inside, .jc-obi, .jc-booklet-edge')).toBeNull()
   const label = dom.querySelector('[data-print="cd-r"]')
   expect(label?.textContent).toContain("CD-R")
   expect(label?.textContent).not.toContain(art.title)
   expect(label?.textContent).not.toContain(art.artist)
   expect(html).not.toContain('Open booklet')
+})
+
+it.each(['digipak', 'sleeve'] as const)('keeps a %s centred without moulded booklet stops', (caseType) => {
+  const art = caseArt(packAlbum({
+    id: 'paper', name: 'Paper', artist: 'River', songCount: 1, duration: 240,
+    starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover', packaging: { caseType },
+  }))
+  expect(art.bookletSeat).toBe(0)
+  const html = renderToStaticMarkup(<JewelCase height={400} view="open" art={art} title={art.title} playing={false} />)
+  expect(html).not.toContain('bookletStop')
 })
 
 it('shows the data side through an empty clear tray only while the disc is seated', () => {

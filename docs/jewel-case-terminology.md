@@ -11,6 +11,7 @@
 | **Jewel Case** | `jewelCase` | 整个 CD 盒的根节点 |
 | **Front Lid** | `frontLid` | 透明前盖（可绕铰链旋转打开） |
 | **Booklet Tabs** | `bookletTabs` | 前盖内侧上下边缘固定歌词本的小凸起卡扣 |
+| **Booklet Stops** | `bookletStop` | 前盖内侧开口边的两段透明挡条，限制歌词本向外滑动 |
 | **Hinge / Hinge Pivot** | `hingePivot` | 左侧铰链旋转轴心（`frontLid` 的父级旋转锚点） |
 | **Back Base** | `backBase` | 最底层的透明硬塑料底壳 |
 
@@ -115,6 +116,7 @@ jewelCase (.jc)
 │       │   ├── .jc-flange-face / .jc-flange-edge（内外表面、外沿和脱模孔内壁）
 │       │   └── .jc-pin（铰链耳内侧的轴销，随前盖转动）
 │       ├── .jc-lid-flange.right（开口侧的浅边）
+│       ├── bookletStop × 2（.jc-booklet-stop，随前盖转动）
 │       ├── frontCover (.jc-cover)
 │       ├── bookletTabs (.jc-tabs.tab 内侧卡扣，.jc-tabs.recess 外侧凹痕)
 │       └── insideFrontCover (.jc-lid-in-paper)
@@ -123,7 +125,9 @@ jewelCase (.jc)
 
 ### 几何对齐
 
-- 标准盒采用 142 × 125 mm 外形。左侧托盘凸脊宽 13 mm，右侧托盘区域宽 129 mm。直径 120 mm 的光盘与 15 mm 的中心孔在托盘内居中。120 mm 方形歌词本靠近凸脊，上、下、左各留 2.5 mm，右侧留 6.5 mm。合盖时盘缘最右端比歌词本多伸出 2 mm。托盘与卡扣的 SVG 坐标以毫米为单位。
+- 标准盒采用 142 × 125 mm 外形。左侧托盘凸脊宽 13 mm，右侧托盘区域宽 129 mm。直径 120 mm 的光盘与 15 mm 的中心孔在托盘内居中。盘心距盒体左边 77.5 mm，距居中放置的 138 mm 背卡左边 75.5 mm。
+- 塑料盒内的 120 mm 方形歌词本上下各留 2.5 mm。按专辑 ID 稳定随机选择靠左、居中或靠右，以合盖正视为准，距凸脊分别为 2.5、4.5、6.5 mm。封面、折边、书口和封底一起平移，内侧贴图的局部偏移方向相反。开盖时开口边转到观察者左侧。
+- 前盖开口边采用[实物照片](https://i.ebayimg.com/images/g/f~4AAOSwI5Jn0k1a/s-l1600.jpg)和[传统盒结构图 1 的部件 22](https://patents.google.com/patent/US5697497A/en)所示的一对短挡条。模型按比例取长 20 mm、宽 1.15 mm，分别距上、下边 19 mm，中间留空方便拿取。挡条内缘距开口 2.5 mm，恰好抵住最靠右的书口。挡条深度随浅边缩放，空盒也保留。纸盒和纸套没有这组结构。
 - 塑料前盖的上下侧壁沿 −Z 延伸。铰链耳最深处为盒厚的 91%，长边深度为铰链耳的 84%（标准盒分别约 9.46 mm 和 7.95 mm）。侧壁厚 1.15 mm，底壳和托盘上下各内收 1.30 mm，留下 0.15 mm 间隙。合盖总厚度仍为 10.4 mm。右侧浅边和歌词本沿用独立的深度。
 - [HingeSeat.tsx](../web/src/components/HingeSeat.tsx) 中的 `matingEdge` 定义闭合时的合缝。前盖左端斜切 2.2 mm，平直下沿延伸至轴心，再经 1.35 mm 斜面回到长边。底壳的承接面沿同一轮廓成形，开盖时留在底壳上。
 - [LidFlanges.tsx](../web/src/components/LidFlanges.tsx) 使用 Three.js 的 `Shape.holes` 和 `ExtrudeGeometry` 生成侧壁。内外表面共用带孔的 SVG 路径，挤出的边沿和孔壁在同一个 CSS 3D 场景中显示。每边两个 11.2 × 1.15 mm 的贯通孔，前沿紧贴光滑边框内缘。孔中心对齐距光盘轴线 ±40 mm 的卡扣。
