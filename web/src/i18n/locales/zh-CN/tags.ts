@@ -150,7 +150,7 @@ export const tags = {
   },
   paths: {
     found: 'Navidrome 报告的文件路径能对应到音乐文件夹',
-    madeUp: 'Navidrome 没有报告文件的真实路径，Liner 找不到专辑对应的音乐文件，写回和从专辑页打开文件夹都用不了。任选一种方式打开：',
+    madeUp: 'Navidrome 没有报告文件的真实路径，Liner 找不到专辑对应的音乐文件，写回和从编辑页打开文件夹都用不了。任选一种方式打开：',
     elsewhere: 'Navidrome 报告的文件路径在音乐文件夹 {folder} 里找不到：请确认 Liner 和 Navidrome 挂载的是同一个音乐文件夹。',
     password: '在「设置 › 服务器」中重新输入 Navidrome 密码并保存，Liner 会自动打开。',
     openServer: '前往服务器设置',

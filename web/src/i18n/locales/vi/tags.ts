@@ -152,7 +152,7 @@ export const tags = {
   },
   paths: {
     found: 'Đường dẫn tệp Navidrome báo về khớp với thư mục nhạc',
-    madeUp: 'Navidrome không báo đường dẫn thật của tệp nên Liner không tìm thấy tệp nhạc của album: ghi ngược và mở thư mục từ trang album không dùng được. Bật bằng một trong hai cách:',
+    madeUp: 'Navidrome không báo đường dẫn thật của tệp nên Liner không tìm thấy tệp nhạc của album: ghi ngược và mở thư mục từ trang chỉnh sửa không dùng được. Bật bằng một trong hai cách:',
     elsewhere: 'Không tìm thấy đường dẫn Navidrome báo về trong thư mục nhạc {folder}: hãy kiểm tra Liner và Navidrome có gắn cùng một thư mục nhạc không.',
     password: 'Nhập lại mật khẩu Navidrome trong Cài đặt › Máy chủ rồi lưu; Liner sẽ tự bật.',
     openServer: 'Mở cài đặt máy chủ',

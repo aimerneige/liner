@@ -152,7 +152,7 @@ export const tags = {
   },
   paths: {
     found: 'I percorsi dei file indicati da Navidrome portano alla cartella musicale',
-    madeUp: 'Navidrome non indica i percorsi reali dei file, quindi Liner non trova i file musicali di un album: la riscrittura e l’apertura della cartella dalla pagina dell’album non funzionano. Attivalo in uno di questi modi:',
+    madeUp: 'Navidrome non indica i percorsi reali dei file, quindi Liner non trova i file musicali di un album: la riscrittura e l’apertura della cartella dalla pagina di modifica non funzionano. Attivalo in uno di questi modi:',
     elsewhere: 'I percorsi indicati da Navidrome non sono nella cartella musicale {folder}: verifica che Liner e Navidrome montino la stessa cartella musicale.',
     password: 'Reinserisci la password di Navidrome in Impostazioni › Server e salva; Liner lo attiva.',
     openServer: 'Vai alle impostazioni del server',

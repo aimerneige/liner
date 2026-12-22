@@ -124,6 +124,7 @@ export const library = {
     inspect360: '360° 实物检视',
     viewInCabinet: '在唱片柜中查看',
     musicFiles: '音乐文件',
+    musicFilesHint: '在标签编辑器里打开这张专辑的文件夹',
     booklet: '歌词本',
     stats: '{songs} 首 · {duration}',
     discCount: '{count} 张碟',

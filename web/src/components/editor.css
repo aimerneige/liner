@@ -9,6 +9,30 @@
   font-size: 12.5px;
   margin: 0 0 4px;
 }
+/* the buttons share a column, what each does beside it */
+.ed-files {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+}
+.ed-files > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ed-files .btn {
+  justify-content: flex-start;
+}
+@media (max-width: 860px) {
+  .ed-files > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px;
+  }
+}
 .ed-grid {
   display: grid;
   /* minmax(0, …): a long value or option must not widen the column past the card */

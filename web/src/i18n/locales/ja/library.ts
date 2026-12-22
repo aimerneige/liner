@@ -126,6 +126,7 @@ export const library = {
     inspect360: '360° 立体プレビュー',
     viewInCabinet: 'CDラックで見る',
     musicFiles: '音楽ファイル',
+    musicFilesHint: 'このアルバムのフォルダをタグエディターで開きます',
     booklet: 'ブックレット',
     stats: '{songs} 曲 · {duration}',
     discCount: '{count} 枚組',

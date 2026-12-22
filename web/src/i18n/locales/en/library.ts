@@ -126,6 +126,7 @@ export const library = {
     inspect360: '360° Inspect',
     viewInCabinet: 'View in Cabinet',
     musicFiles: 'Music files',
+    musicFilesHint: 'Open this album’s folder in the tag editor',
     booklet: 'Booklet',
     stats: '{songs} tracks · {duration}',
     discCount: '{count} discs',

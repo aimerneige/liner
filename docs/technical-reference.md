@@ -109,14 +109,14 @@ docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
 Navidrome 默认不告诉客户端文件在哪里，只给一个按标签拼出来的相对路径（如 `艺人/专辑/01-02 - 曲名.flac`）。以下功能需要真实路径：
 
 - 多碟专辑没有写碟号标签、只按 `CD1`、`Disc 2 标题` 这样的文件夹分碟时，从文件夹名识别碟号和碟名（有标签时以标签为准）；
-- 专辑页打开这张专辑的音乐文件夹，以及在专辑页或「设置 → 导出与整理文件名」写回音乐文件（需要 `LINER_MUSIC_DIR`）。
+- 从专辑的编辑页打开这张专辑的音乐文件夹，以及在编辑页或「设置 → 导出与整理文件名」写回音乐文件（需要 `LINER_MUSIC_DIR`）。
 
 真实路径是 Navidrome 每个播放器（一个账号 + 一个客户端）各自的设置，只能通过要求密码的 Navidrome 原生接口修改。所以 Liner 在知道密码的时候为自己的播放器打开「报告真实路径」（Report Real Path），不影响其他客户端：
 
 - 在这里保存连接时；
 - 使用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 且设置页没有保存别的连接时，每次启动时。设置页保存的连接优先，这时环境变量里的密码不会被用到。
 
-Liner 只保存 token，不保存密码，事后无法自己补开。旧版本保存的连接、在 Navidrome 里被关掉或者打开失败时（日志里有 `real paths not enabled`），重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面找到客户端为 Liner 的播放器手动打开。「设置 → 音乐文件」会抽查几首歌，显示路径能否对应到音乐文件夹；对应不上时，专辑页和写回会给出 `navidromeMadeUpPaths` 错误和同样的引导。
+Liner 只保存 token，不保存密码，事后无法自己补开。旧版本保存的连接、在 Navidrome 里被关掉或者打开失败时（日志里有 `real paths not enabled`），重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面找到客户端为 Liner 的播放器手动打开。「设置 → 音乐文件」会抽查几首歌，显示路径能否对应到音乐文件夹；对应不上时，编辑页和写回会给出 `navidromeMadeUpPaths` 错误和同样的引导。
 
 Liner 和 Navidrome 的挂载路径不必相同：Liner 从路径末尾开始匹配，只要两边看到的是同一个音乐文件夹即可。
 

@@ -152,7 +152,7 @@ export const tags = {
   },
   paths: {
     found: 'Jalur file yang dilaporkan Navidrome mengarah ke folder musik',
-    madeUp: 'Navidrome tidak melaporkan jalur asli file, sehingga Liner tidak menemukan file musik album: tulis balik dan membuka folder dari halaman album tidak berfungsi. Aktifkan dengan salah satu cara:',
+    madeUp: 'Navidrome tidak melaporkan jalur asli file, sehingga Liner tidak menemukan file musik album: tulis balik dan membuka folder dari halaman edit tidak berfungsi. Aktifkan dengan salah satu cara:',
     elsewhere: 'Jalur yang dilaporkan Navidrome tidak ada di folder musik {folder}: pastikan Liner dan Navidrome memasang folder musik yang sama.',
     password: 'Masukkan lagi kata sandi Navidrome di Pengaturan › Server lalu simpan; Liner akan mengaktifkannya.',
     openServer: 'Buka pengaturan server',

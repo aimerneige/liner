@@ -126,6 +126,7 @@ export const library = {
     inspect360: 'ดูแบบ 360°',
     viewInCabinet: 'ดูในชั้นวาง',
     musicFiles: 'ไฟล์เพลง',
+    musicFilesHint: 'เปิดโฟลเดอร์ของอัลบั้มนี้ในตัวแก้ไขแท็ก',
     booklet: 'สมุดเนื้อเพลง',
     stats: '{songs} เพลง · {duration}',
     discCount: '{count} แผ่น',

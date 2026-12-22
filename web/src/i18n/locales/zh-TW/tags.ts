@@ -152,7 +152,7 @@ export const tags = {
   },
   paths: {
     found: 'Navidrome 回報的檔案路徑能對應到音樂資料夾',
-    madeUp: 'Navidrome 沒有回報檔案的真實路徑，Liner 找不到專輯對應的音樂檔案，寫回和從專輯頁開啟資料夾都無法使用。任選一種方式開啟：',
+    madeUp: 'Navidrome 沒有回報檔案的真實路徑，Liner 找不到專輯對應的音樂檔案，寫回和從編輯頁開啟資料夾都無法使用。任選一種方式開啟：',
     elsewhere: 'Navidrome 回報的檔案路徑在音樂資料夾 {folder} 裡找不到：請確認 Liner 和 Navidrome 掛載的是同一個音樂資料夾。',
     password: '在「設定 › 伺服器」中重新輸入 Navidrome 密碼並儲存，Liner 會自動開啟。',
     openServer: '前往伺服器設定',

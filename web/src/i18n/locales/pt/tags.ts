@@ -152,7 +152,7 @@ export const tags = {
   },
   paths: {
     found: 'Os caminhos de arquivo indicados pelo Navidrome levam à pasta de música',
-    madeUp: 'O Navidrome não indica os caminhos reais dos arquivos, por isso o Liner não encontra os arquivos de música de um álbum: a reescrita e abrir a pasta a partir da página do álbum não funcionam. Ative de uma destas formas:',
+    madeUp: 'O Navidrome não indica os caminhos reais dos arquivos, por isso o Liner não encontra os arquivos de música de um álbum: a reescrita e abrir a pasta a partir da página de edição não funcionam. Ative de uma destas formas:',
     elsewhere: 'Os caminhos indicados pelo Navidrome não estão na pasta de música {folder}: verifique se o Liner e o Navidrome montam a mesma pasta de música.',
     password: 'Digite novamente a senha do Navidrome em Configurações › Servidor e salve; o Liner ativa isso.',
     openServer: 'Abrir as configurações do servidor',

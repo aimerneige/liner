@@ -126,6 +126,7 @@ export const library = {
     inspect360: '360° 實物檢視',
     viewInCabinet: '在唱片櫃中查看',
     musicFiles: '音樂檔案',
+    musicFilesHint: '在標籤編輯器裡開啟這張專輯的資料夾',
     booklet: '歌詞本',
     stats: '{songs} 首 · {duration}',
     discCount: '{count} 張碟',

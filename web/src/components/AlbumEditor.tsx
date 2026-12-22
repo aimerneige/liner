@@ -66,6 +66,7 @@ import { usePrintStyle } from '../lib/printStyle'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
+import { AlbumFiles } from './AlbumFiles'
 import { CoverFinder } from './CoverFinder'
 import { ExtrasEditor } from './ExtrasEditor'
 import { FoldHint, OpeningSelect, PagesEditor, type PagesHandle } from './PagesEditor'
@@ -94,6 +95,7 @@ export interface EditorSection {
     | 'packaging.editor.sections.acc'
     | 'packaging.editor.sections.kinds'
     | 'packaging.editor.sections.langs'
+    | 'library.album.musicFiles'
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
@@ -109,6 +111,7 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-lyrics', titleKey: 'packaging.editor.sections.lyrics' },
   { id: 'ed-kinds', titleKey: 'packaging.editor.sections.kinds' },
   { id: 'ed-acc', titleKey: 'packaging.editor.sections.acc' },
+  { id: 'ed-files', titleKey: 'library.album.musicFiles' },
 ]
 
 interface Props {
@@ -193,6 +196,7 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     'ed-lyrics': <LyricsTools album={album} onChanged={refresh} />,
     'ed-kinds': <KindTools album={album} onChanged={refresh} />,
     'ed-acc': <AccompanimentTools album={album} onChanged={refresh} />,
+    'ed-files': <AlbumFiles album={album} onChanged={refresh} />,
   }
   return (
     <div className="editor">

@@ -126,6 +126,7 @@ export const library = {
     inspect360: '360° 실물 보기',
     viewInCabinet: 'CD장에서 보기',
     musicFiles: '음악 파일',
+    musicFilesHint: '이 앨범의 폴더를 태그 편집기에서 엽니다',
     booklet: '북클릿',
     stats: '{songs}곡 · {duration}',
     discCount: '디스크 {count}장',

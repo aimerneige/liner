@@ -249,7 +249,7 @@ await step('phone', async () => {
   await shot('phone-folders', phone)
 })
 
-await step('album page entry', async () => {
+await step('edit page entry', async () => {
   // Navidrome reads dev/music, Liner edits a copy elsewhere: matched by the paths' tails
   const desk = await open({ width: 1440, height: 900 })
   await login(desk)
@@ -257,14 +257,30 @@ await step('album page entry', async () => {
   const album = albums.find((a) => a.name === '范特西')
   assert.ok(album, '范特西 is in the library')
   await desk.goto(base + '/album/' + encodeURIComponent(album.id))
-  await expect(desk.locator('.album-actions button[aria-label="音乐文件"]')).toBeVisible()
-  await shot('album-entry', desk)
-  await desk.locator('.album-actions button[aria-label="音乐文件"]').click()
+  // the album's own page keeps only the way to the edit page
+  await expect(desk.locator('.album-tools button')).toHaveCount(2)
+  await expect(desk.locator('.album-tools a')).toHaveCount(0)
+  await shot('album-page', desk)
+  await desk.locator('.album-tools button', { hasText: '编辑' }).click()
+  await desk.locator('.edit-nav a[href="#ed-files"]').click()
+  const files = desk.locator('#ed-files')
+  await expect(files.locator('a[download]')).toHaveAttribute('href', `/api/albums/${album.id}/export`)
+  await files.locator('button', { hasText: '写回音乐文件' }).click()
+  await expect(desk.locator('.writeback .wb-actions')).toBeVisible()
+  await desk.locator('.writeback .pick-head .icon-btn').click()
+  await expect(desk.locator('.writeback')).toHaveCount(0)
+  await desk.waitForTimeout(700)
+  await shot('edit-files', desk)
+  await desk.setViewportSize({ width: 390, height: 844 })
+  await files.scrollIntoViewIfNeeded()
+  await shot('edit-files-phone', desk)
+  await desk.setViewportSize({ width: 1440, height: 900 })
+  await files.locator('button', { hasText: '打开标签编辑器' }).click()
   await desk.waitForURL((u) => u.pathname === '/tags' && u.searchParams.get('p') === FOLDER)
   await expect(desk.locator('.te-grid')).toBeVisible()
   await shot('from-album', desk)
   await desk.click('.te-top a.icon-btn[aria-label="返回"]')
-  await desk.waitForURL((u) => u.pathname === '/album/' + album.id)
+  await desk.waitForURL((u) => u.pathname === '/album/' + album.id + '/edit')
 })
 
 await step('to the next folder by keyboard', async () => {

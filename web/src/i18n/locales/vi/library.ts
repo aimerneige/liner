@@ -126,6 +126,7 @@ export const library = {
     inspect360: 'Xem thực tế 360°',
     viewInCabinet: 'Xem trong tủ đĩa',
     musicFiles: 'Tệp nhạc',
+    musicFilesHint: 'Mở thư mục của album này trong trình chỉnh sửa thẻ',
     booklet: 'Sách lời nhạc',
     stats: '{songs} bài · {duration}',
     discCount: '{count} đĩa',

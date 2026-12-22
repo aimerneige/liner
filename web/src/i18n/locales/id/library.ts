@@ -126,6 +126,7 @@ export const library = {
     inspect360: 'Lihat 360°',
     viewInCabinet: 'Lihat di Rak',
     musicFiles: 'File musik',
+    musicFilesHint: 'Buka folder album ini di editor tag',
     booklet: 'Buklet',
     stats: '{songs} trek · {duration}',
     discCount: '{count} disk',

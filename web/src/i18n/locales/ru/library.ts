@@ -126,6 +126,7 @@ export const library = {
     inspect360: 'Осмотр 360°',
     viewInCabinet: 'Показать на полке',
     musicFiles: 'Музыкальные файлы',
+    musicFilesHint: 'Открыть папку этого альбома в редакторе тегов',
     booklet: 'Буклет',
     stats: 'Треков: {songs} · {duration}',
     discCount: 'Дисков: {count}',
