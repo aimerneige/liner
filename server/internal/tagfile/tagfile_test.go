@@ -150,8 +150,8 @@ func TestMadeUp(t *testing.T) {
 	for in, want := range map[string]bool{
 		"Artist/Album/01 - One.flac":  true,
 		"/music/Artist/Album/01.flac": false,
-		`D:\Music\Album\01.flac`:    false,
-		`\\nas\music\01.flac`:      false,
+		`D:\Music\Album\01.flac`:      false,
+		`\\nas\music\01.flac`:         false,
 		"":                            false,
 	} {
 		if got := MadeUp(in); got != want {
