@@ -189,8 +189,10 @@ try {
     await page.screenshot({ path: join(shots, '4-again.png') })
   })
   await step('leaves nothing behind after a crash', async () => {
+    // by its own id: on Windows app.process() is the shell that Playwright starts it with
+    const pid = await app.evaluate(() => process.pid)
     const gone = new Promise((r) => app.process().once('exit', r))
-    app.process().kill('SIGKILL')
+    process.kill(pid, 'SIGKILL')
     await gone
     await until('no process is left', () => processes().length === 0)
   })
