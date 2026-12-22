@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'Ces fichiers ont été modifiés depuis ; annuler écrasera ces modifications',
     tagHistoryFailed: 'L’historique des modifications de tags ne peut être ni lu ni écrit',
     albumFilesNotFound: 'Aucun fichier de cet album n’a été trouvé dans le dossier de musique',
+    navidromeMadeUpPaths: 'Navidrome n’indique pas les vrais chemins des fichiers, les fichiers de cet album sont donc introuvables. Pour l’activer, voir Réglages › Fichiers musicaux',
     albumEmpty: 'L\'album n\'a aucun titre',
     writebackConflict: 'L\'écriture écraserait d\'autres fichiers ; rien n\'a été modifié',
     badRequest: 'Requête invalide',

@@ -198,6 +198,17 @@ func (l *Library) Locate(p string) (string, bool) {
 	return "", false
 }
 
+// MadeUp tells a path Navidrome made up from the tags (Artist/Album/01 -
+// Title.flac) from a real one. It sends made-up paths unless the player's
+// "Report Real Path" is on, and real paths are always absolute.
+func MadeUp(p string) bool {
+	p = strings.ReplaceAll(p, "\\", "/")
+	if p == "" || strings.HasPrefix(p, "/") {
+		return false
+	}
+	return !(len(p) >= 2 && p[1] == ':') // C:/...
+}
+
 // Read returns one audio file with its tags.
 func (l *Library) Read(rel string) (File, error) {
 	full, err := l.resolve(rel)

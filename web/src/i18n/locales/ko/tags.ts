@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: '태그 편집 기록을 만들 수 없습니다. Liner의 데이터 폴더를 확인하세요',
     readOnly: 'Liner가 음악 폴더 {folder}에 쓸 수 없습니다. 마운트에서 :ro를 빼고 PUID / PGID를 음악 파일의 소유자와 맞추세요(rootless Docker에서는 0).',
   },
+  paths: {
+    found: 'Navidrome가 알려주는 파일 경로가 음악 폴더의 파일과 일치합니다',
+    madeUp: 'Navidrome가 실제 파일 경로를 알려주지 않아 Liner가 앨범의 음악 파일을 찾지 못합니다. 되쓰기와 앨범 페이지에서 폴더 열기를 쓸 수 없습니다. 다음 중 한 가지 방법으로 켜세요:',
+    elsewhere: 'Navidrome가 알려주는 파일 경로를 음악 폴더 {folder}에서 찾을 수 없습니다. Liner와 Navidrome가 같은 음악 폴더를 마운트했는지 확인하세요.',
+    password: '「설정 › 서버」에서 Navidrome 비밀번호를 다시 입력하고 저장하면 Liner가 자동으로 켭니다.',
+    openServer: '서버 설정 열기',
+    player: '또는 Navidrome 웹 화면의 「플레이어」(Players) 페이지에서 클라이언트가 Liner인 플레이어의 「Report Real Path」를 켜고 저장하세요.',
+  },
   section: {
     intro: '음악 파일 안의 태그를 편집합니다. Navidrome은 이 태그를 읽기만 하므로, 태그가 잘못되었을 때(깨진 글자, 앨범이 여러 개로 나뉨, 앨범 아티스트 없음)는 파일에서 고쳐야 합니다.',
     open: '태그 편집기 열기',

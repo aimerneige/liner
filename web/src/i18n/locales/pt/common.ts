@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'Estes arquivos foram alterados de novo depois; desfazer sobrescreve essas alterações',
     tagHistoryFailed: 'Não é possível ler nem gravar o histórico de edição de tags',
     albumFilesNotFound: 'Nenhum arquivo deste álbum foi encontrado na pasta de música',
+    navidromeMadeUpPaths: 'O Navidrome não indica os caminhos reais dos arquivos, por isso os arquivos deste álbum não foram encontrados. Para ativar, veja Configurações › Arquivos de música',
     albumEmpty: 'O álbum não tem músicas',
     writebackConflict: 'Gravar sobrescreveria outros arquivos; nada foi alterado',
     badRequest: 'Solicitação inválida',

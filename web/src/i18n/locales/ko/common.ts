@@ -117,6 +117,7 @@ export const common = {
     undoConflict: '이 파일들은 그 뒤에 다시 바뀌었습니다. 되돌리면 그 변경을 덮어씁니다',
     tagHistoryFailed: '태그 편집 기록을 읽거나 쓸 수 없습니다',
     albumFilesNotFound: '음악 폴더에서 이 앨범의 파일을 찾을 수 없습니다',
+    navidromeMadeUpPaths: 'Navidrome가 실제 파일 경로를 알려주지 않아 이 앨범의 파일을 찾을 수 없습니다. 켜는 방법은 「설정 › 음악 파일」을 참고하세요',
     albumEmpty: '이 앨범에는 곡이 없습니다',
     writebackConflict: '기록하면 다른 파일을 덮어쓰게 되어 취소했습니다',
     badRequest: '잘못된 요청입니다',

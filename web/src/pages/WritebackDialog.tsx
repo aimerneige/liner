@@ -6,6 +6,7 @@ import { ApiError, tagsApi, type WritebackPlan, type WritebackProblem } from '..
 import { useT } from '../i18n'
 import { toast } from '../store/ui'
 import { fieldName, show } from './tags/fields'
+import { RealPathSteps } from './tags/TagsStatusNote'
 
 const base = (p: string) => p.split('/').pop() ?? p
 
@@ -30,10 +31,14 @@ export function WritebackDialog({ albumId, title, onClose, onDone }: {
   const t = useT()
   const [plan, setPlan] = useState<WritebackPlan | null>(null)
   const [error, setError] = useState('')
+  const [madeUp, setMadeUp] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    tagsApi.writebackPlan(albumId).then(setPlan, (e) => setError((e as Error).message))
+    tagsApi.writebackPlan(albumId).then(setPlan, (e) => {
+      setError((e as Error).message)
+      setMadeUp(e instanceof ApiError && e.code === 'navidromeMadeUpPaths')
+    })
   }, [albumId])
 
   const problem = (p: WritebackProblem) => {
@@ -94,7 +99,17 @@ export function WritebackDialog({ albumId, title, onClose, onDone }: {
           </div>
 
           {error ? (
-            <div className="empty">{error}</div>
+            madeUp ? (
+              <div className="wb-body">
+                <div className="wb-note">
+                  <AlertTriangle size={16} />
+                  <div>{t('tags.paths.madeUp')}</div>
+                </div>
+                <RealPathSteps />
+              </div>
+            ) : (
+              <div className="empty">{error}</div>
+            )
           ) : !plan ? (
             <div className="skel" style={{ height: 200 }} />
           ) : (

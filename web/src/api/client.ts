@@ -1224,6 +1224,12 @@ export interface TagsStatus {
   writable: boolean
   folder?: string
   problem?: string
+  /**
+   * whether Navidrome's file paths lead into the music folder: madeUp when its
+   * "Report Real Path" is off for Liner's player, elsewhere when they point
+   * outside it; absent when Navidrome could not be asked
+   */
+  paths?: 'found' | 'madeUp' | 'elsewhere'
 }
 
 export interface EncodingResult {

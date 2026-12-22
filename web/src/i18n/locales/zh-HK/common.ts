@@ -117,6 +117,7 @@ export const common = {
     undoConflict: '這些檔案之後又被改過，還原會覆蓋之後的修改',
     tagHistoryFailed: '無法讀寫標籤編輯歷史',
     albumFilesNotFound: '喺音樂資料夾入面搵唔到呢張專輯嘅檔案',
+    navidromeMadeUpPaths: 'Navidrome 沒有回報檔案的真實路徑，找不到這張專輯的檔案。開啟方法見「設定 › 音樂檔案」',
     albumEmpty: '這張專輯沒有歌曲',
     writebackConflict: '寫回會覆蓋其他檔案，已取消',
     badRequest: '請求無效',

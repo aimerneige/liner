@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: 'No se puede crear el historial de edición de etiquetas; revisa la carpeta de datos de Liner',
     readOnly: 'Liner no puede escribir en la carpeta de música {folder}: quita :ro del montaje y haz que PUID / PGID sean el propietario de los archivos de música (0 con Docker rootless).',
   },
+  paths: {
+    found: 'Las rutas de archivo que indica Navidrome llevan a la carpeta de música',
+    madeUp: 'Navidrome no indica las rutas reales de los archivos, así que Liner no encuentra los archivos de música de un álbum: no funcionan la reescritura ni abrir la carpeta desde la página del álbum. Actívalo de una de estas formas:',
+    elsewhere: 'Las rutas que indica Navidrome no están en la carpeta de música {folder}: comprueba que Liner y Navidrome montan la misma carpeta de música.',
+    password: 'Vuelve a introducir la contraseña de Navidrome en Ajustes › Servidor y guarda; Liner lo activa.',
+    openServer: 'Ir a los ajustes del servidor',
+    player: 'O abre la página Players de la web de Navidrome, elige el reproductor cuyo cliente es Liner, activa Report Real Path y guarda.',
+  },
   section: {
     intro: 'Edita las etiquetas de los archivos de música. Navidrome solo las lee; cuando son incorrectas (texto ilegible, un álbum dividido en varios, falta el artista del álbum) hay que corregirlas en los archivos.',
     open: 'Abrir el editor de etiquetas',

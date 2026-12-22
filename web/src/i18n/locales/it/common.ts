@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'Questi file sono stati modificati di nuovo nel frattempo; annullare sovrascrive quelle modifiche',
     tagHistoryFailed: 'Impossibile leggere o scrivere la cronologia delle modifiche ai tag',
     albumFilesNotFound: 'Nessun file di questo album è stato trovato nella cartella musicale',
+    navidromeMadeUpPaths: 'Navidrome non indica i percorsi reali dei file, quindi i file di questo album non si trovano. Per attivarlo vedi Impostazioni › File musicali',
     albumEmpty: 'L\'album non ha brani',
     writebackConflict: 'La scrittura sovrascriverebbe altri file; nulla è stato modificato',
     badRequest: 'Richiesta non valida',

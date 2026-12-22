@@ -30,10 +30,17 @@ func tagLiner(t *testing.T) (http.Handler, *browser, string, *atomic.Int32) {
 		if strings.HasSuffix(r.URL.Path, "/getAlbum") {
 			// Navidrome's music folder is mounted somewhere else than Liner's
 			songs := `[{"id":"s1","title":"One","path":"/navidrome/music/Album/01.flac"},{"id":"s2","title":"Two","path":"/navidrome/music/Album/02.flac"}]`
-			if r.URL.Query().Get("id") == "gone" {
+			switch r.URL.Query().Get("id") {
+			case "gone":
 				songs = `[{"id":"s3","title":"Three","path":"/navidrome/music/Elsewhere/03.flac"}]`
+			case "madeUp": // "Report Real Path" is off
+				songs = `[{"id":"s1","title":"One","path":"Artist/Album/01 - One.flac"}]`
 			}
 			w.Write([]byte(`{"subsonic-response":{"status":"ok","album":{"id":"a1","name":"Album","song":` + songs + `}}}`))
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/search3") {
+			w.Write([]byte(`{"subsonic-response":{"status":"ok","searchResult3":{"song":[{"id":"s1","path":"/navidrome/music/Album/01.flac"}]}}}`))
 			return
 		}
 		accounts.ServeHTTP(w, r)
@@ -192,6 +199,15 @@ func TestTagAlbumFolder(t *testing.T) {
 	}
 	if m := root.want(404, "GET", "/api/tags/album/gone", nil); m["code"] != "albumFilesNotFound" {
 		t.Fatalf("missing album = %v", m)
+	}
+	if m := root.want(404, "GET", "/api/tags/album/madeUp", nil); m["code"] != "navidromeMadeUpPaths" {
+		t.Fatalf("made-up paths = %v", m)
+	}
+	if m := root.want(404, "GET", "/api/tags/album/madeUp/writeback", nil); m["code"] != "navidromeMadeUpPaths" {
+		t.Fatalf("writeback with made-up paths = %v", m)
+	}
+	if m := root.want(200, "GET", "/api/tags/status", nil); m["paths"] != "found" {
+		t.Fatalf("status = %v", m)
 	}
 	if m := root.want(200, "GET", "/api/albums/a1", nil); m["canEditFiles"] != true {
 		t.Fatalf("album = %v", m["canEditFiles"])

@@ -1,6 +1,8 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { TagsStatus } from '../../api/client'
 import { useT } from '../../i18n'
+import './tags.css'
 
 const EXAMPLE = `services:
   liner:
@@ -39,5 +41,44 @@ export function TagsStatusNote({ status }: { status: TagsStatus }) {
       </div>
       {!status.configured && <pre className="tg-code">{EXAMPLE}</pre>}
     </div>
+  )
+}
+
+/**
+ * Whether albums can be found among the music files. Navidrome makes paths up
+ * from the tags unless "Report Real Path" is on for Liner's player, and only
+ * its native API, which wants the password, can turn that on.
+ */
+export function PathsNote({ paths, folder }: { paths: TagsStatus['paths']; folder?: string }) {
+  const t = useT()
+  if (!paths) return null
+  if (paths === 'found')
+    return (
+      <div className="tg-status ok">
+        <CheckCircle2 size={16} />
+        <span>{t('tags.paths.found')}</span>
+      </div>
+    )
+  return (
+    <div className="tg-status">
+      <div className="tg-status-line">
+        <AlertTriangle size={16} />
+        <span>{paths === 'madeUp' ? t('tags.paths.madeUp') : t('tags.paths.elsewhere', { folder: folder ?? '' })}</span>
+      </div>
+      {paths === 'madeUp' && <RealPathSteps />}
+    </div>
+  )
+}
+
+/** the two ways to make Navidrome report real paths */
+export function RealPathSteps() {
+  const t = useT()
+  return (
+    <ol className="tg-steps">
+      <li>
+        {t('tags.paths.password')} <Link to="/settings/server">{t('tags.paths.openServer')}</Link>
+      </li>
+      <li>{t('tags.paths.player')}</li>
+    </ol>
   )
 }

@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: 'Không tạo được lịch sử sửa thẻ; hãy kiểm tra thư mục dữ liệu của Liner',
     readOnly: 'Liner không ghi được vào thư mục nhạc {folder}: bỏ :ro khỏi lệnh gắn và cho PUID / PGID trùng với chủ sở hữu tệp nhạc (dùng 0 với Docker rootless).',
   },
+  paths: {
+    found: 'Đường dẫn tệp Navidrome báo về khớp với thư mục nhạc',
+    madeUp: 'Navidrome không báo đường dẫn thật của tệp nên Liner không tìm thấy tệp nhạc của album: ghi ngược và mở thư mục từ trang album không dùng được. Bật bằng một trong hai cách:',
+    elsewhere: 'Không tìm thấy đường dẫn Navidrome báo về trong thư mục nhạc {folder}: hãy kiểm tra Liner và Navidrome có gắn cùng một thư mục nhạc không.',
+    password: 'Nhập lại mật khẩu Navidrome trong Cài đặt › Máy chủ rồi lưu; Liner sẽ tự bật.',
+    openServer: 'Mở cài đặt máy chủ',
+    player: 'Hoặc mở trang Players trên giao diện web Navidrome, chọn trình phát có ứng dụng khách là Liner, bật Report Real Path rồi lưu.',
+  },
   section: {
     intro: 'Sửa thẻ bên trong tệp nhạc. Navidrome chỉ đọc các thẻ này; khi thẻ sai (chữ lỗi, album bị tách, thiếu nghệ sĩ album) thì phải sửa trong tệp.',
     open: 'Mở trình sửa thẻ',

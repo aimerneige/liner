@@ -107,7 +107,11 @@ func (s *Server) planWriteback(c *gin.Context, id string) (*wbPlan, error) {
 		}
 	}
 	if len(found) == 0 {
-		return nil, errAlbumFilesNotFound
+		nf := albumFilesError{}
+		for _, t := range p.Tracks {
+			nf.paths = append(nf.paths, t.Song.Path)
+		}
+		return nil, nf
 	}
 
 	// the folder moves when it holds this album and nothing else
@@ -276,11 +280,28 @@ func unmoved(rel, src, folder string) string {
 	return rel
 }
 
-var errAlbumFilesNotFound = errors.New("none of the album's files is in the music folder")
+// albumFilesError is an album none of whose files was found in the music folder.
+type albumFilesError struct{ paths []string }
+
+func (e albumFilesError) Error() string { return "none of the album's files is in the music folder" }
+
+// code says why: with made-up paths Navidrome's "Report Real Path" is off.
+func (e albumFilesError) code() string {
+	for _, p := range e.paths {
+		if !tagfile.MadeUp(p) {
+			return "albumFilesNotFound"
+		}
+	}
+	if len(e.paths) == 0 {
+		return "albumFilesNotFound"
+	}
+	return "navidromeMadeUpPaths"
+}
 
 func (s *Server) writebackFail(c *gin.Context, err error) {
-	if errors.Is(err, errAlbumFilesNotFound) {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": err.Error(), "code": "albumFilesNotFound"})
+	var nf albumFilesError
+	if errors.As(err, &nf) {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": nf.Error(), "code": nf.code()})
 		return
 	}
 	fail(c, err)

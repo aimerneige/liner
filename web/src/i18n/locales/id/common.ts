@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'File ini diubah lagi sesudahnya; membatalkan akan menimpa perubahan itu',
     tagHistoryFailed: 'Riwayat edit tag tidak bisa dibaca atau ditulis',
     albumFilesNotFound: 'Tidak ada file album ini yang ditemukan di folder musik',
+    navidromeMadeUpPaths: 'Navidrome tidak melaporkan jalur asli file, sehingga file album ini tidak ditemukan. Cara mengaktifkannya ada di Pengaturan › File musik',
     albumEmpty: 'Album ini tidak punya lagu',
     writebackConflict: 'Penulisan akan menimpa file lain, dibatalkan',
     badRequest: 'Permintaan tidak valid',

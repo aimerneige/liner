@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: 'Riwayat edit tag tidak bisa dibuat; periksa folder data Liner',
     readOnly: 'Liner tidak bisa menulis ke folder musik {folder}: hapus :ro dari mount dan samakan PUID / PGID dengan pemilik file musik (0 untuk Docker rootless).',
   },
+  paths: {
+    found: 'Jalur file yang dilaporkan Navidrome mengarah ke folder musik',
+    madeUp: 'Navidrome tidak melaporkan jalur asli file, sehingga Liner tidak menemukan file musik album: tulis balik dan membuka folder dari halaman album tidak berfungsi. Aktifkan dengan salah satu cara:',
+    elsewhere: 'Jalur yang dilaporkan Navidrome tidak ada di folder musik {folder}: pastikan Liner dan Navidrome memasang folder musik yang sama.',
+    password: 'Masukkan lagi kata sandi Navidrome di Pengaturan › Server lalu simpan; Liner akan mengaktifkannya.',
+    openServer: 'Buka pengaturan server',
+    player: 'Atau buka halaman Players di antarmuka web Navidrome, pilih pemutar dengan klien Liner, aktifkan Report Real Path lalu simpan.',
+  },
   section: {
     intro: 'Edit tag di dalam file musik. Navidrome hanya membaca tag ini; jika salah (teks rusak, album terpecah, artis album tidak ada), perbaikannya harus di file.',
     open: 'Buka editor tag',

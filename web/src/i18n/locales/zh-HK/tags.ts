@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: '無法建立標籤編輯歷史，請檢查 Liner 的資料資料夾',
     readOnly: 'Liner 無法寫入音樂資料夾 {folder}：請去掉掛載裡的 :ro，並讓 PUID / PGID 與音樂檔案的擁有者一致（rootless Docker 下用 0）。',
   },
+  paths: {
+    found: 'Navidrome 回報的檔案路徑能對應到音樂資料夾',
+    madeUp: 'Navidrome 沒有回報檔案的真實路徑，Liner 找不到專輯對應的音樂檔案，寫回和從專輯頁開啟資料夾都用不了。任選一種方式開啟：',
+    elsewhere: 'Navidrome 回報的檔案路徑在音樂資料夾 {folder} 裡找不到：請確認 Liner 和 Navidrome 掛載的是同一個音樂資料夾。',
+    password: '在「設定 › 伺服器」中重新輸入 Navidrome 密碼並儲存，Liner 會自動開啟。',
+    openServer: '前往伺服器設定',
+    player: '或者開啟 Navidrome 網頁的「播放器」（Players）頁面，找到用戶端為 Liner 的播放器，開啟「回報真實路徑」（Report Real Path）並儲存。',
+  },
   section: {
     intro: '編輯音樂檔案裡的標籤。Navidrome 只讀取這些標籤，標籤有誤（亂碼、專輯被拆開、缺少專輯藝人）時要在檔案裡修改。',
     open: '開啟標籤編輯器',

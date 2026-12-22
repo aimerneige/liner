@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'These files were changed again since; undoing overwrites those changes',
     tagHistoryFailed: 'The tag edit history cannot be read or written',
     albumFilesNotFound: 'None of this album’s files was found in the music folder',
+    navidromeMadeUpPaths: 'Navidrome does not report the files’ real paths, so this album’s files cannot be found. See Settings › Music files for how to turn it on',
     albumEmpty: 'The album has no songs',
     writebackConflict: 'Writing back would overwrite other files; nothing was changed',
     badRequest: 'Invalid request',

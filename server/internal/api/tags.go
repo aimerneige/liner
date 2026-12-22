@@ -77,8 +77,35 @@ func (s *Server) tagsStatus(c *gin.Context) {
 	}
 	if s.tags.ready() {
 		out["writable"] = writable(s.tags.lib.Root())
+		if p := s.navidromePaths(c); p != "" {
+			out["paths"] = p
+		}
 	}
 	c.JSON(200, out)
+}
+
+// navidromePaths says whether Navidrome's paths lead to the music folder,
+// tried on a few songs: "found", "madeUp" ("Report Real Path" is off for
+// Liner's player) or "elsewhere" (mounted somewhere else, or another
+// library). Empty when Navidrome can't be asked or has no songs.
+func (s *Server) navidromePaths(ctx context.Context) string {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	songs, err := s.sub.AllSongs(ctx, s.creds(), 5, 0)
+	if err != nil || len(songs) == 0 {
+		return ""
+	}
+	madeUp := true
+	for _, so := range songs {
+		if _, ok := s.tags.lib.Locate(so.Path); ok {
+			return "found"
+		}
+		madeUp = madeUp && tagfile.MadeUp(so.Path)
+	}
+	if madeUp {
+		return "madeUp"
+	}
+	return "elsewhere"
 }
 
 // writable tries to create a file in dir (and removes it).
@@ -167,13 +194,15 @@ func (s *Server) tagsAlbumFolder(c *gin.Context) {
 		return
 	}
 	var dirs [][]string
+	nf := albumFilesError{}
 	for _, so := range a.Song {
+		nf.paths = append(nf.paths, so.Path)
 		if rel, ok := s.tags.lib.Locate(so.Path); ok {
 			dirs = append(dirs, strings.Split(path.Dir(rel), "/"))
 		}
 	}
 	if len(dirs) == 0 {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "none of the album's files is in the music folder", "code": "albumFilesNotFound"})
+		s.writebackFail(c, nf)
 		return
 	}
 	common := dirs[0]

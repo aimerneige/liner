@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: 'L’historique des modifications de tags ne peut pas être créé ; vérifiez le dossier de données de Liner',
     readOnly: 'Liner ne peut pas écrire dans le dossier musical {folder} : retirez :ro du montage et faites de PUID / PGID le propriétaire des fichiers musicaux (0 avec Docker rootless).',
   },
+  paths: {
+    found: 'Les chemins de fichiers indiqués par Navidrome mènent au dossier de musique',
+    madeUp: 'Navidrome n’indique pas les vrais chemins des fichiers, Liner ne trouve donc pas les fichiers musicaux d’un album : la réécriture et l’ouverture du dossier depuis la page de l’album ne fonctionnent pas. Activez-le d’une de ces façons :',
+    elsewhere: 'Les chemins indiqués par Navidrome ne sont pas dans le dossier de musique {folder} : vérifiez que Liner et Navidrome montent le même dossier de musique.',
+    password: 'Saisissez de nouveau le mot de passe Navidrome dans Réglages › Serveur et enregistrez ; Liner l’active.',
+    openServer: 'Ouvrir les réglages du serveur',
+    player: 'Ou ouvrez la page Players de l’interface web de Navidrome, choisissez le lecteur dont le client est Liner, activez Report Real Path et enregistrez.',
+  },
   section: {
     intro: 'Modifiez les tags contenus dans les fichiers musicaux. Navidrome ne fait que lire ces tags ; s’ils sont faux (texte illisible, album éclaté, artiste de l’album manquant), c’est dans les fichiers qu’il faut corriger.',
     open: 'Ouvrir l’éditeur de tags',

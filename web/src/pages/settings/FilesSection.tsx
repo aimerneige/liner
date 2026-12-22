@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tagsApi, type TagsStatus } from '../../api/client'
 import { useT } from '../../i18n'
-import { TagsStatusNote } from '../tags/TagsStatusNote'
+import { PathsNote, TagsStatusNote } from '../tags/TagsStatusNote'
 import { Group, Row } from './parts'
 import '../tags/tags.css'
 
@@ -39,6 +39,7 @@ export function FilesSection() {
           {error && <div className="tg-err">{error}</div>}
           {!status && !error && <div className="skel" style={{ height: 40 }} />}
           {status && <TagsStatusNote status={status} />}
+          {status?.ready && <PathsNote paths={status.paths} folder={status.folder} />}
           <p className="faint tg-small">{t('tags.section.rescan')}</p>
         </div>
       </Group>

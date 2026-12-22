@@ -117,6 +117,7 @@ export const common = {
     undoConflict: 'Diese Dateien wurden seitdem erneut geändert; Rückgängigmachen überschreibt diese Änderungen',
     tagHistoryFailed: 'Der Verlauf der Tag-Bearbeitung kann nicht gelesen oder geschrieben werden',
     albumFilesNotFound: 'Keine Datei dieses Albums wurde im Musikordner gefunden',
+    navidromeMadeUpPaths: 'Navidrome meldet nicht die echten Dateipfade, daher werden die Dateien dieses Albums nicht gefunden. Wie man es einschaltet, steht unter Einstellungen › Musikdateien',
     albumEmpty: 'Das Album hat keine Titel',
     writebackConflict: 'Das Zurückschreiben würde andere Dateien überschreiben; nichts wurde geändert',
     badRequest: 'Ungültige Anfrage',

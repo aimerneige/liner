@@ -167,6 +167,14 @@ export const tags = {
     historyFailed: 'Der Verlauf der Tag-Bearbeitung kann nicht angelegt werden; prüfen Sie Liners Datenordner',
     readOnly: 'Liner kann nicht in den Musikordner {folder} schreiben: Entfernen Sie :ro aus der Einbindung und machen Sie PUID / PGID zum Besitzer der Musikdateien (0 bei rootless Docker).',
   },
+  paths: {
+    found: 'Die von Navidrome gemeldeten Dateipfade führen in den Musikordner',
+    madeUp: 'Navidrome meldet nicht die echten Dateipfade, daher findet Liner die Musikdateien eines Albums nicht: Zurückschreiben und das Öffnen des Ordners auf der Albumseite funktionieren nicht. So schalten Sie es ein:',
+    elsewhere: 'Die von Navidrome gemeldeten Dateipfade liegen nicht im Musikordner {folder}: Prüfen Sie, ob Liner und Navidrome denselben Musikordner einbinden.',
+    password: 'Geben Sie unter Einstellungen › Server das Navidrome-Passwort erneut ein und speichern Sie; Liner schaltet es ein.',
+    openServer: 'Zu den Servereinstellungen',
+    player: 'Oder öffnen Sie in der Weboberfläche von Navidrome die Seite Players, wählen den Player mit dem Client Liner, schalten Report Real Path ein und speichern.',
+  },
   section: {
     intro: 'Bearbeiten Sie die Tags in den Musikdateien. Navidrome liest diese Tags nur; sind sie falsch (Zeichensalat, ein in mehrere zerfallenes Album, fehlender Album-Interpret), muss die Korrektur in die Dateien.',
     open: 'Tag-Editor öffnen',

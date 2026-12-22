@@ -165,6 +165,14 @@ export const tags = {
     historyFailed: '无法创建标签编辑历史，请检查 Liner 的数据文件夹',
     readOnly: 'Liner 不能写入音乐文件夹 {folder}：请去掉挂载里的 :ro，并让 PUID / PGID 与音乐文件的所有者一致（rootless Docker 下用 0）。',
   },
+  paths: {
+    found: 'Navidrome 报告的文件路径能对应到音乐文件夹',
+    madeUp: 'Navidrome 没有报告文件的真实路径，Liner 找不到专辑对应的音乐文件，写回和从专辑页打开文件夹都用不了。任选一种方式打开：',
+    elsewhere: 'Navidrome 报告的文件路径在音乐文件夹 {folder} 里找不到：请确认 Liner 和 Navidrome 挂载的是同一个音乐文件夹。',
+    password: '在「设置 › 服务器」中重新输入 Navidrome 密码并保存，Liner 会自动打开。',
+    openServer: '前往服务器设置',
+    player: '或者打开 Navidrome 网页的「播放器」（Players）页面，找到客户端为 Liner 的播放器，打开「报告真实路径」（Report Real Path）并保存。',
+  },
   section: {
     intro: '编辑音乐文件里的标签。Navidrome 只读取这些标签，标签有误（乱码、专辑被拆开、缺少专辑艺术家）时要在文件里修改。',
     open: '打开标签编辑器',
