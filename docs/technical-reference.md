@@ -340,7 +340,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate`；它和不带 `fromYear` 的 `byYear` 按合并后的值排序 |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
 | GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
-| GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 一档，更大则为原图） |
+| GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大则为原图；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |

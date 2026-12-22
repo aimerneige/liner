@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -10,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -108,6 +110,24 @@ func querySize(c *gin.Context, width, height int) int {
 	return 0
 }
 
+// queryCrop is the part of a picture between two thousandths of its width, for
+// ?crop=from-to. The cabinet shows only the spine of an OBI or outer case scan.
+// Whole thousandths keep the number of copies small.
+func queryCrop(c *gin.Context) (from, to int, ok bool) {
+	a, b, found := strings.Cut(c.Query("crop"), "-")
+	from, err1 := strconv.Atoi(a)
+	to, err2 := strconv.Atoi(b)
+	ok = found && err1 == nil && err2 == nil && 0 <= from && from < to && to <= 1000 && to-from < 1000
+	return from, to, ok
+}
+
+// cropRect is that part in pixels, at least one wide.
+func cropRect(b image.Rectangle, from, to int) image.Rectangle {
+	x0 := min(b.Dx()*from/1000, b.Dx()-1)
+	x1 := max(b.Dx()*to/1000, x0+1)
+	return image.Rect(b.Min.X+x0, b.Min.Y, b.Min.X+x1, b.Max.Y)
+}
+
 func (s *Server) serveAsset(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -119,8 +139,16 @@ func (s *Server) serveAsset(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	size := querySize(c, a.Width, a.Height)
 	name := a.SHA256
+	from, to, cropped := queryCrop(c)
+	shown := image.Rect(0, 0, a.Width, a.Height)
+	if cropped && !shown.Empty() {
+		shown = cropRect(shown, from, to)
+		name += fmt.Sprintf("-c%d-%d", from, to)
+	} else {
+		from, to, cropped = 0, 1000, false
+	}
+	size := querySize(c, shown.Dx(), shown.Dy())
 	if size != 0 {
 		name += "-s" + strconv.Itoa(size)
 	}
@@ -132,13 +160,14 @@ func (s *Server) serveAsset(c *gin.Context) {
 		return
 	}
 	if name != a.SHA256 {
-		data, err := s.assetCopy(a.SHA256, name, size)
+		data, err := s.assetCopy(a.SHA256, name, size, from, to)
 		if err == nil {
 			// the type is recognised from the data
 			http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
 			return
 		}
-		if errors.Is(err, fs.ErrNotExist) {
+		// the whole picture is no stand-in for a part of it
+		if cropped || errors.Is(err, fs.ErrNotExist) {
 			s.failPicture(c, a, err)
 			return
 		}
@@ -167,8 +196,8 @@ func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
 }
 
 // assetCopy returns the smaller copy called name, making it when it is not in
-// the cache.
-func (s *Server) assetCopy(sum, name string, size int) ([]byte, error) {
+// the cache. See shrinkImage for the rest.
+func (s *Server) assetCopy(sum, name string, size, from, to int) ([]byte, error) {
 	if data, err := s.files.Thumbs.Read(name); err == nil {
 		return data, nil
 	}
@@ -182,7 +211,7 @@ func (s *Server) assetCopy(sum, name string, size int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if data, err = shrinkImage(data, size); err != nil {
+	if data, err = shrinkImage(data, size, from, to); err != nil {
 		return nil, err
 	}
 	if err := s.files.Thumbs.Put(name, data); err != nil {
@@ -191,8 +220,10 @@ func (s *Server) assetCopy(sum, name string, size int) ([]byte, error) {
 	return data, nil
 }
 
-// shrinkImage scales an encoded image so that its longer side is size.
-func shrinkImage(data []byte, size int) ([]byte, error) {
+// shrinkImage takes the part of an encoded image between two thousandths of
+// its width (0 and 1000: all of it) and scales it so that its longer side is
+// size; 0 or a larger size keeps the scale.
+func shrinkImage(data []byte, size, from, to int) ([]byte, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -204,10 +235,13 @@ func shrinkImage(data []byte, size int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := img.Bounds()
+	b := cropRect(img.Bounds(), from, to)
 	long := max(b.Dx(), b.Dy())
-	if long <= size {
-		return data, nil
+	if size <= 0 || long <= size {
+		if b == img.Bounds() {
+			return data, nil
+		}
+		size = long
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, max(1, b.Dx()*size/long), max(1, b.Dy()*size/long)))
 	draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)

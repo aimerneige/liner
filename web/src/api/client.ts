@@ -1188,6 +1188,18 @@ export function sized(url: string | undefined, size: number): string | undefined
   return url
 }
 
+/**
+ * A small copy of an uploaded scan as the cabinet shows it: only the part
+ * between two fractions of its width (the spine of an unfolded strip), sharp
+ * at a shelf's height. None for other pictures.
+ */
+export function shelfCopy(url: string | undefined, from = 0, to = 1): string | undefined {
+  if (!url?.startsWith('/api/assets/')) return undefined
+  const a = Math.min(999, Math.max(0, Math.round(from * 1000)))
+  const b = Math.min(1000, Math.max(a + 1, Math.round(to * 1000)))
+  return sized(url, 512) + (b - a < 1000 ? `&crop=${a}-${b}` : '')
+}
+
 // --- tag editor: the tags inside the music files (administrators) ---
 
 /** a tag's values; most tags have one */

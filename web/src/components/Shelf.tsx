@@ -3,7 +3,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'motion/react'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import type { Album } from '../api/client'
+import { shelfCopy, type Album } from '../api/client'
 import { useT } from '../i18n'
 import { hasCaseColor, sampleCaseColor } from '../lib/caseColor'
 import { springs } from '../lib/motion'
@@ -44,6 +44,13 @@ export function caseThicknessMm(album: Album) {
 /** Where a dragged item would land next to this one. */
 type Marker = 'before' | 'after' | undefined
 
+/** The spine of an unfolded strip. Of a scan only that part is loaded, once it scrolls into view. */
+function SpineStrip({ url, from, to, className, style }: { url: string; from: number; to: number; className: string; style?: CSSProperties }) {
+  const copy = shelfCopy(url, from, to)
+  if (copy) return <img className={className} style={style} src={copy} loading="lazy" alt="" draggable={false} />
+  return <span className={className} style={{ ...style, ...panelBackground(url, from, to) }} />
+}
+
 interface SpineProps {
   album: Album
   index: number
@@ -76,22 +83,20 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
   // a paper outer case hides the spine fold; an OBI goes around the outer case
   const slip = art.slipcase
   const obi = album.packaging?.obiEnabled ? art.obi : undefined
+  const obiMm = obi ? obi.backMm + obi.depthMm + obi.frontMm : 1
   const paper = slip ? 1 : art.spinePaper
   const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)
   const face = (
     <>
-      <SpinePaper art={art} className="spine-paper" />
-      {slip?.url && <span className="spine-obi spine-slip" style={panelBackground(slip.url, ...slip.folds)} />}
+      <SpinePaper art={art} className="spine-paper" shelf />
+      {slip?.url && <SpineStrip url={slip.url} from={slip.folds[0]} to={slip.folds[1]} className="spine-obi spine-slip" />}
       {obi && (
-        <span
+        <SpineStrip
+          url={obi.url}
+          from={obi.backMm / obiMm}
+          to={(obi.backMm + obi.depthMm) / obiMm}
           className="spine-obi"
-          style={{
-            top: `${((125 - obi.heightMm) / 250) * 100}%`,
-            height: `${(obi.heightMm / 125) * 100}%`,
-            backgroundImage: `url("${obi.url}")`,
-            backgroundSize: `${((obi.backMm + obi.depthMm + obi.frontMm) / Math.max(0.1, obi.depthMm)) * 100}% 100%`,
-            backgroundPosition: `${obi.backMm + obi.frontMm > 0 ? (obi.backMm / (obi.backMm + obi.frontMm)) * 100 : 0}% 0`,
-          }}
+          style={{ top: `${((125 - obi.heightMm) / 250) * 100}%`, height: `${(obi.heightMm / 125) * 100}%` }}
         />
       )}
       <span className="spine-gloss" />

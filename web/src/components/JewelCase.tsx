@@ -1,5 +1,6 @@
 import { motion, useAnimate } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { shelfCopy } from '../api/client'
 import { useT } from '../i18n'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
@@ -910,6 +911,7 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
   const total = obi.backMm + obi.depthMm + obi.frontMm
   const [offset, width] =
     part === 'back' ? [0, obi.backMm] : part === 'spine' ? [obi.backMm, obi.depthMm] : [obi.backMm + obi.depthMm, obi.frontMm]
+  const [from, to] = [offset / total, (offset + width) / total]
   return (
     <div
       className={'jc-obi jc-obi-' + part}
@@ -917,9 +919,7 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
       style={{
         width: part === 'spine' ? '100%' : width * mm,
         height: obi.heightMm * mm,
-        backgroundImage: `url("${obi.url}")`,
-        backgroundSize: `${(total / Math.max(0.1, width)) * 100}% 100%`,
-        backgroundPosition: `${width >= total ? 0 : (offset / (total - width)) * 100}% 0`,
+        ...panelBackground(obi.url, from, to, part === 'spine' ? shelfCopy(obi.url, from, to) : undefined),
       }}
     />
   )
@@ -944,7 +944,7 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
       </div>
       <div className="jc-slip-face top">{top && <img src={top} alt="" draggable={false} />}</div>
       <div className="jc-slip-face bottom">{bottom && <img src={bottom} alt="" draggable={false} />}</div>
-      <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b) : undefined}>
+      <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b, shelfCopy(url, a, b)) : undefined}>
         {!url && <SpinePaper art={art} className="jc-slip-paper" />}
         {strip('spine')}
       </div>

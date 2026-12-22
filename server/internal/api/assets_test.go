@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"image/png"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -124,6 +125,55 @@ func TestAssetSizes(t *testing.T) {
 	}
 	if w := do(r, "GET", assetPath(a)+"?size=80", ""); w.Code != 200 {
 		t.Errorf("after emptying the cache: %d", w.Code)
+	}
+}
+
+func TestAssetCrop(t *testing.T) {
+	s, r := testServer(t)
+	r.GET("/assets/:id", s.serveAsset)
+	// an unfolded strip: a red spine between two blue flaps
+	strip := image.NewRGBA(image.Rect(0, 0, 1000, 800))
+	for y := range 800 {
+		for x := range 1000 {
+			c := color.RGBA{B: 255, A: 255}
+			if x >= 400 && x < 500 {
+				c = color.RGBA{R: 255, A: 255}
+			}
+			strip.Set(x, y, c)
+		}
+	}
+	var pic bytes.Buffer
+	if err := png.Encode(&pic, strip); err != nil {
+		t.Fatal(err)
+	}
+	a := addAsset(t, s, pic.Bytes())
+	for _, tc := range []struct {
+		query string
+		w, h  int
+	}{
+		{"?size=512&crop=400-500", 64, 512}, {"?crop=400-500", 100, 800}, {"?size=2000&crop=400-500", 100, 800},
+		// not a part of the picture: ignored
+		{"?crop=0-1000", 1000, 800}, {"?crop=500-400", 1000, 800}, {"?crop=-5-400", 1000, 800}, {"?crop=x", 1000, 800}, {"?crop=1-1001", 1000, 800},
+	} {
+		for range 2 { // made, then from the cache
+			w := do(r, "GET", assetPath(a)+tc.query, "")
+			img, _, err := image.Decode(bytes.NewReader(w.Body.Bytes()))
+			if w.Code != 200 || err != nil {
+				t.Fatalf("%q: %d %v", tc.query, w.Code, err)
+			}
+			if b := img.Bounds(); b.Dx() != tc.w || b.Dy() != tc.h {
+				t.Errorf("%q: %v, want %dx%d", tc.query, b, tc.w, tc.h)
+			}
+			if red, _, blue, _ := img.At(tc.w/2, tc.h/2).RGBA(); tc.w < 1000 && (red < 0xe000 || blue > 0x2000) {
+				t.Errorf("%q does not show the spine", tc.query)
+			}
+		}
+	}
+	if err := s.assetTransaction(nil, nil, func(tx *assetTx) error { return tx.deleteAssets(a.ID) }); err != nil {
+		t.Fatal(err)
+	}
+	if n := filesIn(t, s.files.Thumbs); len(n) != 0 {
+		t.Errorf("left behind: %v", n)
 	}
 }
 
