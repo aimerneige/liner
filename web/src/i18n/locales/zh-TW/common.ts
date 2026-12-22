@@ -98,6 +98,7 @@ export const common = {
     adminOnly: '只有管理員可以這麼做',
     userExists: '這個使用者名稱已被使用',
     setupDone: '已經有管理員了，請直接登入',
+    crossOrigin: '已拒絕來自其他網站的請求。如果使用反向代理，請讓它傳遞原始的 Host 標頭',
     tooManyAttempts: '嘗試次數過多，請稍後再試',
     busy: '正在讀取音樂庫，請稍候',
     scanning: 'Navidrome 正在掃描音樂庫',

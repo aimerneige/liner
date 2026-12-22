@@ -98,6 +98,7 @@ export const common = {
     adminOnly: '관리자만 할 수 있습니다',
     userExists: '이미 사용 중인 사용자 이름입니다',
     setupDone: '관리자가 이미 있습니다. 로그인하세요',
+    crossOrigin: '다른 사이트에서 보낸 요청을 거부했습니다. 리버스 프록시를 사용한다면 원래 Host 헤더를 전달하도록 설정하세요',
     tooManyAttempts: '시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요',
     busy: '라이브러리를 읽는 중입니다. 잠시 기다려 주세요',
     scanning: 'Navidrome이 라이브러리를 스캔하는 중입니다',

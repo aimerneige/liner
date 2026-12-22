@@ -73,6 +73,9 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	if err := dropNavidromeLogins(db); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
+	if err := hashSessionTokens(db); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
 	if err := migrateLyricTranslations(db); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}

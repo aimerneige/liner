@@ -6,6 +6,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +18,76 @@ import (
 )
 
 const cookieName = "liner_session"
+
+// limitCredentials bounds a request that carries passwords: login and setup
+// are open to anyone, who must not be able to fill the memory.
+func limitCredentials(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
+	c.Next()
+}
+
+// sameOrigin refuses changes that another web site makes a browser send. The
+// cookie is SameSite=Lax, but other ports and subdomains are the same site,
+// and login and setup need no cookie.
+func sameOrigin() gin.HandlerFunc {
+	check := http.NewCrossOriginProtection()
+	return func(c *gin.Context) {
+		if check.Check(c.Request) != nil && !forwardedOrigin(c.Request) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "refused a request from another web site; behind a reverse proxy, pass on the Host header", "code": "crossOrigin"})
+			return
+		}
+		c.Next()
+	}
+}
+
+// forwardedOrigin recognises Liner's own page behind a proxy that replaces
+// the Host header, for browsers that do not send Sec-Fetch-Site (plain HTTP).
+// Another site cannot add X-Forwarded-Host without a CORS permission.
+func forwardedOrigin(r *http.Request) bool {
+	host := r.Header.Get("X-Forwarded-Host")
+	if host == "" || r.Header.Get("Sec-Fetch-Site") != "" {
+		return false
+	}
+	o, err := url.Parse(r.Header.Get("Origin"))
+	return err == nil && strings.EqualFold(o.Host, host)
+}
+
+// setCookie stores the session token in the browser; an empty one removes it.
+func (s *Server) setCookie(c *gin.Context, token string, maxAge int) {
+	// X-Forwarded-Proto needs no trust: a false one only affects its sender
+	proto, _, _ := strings.Cut(c.GetHeader("X-Forwarded-Proto"), ",")
+	secure := s.cfg.CookieSecure || c.Request.TLS != nil || strings.EqualFold(strings.TrimSpace(proto), "https")
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(cookieName, token, maxAge, "/", "", secure, true)
+}
+
+func tooManyAttempts(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many failed attempts, try again later", "code": "tooManyAttempts"})
+}
+
+// beginAttempt waits for a turn to check a password, a deliberately slow
+// operation, or answers the request and returns false. End it with endAttempt.
+func (s *Server) beginAttempt(c *gin.Context) bool {
+	if s.limiter.blocked(c.ClientIP()) {
+		tooManyAttempts(c)
+		return false
+	}
+	select {
+	case s.hashing <- struct{}{}:
+	case <-c.Request.Context().Done():
+		c.Abort()
+		return false
+	}
+	// others may have failed while this one waited
+	if s.limiter.blocked(c.ClientIP()) {
+		s.endAttempt()
+		tooManyAttempts(c)
+		return false
+	}
+	return true
+}
+
+func (s *Server) endAttempt() { <-s.hashing }
 
 func session(c *gin.Context) *store.Session {
 	v, _ := c.Get("session")
@@ -32,11 +104,10 @@ func (s *Server) login(c *gin.Context) {
 		bad(c, "username and password are required")
 		return
 	}
-	ip := c.ClientIP()
-	if s.limiter.blocked(ip) {
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many failed attempts, try again later", "code": "tooManyAttempts"})
+	if !s.beginAttempt(c) {
 		return
 	}
+	defer s.endAttempt()
 	s.accountsMu.RLock()
 	defer s.accountsMu.RUnlock()
 	u, err := store.FindUser(s.db, body.Username)
@@ -44,20 +115,23 @@ func (s *Server) login(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	if !store.CheckPassword(u, body.Password) {
-		s.limiter.fail(ip)
+	ok := store.CheckPassword(u, body.Password)
+	if !s.limiter.settle(c.ClientIP(), ok) {
+		tooManyAttempts(c)
+		return
+	}
+	if !ok {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "wrong username or password", "code": "wrongPassword"})
 		return
 	}
-	s.limiter.reset(ip)
 	s.startSession(c, u)
 }
 
 // startSession logs the browser in as u; the caller holds accountsMu.
 func (s *Server) startSession(c *gin.Context, u *store.User) {
 	now := time.Now().UTC()
-	id := randomID()
-	sess := &store.Session{ID: id, Username: u.Key, ExpiresAt: now.Add(s.cfg.SessionTTL)}
+	token := randomID()
+	sess := &store.Session{ID: store.SessionID(token), Username: u.Key, ExpiresAt: now.Add(s.cfg.SessionTTL)}
 	if err := s.db.Create(sess).Error; err != nil {
 		fail(c, err)
 		return
@@ -67,8 +141,7 @@ func (s *Server) startSession(c *gin.Context, u *store.User) {
 	// Opportunistically purge expired sessions.
 	s.db.Where("expires_at < ?", now).Delete(&store.Session{})
 
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(cookieName, id, int(s.cfg.SessionTTL.Seconds()), "/", "", s.cfg.CookieSecure, true)
+	s.setCookie(c, token, int(s.cfg.SessionTTL.Seconds()))
 	c.JSON(200, s.meBody(sess))
 }
 
@@ -130,11 +203,14 @@ func (s *Server) setup(c *gin.Context) {
 
 func (s *Server) logout(c *gin.Context) {
 	if id := sessionID(c); id != "" {
-		s.db.Delete(&store.Session{}, "id = ?", id)
+		err := s.db.Delete(&store.Session{}, "id = ?", id).Error
 		s.sessions.drop(id)
+		if err != nil { // still logged in: say so
+			fail(c, err)
+			return
+		}
 	}
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(cookieName, "", -1, "/", "", s.cfg.CookieSecure, true)
+	s.setCookie(c, "", -1)
 	c.Status(http.StatusNoContent)
 }
 
@@ -159,12 +235,16 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 	}
 }
 
+// sessionID is the id of the session whose token the request carries, or "".
 func sessionID(c *gin.Context) string {
-	if h := c.GetHeader("Authorization"); strings.HasPrefix(h, "Bearer ") {
-		return strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
+	token, _ := c.Cookie(cookieName)
+	if h, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
+		token = strings.TrimSpace(h)
 	}
-	v, _ := c.Cookie(cookieName)
-	return v
+	if token == "" {
+		return ""
+	}
+	return store.SessionID(token)
 }
 
 func (s *Server) requireAuth(c *gin.Context) {
@@ -209,24 +289,37 @@ func randomID() string {
 // sessionCache avoids a DB lookup for every audio range request / image.
 type sessionCache struct {
 	mu sync.RWMutex
-	m  map[string]*store.Session
-	// gen counts clears: a session read from the database before a clear must
+	m  map[string]cachedSession
+	// gen counts removals: a session read from the database before one must
 	// not be cached after it.
 	gen uint64
 }
 
-func newSessionCache() *sessionCache { return &sessionCache{m: map[string]*store.Session{}} }
+type cachedSession struct {
+	*store.Session
+	read time.Time
+}
+
+// sessionRecheck is how soon a session ended by another process (liner
+// reset-admin) stops working.
+const sessionRecheck = 30 * time.Second
+
+func newSessionCache() *sessionCache { return &sessionCache{m: map[string]cachedSession{}} }
 
 func (sc *sessionCache) get(id string) (*store.Session, uint64) {
 	sc.mu.RLock()
 	defer sc.mu.RUnlock()
-	return sc.m[id], sc.gen
+	e, ok := sc.m[id]
+	if !ok || time.Since(e.read) > sessionRecheck {
+		return nil, sc.gen
+	}
+	return e.Session, sc.gen
 }
 
 func (sc *sessionCache) clear() {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
-	sc.m = map[string]*store.Session{}
+	sc.m = map[string]cachedSession{}
 	sc.gen++
 }
 
@@ -237,52 +330,82 @@ func (sc *sessionCache) put(s *store.Session, gen uint64) {
 		return
 	}
 	if len(sc.m) > 10000 {
-		sc.m = map[string]*store.Session{}
+		sc.m = map[string]cachedSession{}
 	}
-	sc.m[s.ID] = s
+	sc.m[s.ID] = cachedSession{s, time.Now()}
 }
 
 func (sc *sessionCache) drop(id string) {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
 	delete(sc.m, id)
+	sc.gen++
 }
 
-// failLimiter blocks an IP after max failed logins within 15 minutes.
+const failWindow = 15 * time.Minute
+
+// failLimiter blocks an address after max wrong passwords within failWindow.
+// A right one does not clear the count: anyone with an account of their own
+// could otherwise go on guessing someone else's password.
 type failLimiter struct {
-	mu  sync.Mutex
-	max int
-	m   map[string][]time.Time
+	mu    sync.Mutex
+	max   int
+	m     map[string][]time.Time
+	swept time.Time
 }
 
 func newFailLimiter(max int) *failLimiter { return &failLimiter{max: max, m: map[string][]time.Time{}} }
 
-func (l *failLimiter) prune(ip string) []time.Time {
-	cut := time.Now().Add(-15 * time.Minute)
-	ts := l.m[ip][:0]
-	for _, t := range l.m[ip] {
-		if t.After(cut) {
-			ts = append(ts, t)
-		}
+// limiterKey counts an IPv6 network as one: each customer gets at least a /64.
+func limiterKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
 	}
-	l.m[ip] = ts
+	a = a.Unmap().WithZone("")
+	if a.Is4() {
+		return a.String()
+	}
+	p, _ := a.Prefix(64)
+	return p.String()
+}
+
+// recent returns the failures that still count; the caller holds mu.
+func (l *failLimiter) recent(key string) []time.Time {
+	ts := l.m[key]
+	for len(ts) > 0 && time.Since(ts[0]) > failWindow {
+		ts = ts[1:]
+	}
 	return ts
 }
 
 func (l *failLimiter) blocked(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return len(l.prune(ip)) >= l.max
+	return len(l.recent(limiterKey(ip))) >= l.max
 }
 
-func (l *failLimiter) fail(ip string) {
+// settle records how an attempt ended. False means that others, checked at
+// the same time, used up the limit: the result must then not be told.
+func (l *failLimiter) settle(ip string, ok bool) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.m[ip] = append(l.prune(ip), time.Now())
-}
-
-func (l *failLimiter) reset(ip string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.m, ip)
+	key := limiterKey(ip)
+	ts := l.recent(key)
+	if len(ts) >= l.max {
+		return false
+	}
+	if ok {
+		return true
+	}
+	l.m[key] = append(ts, time.Now())
+	if time.Since(l.swept) > time.Minute { // forget old addresses
+		l.swept = time.Now()
+		for k := range l.m {
+			if len(l.recent(k)) == 0 {
+				delete(l.m, k)
+			}
+		}
+	}
+	return true
 }

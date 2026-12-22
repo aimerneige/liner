@@ -7,8 +7,8 @@ import (
 
 // Session is a logged-in browser.
 type Session struct {
-	ID        string `gorm:"primaryKey;size:64"`
-	Username  string `gorm:"size:191;index"` // User.Key
+	ID        string `gorm:"primaryKey;size:64"` // SessionID(token)
+	Username  string `gorm:"size:191;index"`     // User.Key
 	CreatedAt time.Time
 	ExpiresAt time.Time `gorm:"index"`
 }

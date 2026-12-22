@@ -98,6 +98,7 @@ export const common = {
     adminOnly: '管理者のみ実行できます',
     userExists: 'このユーザー名はすでに使われています',
     setupDone: '管理者はすでに存在します。ログインしてください',
+    crossOrigin: '別のサイトからのリクエストを拒否しました。リバースプロキシを使っている場合は、元の Host ヘッダーを渡すように設定してください',
     tooManyAttempts: '試行回数が多すぎます。しばらくしてからお試しください',
     busy: 'ライブラリを読み込み中です。お待ちください',
     scanning: 'Navidrome がライブラリをスキャン中です',

@@ -96,6 +96,7 @@ export const common = {
     adminOnly: '仅管理员可以这样做',
     userExists: '这个用户名已被占用',
     setupDone: '已经有管理员了，请直接登录',
+    crossOrigin: '已拒绝来自其他网站的请求。如果使用反向代理，请让它传递原始的 Host 请求头',
     tooManyAttempts: '尝试次数过多，请稍后再试',
     busy: '正在读取曲库，请稍候',
     scanning: 'Navidrome 正在扫描曲库',

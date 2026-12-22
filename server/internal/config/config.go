@@ -55,7 +55,8 @@ type Config struct {
 	FanartProject, FanartPersonal string
 	// EnableVGMdb allows asking VGMdb for song titles (sends track lengths there).
 	EnableVGMdb bool
-	TrustProxy  bool
+	// TrustedProxies are the addresses whose X-Forwarded-For is believed.
+	TrustedProxies []string
 	// The LLM that translates lyrics (OpenAI Chat Completions compatible);
 	// administrators can replace it in the settings.
 	LLMEndpoint string
@@ -92,7 +93,7 @@ func Load() Config {
 		EnableReleaseLookup:  envBool("LINER_MUSICBRAINZ", true),
 		EnableScanArchive:    envBool("LINER_SCAN_ARCHIVE", false),
 		EnableVGMdb:          envBool("LINER_VGMDB", false),
-		TrustProxy:           envBool("LINER_TRUST_PROXY", false),
+		TrustedProxies:       trustedProxies(env("LINER_TRUST_PROXY", "")),
 		LLMEndpoint:          env("LINER_LLM_URL", ""),
 		LLMModel:             env("LINER_LLM_MODEL", ""),
 		LLMKey:               env("LINER_LLM_KEY", ""),
@@ -132,6 +133,19 @@ func envBool(k string, def bool) bool {
 		return false
 	}
 	return def
+}
+
+// trustedProxies reads LINER_TRUST_PROXY: true for proxies on this machine or
+// a private network, or a list of addresses and networks. Trusting everyone
+// would let clients make up their address and so evade the login limit.
+func trustedProxies(v string) []string {
+	switch strings.ToLower(v) {
+	case "", "0", "false", "no", "off":
+		return nil
+	case "1", "true", "yes", "on":
+		return []string{"127.0.0.0/8", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
+	}
+	return strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' })
 }
 
 // loadDotEnv sets variables from a KEY=VALUE file without overriding the

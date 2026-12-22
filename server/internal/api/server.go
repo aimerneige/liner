@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -45,6 +46,8 @@ type Server struct {
 	sessions *sessionCache
 	users    *userCache
 	limiter  *failLimiter
+	// hashing limits how many passwords are checked at once.
+	hashing chan struct{}
 
 	saved *savedSettings
 	// settingsMu is held while a setting changes.
@@ -90,6 +93,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		sessions:   newSessionCache(),
 		users:      newUserCache(),
 		limiter:    newFailLimiter(10),
+		hashing:    make(chan struct{}, runtime.GOMAXPROCS(0)),
 		library:    librarySync{wake: make(chan struct{}, 1)},
 		tags:       newTagEditor(cfg.MusicDir, cfg.DataDir),
 	}
@@ -103,25 +107,24 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 
 func (s *Server) Router() *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery(), requestLogger())
-	if s.cfg.TrustProxy {
-		_ = r.SetTrustedProxies([]string{"0.0.0.0/0", "::/0"})
-	} else {
+	r.Use(gin.Recovery(), requestLogger(), securityHeaders())
+	if err := r.SetTrustedProxies(s.cfg.TrustedProxies); err != nil {
+		log.Printf("LINER_TRUST_PROXY: %v (trusting no proxy)", err)
 		_ = r.SetTrustedProxies(nil)
 	}
 	r.MaxMultipartMemory = 8 << 20
 
 	api := r.Group("/api")
-	api.Use(securityHeaders())
+	api.Use(sameOrigin())
 	api.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
-	api.POST("/auth/login", s.login)
+	api.POST("/auth/login", limitCredentials, s.login)
 	api.POST("/auth/logout", s.logout)
 	api.GET("/auth/setup", s.setupStatus)
-	api.POST("/auth/setup", s.setup)
+	api.POST("/auth/setup", limitCredentials, s.setup)
 
 	a := api.Group("", s.requireAuth, s.allowRefetch)
 	a.GET("/auth/me", s.me)
-	a.PUT("/auth/me/password", s.changePassword)
+	a.PUT("/auth/me/password", limitCredentials, s.changePassword)
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)
 
@@ -301,6 +304,7 @@ func requestLogger() gin.HandlerFunc {
 func securityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("X-Frame-Options", "SAMEORIGIN") // no clickjacking
 		c.Next()
 	}
 }

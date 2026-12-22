@@ -98,6 +98,7 @@ export const common = {
     adminOnly: 'Khusus administrator',
     userExists: 'Nama pengguna ini sudah dipakai',
     setupDone: 'Administrator sudah ada; silakan masuk',
+    crossOrigin: 'Permintaan dari situs lain ditolak. Jika memakai reverse proxy, atur agar meneruskan header Host yang asli',
     tooManyAttempts: 'Terlalu banyak percobaan gagal; coba lagi nanti',
     busy: 'Pustaka sedang dibaca; harap tunggu',
     scanning: 'Navidrome sedang memindai pustakanya',

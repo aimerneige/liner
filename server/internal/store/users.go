@@ -1,6 +1,8 @@
 package store
 
 import (
+	"crypto/sha256"
+	"encoding/base32"
 	"errors"
 	"fmt"
 	"strings"
@@ -105,6 +107,30 @@ func PutUser(db *gorm.DB, name, password, role string) (*User, error) {
 		return nil, err
 	}
 	return FindUser(db, name)
+}
+
+// SessionID is what the database keeps of a session's token, so that a copy of
+// the database logs nobody in.
+func SessionID(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(sum[:])
+}
+
+// hashSessionTokens replaces the tokens that older versions stored as they
+// are; everyone stays logged in. Tokens have 64 characters, ids 52.
+func hashSessionTokens(db *gorm.DB) error {
+	var old []string
+	if err := db.Model(&Session{}).Where("LENGTH(id) = 64").Pluck("id", &old).Error; err != nil || len(old) == 0 {
+		return err
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, token := range old {
+			if err := tx.Model(&Session{}).Where("id = ?", token).Update("id", SessionID(token)).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // dropNavidromeLogins removes what is left from when people logged in with

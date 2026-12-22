@@ -98,6 +98,7 @@ export const common = {
     adminOnly: 'Chỉ quản trị viên mới làm được',
     userExists: 'Tên người dùng này đã được dùng',
     setupDone: 'Đã có quản trị viên; hãy đăng nhập',
+    crossOrigin: 'Đã từ chối yêu cầu từ trang web khác. Nếu dùng reverse proxy, hãy cấu hình để chuyển tiếp header Host gốc',
     tooManyAttempts: 'Thử quá nhiều lần; vui lòng thử lại sau',
     busy: 'Đang đọc thư viện, vui lòng chờ',
     scanning: 'Navidrome đang quét thư viện',

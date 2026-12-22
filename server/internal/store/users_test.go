@@ -2,6 +2,7 @@ package store
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -50,5 +51,27 @@ func TestUpgradeDropsNavidromeLogins(t *testing.T) {
 	}
 	if has, _ := HasUsers(db); !has {
 		t.Fatal("no users after setup")
+	}
+}
+
+func TestUpgradeHashesSessionTokens(t *testing.T) {
+	dsn := filepath.Join(t.TempDir(), "t.db")
+	db, err := Open("sqlite", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := strings.Repeat("ab", 32)
+	if err := db.Create(&Session{ID: token, Username: "bob"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second time there is nothing left to do
+		if db, err = Open("sqlite", dsn); err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		db.Model(&Session{}).Pluck("id", &ids)
+		if len(ids) != 1 || ids[0] != SessionID(token) {
+			t.Fatalf("sessions %v", ids)
+		}
 	}
 }

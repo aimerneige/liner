@@ -98,6 +98,7 @@ export const common = {
     adminOnly: 'Somente administradores',
     userExists: 'Este nome de usuário já está em uso',
     setupDone: 'Já existe um administrador; entre com sua conta',
+    crossOrigin: 'Uma solicitação de outro site foi recusada. Atrás de um proxy reverso, faça com que ele repasse o cabeçalho Host original',
     tooManyAttempts: 'Tentativas falhas demais; tente novamente mais tarde',
     busy: 'A biblioteca já está sendo lida; aguarde',
     scanning: 'O Navidrome está escaneando a biblioteca',

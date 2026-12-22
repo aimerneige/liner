@@ -269,11 +269,10 @@ func (s *Server) changePassword(c *gin.Context) {
 		bad(c, "current and new password are required")
 		return
 	}
-	ip := c.ClientIP()
-	if s.limiter.blocked(ip) {
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many failed attempts, try again later", "code": "tooManyAttempts"})
+	if !s.beginAttempt(c) {
 		return
 	}
+	defer s.endAttempt()
 	s.accountsMu.Lock()
 	defer s.accountsMu.Unlock()
 	u, err := store.FindUser(s.db, session(c).Username)
@@ -281,8 +280,12 @@ func (s *Server) changePassword(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	if !store.CheckPassword(u, body.Current) {
-		s.limiter.fail(ip)
+	ok := store.CheckPassword(u, body.Current)
+	if !s.limiter.settle(c.ClientIP(), ok) {
+		tooManyAttempts(c)
+		return
+	}
+	if !ok {
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": "the current password is wrong", "code": "wrongPassword"})
 		return
 	}
