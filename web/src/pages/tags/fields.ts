@@ -1,4 +1,4 @@
-import type { FileTags, TagChange, TagFile } from '../../api/client'
+import type { FileTags } from '../../api/client'
 import type { TranslateFn } from '../../i18n'
 
 /** Tags with a translated name; others show their own key. */
@@ -26,18 +26,6 @@ export const NAMED = [
 ] as const
 type Named = (typeof NAMED)[number]
 
-/** The columns of the editor table, in order. */
-export const COLUMNS: readonly { key: Named; width: number }[] = [
-  { key: 'TRACKNUMBER', width: 64 },
-  { key: 'DISCNUMBER', width: 56 },
-  { key: 'TITLE', width: 220 },
-  { key: 'ARTIST', width: 180 },
-  { key: 'ALBUM', width: 200 },
-  { key: 'ALBUMARTIST', width: 160 },
-  { key: 'DATE', width: 80 },
-  { key: 'GENRE', width: 110 },
-]
-
 export const isNamed = (key: string): key is Named => (NAMED as readonly string[]).includes(key)
 
 /** The tag's name in the interface language, else its key. */
@@ -54,21 +42,6 @@ export const parse = (s: string): string[] =>
     .filter(Boolean)
 
 export const same = (a: string[] | undefined, b: string[] | undefined) => show(a) === show(b)
-
-/** The changes needed to turn each file's tags into its draft. */
-export function diff(files: TagFile[], drafts: Record<string, FileTags>): TagChange[] {
-  const out: TagChange[] = []
-  for (const f of files) {
-    const d = drafts[f.path]
-    if (!d) continue
-    const tags: FileTags = {}
-    for (const k of new Set([...Object.keys(f.tags), ...Object.keys(d)])) {
-      if (!same(f.tags[k], d[k])) tags[k] = d[k] ?? []
-    }
-    if (Object.keys(tags).length) out.push({ path: f.path, tags })
-  }
-  return out
-}
 
 /** Set one tag in a draft ([] removes it). */
 export function setTag(t: FileTags, key: string, values: string[]): FileTags {

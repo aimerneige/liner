@@ -64,6 +64,22 @@ export function extract(text: string, c: Compiled): Record<string, string> | nul
   return out
 }
 
+/** The text cut where the pattern cuts it; key is undefined between the fields and null for %skip%. */
+export function segments(text: string, c: Compiled): { text: string; key?: string | null }[] | null {
+  const m = new RegExp(c.re.source, c.re.flags + 'd').exec(text)
+  if (!m?.indices) return null
+  const out: { text: string; key?: string | null }[] = []
+  let at = 0
+  c.keys.forEach((key, i) => {
+    const [from, to] = m.indices![i + 1]!
+    if (from > at) out.push({ text: text.slice(at, from) })
+    out.push({ text: text.slice(from, to), key })
+    at = to
+  })
+  if (at < text.length) out.push({ text: text.slice(at) })
+  return out
+}
+
 export const PRESETS = [
   '%track% - %title%',
   '%track% - %artist% - %title%',

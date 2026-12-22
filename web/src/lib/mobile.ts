@@ -1,4 +1,4 @@
-import { useRef, useSyncExternalStore, type PointerEvent } from 'react'
+import { useCallback, useRef, useSyncExternalStore, type PointerEvent } from 'react'
 
 const query = '(max-width: 860px)'
 export const isMobile = () => window.matchMedia(query).matches
@@ -9,6 +9,20 @@ function subscribe(notify: () => void) {
 }
 
 export const useMobile = () => useSyncExternalStore(subscribe, isMobile)
+
+export function useMedia(query: string) {
+  return useSyncExternalStore(
+    useCallback(
+      (notify) => {
+        const media = window.matchMedia(query)
+        media.addEventListener('change', notify)
+        return () => media.removeEventListener('change', notify)
+      },
+      [query],
+    ),
+    () => window.matchMedia(query).matches,
+  )
+}
 
 /** Only attach on dedicated drag surfaces, never on scrollable content. */
 export function useSwipe(actions: Partial<Record<'left' | 'right' | 'up' | 'down', () => void>>) {
