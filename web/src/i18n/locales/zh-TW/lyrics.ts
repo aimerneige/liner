@@ -13,7 +13,7 @@ export const lyrics = {
     paste: '把提示詞傳給任一 AI，再把帶 [序號] 的完整回覆貼到這裡。',
     apply: '填入',
     invalid: '需要 {count} 行譯文。請從 [1] 開始依序編號，每行都要有譯文。',
-    conflict: '歌詞已變更，或已有這種語言的譯文。請重新載入歌詞。',
+    conflict: '歌詞已變更，或已有這種語言的 AI 譯文。請重新載入歌詞。',
     notConfigured: '尚未設定用於 AI 翻譯的語言模型。',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: '刪除{lang}譯文',
     unknown: '未知語言',
     unknownHint: '請選擇這份譯文的語言，聽眾才能看到自己讀得懂的譯文。',
-    exists: '已有譯文',
+    exists: '已有 AI 譯文',
     show: '譯文語言',
     showing: '目前：{lang}',
     none: '這首歌沒有譯文',

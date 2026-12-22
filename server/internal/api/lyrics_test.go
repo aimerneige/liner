@@ -54,8 +54,7 @@ func TestTranslationsByLanguage(t *testing.T) {
 	// an English one is added beside it, by AI
 	const en = `{"stored":true,"content":"[00:01.00]hello","translation":"[00:01.000]Hello"}`
 	check("POST", path+"/translations/en/ai", en, 200)
-	check("POST", path+"/translations/en/ai", en, 409)    // already translated
-	check("POST", path+"/translations/zh-CN/ai", en, 409) // the Chinese one stays
+	check("POST", path+"/translations/en/ai", en, 409) // already translated by AI
 	check("POST", path+"/translations/und/ai", en, 400)
 	check("POST", path+"/translations/en/ai", `{"stored":true,"content":"old","translation":"x"}`, 409)
 	v = check("GET", path, "", 200)
@@ -63,6 +62,18 @@ func TestTranslationsByLanguage(t *testing.T) {
 		t.Fatalf("two languages: %+v", v.Translations)
 	}
 	zh := v.Translations[1]
+	// AI may translate into a language people did too: both are kept
+	v = check("POST", path+"/translations/zh-CN/ai", `{"stored":true,"content":"[00:01.00]hello","translation":"[00:01.000]您好"}`, 200)
+	if len(v.Translations) != 3 || v.Translations[1] != zh || v.Translations[2].Lang != "zh-CN" || !v.Translations[2].AI {
+		t.Fatalf("Chinese by people and AI: %+v", v.Translations)
+	}
+	aiZh := v.Translations[2]
+	v = check("PUT", path, `{"content":"[00:01.00]hello","translations":[{"lang":"zh-CN","content":"[00:01.000]您好","ai":true},{"lang":"zh-CN","content":"改"}]}`, 200)
+	if len(v.Translations) != 2 || v.Translations[0].Content != "改" || v.Translations[1] != aiZh {
+		t.Fatalf("edit one of two: %+v", v.Translations)
+	}
+	v = check("PUT", path, `{"content":"[00:01.00]hello","translations":[{"lang":"zh-CN","content":"[00:01.00]你好"}]}`, 200)
+	zh = v.Translations[0]
 	// editing one language leaves the other's history alone
 	v = check("PUT", path, `{"content":"[00:01.00]hello","translations":[{"lang":"en","content":"Hi"},{"lang":"zh-CN","content":"[00:01.00]你好"},{"lang":"ja","content":" "}]}`, 200)
 	if len(v.Translations) != 2 || v.Translations[0].AI || v.Translations[0].Content != "Hi" || v.Translations[1].UpdatedAt != zh.UpdatedAt {

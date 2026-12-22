@@ -644,7 +644,7 @@ export interface LyricsPayload {
   sourceId?: string
   format?: string
   content?: string
-  /** one per language, ordered by tag */
+  /** per language one by people and one by AI, in that order; ordered by tag */
   translations?: LyricTranslation[]
   romaji?: string
   offsetMs: number

@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: '이 앨범에는 업로드한 커버가 있습니다. 먼저 삭제하세요',
     noCoverMatch: '이 앨범과 확실히 일치하는 커버를 찾지 못했습니다',
     songMarked: '이 곡은 연주곡 또는 반주로 표시되어 있습니다. 표시를 해제해야 가사를 추가할 수 있습니다',
-    lyricsChanged: '가사가 바뀌었거나 이 언어의 번역이 이미 있습니다',
+    lyricsChanged: '가사가 바뀌었거나 이 언어의 AI 번역이 이미 있습니다',
     sessionExpired: '로그인이 만료되었습니다. 다시 로그인하세요',
     noUser: '해당 사용자가 없습니다',
     tagsAlreadySplit: '파일 태그에 이미 이 앨범의 아티스트가 적혀 있습니다',

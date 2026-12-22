@@ -13,7 +13,7 @@ export const lyrics = {
     paste: '프롬프트를 아무 AI에 보내고 [번호]가 포함된 답변 전체를 여기에 붙여 넣으세요.',
     apply: '채우기',
     invalid: '{count}줄이 필요합니다. [1]부터 차례로 번호를 매기고 모든 줄에 번역을 넣으세요.',
-    conflict: '가사가 바뀌었거나 이 언어의 번역이 이미 있습니다. 가사를 다시 불러오세요.',
+    conflict: '가사가 바뀌었거나 이 언어의 AI 번역이 이미 있습니다. 가사를 다시 불러오세요.',
     notConfigured: 'AI 번역에 쓸 언어 모델이 아직 설정되지 않았습니다.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: '{lang} 번역 삭제',
     unknown: '알 수 없는 언어',
     unknownHint: '이 번역의 언어를 선택하면 청취자가 읽을 수 있는 번역을 볼 수 있습니다.',
-    exists: '번역 있음',
+    exists: 'AI 번역 있음',
     show: '번역 언어',
     showing: '표시 중: {lang}',
     none: '이 곡에는 번역이 없습니다',

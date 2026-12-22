@@ -23,6 +23,7 @@
 ## 产品与元数据规则
 
 - **联合艺人分割**：仅在 Navidrome 提供多艺人标签时自动拆分；无多艺人标签时保留原始整体展示，并提供手动拆分入口。**禁止**按 `,`、`/`、`×` 等分隔符做启发式猜测拆分。
+- **普通译文与 AI 译文分离**：同一种语言可以同时有一份普通译文（来源提供或人工填写）和一份 AI 译文，分别保存、编辑、删除，互不覆盖或转换。已有普通译文时仍允许 AI 翻译；播放时默认先显示普通译文，可切换。
 - **Year 与 Release Date 分离**：`year` 表示首版发行年份，`release date` 表示当前收藏版本的发行日期（`YYYY`、`YYYY-MM` 或 `YYYY-MM-DD`）。两者分别编辑、排序并从 MusicBrainz 读取，**绝不合并，也绝不用 `release date` 覆盖 `year`**。卡片、书脊和自动生成内页均使用 `year`；`release date` 缺失时仅可在排序时回退到 `year`。
 - **外部数据源边界**：
   - 发行元数据与实体扫图主来源为 **MusicBrainz + Cover Art Archive (CAA)**；其他来源评估见 `docs/artwork-sources.md` 与 `docs/fanart.md`。

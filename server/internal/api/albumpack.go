@@ -192,7 +192,7 @@ func (s *Server) albumPackage(ctx context.Context, id string, locate func(navPat
 	var translations []store.LyricTranslation
 	if len(ids) > 0 {
 		s.db.Where("song_id IN ?", ids).Find(&lyricRows)
-		s.db.Where("song_id IN ?", ids).Order("lang").Find(&translations)
+		s.db.Where("song_id IN ?", ids).Order("lang, ai").Find(&translations)
 	}
 	byID := map[string]*packTrack{}
 	for _, t := range p.Tracks {
@@ -255,7 +255,12 @@ func (p *albumPack) trackLyrics(t *packTrack) {
 	}
 	for _, tr := range t.Translations {
 		if lrc := lyrics.LineLRC(tr.Content, l.OffsetMs); lrc != "" && tr.Lang != "" {
-			t.Lyrics[fileNamePart(tr.Lang)+".lrc"] = lrc
+			// people's translations come first; AI's beside one is named apart
+			name := fileNamePart(tr.Lang) + ".lrc"
+			if tr.AI && t.Lyrics[name] != "" {
+				name = fileNamePart(tr.Lang) + ".ai.lrc"
+			}
+			t.Lyrics[name] = lrc
 		}
 	}
 }

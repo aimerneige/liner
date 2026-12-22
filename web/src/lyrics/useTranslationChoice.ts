@@ -1,7 +1,7 @@
 import { useI18nStore } from '../i18n'
 import { useStore as useLumina } from '../lumina/core/store'
 import { usePlayer } from '../store/player'
-import { langName } from './langs'
+import { translationKey, translationName, translationPrefOf } from './langs'
 
 /** The playing song's translations, the one shown, and a way to show the next. */
 export function useTranslationChoice() {
@@ -10,11 +10,11 @@ export function useTranslationChoice() {
   const locale = useI18nStore((s) => s.locale)
   const next = () => {
     if (!list?.length) return
-    const i = list.findIndex((tr) => tr.lang === shown?.lang)
+    const i = list.findIndex((tr) => shown && translationKey(tr) === translationKey(shown))
     const { setSetting } = useLumina.getState()
     // the choice sticks: songs translated into it show it too
-    setSetting('translationPref', list[(i + 1) % list.length].lang)
+    setSetting('translationPref', translationPrefOf(list[(i + 1) % list.length], list))
     setSetting('showTranslation', true)
   }
-  return { list: list ?? [], shown, name: shown ? langName(shown.lang, locale) : '', next }
+  return { list: list ?? [], shown, name: shown ? translationName(shown, locale) : '', next }
 }

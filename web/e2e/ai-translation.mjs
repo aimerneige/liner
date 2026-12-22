@@ -86,6 +86,16 @@ try {
   // nothing left to translate into English here
   await expect(dialog.locator('.lm-actions')).toContainText('已选 0 首')
   await expect(dialog.locator('.lm-row .lm-ok')).toHaveCount(3)
+  // the song with NetEase's Chinese can still be translated into Chinese by AI
+  await choose(dialog.locator('[aria-label="译为"]'), 'zh-CN')
+  await expect(dialog.locator('.lm-actions')).toContainText('已选 2 首')
+  const rows = dialog.locator('.lm-row > button[aria-pressed]')
+  for (let i = 0; i < 3; i++) await rows.nth(i).click() // only the first
+  await expect(dialog.locator('.lm-actions')).toContainText('已选 1 首')
+  await dialog.locator('.lm-actions button:has-text("翻译成")').click()
+  await expect(dialog.locator('.lm-job')).toContainText('完成 1')
+  assert.equal(await langs(0), 'en* zh-CN zh-CN*')
+  assert.equal((await get(lyricsPath(0))).translations[1].content, netease)
   await dialog.locator('[aria-label="关闭"]').first().click()
   await expect(dialog).toHaveCount(0)
 
@@ -93,21 +103,21 @@ try {
   await page.locator('.track').first().hover()
   await page.click(`.track [aria-label="编辑《${tracks[0].title}》的歌词"]`)
   await page.waitForSelector('.le-grid')
-  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', /English|英语/, /中文/])
-  const cell = page.locator('.le-cell[aria-label="英语 2"]')
+  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', /English|英语/, /中文/, /中文.*AI 翻译/])
+  const cell = page.locator('.le-cell[aria-label="英语 · AI 翻译 2"]')
   await expect(cell).toHaveValue('en:2')
   await cell.fill('Edited by hand')
   await choose(page.locator('.le-ai [aria-label="译为"]'), 'ja')
   await page.click('.le-ai button:has-text("翻译")')
-  await expect(page.locator('.le-cell[aria-label="日语 1"]')).toHaveValue('ja:1')
-  assert.equal(await langs(0), 'en* zh-CN') // not saved yet
+  await expect(page.locator('.le-cell[aria-label="日语 · AI 翻译 1"]')).toHaveValue('ja:1')
+  assert.equal(await langs(0), 'en* zh-CN zh-CN*') // not saved yet
   await shot('editor-preview')
   await page.click('.le-tools .btn.primary')
   await expect(page.locator('.le-tools .btn.primary')).toBeDisabled()
-  assert.equal(await langs(0), 'en* ja* zh-CN')
+  assert.equal(await langs(0), 'en* ja* zh-CN zh-CN*')
   const saved = await get(lyricsPath(0))
   assert.equal(saved.translations.find((tr) => tr.lang === 'en').content, '[00:01.120]en:1\n[00:04.500]Edited by hand')
-  assert.equal(saved.translations.find((tr) => tr.lang === 'zh-CN').content, netease)
+  assert.equal(saved.translations.find((tr) => tr.lang === 'zh-CN' && !tr.ai).content, netease)
   assert.equal(saved.romaji, '[00:04.50]roman')
   assert.equal(saved.offsetMs, 250)
 
@@ -120,15 +130,15 @@ try {
   const before = calls.length
   await page.fill('.le-manual textarea[aria-label^="把提示词"]', '```\n[1] Ligne zéro\n[2] Dernière ligne\n```')
   await page.click('.le-manual button:has-text("填入")')
-  await expect(page.locator('.le-cell[aria-label="法语 2"]')).toHaveValue('Dernière ligne')
+  await expect(page.locator('.le-cell[aria-label="法语 · AI 翻译 2"]')).toHaveValue('Dernière ligne')
   assert.equal(calls.length, before) // the model was not asked
   await page.click('.le-tools .btn.primary')
-  await expect.poll(() => langs(0)).toBe('en* fr* ja* zh-CN')
+  await expect.poll(() => langs(0)).toBe('en* fr* ja* zh-CN zh-CN*')
 
   // a column taken away
   await page.click('.le-grid th button[aria-label^="删除法语"]')
   await page.click('.le-tools .btn.primary')
-  await expect.poll(() => langs(0)).toBe('en* ja* zh-CN')
+  await expect.poll(() => langs(0)).toBe('en* ja* zh-CN zh-CN*')
 
   // --- Now Playing shows the chosen language and switches ---
   await page.click('.page-head button:has-text("播放")')
@@ -136,7 +146,14 @@ try {
   await page.click('.pb-art')
   await expect(page.locator('.lumina .stage')).toContainText('网易翻译')
   await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
-  await page.evaluate(() => document.querySelector('.ib.tr-lang').click())
+  const next = () => page.evaluate(() => document.querySelector('.ib.tr-lang').click())
+  await expect(page.locator('.np-badge')).toHaveCount(0)
+  await next()
+  await expect(page.locator('.ib.tr-lang svg')).toHaveCount(1)
+  await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
+  await expect(page.locator('.lumina .stage')).toContainText('zh-CN:1')
+  await shot('ai-chinese')
+  await next()
   await expect(page.locator('.ib.tr-lang')).toHaveText('en')
   await expect(page.locator('.lumina .stage')).toContainText('Edited by hand')
   await expect(page.locator('.np-badge')).toHaveText('AI 翻译')

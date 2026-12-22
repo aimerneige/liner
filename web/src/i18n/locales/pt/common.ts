@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'Este álbum tem uma capa enviada; remova-a primeiro',
     noCoverMatch: 'Nenhuma capa corresponde com certeza a este álbum',
     songMarked: 'Esta música está marcada como instrumental ou karaokê; remova a marcação para adicionar letras',
-    lyricsChanged: 'A letra mudou ou este idioma já foi traduzido',
+    lyricsChanged: 'A letra mudou ou este idioma já tem uma tradução por IA',
     sessionExpired: 'Sua sessão expirou; entre novamente',
     noUser: 'Este usuário não existe',
     tagsAlreadySplit: 'As tags do arquivo já indicam os artistas deste álbum',

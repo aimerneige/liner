@@ -47,6 +47,23 @@ export function langName(tag: string, locale: string): string {
 /** the language's English name, for prompts */
 export const englishName = (tag: string) => langName(tag, 'en')
 
+type TrId = Pick<LyricTranslation, 'lang' | 'ai'>
+
+/** tells a song's translations apart: a language can have one by people and one by AI */
+export const translationKey = (tr: TrId) => tr.lang + (tr.ai ? '/ai' : '')
+
+/** the translation's language, and that it is AI's */
+export const translationName = (tr: TrId, locale: string) =>
+  langName(tr.lang, locale) + (tr.ai ? ` · ${t('lyrics.ai.title')}` : '')
+
+/** the preference that shows `tr`: AI is only named where people translated into the language too */
+export const translationPrefOf = (tr: TrId, list: readonly TrId[]) =>
+  tr.ai && list.some((x) => x.lang === tr.lang && !x.ai) ? translationKey(tr) : tr.lang
+
+/** a translation preference ("en", or "en/ai" for AI's) as the translation it asks for */
+export const parseTranslationPref = (pref: string): TrId =>
+  pref.endsWith('/ai') ? { lang: pref.slice(0, -3), ai: true } : { lang: pref }
+
 // Chinese is written in two scripts; the region usually says which.
 function script(tag: string) {
   const [lang, ...rest] = tag.split('-')
@@ -63,15 +80,18 @@ export function langMatch(have: string, want: string) {
 
 /**
  * The translation to show: the preferred language, else the interface's,
- * else any (a translation in another language still beats none).
+ * else any (a translation in another language still beats none). Of a
+ * language's two, people's comes before AI's unless AI's was chosen.
  */
 export function pickTranslation(list: readonly LyricTranslation[] | undefined, pref: string, locale: string) {
   if (!list?.length) return undefined
-  for (const want of pref && pref !== 'auto' ? [pref, locale] : [locale]) {
+  const own = { lang: locale }
+  for (const want of pref && pref !== 'auto' ? [parseTranslationPref(pref), own] : [own]) {
     let best: LyricTranslation | undefined
     let score = 0
     for (const tr of list) {
-      const s = langMatch(tr.lang, want)
+      const match = langMatch(tr.lang, want.lang)
+      const s = match && match * 2 + (!!tr.ai === !!want.ai ? 1 : 0)
       if (s > score) [best, score] = [tr, s]
     }
     if (best) return best

@@ -157,7 +157,7 @@ type BookletPage struct {
 // Lyric is the saved lyric for a Navidrome song. Content is the main lyric
 // (LRC / enhanced LRC / TTML / YRC / SRT / plain); Romaji is optional
 // line-synced LRC aligned by timestamp in the client. Translations are kept
-// one per language in LyricTranslation.
+// in LyricTranslation.
 type Lyric struct {
 	SongID       string `gorm:"primaryKey;size:64"`
 	Format       string `gorm:"size:16"`
@@ -174,12 +174,13 @@ type Lyric struct {
 
 // LyricTranslation is a song's lyric translated into one language: line-synced
 // LRC, aligned to the lyric by timestamp in the client. Lang is a BCP 47 tag,
-// or "und" when nobody said which language it is.
+// or "und" when nobody said which language it is. A language's AI translation
+// is a row of its own, beside the one people wrote.
 type LyricTranslation struct {
 	SongID    string `gorm:"primaryKey;size:64"`
 	Lang      string `gorm:"primaryKey;size:35"`
 	Content   string
-	AI        bool `gorm:"column:ai;not null;default:false"`
+	AI        bool `gorm:"column:ai;primaryKey;not null;default:false"`
 	UpdatedAt time.Time
 	UpdatedBy string `gorm:"size:191"`
 }

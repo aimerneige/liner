@@ -65,7 +65,7 @@ func (s *Server) lyricsLibrary(c *gin.Context) {
 		albumQ.Find(&albums).Error,
 		songQ.Order("album_id, disc_no, track, title").Find(&songs).Error,
 		s.db.Model(&store.Lyric{}).Select("song_id, source, format, instrumental, romaji <> '' AS has_romaji, offset_ms, updated_at").Scan(&lyrics).Error,
-		s.db.Select("song_id, lang, ai").Order("song_id, lang").Find(&translations).Error,
+		s.db.Select("song_id, lang, ai").Order("song_id, lang, ai").Find(&translations).Error,
 		s.db.Select("song_id, kind").Find(&marks).Error,
 	} {
 		if err != nil {

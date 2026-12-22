@@ -26,7 +26,8 @@ type LyricsView struct {
 	SourceID string `json:"sourceId,omitempty"`
 	Format   string `json:"format,omitempty"`
 	Content  string `json:"content,omitempty"`
-	// Translations: one per language, ordered by language tag.
+	// Translations: per language one by people and one by AI, in that order,
+	// ordered by language tag.
 	Translations []TranslationView `json:"translations,omitempty"`
 	Romaji       string            `json:"romaji,omitempty"`
 	OffsetMs     int               `json:"offsetMs"`
@@ -71,7 +72,7 @@ func (s *Server) storedLyrics(id string) (LyricsView, error) {
 		return LyricsView{}, err
 	}
 	var ts []store.LyricTranslation
-	if err := s.db.Where("song_id = ?", id).Order("lang").Find(&ts).Error; err != nil {
+	if err := s.db.Where("song_id = ?", id).Order("lang, ai").Find(&ts).Error; err != nil {
 		return LyricsView{}, err
 	}
 	return lyricView(l, ts), nil
@@ -176,10 +177,19 @@ type translationInput struct {
 	AI      bool   `json:"ai"`
 }
 
+// translationKey tells a song's translations apart.
+type translationKey struct {
+	Lang string
+	AI   bool
+}
+
+func (t translationInput) key() translationKey { return translationKey{t.Lang, t.AI} }
+
 type lyricsInput struct {
 	Format  string `json:"format"`
 	Content string `json:"content"`
-	// Translations replace all of the song's translations, one per language.
+	// Translations replace all of the song's translations: per language at most
+	// one by people and one by AI.
 	Translations []translationInput `json:"translations"`
 	// Translation (with TranslationLang) is a single translation, as search
 	// candidates and older clients give it; without a language it is guessed.
@@ -196,9 +206,9 @@ type lyricsInput struct {
 var lyricFormats = map[string]bool{"lrc": true, "elrc": true, "ttml": true, "yrc": true, "srt": true, "vtt": true, "text": true}
 
 // maxTranslations per song, which is more languages than anyone keeps.
-const maxTranslations = 32
+const maxTranslations = 64
 
-var errTranslations = fmt.Errorf("each translation needs a language tag, at most once and %d in all", maxTranslations)
+var errTranslations = fmt.Errorf("each translation needs a language tag, used at most once by people and once by AI, and %d in all", maxTranslations)
 
 // translations validates the input's translations; empty ones are dropped.
 func (in lyricsInput) translations() ([]translationInput, error) {
@@ -211,17 +221,17 @@ func (in lyricsInput) translations() ([]translationInput, error) {
 		list = append(list, translationInput{Lang: lang, Content: t})
 	}
 	var out []translationInput
-	seen := map[string]bool{}
+	seen := map[translationKey]bool{}
 	for _, t := range list {
 		t.Content = strings.TrimSpace(t.Content)
 		if t.Content == "" {
 			continue
 		}
 		t.Lang = langtag.Normalize(t.Lang)
-		if t.Lang == "" || seen[t.Lang] {
+		if t.Lang == "" || seen[t.key()] {
 			return nil, errTranslations
 		}
-		seen[t.Lang] = true
+		seen[t.key()] = true
 		out = append(out, t)
 	}
 	if len(out) > maxTranslations {
@@ -265,16 +275,16 @@ func (s *Server) saveLyric(songID, user string, in lyricsInput) (LyricsView, err
 		if err := tx.Where("song_id = ?", songID).Find(&old).Error; err != nil {
 			return err
 		}
-		kept := map[string]store.LyricTranslation{}
+		kept := map[translationKey]store.LyricTranslation{}
 		for _, t := range old {
-			kept[t.Lang] = t
+			kept[translationKey{t.Lang, t.AI}] = t
 		}
 		if err := tx.Where("song_id = ?", songID).Delete(&store.LyricTranslation{}).Error; err != nil {
 			return err
 		}
 		for _, t := range translations {
 			row := store.LyricTranslation{SongID: songID, Lang: t.Lang, Content: t.Content, AI: t.AI, UpdatedBy: user}
-			if o, ok := kept[t.Lang]; ok && o.Content == t.Content && o.AI == t.AI {
+			if o, ok := kept[t.key()]; ok && o.Content == t.Content {
 				row = o
 			}
 			if err := tx.Create(&row).Error; err != nil {
@@ -319,9 +329,9 @@ func (s *Server) putLyrics(c *gin.Context) {
 	c.JSON(200, v)
 }
 
-// addAITranslation adds a translation in a language the song has none in. A
-// slow model or a pasted response must never replace edits made while it was
-// being translated, nor a translation someone saved meanwhile.
+// addAITranslation adds an AI translation in a language the song has none by AI
+// in; one people wrote stays beside it. A slow model must never replace edits
+// made while it was translating, nor an AI translation saved meanwhile.
 func (s *Server) addAITranslation(c *gin.Context) {
 	var in struct {
 		Content     string `json:"content"`
@@ -338,7 +348,7 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		return
 	}
 	conflict := func() {
-		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated", "code": "lyricsChanged"})
+		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already translated by AI", "code": "lyricsChanged"})
 	}
 	if s.songKind(id) != "" {
 		conflict()
@@ -351,7 +361,7 @@ func (s *Server) addAITranslation(c *gin.Context) {
 	}
 	size := len(v.Content) + len(in.Translation) + len(v.Romaji)
 	for _, t := range v.Translations {
-		if t.Lang == lang {
+		if t.AI && t.Lang == lang {
 			conflict()
 			return
 		}

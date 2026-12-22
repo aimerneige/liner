@@ -8,7 +8,7 @@ import { engine } from '../audio/engine'
 import { useT, type TranslateFn } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { lyricOffset } from '../lyrics/load'
-import { UNKNOWN_LANG } from '../lyrics/langs'
+import { translationKey, UNKNOWN_LANG } from '../lyrics/langs'
 import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
 import { usePlayer } from '../store/player'
@@ -198,7 +198,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
               {!loading && tab === 'search' && <SearchTab song={song} onSaved={saved} onPeek={setPeek} />}
               {!loading && tab === 'edit' && (
                 <LyricsTextEditor
-                  key={songPayload?.translations?.map((tr) => tr.lang + tr.updatedAt).join() ?? ''}
+                  key={songPayload?.translations?.map((tr) => translationKey(tr) + tr.updatedAt).join() ?? ''}
                   song={song}
                   payload={songPayload}
                   onSaved={saved}

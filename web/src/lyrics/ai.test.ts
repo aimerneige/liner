@@ -13,12 +13,14 @@ const lyrics = buildLyrics(source)!
 describe('AI lyric translation', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('translates into each language once, and skips unavailable, borrowed and instrumental lyrics', () => {
+  it('translates into a language once, whoever else did, and skips unavailable, borrowed and instrumental lyrics', () => {
     expect(canTranslate(source, lyrics, 'zh-CN')).toBe(true)
-    // a NetEase Chinese translation leaves English open
+    // NetEase's Chinese translation is kept apart from AI's
     const netease = { ...source, translations: [{ lang: 'zh-CN', content: '[00:01.12]你好' }] }
-    expect(canTranslate(netease, lyrics, 'zh-CN')).toBe(false)
-    expect(canTranslate(netease, lyrics, 'en')).toBe(true)
+    expect(canTranslate(netease, lyrics, 'zh-CN')).toBe(true)
+    const both = { ...source, translations: [...netease.translations, { lang: 'zh-CN', content: '[00:01.12]您好', ai: true }] }
+    expect(canTranslate(both, lyrics, 'zh-CN')).toBe(false)
+    expect(canTranslate(both, lyrics, 'en')).toBe(true)
     expect(canTranslate(source, lyrics, 'und')).toBe(false)
     expect(canTranslate(source, lyrics, 'not a tag')).toBe(false)
     for (const patch of [{ borrowedFrom: 'voice' }, { instrumental: true }, { found: false }, { content: '' }]) {

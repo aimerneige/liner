@@ -85,7 +85,7 @@ export const common = {
     uploadedCover: '这张专辑有上传的封面，请先移除',
     noCoverMatch: '没有找到确定匹配这张专辑的封面',
     songMarked: '这首歌已被标记为纯音乐或伴奏，取消标记后才能添加歌词',
-    lyricsChanged: '歌词已被修改，或这种语言已有翻译',
+    lyricsChanged: '歌词已被修改，或这种语言已有 AI 翻译',
     sessionExpired: '登录已过期，请重新登录',
     noUser: '没有这个用户',
     tagsAlreadySplit: '文件标签已经写明了这张专辑的艺术家',

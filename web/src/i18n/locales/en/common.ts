@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'This album has an uploaded cover; remove it first',
     noCoverMatch: 'No certain cover match for this album',
     songMarked: 'This song is marked as instrumental or karaoke; remove the mark to add lyrics',
-    lyricsChanged: 'The lyrics changed, or this language is already translated',
+    lyricsChanged: 'The lyrics changed, or this language already has an AI translation',
     sessionExpired: 'Your session has expired; please log in again',
     noUser: 'No such user',
     tagsAlreadySplit: 'The file’s tags already name this album’s artists',

@@ -11,7 +11,7 @@ import { DEFAULT_PALETTE } from '../core/color'
 import { STYLES, styleById, styleText } from '../styles/registry'
 import { STYLE_OPTIONS } from '../styles/options'
 import { useI18n, useT } from '../../i18n'
-import { TRANSLATION_LANGS, langName } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName, parseTranslationPref, translationName, translationPrefOf } from '../../lyrics/langs'
 import { usePlayer } from '../../store/player'
 import { IClose, StyleLogo } from './Icons'
 import { Select } from '../../components/Select'
@@ -107,21 +107,22 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
 
 const PRESET_COLORS = ['#ff4f9a', '#2aa7ff', '#35e08b', '#ffcc00', '#ff6a3d', '#b26bff', '#00f0ff', '#ffffff']
 
-/** Which language's translation to show, of those a song has. */
+/** Which translation to show, of those a song has: a language, and AI's where it has both. */
 function TranslationLangRow() {
   const { t, locale } = useI18n()
   const pref = useStore((st) => st.settings.translationPref)
   const setSetting = useStore((st) => st.setSetting)
   const list = usePlayer((st) => st.lyricsPayload?.translations) ?? []
   const shown = usePlayer((st) => st.lyricsTranslation)
-  const have = list.map((tr) => tr.lang)
-  const langs = [...have, ...TRANSLATION_LANGS.filter((l) => !have.includes(l)), ...(pref === 'auto' || have.includes(pref) || TRANSLATION_LANGS.includes(pref) ? [] : [pref])]
+  const have = list.map((tr) => translationPrefOf(tr, list))
+  const prefs = [...new Set([...have, ...TRANSLATION_LANGS, ...(pref === 'auto' ? [] : [pref])])]
+  const label = (p: string) => translationName(parseTranslationPref(p), locale)
   const auto = t('lyrics.translations.auto', { lang: langName(locale, locale) })
   return (
     <div className="tr-pref">
       <div className="tr-pref-label">
         {t('lyrics.translations.show')}
-        <span>{shown ? t('lyrics.translations.showing', { lang: langName(shown.lang, locale) }) : t('lyrics.translations.none')}</span>
+        <span>{shown ? t('lyrics.translations.showing', { lang: translationName(shown, locale) }) : t('lyrics.translations.none')}</span>
       </div>
       <Select<string>
         className="tr-pref-select"
@@ -129,7 +130,7 @@ function TranslationLangRow() {
         value={pref}
         options={[
           { value: 'auto', label: auto },
-          ...langs.map((l) => ({ value: l, label: have.includes(l) ? `${langName(l, locale)} ✓` : langName(l, locale), text: langName(l, locale) })),
+          ...prefs.map((p) => ({ value: p, label: have.includes(p) ? `${label(p)} ✓` : label(p), text: label(p) })),
         ]}
         onChange={(v) => setSetting('translationPref', v)}
       />

@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'Envoyez le prompt à n’importe quelle IA et collez ici toute sa réponse, [numéros] compris.',
     apply: 'Remplir',
     invalid: '{count} lignes attendues. Numérotez chaque ligne dans l’ordre à partir de [1] et traduisez chaque ligne.',
-    conflict: 'Les paroles ont changé ou cette langue est déjà traduite. Rechargez les paroles.',
+    conflict: 'Les paroles ont changé ou cette langue a déjà une traduction par IA. Rechargez les paroles.',
     notConfigured: 'Aucun modèle de langage n’est encore configuré pour la traduction IA.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: 'Supprimer la traduction ({lang})',
     unknown: 'Langue inconnue',
     unknownHint: 'Choisissez la langue de cette traduction pour que chacun voie celle qu’il sait lire.',
-    exists: 'déjà traduit',
+    exists: 'traduction par IA existante',
     show: 'Langue de la traduction',
     showing: 'Affichée : {lang}',
     none: 'Ce titre n’a pas de traduction',

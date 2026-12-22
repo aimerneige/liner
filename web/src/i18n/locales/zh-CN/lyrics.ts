@@ -11,7 +11,7 @@ export const lyrics = {
     paste: '把提示词发给任意 AI，再把带 [序号] 的完整回复粘贴到这里。',
     apply: '填入',
     invalid: '需要 {count} 行译文。请从 [1] 开始按顺序编号，每行都要有译文。',
-    conflict: '歌词已更改，或已有这种语言的译文。请重新加载歌词。',
+    conflict: '歌词已更改，或已有这种语言的 AI 译文。请重新加载歌词。',
     notConfigured: '还没有设置用于 AI 翻译的语言模型。',
   },
 
@@ -21,7 +21,7 @@ export const lyrics = {
     remove: '删除{lang}译文',
     unknown: '未知语言',
     unknownHint: '请选择这份译文的语言，听众才能看到自己读得懂的译文。',
-    exists: '已有译文',
+    exists: '已有 AI 译文',
     show: '译文语言',
     showing: '当前：{lang}',
     none: '这首歌没有译文',

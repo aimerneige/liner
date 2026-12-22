@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'Schicke den Prompt an eine beliebige KI und füge ihre ganze Antwort samt [Nummern] hier ein.',
     apply: 'Einsetzen',
     invalid: '{count} Zeilen erwartet. Nummeriere jede Zeile der Reihe nach ab [1] und übersetze jede Zeile.',
-    conflict: 'Der Liedtext hat sich geändert oder diese Sprache ist schon übersetzt. Lade den Liedtext neu.',
+    conflict: 'Der Liedtext hat sich geändert oder für diese Sprache gibt es schon eine KI-Übersetzung. Lade den Liedtext neu.',
     notConfigured: 'Für die KI-Übersetzung ist noch kein Sprachmodell eingerichtet.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: 'Übersetzung ({lang}) entfernen',
     unknown: 'Unbekannte Sprache',
     unknownHint: 'Wähle die Sprache dieser Übersetzung, damit Hörer eine sehen, die sie lesen können.',
-    exists: 'bereits übersetzt',
+    exists: 'KI-Übersetzung vorhanden',
     show: 'Sprache der Übersetzung',
     showing: 'Angezeigt: {lang}',
     none: 'Dieser Titel hat keine Übersetzung',

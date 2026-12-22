@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: '這張專輯有上傳的封面，請先移除',
     noCoverMatch: '找不到確定符合這張專輯的封面',
     songMarked: '這首歌已標記為純音樂或伴奏，取消標記後才能新增歌詞',
-    lyricsChanged: '歌詞已被修改，或這種語言已有翻譯',
+    lyricsChanged: '歌詞已被修改，或這種語言已有 AI 翻譯',
     sessionExpired: '登入已過期，請重新登入',
     noUser: '沒有這個使用者',
     tagsAlreadySplit: '檔案標籤已寫明這張專輯的藝人',

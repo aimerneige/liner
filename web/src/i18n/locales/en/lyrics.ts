@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'Send the prompt to any AI and paste its whole reply here, [numbers] included.',
     apply: 'Fill in',
     invalid: 'Expected {count} lines. Number each line in order from [1] and include a translation on every line.',
-    conflict: 'Lyrics changed or this language is already translated. Reload the lyrics.',
+    conflict: 'Lyrics changed or this language already has an AI translation. Reload the lyrics.',
     notConfigured: 'No LLM is set up for AI translation yet.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: 'Remove {lang} translation',
     unknown: 'Unknown language',
     unknownHint: 'Choose the language of this translation so listeners see one they can read.',
-    exists: 'already translated',
+    exists: 'has AI translation',
     show: 'Translation language',
     showing: 'Showing {lang}',
     none: 'This song has no translation',

@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'Questo album ha una copertina caricata; rimuovila prima',
     noCoverMatch: 'Nessuna copertina corrisponde con certezza a questo album',
     songMarked: 'Questo brano è segnato come strumentale o karaoke; togli il segno per aggiungere il testo',
-    lyricsChanged: 'Il testo è cambiato oppure questa lingua è già tradotta',
+    lyricsChanged: 'Il testo è cambiato oppure questa lingua ha già una traduzione IA',
     sessionExpired: 'La sessione è scaduta; accedi di nuovo',
     noUser: 'Questo utente non esiste',
     tagsAlreadySplit: 'I tag del file indicano già gli artisti di questo album',

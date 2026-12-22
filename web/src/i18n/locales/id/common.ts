@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'Album ini punya sampul unggahan; hapus dulu',
     noCoverMatch: 'Tidak ada sampul yang pasti cocok dengan album ini',
     songMarked: 'Lagu ini ditandai sebagai instrumental atau karaoke; hapus tandanya untuk menambah lirik',
-    lyricsChanged: 'Liriknya berubah, atau bahasa ini sudah diterjemahkan',
+    lyricsChanged: 'Liriknya berubah, atau bahasa ini sudah punya terjemahan AI',
     sessionExpired: 'Sesi Anda telah berakhir; silakan masuk lagi',
     noUser: 'Pengguna ini tidak ada',
     tagsAlreadySplit: 'Tag file sudah menyebut artis album ini',

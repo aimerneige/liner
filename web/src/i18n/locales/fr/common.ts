@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'Cet album a une pochette importée ; supprimez-la d’abord',
     noCoverMatch: 'Aucune pochette ne correspond avec certitude à cet album',
     songMarked: 'Ce titre est marqué comme instrumental ou karaoké ; retirez la marque pour ajouter des paroles',
-    lyricsChanged: 'Les paroles ont changé ou cette langue est déjà traduite',
+    lyricsChanged: 'Les paroles ont changé ou cette langue a déjà une traduction par IA',
     sessionExpired: 'Votre session a expiré ; reconnectez-vous',
     noUser: 'Cet utilisateur n’existe pas',
     tagsAlreadySplit: 'Les tags du fichier indiquent déjà les artistes de cet album',

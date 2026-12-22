@@ -61,6 +61,9 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 			sqlDB.SetConnMaxLifetime(30 * time.Minute)
 		}
 	}
+	if err := splitAITranslations(db); err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
 	if err := db.AutoMigrate(&Session{}, &User{}, &Setting{}, &AlbumMeta{}, &Asset{}, &BookletPage{}, &Extra{}, &Lyric{}, &LyricTranslation{}, &SongAccompaniment{}, &SongMark{}, &SongLanguage{}, &SongName{}, &ArtistCredit{}, &ArtistAlias{}, &RemoteSearch{}, &RemoteImage{}, &ReleaseScan{}, &AlbumRef{}, &SongRef{}, &ArtistRef{}, &Relink{}, &ShelfDivider{}, &Play{}, &CaseLook{}, &FileMove{}); err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}

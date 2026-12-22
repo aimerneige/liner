@@ -93,6 +93,9 @@ for o in 100 250; do
   curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d "{\"content\":\"$BIG\",\"offsetMs\":$o,\"translation\":\"[00:00.00]译\"}" "$B/songs/$SID/lyrics" >/dev/null || fail lyrics
 done
 [ "$(curl -sf -b "$JAR" "$B/songs/$SID/lyrics" | json 'str(d["offsetMs"])+"|"+d["format"]+"|"+str(len(d["content"].splitlines()))')" = '250|lrc|3000' ] || fail "lyrics roundtrip"
+# a translation by people and one by AI in the same language
+curl -sf -b "$JAR" -X PUT -H 'Content-Type: application/json' -d '{"content":"[00:01.00]a","translations":[{"lang":"en","content":"ai","ai":true},{"lang":"en","content":"people"}]}' "$B/songs/$SID/lyrics" >/dev/null || fail "two translations"
+[ "$(curl -sf -b "$JAR" "$B/songs/$SID/lyrics" | json '" ".join(t["content"] for t in d["translations"])')" = 'people ai' ] || fail "translations roundtrip"
 curl -sf -b "$JAR" -X DELETE "$B/songs/$SID/lyrics" >/dev/null || fail "lyrics delete"
 curl -sf -b "$JAR" -X POST $B/auth/logout >/dev/null
 echo "OK: $DRIVER"

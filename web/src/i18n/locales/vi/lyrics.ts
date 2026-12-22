@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'Gửi lời nhắc cho bất kỳ AI nào rồi dán toàn bộ câu trả lời, kể cả [số], vào đây.',
     apply: 'Điền vào',
     invalid: 'Cần {count} dòng. Đánh số từng dòng theo thứ tự từ [1] và dòng nào cũng phải có bản dịch.',
-    conflict: 'Lời bài hát đã thay đổi hoặc đã có bản dịch ngôn ngữ này. Hãy tải lại lời bài hát.',
+    conflict: 'Lời bài hát đã thay đổi hoặc ngôn ngữ này đã có bản dịch AI. Hãy tải lại lời bài hát.',
     notConfigured: 'Chưa thiết lập mô hình ngôn ngữ cho dịch bằng AI.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: 'Xóa bản dịch {lang}',
     unknown: 'Ngôn ngữ không rõ',
     unknownHint: 'Chọn ngôn ngữ của bản dịch này để người nghe thấy bản dịch họ đọc được.',
-    exists: 'đã có bản dịch',
+    exists: 'đã có bản dịch AI',
     show: 'Ngôn ngữ bản dịch',
     showing: 'Đang hiển thị: {lang}',
     none: 'Bài hát này chưa có bản dịch',

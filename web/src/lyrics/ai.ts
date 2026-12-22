@@ -15,9 +15,9 @@ export function canTranslateLyrics(source?: LyricsPayload, lyrics?: Lyrics): lyr
     lyrics?.lines.length && lyrics.lines.every((l) => Number.isFinite(l.start) && l.start >= 0 && l.text.trim()))
 }
 
-/** …and into `target`, which it has no translation in yet */
+/** …and into `target`, which AI has not translated it into yet; people's translation does not matter */
 export function canTranslate(source: LyricsPayload | undefined, lyrics: Lyrics | undefined, target: string): lyrics is Lyrics {
-  return validTarget(target) && !source?.translations?.some((tr) => tr.lang === target) && canTranslateLyrics(source, lyrics)
+  return validTarget(target) && !source?.translations?.some((tr) => tr.ai && tr.lang === target) && canTranslateLyrics(source, lyrics)
 }
 
 /** the language's name for the model: Chinese prompts name it in Chinese */

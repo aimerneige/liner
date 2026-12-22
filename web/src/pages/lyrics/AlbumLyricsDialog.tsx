@@ -8,7 +8,7 @@ import { Select } from '../../components/Select'
 import { providerLabel } from '../../components/LyricsPanel'
 import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
-import { TRANSLATION_LANGS, langName, UNKNOWN_LANG } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
 import { translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
@@ -27,6 +27,8 @@ interface Job {
 
 const hasLang = (s: LibraryLyricSong, lang: string) => !!s.translations?.some((tr) => tr.lang === lang)
 const translatable = (s: LibraryLyricSong) => !!s.lyrics && !s.kind && !s.lyrics.instrumental
+/** AI can still translate it into `lang`, whether or not people did */
+const aiOpen = (s: LibraryLyricSong, lang: string) => translatable(s) && !s.translations?.some((tr) => tr.ai && tr.lang === lang)
 const matchable = (s: LibraryLyricSong) => !s.lyrics && !s.kind
 
 /**
@@ -57,7 +59,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
   }, [albumId])
 
   const songs = useMemo(() => lib?.songs ?? [], [lib])
-  // until chosen by hand, the songs that still need work in this language
+  // until chosen by hand, the songs with no translation at all in this language
   const picked = useMemo(
     () => (selected ? songs.filter((s) => selected.has(s.id)) : songs.filter((s) => matchable(s) || (translatable(s) && !hasLang(s, lang)))),
     [songs, selected, lang],
@@ -105,7 +107,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
     void run('match', picked.filter(matchable), async (s) => ((await api.autoLyrics(s.id)).result.status === 'saved' ? 'ok' : 'skip'))
 
   const translate = () =>
-    void run('translate', picked.filter((s) => translatable(s) && !hasLang(s, lang)), async (s) => {
+    void run('translate', picked.filter((s) => aiOpen(s, lang)), async (s) => {
       const payload = await api.lyrics(s.id)
       const lyrics = buildLyrics(payload, s.duration)
       if (!canTranslate(payload, lyrics, lang)) return 'skip'
@@ -167,7 +169,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
               />
               <button
                 className="btn sm primary"
-                disabled={busy || !llmReady || !picked.some((s) => translatable(s) && !hasLang(s, lang))}
+                disabled={busy || !llmReady || !picked.some((s) => aiOpen(s, lang))}
                 onClick={translate}
               >
                 <Sparkles size={15} /> {t('lyrics.manager.translate', { lang: langName(lang, locale) })}
@@ -234,7 +236,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
                           {s.lyrics.instrumental && <span className="chip">{t('lyrics.panel.instrumental')}</span>}
                           {s.lyrics.romaji && <span className="chip">{t('lyrics.panel.romaji')}</span>}
                           {s.translations?.map((tr) => (
-                            <span key={tr.lang} className={'chip' + (tr.lang === lang ? ' accent' : '')} title={langName(tr.lang, locale)}>
+                            <span key={translationKey(tr)} className={'chip' + (tr.lang === lang ? ' accent' : '')} title={translationName(tr, locale)}>
                               {tr.lang === UNKNOWN_LANG ? '?' : tr.lang}
                               {tr.ai && <Sparkles size={11} aria-label={t('lyrics.ai.title')} />}
                             </span>

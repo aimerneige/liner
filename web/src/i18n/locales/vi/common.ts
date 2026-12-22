@@ -87,7 +87,7 @@ export const common = {
     uploadedCover: 'Album này có bìa đã tải lên; hãy xóa nó trước',
     noCoverMatch: 'Không tìm thấy bìa chắc chắn khớp với album này',
     songMarked: 'Bài hát này được đánh dấu là nhạc không lời hoặc karaoke; bỏ đánh dấu để thêm lời',
-    lyricsChanged: 'Lời bài hát đã thay đổi hoặc ngôn ngữ này đã có bản dịch',
+    lyricsChanged: 'Lời bài hát đã thay đổi hoặc ngôn ngữ này đã có bản dịch AI',
     sessionExpired: 'Phiên đăng nhập đã hết hạn; vui lòng đăng nhập lại',
     noUser: 'Không có người dùng này',
     tagsAlreadySplit: 'Thẻ của tệp đã ghi rõ nghệ sĩ của album này',

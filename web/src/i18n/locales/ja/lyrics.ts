@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'プロンプトを任意の AI に送り、[番号] 付きの返答全体をここに貼り付けてください。',
     apply: '入力',
     invalid: '{count} 行の訳が必要です。[1] から順に番号を付け、各行に訳を入れてください。',
-    conflict: '歌詞が変更されたか、この言語の訳詞がすでにあります。歌詞を再読み込みしてください。',
+    conflict: '歌詞が変更されたか、この言語の AI 訳詞がすでにあります。歌詞を再読み込みしてください。',
     notConfigured: 'AI 翻訳用の言語モデルがまだ設定されていません。',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: '{lang}の訳詞を削除',
     unknown: '不明な言語',
     unknownHint: '訳詞の言語を選ぶと、リスナーは自分の読める訳詞を表示できます。',
-    exists: '訳詞あり',
+    exists: 'AI 訳詞あり',
     show: '訳詞の言語',
     showing: '表示中：{lang}',
     none: 'この曲には訳詞がありません',

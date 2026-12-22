@@ -11,7 +11,7 @@ import { fmtTime } from '../../lib/format'
 import { markSongKind, songKindLabel } from '../../lib/songKind'
 import { canTranslateLyrics, lineAlignedLRC, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
-import { TRANSLATION_LANGS, langName } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName, translationKey, translationName } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
 import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
@@ -154,7 +154,7 @@ function columnsOf(payload: LyricsPayload, base: Lyrics, duration: number): Colu
   })
 }
 
-/** The lyric line by line, a column per translation; AI fills a column to check before saving. */
+/** The lyric line by line, a column per translation; AI fills its own column, beside people's, to check before saving. */
 function LineEditor({ song, payload, onSaved, onDirty }: {
   song: Song
   payload: LyricsPayload
@@ -165,7 +165,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   const base = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
   const [cols, setCols] = useState<Column[]>(() => (base ? columnsOf(payload, base, song.duration) : []))
   const [removed, setRemoved] = useState(false)
-  const [target, setTarget] = useState(() => [locale, 'en', ...TRANSLATION_LANGS].find((l) => !payload.translations?.some((tr) => tr.lang === l)) ?? 'en')
+  const [target, setTarget] = useState(() => [locale, 'en', ...TRANSLATION_LANGS].find((l) => !payload.translations?.some((tr) => tr.ai && tr.lang === l)) ?? 'en')
   const [busy, setBusy] = useState<'ai' | 'save' | null>(null)
   const [error, setError] = useState('')
   const [manual, setManual] = useState(false)
@@ -179,20 +179,23 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   if (!base) return <div className="empty">{t('lyrics.editor.noLines')}</div>
   const lyrics = base
   const offset = lyricOffset(payload, lyrics)
-  const has = (lang: string) => cols.some((c) => c.lang === lang)
+  const has = (lang: string, ai: boolean) => cols.some((c) => c.lang === lang && c.ai === ai)
   const langs = TRANSLATION_LANGS.includes(target) ? TRANSLATION_LANGS : [target, ...TRANSLATION_LANGS]
 
-  const setCell = (lang: string, i: number, text: string) =>
-    setCols((list) => list.map((c) => (c.lang === lang ? { ...c, changed: true, cells: c.cells.map((x, j) => (j === i ? text : x)) } : c)))
+  const setCell = (col: Column, i: number, text: string) =>
+    setCols((list) => list.map((c) => (translationKey(c) === translationKey(col) ? { ...c, changed: true, cells: c.cells.map((x, j) => (j === i ? text : x)) } : c)))
   /** a new or re-translated column, not saved yet */
   const fill = (lang: string, cells: string[], ai: boolean) =>
     setCols((list) => {
       const col = { lang, cells, ai, changed: true }
-      return has(lang) ? list.map((c) => (c.lang === lang ? col : c)) : [...list, col]
+      if (list.some((c) => translationKey(c) === translationKey(col))) return list.map((c) => (translationKey(c) === translationKey(col) ? col : c))
+      // AI's goes right after people's in the same language
+      const at = list.findIndex((c) => c.lang === lang) + 1 || list.length
+      return ai ? [...list.slice(0, at), col, ...list.slice(at)] : [...list, col]
     })
 
   const ask = async (text?: string) => {
-    if (has(target) && !(await confirmDialog(t('lyrics.editor.replaceColumn', { lang: langName(target, locale) })))) return
+    if (has(target, true) && !(await confirmDialog(t('lyrics.editor.replaceColumn', { lang: translationName({ lang: target, ai: true }, locale) })))) return
     setBusy('ai')
     setError('')
     try {
@@ -258,7 +261,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
           aria-label={t('lyrics.translations.add')}
           disabled={busy === 'save'}
           display={<><Plus size={14} /> {t('lyrics.translations.add')}</>}
-          options={TRANSLATION_LANGS.filter((l) => !has(l)).map((l) => ({ value: l, label: langName(l, locale) }))}
+          options={TRANSLATION_LANGS.filter((l) => !has(l, false)).map((l) => ({ value: l, label: langName(l, locale) }))}
           onChange={(lang) => fill(lang, lyrics.lines.map(() => ''), false)}
         />
         {canAI && (
@@ -268,7 +271,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
               value={target}
               aria-label={t('lyrics.ai.target')}
               onChange={setTarget}
-              options={langs.map((l) => ({ value: l, label: has(l) ? `${langName(l, locale)} · ${t('lyrics.translations.exists')}` : langName(l, locale), text: langName(l, locale) }))}
+              options={langs.map((l) => ({ value: l, label: has(l, true) ? `${langName(l, locale)} · ${t('lyrics.translations.exists')}` : langName(l, locale), text: langName(l, locale) }))}
             />
             <button className="btn sm" disabled={!!busy} onClick={() => void ask()}>
               {busy === 'ai' ? <span className="spinner" /> : <Sparkles size={14} />} {t('lyrics.ai.run')}
@@ -307,14 +310,14 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
               <th className="le-time" />
               <th>{t('lyrics.panel.lyricsLabel')}</th>
               {cols.map((c) => (
-                <th key={c.lang}>
+                <th key={translationKey(c)}>
                   <span className="le-col-head">
                     {langName(c.lang, locale)}
                     {c.ai && <span className="chip accent">{t('lyrics.ai.title')}</span>}
                     {c.changed && <span className="le-dot" aria-label={t('lyrics.editor.unsaved')} />}
                     <span className="spacer" />
-                    <button className="icon-btn sm" aria-label={t('lyrics.translations.remove', { lang: langName(c.lang, locale) })}
-                      title={t('lyrics.translations.remove', { lang: langName(c.lang, locale) })}
+                    <button className="icon-btn sm" aria-label={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
+                      title={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
                       onClick={() => {
                         setCols((list) => list.filter((x) => x !== c))
                         if (c.content) setRemoved(true)
@@ -340,10 +343,10 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
                   {l.romanization && <small>{l.romanization}</small>}
                 </td>
                 {cols.map((c) => (
-                  <td key={c.lang}>
+                  <td key={translationKey(c)}>
                     <input className="le-cell" value={c.cells[i]} spellCheck={false} lang={c.lang}
-                      aria-label={`${langName(c.lang, locale)} ${i + 1}`}
-                      onChange={(e) => setCell(c.lang, i, e.target.value)} />
+                      aria-label={`${translationName(c, locale)} ${i + 1}`}
+                      onChange={(e) => setCell(c, i, e.target.value)} />
                   </td>
                 ))}
               </tr>

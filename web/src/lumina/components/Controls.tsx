@@ -1,6 +1,7 @@
 // Ported from lumina-lyrics/src/components/Controls.tsx; playback, volume and
 // the queue come from Liner's player store.
 import { useRef, useState, type CSSProperties } from 'react'
+import { Sparkles } from 'lucide-react'
 import { engine } from '../core/engine'
 import { useFrame, findLineIndex } from '../core/hooks'
 import { currentOffsetMs, useStore } from '../core/store'
@@ -231,6 +232,7 @@ export function Controls({
               aria-label={t('lyrics.translations.switch', { lang: translations.name })}
             >
               {translations.shown?.lang}
+              {translations.shown?.ai && <Sparkles size={11} aria-hidden />}
             </button>
           )}
           <button

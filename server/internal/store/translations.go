@@ -59,3 +59,43 @@ func migrateLyricTranslations(db *gorm.DB) error {
 	}
 	return db.Exec("ALTER TABLE lyrics DROP COLUMN translation").Error
 }
+
+// splitAITranslations makes "ai" part of the primary key of a
+// lyric_translations table from when a language had one translation, written by
+// people or by AI. AutoMigrate never changes a primary key.
+func splitAITranslations(db *gorm.DB) error {
+	const table = "lyric_translations"
+	m := db.Migrator()
+	if !m.HasTable(table) {
+		return nil
+	}
+	cols, err := m.ColumnTypes(table)
+	if err != nil {
+		return err
+	}
+	for _, c := range cols {
+		if pk, ok := c.PrimaryKey(); c.Name() == "ai" && ok && pk {
+			return nil
+		}
+	}
+	switch db.Name() {
+	case "mysql":
+		return db.Exec("ALTER TABLE " + table + " DROP PRIMARY KEY, ADD PRIMARY KEY (song_id, lang, ai)").Error
+	case "postgres":
+		return db.Exec("ALTER TABLE " + table + " DROP CONSTRAINT " + table + "_pkey, ADD PRIMARY KEY (song_id, lang, ai)").Error
+	}
+	// SQLite cannot change a primary key: copy the rows into a new table
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("ALTER TABLE " + table + " RENAME TO " + table + "_old").Error; err != nil {
+			return err
+		}
+		if err := tx.Migrator().CreateTable(&LyricTranslation{}); err != nil {
+			return err
+		}
+		const cols = "song_id, lang, content, ai, updated_at, updated_by"
+		if err := tx.Exec("INSERT INTO " + table + " (" + cols + ") SELECT " + cols + " FROM " + table + "_old").Error; err != nil {
+			return err
+		}
+		return tx.Exec("DROP TABLE " + table + "_old").Error
+	})
+}

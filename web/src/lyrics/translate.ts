@@ -12,7 +12,7 @@ export const useTranslating = (id?: string) => useJobs((s) => !!id && s.pending.
 /**
  * Translate the song's lyric into `target` with the server's LLM and save it
  * beside its other translations. The server refuses (409) if the lyric changed
- * or the language was translated meanwhile.
+ * or AI's translation into the language was saved meanwhile.
  */
 export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, target: string, signal?: AbortSignal) {
   if (!useUI.getState().me?.canEdit || !canTranslate(source, lyrics, target) || useJobs.getState().pending.has(id)) return

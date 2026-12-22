@@ -13,7 +13,7 @@ export const lyrics = {
     paste: 'Kirim prompt ke AI mana pun lalu tempel seluruh balasannya di sini, termasuk [nomor]-nya.',
     apply: 'Isi',
     invalid: 'Diharapkan {count} baris. Beri nomor setiap baris berurutan mulai [1] dan sertakan terjemahan di setiap baris.',
-    conflict: 'Liriknya berubah atau bahasa ini sudah diterjemahkan. Muat ulang liriknya.',
+    conflict: 'Liriknya berubah atau bahasa ini sudah punya terjemahan AI. Muat ulang liriknya.',
     notConfigured: 'Belum ada LLM yang diatur untuk terjemahan AI.',
   },
 
@@ -23,7 +23,7 @@ export const lyrics = {
     remove: 'Hapus terjemahan {lang}',
     unknown: 'Bahasa tidak dikenal',
     unknownHint: 'Pilih bahasa terjemahan ini agar pendengar melihat terjemahan yang bisa mereka baca.',
-    exists: 'sudah diterjemahkan',
+    exists: 'sudah ada terjemahan AI',
     show: 'Bahasa terjemahan',
     showing: 'Menampilkan {lang}',
     none: 'Lagu ini tidak punya terjemahan',

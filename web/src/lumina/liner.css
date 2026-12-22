@@ -264,6 +264,10 @@ button.chip {
 }
 /* the shown translation's language, beside the translation toggle */
 .ib.tr-lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   width: auto;
   min-width: 34px;
   padding: 0 8px;
