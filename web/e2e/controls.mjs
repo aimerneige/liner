@@ -64,14 +64,13 @@ await step('confirm', async () => {
   await modal.waitFor()
   await modal.locator('.btn:has-text("取消")').click()
   await modal.waitFor({ state: 'detached' })
-  const disc = page.locator('.field:has-text("光盘类型") .ui-select').first()
-  if (await disc.count()) {
-    await disc.scrollIntoViewIfNeeded()
-    await disc.click()
-    await pop.waitFor()
-    await shot('select-editor')
-    await page.keyboard.press('Escape')
-  }
+  // the label numbers the discs when there are several
+  const disc = page.locator('.field:text-matches("^(光盘|DISC \\d+ )类型") .ui-select').first()
+  await disc.scrollIntoViewIfNeeded()
+  await disc.click()
+  await pop.waitFor()
+  await shot('select-editor')
+  await page.keyboard.press('Escape')
 })
 
 await finish()

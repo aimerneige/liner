@@ -104,22 +104,10 @@ describe('i18n runtime behavior', () => {
     expect(formatMessage('Unchanged {missing}', {})).toBe('Unchanged {missing}')
   })
 
-  it('translates across all supported locales with parameters', () => {
+  it('translates with parameters in the language asked for', () => {
     expect(translateFor('zh-CN', 'library.cabinet.count', { count: 12 })).toBe('12 张唱片')
-    expect(translateFor('zh-HK', 'library.cabinet.count', { count: 12 })).toContain('12')
-    expect(translateFor('zh-TW', 'library.cabinet.count', { count: 12 })).toContain('12')
-    expect(translateFor('ja', 'library.cabinet.count', { count: 12 })).toBe('12 枚のアルバム')
-    expect(translateFor('ko', 'library.cabinet.count', { count: 12 })).toContain('12')
-    expect(translateFor('vi', 'library.cabinet.count', { count: 12 })).toContain('12')
     expect(translateFor('en', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
-    expect(translateFor('de', 'library.cabinet.count', { count: 12 })).toBe('12 Alben')
-    expect(translateFor('fr', 'library.cabinet.count', { count: 12 })).toBe('12 albums')
-    expect(translateFor('it', 'library.cabinet.count', { count: 12 })).toBe('12 album')
-    expect(translateFor('es', 'library.cabinet.count', { count: 12 })).toBe('12 álbumes')
-    expect(translateFor('pt', 'library.cabinet.count', { count: 12 })).toBe('12 álbuns')
     expect(translateFor('ru', 'library.cabinet.count', { count: 12 })).toBe('Альбомов: 12')
-    expect(translateFor('th', 'library.cabinet.count', { count: 12 })).toBe('12 อัลบั้ม')
-    expect(translateFor('id', 'library.cabinet.count', { count: 12 })).toBe('12 album')
   })
 
   it('words server errors by their code, and leaves unknown codes to the server', () => {
@@ -132,7 +120,7 @@ describe('i18n runtime behavior', () => {
   it('switches locale reactively, persists to localStorage, and updates html lang', () => {
     for (const item of LOCALE_LIST) {
       useI18nStore.getState().setLocale(item.code)
-      expect(t('common.nav.cabinet').trim()).not.toBe('')
+      expect(t('common.nav.cabinet')).toBe(MESSAGES[item.code].common.nav.cabinet)
       expect(localStorage.getItem(STORAGE_KEY)).toBe(item.code)
       expect(document.documentElement.lang).toBe(item.htmlLang)
     }

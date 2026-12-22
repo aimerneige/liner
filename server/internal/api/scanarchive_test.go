@@ -180,3 +180,38 @@ func TestScanArchiveGivesUp(t *testing.T) {
 		t.Errorf("job %+v, asked %d times", j, asked)
 	}
 }
+
+func TestStopScanArchive(t *testing.T) {
+	old := scanGapLibrary
+	scanGapLibrary = time.Hour // the job waits before its second request
+	t.Cleanup(func() { scanGapLibrary = old })
+	s, r := testServer(t)
+	s.cfg.EnableReleaseLookup, s.cfg.EnableScanArchive = true, true
+	r.POST("/settings/scan-archive", s.archiveLibrary)
+	r.DELETE("/scan-archive/job", s.stopArchive)
+	if w := do(r, "DELETE", "/scan-archive/job", ""); w.Code != 200 || w.Body.String() != `{"job":null}` {
+		t.Fatalf("nothing to stop: %d %s", w.Code, w.Body)
+	}
+	const id = "00000000-0000-4000-8000-000000000001"
+	asked := make(chan string, 10)
+	caa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked <- r.URL.Path
+		fmt.Fprintf(w, `{"images":[{"image":"http://x/release/%s/12.jpg","types":["Front"]}]}`, id)
+	}))
+	t.Cleanup(caa.Close)
+	s.releases.Archive = caa.URL
+	s.db.Create(&store.AlbumMeta{AlbumID: "al", ReleaseID: id})
+	if w := do(r, "POST", "/settings/scan-archive", ""); w.Code != http.StatusAccepted {
+		t.Fatalf("start: %d %s", w.Code, w.Body)
+	}
+	<-asked
+	if w := do(r, "DELETE", "/scan-archive/job", ""); w.Code != 200 {
+		t.Fatalf("stop: %d %s", w.Code, w.Body)
+	}
+	if j := waitScanJob(t, s); !j.Stopped || j.Error != "" || j.Saved != 0 {
+		t.Errorf("job %+v", j)
+	}
+	if len(asked) != 0 {
+		t.Errorf("went on to %s", <-asked)
+	}
+}

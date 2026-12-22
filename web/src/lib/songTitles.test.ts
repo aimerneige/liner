@@ -39,6 +39,9 @@ it('nativeTitle does not depend on the language shown', () => {
 it('tidyNames drops what need not be saved', () => {
   expect(tidyNames({ main: 'und', titles: { und: ' One ', en: ' ', ja: ' いち ' } }, 'One')).toEqual({ main: '', titles: { ja: 'いち' } })
   expect(sameNames(tidyNames({ main: 'en', titles: { ja: 'b', en: 'a' } }, 'x'), tidyNames({ main: 'en', titles: { en: 'a', ja: 'b' } }, 'x'))).toBe(true)
+  const saved = { main: 'en', titles: { en: 'a', ja: 'b' } }
+  expect(sameNames(saved, { ...saved, main: 'ja' })).toBe(false)
+  expect(sameNames(saved, { ...saved, titles: { en: 'a', ja: 'c' } })).toBe(false)
 })
 
 it('parseTitleList reads copied tracklists', () => {

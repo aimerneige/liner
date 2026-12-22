@@ -2,8 +2,10 @@ package store
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -81,8 +83,10 @@ func TestMoveBlobsToFiles(t *testing.T) {
 	if db.Migrator().HasTable("asset_blobs") || db.Migrator().HasColumn(&RemoteImage{}, "data") {
 		t.Error("picture data is still in the database")
 	}
-	if st, err := os.Stat(path); err != nil || st.Size() > 1<<20 {
-		t.Errorf("the database was not shrunk: %v %v", st.Size(), err)
+	if st, err := os.Stat(path); err != nil {
+		t.Error(err)
+	} else if st.Size() > 1<<20 {
+		t.Errorf("the database was not shrunk: %d bytes", st.Size())
 	}
 	if err := PutImage(db, files.Remote, url, "image/png", []byte("new")); err != nil {
 		t.Error(err)
@@ -95,5 +99,54 @@ func TestFileDirRefusesPaths(t *testing.T) {
 		if d.Put(name, nil) == nil {
 			t.Errorf("%q accepted", name)
 		}
+	}
+}
+
+func TestFileDirRemoveFunc(t *testing.T) {
+	d := FileDir(t.TempDir())
+	for _, name := range []string{"aa1-s200", "aa1-w200", "bb2-s64"} {
+		if err := d.Put(name, []byte(name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := d.RemoveFunc(func(name string) bool { return strings.Contains(name, "-s") }); err != nil {
+		t.Fatal(err)
+	}
+	if d.Has("aa1-s200") || d.Has("bb2-s64") || !d.Has("aa1-w200") {
+		t.Error("removed the wrong files")
+	}
+	if err := d.Remove("bb2-s64"); err != nil {
+		t.Errorf("a file already gone: %v", err)
+	}
+}
+
+func TestCachedImageWhoseFileIsGone(t *testing.T) {
+	db := refsDB(t)
+	files, err := OpenFiles(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const url = "https://example.org/a.jpg"
+	if _, _, err := GetImage(db, files.Remote, url); !errors.Is(err, ErrNotCached) {
+		t.Fatalf("never cached: %v", err)
+	}
+	if err := PutImage(db, files.Remote, url, "image/jpeg", []byte("pic")); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().UTC().Add(-48 * time.Hour)
+	db.Model(&RemoteImage{}).Where("url = ?", url).Update("used_at", old)
+	if data, mime, err := GetImage(db, files.Remote, url); err != nil || string(data) != "pic" || mime != "image/jpeg" {
+		t.Fatalf("%q %s %v", data, mime, err)
+	}
+	var row RemoteImage
+	if db.First(&row); !row.UsedAt.After(old.Add(time.Hour)) {
+		t.Errorf("not marked as used: %v", row.UsedAt)
+	}
+	// the cache folder may be emptied at any time
+	if err := files.Remote.RemoveFunc(func(string) bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := GetImage(db, files.Remote, url); !errors.Is(err, ErrNotCached) {
+		t.Fatalf("file gone: %v", err)
 	}
 }

@@ -170,7 +170,7 @@ describe('font ids', () => {
     expect(isCustomFont('srv:Brand Sans')).toBe(true)
     expect(isCustomFont('local:Mine')).toBe(true)
     expect(isCustomFont('sans')).toBe(false)
-    expect(cssFamily('srv:Brand Sans')).toBe(cssFamily('srv:Brand Sans'))
+    expect(cssFamily('srv:Brand Sans')).toBe('liner-font-1ijd0g')
     expect(cssFamily('srv:Brand Sans')).not.toBe(cssFamily('local:Brand Sans'))
     expect(cssFamily('srv:"; }')).toMatch(/^liner-font-[0-9a-z]+$/)
   })

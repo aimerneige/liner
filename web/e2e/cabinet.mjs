@@ -76,7 +76,6 @@ await step('album-page', async () => {
 })
 await step('editor', async () => {
   const edit = page.locator('.album-actions button:has-text("编辑")')
-  if (!(await edit.count())) return
   await edit.click()
   await page.waitForSelector('.editor', { timeout: 10000 })
   await page.waitForTimeout(900)

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"liner/internal/lyrics"
+	"liner/internal/store"
 	"liner/internal/subsonic"
 )
 
@@ -17,7 +18,18 @@ func TestSearchAndAutoAlbumAnnotations(t *testing.T) {
 	s.lyrics.SetNetEase(true)
 	r.GET("/search", s.searchLyrics)
 	r.POST("/albums/:id/auto", s.autoAlbumLyrics)
-	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	r.POST("/songs/:id/auto", s.autoLyrics)
+	r.DELETE("/songs/:id/lyrics", s.deleteLyrics)
+	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch id := r.URL.Query().Get("id"); {
+		case r.URL.Path != "/rest/getSong":
+		case id == "s":
+			io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"s","title":"Song","artist":"Artist","duration":180}}}`)
+			return
+		default:
+			io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"`+id+`","title":"Quite different","artist":"Nobody","duration":60}}}`)
+			return
+		}
 		io.WriteString(w, `{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s","title":"Song","artist":"Artist","duration":180}]}}}`)
 	}))
 	defer nd.Close()
@@ -58,4 +70,39 @@ func TestSearchAndAutoAlbumAnnotations(t *testing.T) {
 	if err != nil || v.Format != "elrc" || v.Source != "lrclib" || v.SourceID != "12" || v.Content != c.Synced || v.Credits != c.Credits || v.Romaji != c.Romaji || len(v.Translations) != 1 || v.Translations[0].Content != c.Translation || v.Translations[0].Lang != "zh-CN" || v.Translations[0].AI {
 		t.Fatalf("stored: %+v, %v", v, err)
 	}
+
+	// one song: kept as it is, unless asked to be replaced
+	auto := func(path, status string) (saved *LyricsView) {
+		t.Helper()
+		var out struct {
+			Result autoResult
+			Lyrics *LyricsView
+		}
+		w := do(r, "POST", path, "")
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || out.Result.Status != status {
+			t.Fatalf("%s: %d %s, want %s", path, w.Code, w.Body, status)
+		}
+		return out.Lyrics
+	}
+	auto("/songs/s/auto", "exists")
+	if v := auto("/songs/s/auto?overwrite=true", "saved"); v == nil || v.Content != c.Synced {
+		t.Errorf("replaced with %+v", v)
+	}
+	if w := do(r, "DELETE", "/songs/s/lyrics", ""); w.Code != 204 {
+		t.Fatalf("delete: %d %s", w.Code, w.Body)
+	}
+	if _, err := s.storedLyrics("s"); err == nil {
+		t.Error("still stored")
+	}
+	var left int64
+	if s.db.Model(&store.LyricTranslation{}).Where("song_id = ?", "s").Count(&left); left != 0 {
+		t.Errorf("%d translations left", left)
+	}
+	auto("/songs/s/auto", "saved")
+	// a doubtful match is not saved, and an instrumental is not asked about
+	if auto("/songs/other/auto", "nomatch"); s.db.Where("song_id = ?", "other").Find(&store.Lyric{}).RowsAffected != 0 {
+		t.Error("saved a doubtful match")
+	}
+	s.db.Create(&store.SongMark{SongID: "karaoke", Kind: store.SongKindAccompaniment})
+	auto("/songs/karaoke/auto?overwrite=true", "skipped")
 }

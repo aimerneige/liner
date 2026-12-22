@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"liner/internal/store"
 )
@@ -276,3 +277,40 @@ func TestAssetCachingAndMissingFile(t *testing.T) {
 }
 
 func assetPath(a *store.Asset) string { return strings.TrimPrefix(assetURL(a.ID), "/api") }
+
+func TestPrepareCopiesFollowsUploads(t *testing.T) {
+	s, _ := testServer(t)
+	const old = "aa1-s200" // from before copies were WebP
+	if err := s.files.Thumbs.Put(old, []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	ready := func(a *store.Asset) {
+		t.Helper()
+		p, _ := copyOf(*a, 256, 0, 1000)
+		for range 500 {
+			if s.files.Thumbs.Has(p.name) {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal("no copy was made")
+	}
+	first := addAsset(t, s, cornerPNG(t, 600, 300, color.Black))
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.PrepareCopies(ctx)
+	}()
+	ready(first)
+	if s.files.Thumbs.Has(old) {
+		t.Error("the old copy is still there")
+	}
+	ready(addAsset(t, s, cornerPNG(t, 500, 400, color.White)))
+	stop()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("did not stop")
+	}
+}

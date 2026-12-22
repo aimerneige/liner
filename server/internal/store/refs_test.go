@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -224,9 +226,28 @@ func TestMetaEdited(t *testing.T) {
 	if metaEdited(AlbumMeta{AlbumID: "A"}) {
 		t.Error("nothing was edited")
 	}
-	for _, m := range []AlbumMeta{{ReleaseDate: "2019-06-19"}, {Year: 2019}, {Digital: true}, {Language: "ja"}} {
-		if !metaEdited(m) {
-			t.Errorf("%+v", m)
+	// every column but the key, the place in the cabinet and who saved it
+	// counts, so that a new one cannot be forgotten
+	other := []string{"AlbumID", "ShelfOrder", "ShelfFlat", "UpdatedAt", "UpdatedBy"}
+	typ := reflect.TypeFor[AlbumMeta]()
+	for i := range typ.NumField() {
+		m := AlbumMeta{AlbumID: "A"}
+		switch f := reflect.ValueOf(&m).Elem().Field(i); f.Kind() {
+		case reflect.String:
+			f.SetString("x")
+		case reflect.Int:
+			f.SetInt(1)
+		case reflect.Bool:
+			f.SetBool(true)
+		case reflect.Pointer:
+			f.Set(reflect.New(f.Type().Elem()))
+		case reflect.Struct:
+			f.Set(reflect.ValueOf(day0))
+		default:
+			t.Fatalf("%s: set a value of this kind", typ.Field(i).Name)
+		}
+		if name := typ.Field(i).Name; metaEdited(m) == slices.Contains(other, name) {
+			t.Errorf("%s: edited = %v", name, metaEdited(m))
 		}
 	}
 }

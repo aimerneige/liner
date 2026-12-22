@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"go.senan.xyz/taglib"
@@ -52,10 +53,8 @@ func TestListNaturalOrder(t *testing.T) {
 		}
 	}
 	want := []string{"1 - a.mp3", "2 - b.flac", "10 - c.wav"}
-	for i := range want {
-		if names[i] != want[i] {
-			t.Fatalf("order = %v", names)
-		}
+	if !slices.Equal(names, want) {
+		t.Fatalf("order = %v", names)
 	}
 }
 

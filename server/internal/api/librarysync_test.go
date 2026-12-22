@@ -157,6 +157,18 @@ func TestLibrarySync(t *testing.T) {
 	on("newer")
 	admin.want(404, "DELETE", "/api/settings/library/links/999", nil)
 
+	// said to be deleted, it is no longer asked about, and its data stays
+	admin.want(400, "POST", "/api/settings/library/dismissed", gin.H{"kind": "album"})
+	if r := admin.want(409, "POST", "/api/settings/library/dismissed", gin.H{"kind": "album", "id": "elsewhere"}); r["code"] == nil {
+		t.Fatalf("%v", r)
+	}
+	admin.want(200, "POST", "/api/settings/library/dismissed", gin.H{"kind": "album", "id": "newer"})
+	r = admin.want(200, "GET", "/api/settings/library", nil)
+	if lost := r["lost"].(map[string]any)["albums"].([]any); len(lost) != 0 {
+		t.Fatalf("%v", lost)
+	}
+	on("newer")
+
 	admin.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
 	login(t, router, "bob", "bob-pass").want(403, "GET", "/api/settings/library", nil)
 }

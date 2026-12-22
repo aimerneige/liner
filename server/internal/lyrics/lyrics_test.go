@@ -1,9 +1,6 @@
 package lyrics
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func TestNormalizeAndSimilarity(t *testing.T) {
 	if got := Normalize("Lemon (feat. Someone) [Remastered]"); got != "lemon" {
@@ -56,7 +53,7 @@ lines:
 	if _, m := lyricsfileToELRC("lines:\n  - start_ms: 0\n    words:\n      - start_ms: 0\n        text: whole line\n"); m {
 		t.Fatal("single word per line is not karaoke timing")
 	}
-	if o, _ := lyricsfileToELRC("not: [yaml"); o != "" || strings.Contains(o, "[") {
+	if o, _ := lyricsfileToELRC("not: [yaml"); o != "" {
 		t.Fatal("invalid yaml should yield empty")
 	}
 }
@@ -95,5 +92,25 @@ func TestNetEaseTiming(t *testing.T) {
 	d := (&neLyric{instrumental: true}).candidate(s)
 	if !d.Instrumental || d.Synced != "" || d.Plain != "" {
 		t.Fatalf("instrumental: %+v", d)
+	}
+}
+
+func TestSimilarityOfPartsAndShortNames(t *testing.T) {
+	for _, c := range []struct {
+		a, b     string
+		min, max float64
+	}{
+		{"", "...", 1, 1}, // nothing left of either
+		{"", "Lemon", 0, 0},
+		{"A", "B", 0, 0},
+		{"Lemon", "ＬＥＭＯＮ!", 1, 1},
+		{"Lemon", "Lemon Tree", 0.6, 0.65}, // contained: by how much of it
+		{"night", "nacht", 0.24, 0.26},     // one pair of letters in four
+	} {
+		for _, got := range []float64{Similarity(c.a, c.b), Similarity(c.b, c.a)} {
+			if got < c.min || got > c.max {
+				t.Errorf("%q and %q: %v", c.a, c.b, got)
+			}
+		}
 	}
 }

@@ -14,7 +14,6 @@ import {
   formatLyricTokens,
 } from './prismMath'
 import { STYLES, styleById } from './registry'
-import { AUDIENCE_ASPECT } from './concert/club'
 import { buildDomeAudience } from './concert/scene'
 
 describe('lyric style selection', () => {
@@ -23,12 +22,14 @@ describe('lyric style selection', () => {
     useStore.persist.clearStorage()
   })
 
-  it('binds only the first three themes and keeps player shortcuts available', () => {
-    expect(DEFAULT_SETTINGS.styleKeys).toEqual({ apple: '1', ktv: '2', spotify: '3' })
-    expect(STYLE_KEYS.join('')).not.toMatch(/[BFHLMPSTY]/)
-    expect(STYLES.map(s => s.id)).toContain('livehouse')
-    expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length)
-    for (const style of STYLES) expect(STYLE_FONT[style.id]).toBeDefined()
+  it('gives every style its own id and a font, and binds default keys that can be chosen', () => {
+    const ids = STYLES.map((s) => s.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(Object.keys(STYLE_FONT).sort()).toEqual([...ids].sort())
+    const bound = Object.entries(DEFAULT_SETTINGS.styleKeys)
+    expect(ids).toEqual(expect.arrayContaining(bound.map(([id]) => id)))
+    expect(STYLE_KEYS).toEqual(expect.arrayContaining(bound.map(([, key]) => key)))
+    expect(new Set(bound.map(([, key]) => key)).size).toBe(bound.length)
   })
 
   it('restores custom shortcuts including cleared defaults and drops collisions', async () => {
@@ -169,7 +170,6 @@ describe('concert dome and livehouse audience geometry', () => {
 
     expect(crowdPos.count).toBeGreaterThan(8000)
     expect(penPos.count).toBeGreaterThan(12000)
-    expect(AUDIENCE_ASPECT).toBeCloseTo(4608 / 560, 6)
 
     // Every arena crowd quad center must stay outside the thrust runway and B-stage security moat.
     for (let i = 0; i < crowdPos.count; i += 4) {

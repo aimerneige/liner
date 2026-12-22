@@ -188,3 +188,28 @@ func TestLyricsLibrary(t *testing.T) {
 		t.Fatalf("one album: %s", w.Body)
 	}
 }
+
+func TestTheLLMCanBeTried(t *testing.T) {
+	s, r := testServer(t)
+	r.POST("/settings/llm/test", s.testLLM)
+	status, content := 200, "OK "+strings.Repeat("x", 100)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": content}}}})
+	}))
+	defer srv.Close()
+	try := func(code int, want string) {
+		t.Helper()
+		if w := do(r, "POST", "/settings/llm/test", ""); w.Code != code || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("got %d %s, want %d %s", w.Code, w.Body, code, want)
+		}
+	}
+	try(409, `"llmNotConfigured"`)
+	s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey = srv.URL, "m", "sk-secret-key"
+	try(200, `"reply":"OK `+strings.Repeat("x", 37)+`"`)
+	status = 500
+	try(502, `"llmFailed"`)
+	// an endpoint that echoes the key does not get it shown
+	status, content = 200, "you sent sk-secret-key"
+	try(502, `"llmFailed"`)
+}

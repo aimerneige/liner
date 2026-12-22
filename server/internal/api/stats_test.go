@@ -6,7 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"liner/internal/config"
 	"liner/internal/store"
+	"liner/internal/subsonic"
 )
 
 func TestPlayThresholds(t *testing.T) {
@@ -179,5 +181,104 @@ func TestLongestStreak(t *testing.T) {
 	days := []statsBucket{{Key: "2026-01-01"}, {Key: "2026-01-02"}, {Key: "2026-01-04"}, {Key: "2026-01-05"}, {Key: "2026-01-06"}}
 	if got := longestStreak(days); got != 3 {
 		t.Fatalf("streak = %d", got)
+	}
+}
+
+func TestStatsOverTheAPI(t *testing.T) {
+	nd := &ndLibrary{
+		albums: []subsonic.Album{
+			{ID: "al1", Name: "Heard", Artist: "Band", ArtistID: "ar1", CoverArt: "c1", Created: "2020-01-01T00:00:00Z"},
+			{ID: "al2", Name: "New", Artist: "Other", ArtistID: "ar2", Created: "2022-01-01T00:00:00Z"},
+			{ID: "al3", Name: "Old", Artist: "Other", ArtistID: "ar2", Created: "2021-01-01T00:00:00Z"},
+			{ID: "x", Name: "[Unknown Album]", Artist: "[Unknown Artist]", ArtistID: "ar3"},
+		},
+		songs: []subsonic.Song{{ID: "s1", AlbumID: "al1", Album: "Heard", Title: "One", Artist: "Band", Track: 1, Duration: 200, Year: 1997, Genre: "Rock"}},
+	}
+	_, h, root := withLibrary(t, nd, config.Config{})
+	end := time.Now().UTC().Add(-time.Minute)
+	root.want(204, "POST", "/api/stats/events", map[string]any{
+		"plays": []map[string]any{{"id": "play-0001", "songId": "s1", "startedAt": end.Add(-200 * time.Second), "endedAt": end, "listened": 200,
+			"endReason": "finished", "source": "cabinet", "title": "what the browser called it"}},
+		"looks": []map[string]any{{"id": "look-0001", "albumId": "al3", "kind": "open", "at": end}},
+	})
+
+	get := func(b *browser, query string) (res statsResult) {
+		t.Helper()
+		w := b.do("GET", "/api/stats"+query, nil)
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &res) != nil {
+			t.Fatalf("stats: %d %s", w.Code, w.Body)
+		}
+		return res
+	}
+	res := get(root, "?tz=Asia/Shanghai")
+	if res.Totals.Plays != 1 || res.Totals.FirstPlay == nil || !res.From.Equal(*res.Totals.FirstPlay) || res.Looks.Opens != 1 {
+		t.Fatalf("%+v %+v", res.Totals, res.Looks)
+	}
+	// the library's names win over the browser's
+	if so := res.Songs[0]; so.Title != "One" || so.AlbumID != "al1" || so.CoverURL == "" || res.Decades[0].Key != "1990" {
+		t.Errorf("song %+v", so)
+	}
+	if ar := res.Artists[0]; ar.ID != "ar1" || ar.Name != "Band" {
+		t.Errorf("artist %+v", ar)
+	}
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	if day := end.Add(-200 * time.Second).In(loc).Format(time.DateOnly); res.Days[0].Key != day {
+		t.Errorf("day %s, want %s", res.Days[0].Key, day)
+	}
+	// ranges, in either form
+	if res := get(root, fmt.Sprintf("?to=%d", end.Add(-time.Hour).Unix())); res.Totals.Plays != 0 || res.Totals.FirstPlay == nil {
+		t.Errorf("before: %+v", res.Totals)
+	}
+	if res := get(root, "?from="+end.Add(-time.Hour).Format(time.RFC3339)); res.Totals.Plays != 1 {
+		t.Errorf("since: %+v", res.Totals)
+	}
+	root.want(400, "GET", "/api/stats?from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z", nil)
+
+	// longest untouched first; Navidrome's stand-in for a missing album is none
+	var dusty struct {
+		Albums        []dustyAlbum
+		Total, Played int
+		Coverage      float64
+	}
+	w := root.do("GET", "/api/stats/dusty", nil)
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &dusty) != nil || len(dusty.Albums) != 3 {
+		t.Fatalf("dusty: %d %s", w.Code, w.Body)
+	}
+	if a := dusty.Albums; a[0].Album.ID != "al3" || a[0].LastLooked == nil || a[1].Album.ID != "al2" || a[2].Album.ID != "al1" || a[2].Plays != 1 {
+		t.Errorf("dusty: %s", w.Body)
+	}
+	if dusty.Total != 3 || dusty.Played != 1 || dusty.Coverage != 0.333 {
+		t.Errorf("dusty: %+v", dusty)
+	}
+	if m := root.want(200, "GET", "/api/stats/dusty?limit=1", nil); len(m["albums"].([]any)) != 1 || m["total"] != 3.0 {
+		t.Errorf("limited: %v", m)
+	}
+
+	// the history is each person's own
+	root.want(201, "POST", "/api/users", map[string]string{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	if res := get(login(t, h, "bob", "bob-pass"), ""); res.Totals.Plays != 0 || res.Totals.FirstPlay != nil || res.Looks.Opens != 0 {
+		t.Errorf("bob sees %+v", res.Totals)
+	}
+	// and does not need Navidrome
+	nd.fail(subsonic.ErrCodeWrongCreds)
+	if res := get(root, ""); res.Totals.Plays != 1 || res.Albums[0].Album.Name != "Heard" {
+		t.Errorf("Navidrome away: %+v", res.Totals)
+	}
+}
+
+func TestParseStatsTime(t *testing.T) {
+	want := time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC)
+	for _, v := range []string{"2026-05-01T12:00:00Z", "2026-05-01T20:00:00+08:00", fmt.Sprint(want.Unix()), fmt.Sprint(want.UnixMilli())} {
+		if got, ok := parseStatsTime(v); !ok || !got.Equal(want) {
+			t.Errorf("%s: %v %v", v, got, ok)
+		}
+	}
+	for _, v := range []string{"", "yesterday", "2026-05-01"} {
+		if got, ok := parseStatsTime(v); ok {
+			t.Errorf("%q: %v", v, got)
+		}
+	}
+	if statsLocation("") != time.UTC || statsLocation("Nowhere/Land") != time.UTC {
+		t.Error("an unknown time zone is UTC")
 	}
 }

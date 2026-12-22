@@ -8,12 +8,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"liner/internal/artistimg"
+	"liner/internal/config"
 	"liner/internal/store"
+	"liner/internal/subsonic"
 )
 
 // fakeDeezer answers the search API and the image CDN, counting requests.
@@ -106,5 +109,34 @@ func TestArtistLookupsAreCachedInDatabase(t *testing.T) {
 	s.db.Model(&store.RemoteImage{}).Count(&n)
 	if n != 0 {
 		t.Fatalf("%d pictures after prune", n)
+	}
+}
+
+func TestFetchArtistImage(t *testing.T) {
+	nd := &ndLibrary{albums: []subsonic.Album{
+		{ID: "a", Name: "The Book", ArtistID: "yo", Artist: "YOASOBI"}, {ID: "b", Name: "Lemon", ArtistID: "ke", Artist: "Kenshi"}}}
+	s, _, root := withLibrary(t, nd, config.Config{MaxUploadMB: 1})
+	root.want(501, "POST", "/api/artists/yo/image/fetch", nil) // turned off
+	fakeDeezer(t, s)
+
+	m := root.want(200, "GET", "/api/artists/yo/image/candidates", nil)
+	cs := m["candidates"].([]any)
+	if m["name"] != "YOASOBI" || len(cs) != 1 || !strings.HasPrefix(cs[0].(map[string]any)["thumb"].(string), "/api/artist-images/remote?u=") {
+		t.Fatalf("%v", m)
+	}
+	if m := root.want(201, "POST", "/api/artists/yo/image/fetch", nil); m["imageSource"] != "deezer" || m["width"] != 4.0 {
+		t.Fatalf("%v", m)
+	}
+	// Deezer only knows somebody else: nobody is given their picture unasked
+	if m := root.want(404, "POST", "/api/artists/ke/image/fetch", nil); m["code"] != "noExactArtist" {
+		t.Fatalf("%v", m)
+	}
+	root.want(502, "POST", "/api/artists/ke/image/fetch", map[string]string{"url": "https://evil.example/x.jpg"})
+	picked := map[string]string{"url": "https://e-cdns-images.dzcdn.net/images/artist/abc/1000x1000.jpg"}
+	root.want(201, "POST", "/api/artists/ke/image/fetch", picked)
+	root.want(201, "POST", "/api/artists/ke/image/fetch", picked) // in place of the first
+	var n int64
+	if s.db.Model(&store.Asset{}).Where("kind = ? AND source = ?", store.KindArtist, "deezer").Count(&n); n != 2 {
+		t.Errorf("%d pictures of two artists", n)
 	}
 }

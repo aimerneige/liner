@@ -1,0 +1,254 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Song } from '../api/client'
+
+const { engine } = vi.hoisted(() => {
+  class FakeAudio extends EventTarget {
+    src = ''
+    currentTime = 0
+    duration = NaN
+    paused = true
+    error: { code: number } | null = null
+    getAttribute() {
+      return this.src || null
+    }
+    removeAttribute() {
+      this.src = ''
+    }
+    load() {}
+  }
+  const audio = new FakeAudio()
+  const set = (paused: boolean) => {
+    audio.paused = paused
+    audio.dispatchEvent(new Event(paused ? 'pause' : 'play'))
+  }
+  return {
+    engine: {
+      audio,
+      karaoke: false,
+      play: vi.fn(async () => set(false)),
+      pause: vi.fn(() => set(true)),
+      toggle: vi.fn(() => set(!audio.paused)),
+      seek: vi.fn((t: number) => {
+        audio.currentTime = t
+      }),
+      setVolume: vi.fn(),
+      setAccompaniment: vi.fn(),
+    },
+  }
+})
+vi.mock('../audio/engine', () => ({ engine }))
+
+import { useUI } from './ui'
+import { usePlayer } from './player'
+
+const song = (id: string, more: Partial<Song> = {}): Song => ({
+  id, title: 'T' + id, album: 'Al', albumId: 'al', artist: 'A', track: 1, discNumber: 1, duration: 200, coverUrl: '', starred: false, hasLyrics: false, ...more,
+}) as Song
+const songs = (ids: string) => [...ids].map((id) => song(id))
+
+const P = () => usePlayer.getState()
+const ids = () => P().queue.map((s) => s.id).join('')
+const now = () => P().current()?.id
+/** the requests made to a path, the answers all being "nothing there" */
+const fetched = vi.fn(async (url: string) => (url.includes('/scrobble') ? new Response(null, { status: 204 }) : new Response('{"found":false}')))
+const scrobbles = () => fetched.mock.calls.map(([url]) => url).filter((url) => url.includes('submission=true'))
+const settled = () => vi.waitFor(() => expect([P().lyricsStatus, P().accompanimentStatus]).toEqual(['none', 'none']))
+const fire = (name: string) => engine.audio.dispatchEvent(new Event(name))
+/** the song sounds for this long, a second at a time */
+const listen = (seconds: number) => {
+  for (let i = 0; i < seconds; i++) {
+    engine.audio.currentTime++
+    fire('timeupdate')
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetched)
+})
+afterEach(async () => {
+  P().clear()
+  usePlayer.setState({ repeat: 'off' })
+  engine.audio.currentTime = 0
+  fire('timeupdate')
+  engine.audio.error = null
+  useUI.setState({ toasts: [] })
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  fetched.mockClear()
+})
+
+describe('play queue', () => {
+  it('plays from the chosen song and puts songs next or last', async () => {
+    P().playList(songs('abc'), 1, { source: 'album' })
+    expect([ids(), now(), P().playing, P().source]).toEqual(['abc', 'b', true, 'album'])
+    expect(engine.audio.src).toContain('b')
+    await settled()
+    P().playNext(songs('xy'))
+    P().enqueue(songs('z'))
+    expect([ids(), now()]).toEqual(['abxycz', 'b'])
+  })
+
+  it('starts playing what is added to an empty queue', () => {
+    P().enqueue(songs('ab'))
+    expect([ids(), now(), P().playing]).toEqual(['ab', 'a', true])
+    P().playList([])
+    expect(ids()).toBe('ab')
+  })
+
+  it('goes on at the end of a song as repeat says', () => {
+    P().playList(songs('ab'))
+    fire('ended')
+    expect(now()).toBe('b')
+    fire('ended') // the last one: stop there
+    expect([now(), P().playing]).toEqual(['b', false])
+
+    P().cycleRepeat()
+    expect(P().repeat).toBe('all')
+    fire('ended')
+    expect(now()).toBe('a')
+
+    P().cycleRepeat()
+    expect(P().repeat).toBe('one')
+    engine.audio.currentTime = 199
+    fire('ended')
+    expect([now(), engine.audio.currentTime]).toEqual(['a', 0])
+    P().next() // asked for by hand
+    expect(now()).toBe('b')
+    P().cycleRepeat()
+    expect(P().repeat).toBe('off')
+    P().next()
+    expect(now()).toBe('a')
+  })
+
+  it('goes back to the start of the song first, then to the one before', () => {
+    P().playList(songs('abc'), 1)
+    engine.audio.currentTime = 10
+    P().prev()
+    expect([now(), engine.audio.currentTime]).toEqual(['b', 0])
+    P().prev()
+    expect(now()).toBe('a')
+    P().prev()
+    expect(now()).toBe('c')
+  })
+
+  it('keeps the song playing when others are removed, and moves on when it is', () => {
+    P().playList(songs('abcd'), 2)
+    P().removeAt(0)
+    expect([ids(), now()]).toEqual(['bcd', 'c'])
+    P().removeAt(2)
+    expect([ids(), now()]).toEqual(['bc', 'c'])
+    P().removeAt(1)
+    expect([ids(), now(), P().playing]).toEqual(['b', 'b', true])
+    P().removeAt(0)
+    expect([now(), P().playing, engine.audio.src]).toEqual([undefined, false, ''])
+  })
+
+  it('shuffles around the current song and puts the order back', async () => {
+    P().playList(songs('abcdef'), 2)
+    await settled() // which replaced the song by one with more details
+    P().toggleShuffle()
+    expect([now(), P().index, [...ids()].sort().join('')]).toEqual(['c', 0, 'abcdef'])
+    P().patchSong('c', { title: 'new' })
+    P().toggleShuffle()
+    expect([ids(), now(), P().index, P().current()?.title]).toEqual(['abcdef', 'c', 2, 'new'])
+  })
+
+  it('starts a shuffled list with the song asked for', () => {
+    P().playList(songs('abcd'), 3, { shuffle: true })
+    expect([now(), P().index, ids().length]).toEqual(['d', 0, 4])
+    P().toggleShuffle()
+    expect([ids(), P().index]).toEqual(['abcd', 3])
+  })
+
+  it('takes over new titles without starting the song again', () => {
+    P().playList(songs('ab'))
+    const { queue } = P()
+    engine.play.mockClear()
+    P().syncSongDetails([song('a', { artist: 'Elsewhere' }), song('x')])
+    expect(P().queue).toBe(queue) // nothing shown has changed
+    P().syncSongDetails([song('a', { title: 'New', artist: 'Elsewhere' })])
+    expect(P().current()).toMatchObject({ title: 'New', artist: 'A' })
+    expect(engine.play).not.toHaveBeenCalled()
+  })
+
+  it('puts an ejected disc back when playback goes on', () => {
+    P().playList(songs('ab'))
+    engine.audio.currentTime = 50
+    P().eject()
+    expect([P().ejected, P().playing, now(), engine.audio.currentTime]).toEqual([true, false, 'a', 0])
+    P().toggle()
+    expect([P().ejected, P().playing]).toEqual([false, true])
+  })
+})
+
+describe('what is kept for the next visit', () => {
+  const kept = () => JSON.parse(localStorage.getItem('liner.player')!)
+
+  it('is the queue, the place in it, volume and repeat', () => {
+    P().playList(songs('abc'), 1)
+    P().setVolume(7)
+    expect(P().volume).toBe(1)
+    P().setVolume(0.5)
+    P().cycleRepeat()
+    expect(kept()).toMatchObject({ index: 1, volume: 0.5, repeat: 'all' })
+    expect(kept().queue.map((s: Song) => s.id)).toEqual(['a', 'b', 'c'])
+    P().setVolume(1)
+  })
+
+  it('is the part around the current song of a very long queue', () => {
+    P().playList(Array.from({ length: 1200 }, (_, i) => song(`s${i}`)), 700)
+    const { queue, index } = kept()
+    expect([queue.length, queue[index].id, queue[0].id]).toEqual([500, 's700', 's600'])
+  })
+})
+
+describe('playback', () => {
+  it('counts a song as played after half of it, once', () => {
+    P().playList([song('a', { duration: 20 }), song('b', { duration: 1000 })])
+    listen(9)
+    expect(scrobbles()).toHaveLength(0)
+    engine.audio.currentTime += 100 // skipping ahead is not listening
+    fire('timeupdate')
+    expect(scrobbles()).toHaveLength(0)
+    listen(5)
+    expect(scrobbles()).toEqual(['/api/songs/a/scrobble?submission=true'])
+
+    P().next()
+    listen(239)
+    expect(scrobbles()).toHaveLength(1)
+    listen(2) // four minutes are enough of a long one
+    expect(scrobbles()).toHaveLength(2)
+  })
+
+  it('plays a file the browser cannot decode as FLAC from the same place, then gives up', () => {
+    P().playList([song('alac')])
+    engine.audio.currentTime = 42
+    engine.audio.error = { code: 3 }
+    fire('error')
+    expect(engine.audio.src).toContain('format=flac')
+    engine.audio.currentTime = 0
+    fire('loadedmetadata')
+    expect(engine.audio.currentTime).toBe(42)
+    expect(useUI.getState().toasts).toHaveLength(0)
+
+    fire('error')
+    expect(P().playing).toBe(false)
+    expect(useUI.getState().toasts).toMatchObject([{ kind: 'error', text: expect.stringContaining('Talac') }])
+  })
+
+  it('says when lyrics could not be loaded, and ignores answers for a song left behind', async () => {
+    let answerA = (_: Response) => {}
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url === '/api/songs/a/lyrics') return new Promise<Response>((resolve) => (answerA = resolve))
+      if (url === '/api/songs/b/lyrics') return Promise.resolve(new Response('{}', { status: 500 }))
+      return fetched(url)
+    })
+    P().playList(songs('ab'))
+    expect(P().lyricsStatus).toBe('loading')
+    P().next()
+    await vi.waitFor(() => expect(P().lyricsStatus).toBe('error'))
+    answerA(new Response('{"found":true,"content":"[00:01.00]la"}'))
+    await new Promise((r) => setTimeout(r))
+    expect([P().lyricsStatus, P().lyrics]).toEqual(['error', undefined])
+  })
+})

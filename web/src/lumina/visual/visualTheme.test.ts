@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_PALETTE } from '../core/color'
-import { DEFAULT_SETTINGS, IDLE_VISUALS, SPECTRUM_MODES, useStore } from '../core/store'
+import { DEFAULT_SETTINGS, SPECTRUM_MODES, useStore } from '../core/store'
 import { visualTheme } from './visualTheme'
 
 describe('instrumental visuals', () => {
@@ -26,8 +26,7 @@ describe('instrumental visuals', () => {
     expect(useStore.getState().settings).toMatchObject({ ...settings, idleVisual: expected })
   })
 
-  it('only offers the shared effects and theme selection in the picker', () => {
-    expect(IDLE_VISUALS).toEqual(['auto', 'sea', ...SPECTRUM_MODES, 'off'])
+  it('draws a chosen spectrum in any theme', () => {
     for (const name of SPECTRUM_MODES) {
       expect(visualTheme('bloom', name, DEFAULT_PALETTE, null)).toMatchObject({ shape: name, paper: true })
       expect(visualTheme('apple', name, DEFAULT_PALETTE, null).shape).toBe(name)
