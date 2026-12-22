@@ -1,0 +1,133 @@
+# Builds the desktop client for every system and runs what was built.
+# A tag like v1.2.3 also makes a draft release with the installers; look it
+# over on GitHub and publish it there.
+name: Desktop
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm test && npm run build
+        working-directory: web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: web/dist
+          retention-days: 1
+
+  # each on its own kind of machine, so that the result can be tried there
+  package:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows-x64, os: windows-2025, args: --win --x64 }
+          - { name: macOS-arm64, os: macos-15, args: --mac --arm64 }
+          - { name: macOS-x64, os: macos-15-intel, args: --mac --x64 }
+          - { name: Linux-x64, os: ubuntu-24.04, args: --linux --x64 }
+          - { name: Linux-arm64, os: ubuntu-24.04-arm, args: --linux --arm64 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web/dist
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: npm ci && npm run typecheck
+      - name: Test the parts that depend on the system
+        run: go test ./internal/desktop ./internal/tagfile
+        working-directory: server
+      - name: Package
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: npm run package -- ${{ matrix.args }} ${TAG:+-c.extraMetadata.version=${TAG#v}}
+      # installed as people do it; Linux in bare containers, as the runner has
+      # libraries that a package may forget to ask for
+      - name: Install and try it (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          for installer in release/Liner-*.exe; do MSYS_NO_PATHCONV=1 "./$installer" /S; done
+          node test/smoke.mjs "$LOCALAPPDATA/Programs/Liner/Liner.exe" smoke
+      - name: Install and try it (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/liner release/Liner-*.dmg
+          cp -R /tmp/liner/Liner.app /Applications/
+          node test/smoke.mjs /Applications/Liner.app/Contents/MacOS/Liner smoke
+      - name: Install and try it (Debian)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --init --ipc=host -v "$PWD/..:/liner" -w /liner/desktop node:24-bookworm-slim sh -c '
+            apt-get update -qq && apt-get install -y -qq procps xvfb xauth ./release/Liner-*.deb >/dev/null &&
+            xvfb-run -a -s "-screen 0 1400x900x24" node test/smoke.mjs /opt/Liner/liner smoke/deb'
+      - name: Install and try it (Fedora)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --init --ipc=host -v "$PWD/..:/liner" -w /liner/desktop fedora:43 sh -c '
+            dnf install -y -q nodejs procps-ng xorg-x11-server-Xvfb xauth ./release/Liner-*.rpm &&
+            xvfb-run -a -s "-screen 0 1400x900x24" node test/smoke.mjs /opt/Liner/liner smoke/rpm'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: desktop/smoke
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Liner-${{ matrix.name }}
+          path: |
+            desktop/release/Liner-*.exe
+            desktop/release/Liner-*.dmg
+            desktop/release/Liner-*.deb
+            desktop/release/Liner-*.rpm
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Liner-*
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" files/* --draft --generate-notes
