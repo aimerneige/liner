@@ -11,8 +11,6 @@ export const tags = {
   songCount: '{count} 曲',
   emptyFolder: 'このフォルダは空です。',
   tools: {
-    batch: '一括入力',
-    batchCount: '一括入力（{count}）',
     encoding: '文字化けを修復',
     filename: 'ファイル名から取得',
     reload: 'ファイルを読み直す',

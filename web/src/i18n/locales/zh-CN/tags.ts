@@ -9,8 +9,6 @@ export const tags = {
   songCount: '{count} 首',
   emptyFolder: '这个文件夹是空的。',
   tools: {
-    batch: '批量填写',
-    batchCount: '批量填写（{count}）',
     encoding: '修复乱码',
     filename: '从文件名提取',
     reload: '重新读取文件',

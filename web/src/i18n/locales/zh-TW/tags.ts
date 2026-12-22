@@ -11,8 +11,6 @@ export const tags = {
   songCount: '{count} 首',
   emptyFolder: '這個資料夾是空的。',
   tools: {
-    batch: '批次填寫',
-    batchCount: '批次填寫（{count}）',
     encoding: '修復亂碼',
     filename: '從檔名擷取',
     reload: '重新讀取檔案',

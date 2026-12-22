@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { AlertTriangle, Languages, RefreshCw, Rows3, SlidersHorizontal, TextCursorInput, Wand2 } from 'lucide-react'
+import { AlertTriangle, Languages, RefreshCw, SlidersHorizontal, TextCursorInput, Wand2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { tagsApi, type FileTags, type TagFile } from '../../api/client'
 import { LibraryIssues } from '../../components/LibraryIssues'
@@ -90,10 +90,6 @@ export function Workspace({ path, onOpen, refresh, landing }: { path: string; on
   /** ticks the songs in question and goes to the field that fills them in */
   const goFix = (key: string, paths?: string[]) => {
     setTicked(paths ? new Set(paths) : NONE)
-    goFill(key)
-  }
-  /** to the first row, which fills in all songs or the ticked ones */
-  const goFill = (key: string) => {
     const input = document.querySelector<HTMLInputElement>(`.te-fill[data-field="${key}"] input`)
     input?.focus()
     input?.select()
@@ -158,9 +154,6 @@ export function Workspace({ path, onOpen, refresh, landing }: { path: string; on
         {files.length > 0 && (
           <>
             <div className="te-tools">
-              <button className="btn sm" onClick={() => goFill('ALBUM')}>
-                <Rows3 size={15} /> {picked.length ? t('tags.tools.batchCount', { count: picked.length }) : t('tags.tools.batch')}
-              </button>
               <button className="btn sm" aria-pressed={panel} onClick={() => showPanel(!panel)}>
                 <SlidersHorizontal size={15} /> {t('tags.details.more')}
               </button>

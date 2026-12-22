@@ -11,8 +11,6 @@ export const tags = {
   songCount: '{count} lagu',
   emptyFolder: 'Folder ini kosong.',
   tools: {
-    batch: 'Isi massal',
-    batchCount: 'Isi massal ({count})',
     encoding: 'Perbaiki teks rusak',
     filename: 'Dari nama file',
     reload: 'Baca ulang file',

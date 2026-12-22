@@ -11,8 +11,6 @@ export const tags = {
   songCount: '{count} bài',
   emptyFolder: 'Thư mục này trống.',
   tools: {
-    batch: 'Điền hàng loạt',
-    batchCount: 'Điền hàng loạt ({count})',
     encoding: 'Sửa chữ lỗi',
     filename: 'Lấy từ tên tệp',
     reload: 'Đọc lại tệp',

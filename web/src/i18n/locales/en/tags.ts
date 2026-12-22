@@ -11,8 +11,6 @@ export const tags = {
   songCount: '{count} songs',
   emptyFolder: 'This folder is empty.',
   tools: {
-    batch: 'Fill in',
-    batchCount: 'Fill in ({count})',
     encoding: 'Fix garbled text',
     filename: 'From file names',
     reload: 'Read the files again',

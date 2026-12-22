@@ -132,8 +132,6 @@ await step('typing by keyboard alone', async () => {
 let beforeWhole
 await step('all songs at once', async () => {
   beforeWhole = await tagsOf('1-02 双截棍.wav')
-  await tool('批量填写').click()
-  await expect(fill('ALBUM')).toBeFocused()
   await page.locator('.te-row.fill .te-act input').check()
   await fill('ALBUMARTIST').fill('Various Artists')
   await expect(cell('ALBUMARTIST', 1)).toHaveValue('Various Artists')
