@@ -85,7 +85,7 @@ export function langMatch(have: string, want: string) {
  */
 export function pickTranslation(list: readonly LyricTranslation[] | undefined, pref: string, locale: string) {
   if (!list?.length) return undefined
-  const own = { lang: locale }
+  const own: TrId = { lang: locale }
   for (const want of pref && pref !== 'auto' ? [parseTranslationPref(pref), own] : [own]) {
     let best: LyricTranslation | undefined
     let score = 0
