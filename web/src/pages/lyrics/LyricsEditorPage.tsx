@@ -24,7 +24,13 @@ export default function LyricsEditorPage() {
   const { songId = '' } = useParams()
   const { t } = useI18n()
   const [song, setSong] = useState<Song>()
-  const [payload, setPayload] = useState<LyricsPayload>()
+  const [payload, showPayload] = useState<LyricsPayload>()
+  // the editors start over with every payload; its time is too coarse to tell two quick saves apart
+  const [version, setVersion] = useState(0)
+  const setPayload = (p: LyricsPayload) => {
+    showPayload(p)
+    setVersion((v) => v + 1)
+  }
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('lines')
   const [dirty, setDirty] = useState(false)
@@ -120,10 +126,10 @@ export default function LyricsEditorPage() {
       {payload.kind ? (
         <div className="empty">{t('lyrics.editor.marked', { kind: songKindLabel(payload.kind) })}</div>
       ) : tab === 'lines' ? (
-        <LineEditor key={payload.updatedAt ?? 'new'} song={song} payload={payload} onSaved={saved} onDirty={setDirty} />
+        <LineEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setDirty} />
       ) : tab === 'text' ? (
         <div className="le-text">
-          <LyricsTextEditor key={payload.updatedAt ?? 'new'} song={song} payload={payload} onSaved={saved} onDirty={setDirty}
+          <LyricsTextEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setDirty}
             onDeleted={() => void api.lyrics(songId).then(setPayload)} />
         </div>
       ) : (
