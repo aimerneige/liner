@@ -90,11 +90,10 @@ async function checkNestedLid() {
     const matrix = el => new DOMMatrixReadOnly(css(el).transform)
     const height = el => parseFloat(css(el).height) / mm
     const width = el => parseFloat(css(el).width) / mm
-    const spine = width(root.querySelector('.jc-hinge'))
-    // Each print is positioned by its centre inside the lid border.
+    const spine = width(root.querySelector('.jc-end-wall')) + width(root.querySelector('.jc-hinge'))
+    // Each print is positioned by its centre.
     // The inside print's local left edge faces the opening when closed.
-    const paperGap = el => (parseFloat(css(el.parentElement).borderLeftWidth) +
-      parseFloat(css(el).left)) / mm - width(el) / 2
+    const paperGap = el => parseFloat(css(el).left) / mm - width(el) / 2
     const cover = root.querySelector('.jc-cover')
     const lid = root.querySelector('[data-mesh="frontLid"]')
     const inside = lid.querySelector('.jc-lid-in-paper')
@@ -103,13 +102,19 @@ async function checkNestedLid() {
       y: parseFloat(css(el).top) / mm + height(el) / 2,
       rise: -matrix(el).m43 / mm,
     }))
-    const paperDepth = -matrix(inside.parentElement).m43 / mm
-    const tabDepth = -matrix(lid.querySelector('.jc-tabs.tab')).m43 / mm
+    // from the front inwards: panel, booklet, then the tabs on the far side of the slots
+    const coverDepth = -matrix(cover).m43 / mm
+    const paperDepth = (matrix(inside).m43 - matrix(inside.parentElement).m43) / mm
+    const tabDepth = -matrix(lid.querySelector('.jc-tabs')).m43 / mm
+    const slot = parseFloat(css(root).getPropertyValue('--slot-d')) / mm
+    const booklet = lid.querySelector('.jc-booklet')
+    const leaves = [...booklet.querySelectorAll('.jc-booklet-edge')].map(el =>
+      el.matches('.fold, .fore') ? width(el) : height(el))
     const lip = width(lid.querySelector('.jc-lid-flange.right'))
     const sidePrints = [...root.querySelectorAll('.jc-spine-paper, .jc-spine-inside')].map(width)
     const spineTitles = [...root.querySelectorAll('.jc-spine-paper b')].map(el => parseFloat(css(el).fontSize))
-    const seams = ['left', 'right'].map(side =>
-      parseFloat(css(root.querySelector('.jc-edge-seam.' + side))[side === 'left' ? 'right' : 'left']) / mm)
+    const seams = ['.jc-left', '.jc-right'].flatMap(side => ['front', 'rear'].map(panel =>
+      parseFloat(css(root.querySelector(side + ' .jc-edge-seam.' + panel))[(side === '.jc-left') === (panel === 'front') ? 'right' : 'left']) / mm))
     const channel = width(root.querySelector('.jc-inner-edge'))
     // Exercise the entire travel even if both fixture albums get the same seat.
     const seat = Number(css(lid).getPropertyValue('--book-seat'))
@@ -125,8 +130,8 @@ async function checkNestedLid() {
       const fold = paperGap(cover)
       const gap = width(root) - spine - fold - width(cover)
       const insideGap = paperGap(inside)
-      const binding = parseFloat(css(lid.querySelector('.jc-booklet-edge.fold')).left) / mm - spine
-      const edge = parseFloat(css(lid.querySelector('.jc-booklet-edge:not(.fold)')).right) / mm
+      const binding = parseFloat(css(booklet).left) / mm - spine
+      const edge = parseFloat(css(booklet).right) / mm
       positions.push({ pos, fold, gap, insideGap, binding, edge })
     }
     lid.style.removeProperty('--book-seat')
@@ -142,17 +147,17 @@ async function checkNestedLid() {
       const inner = inward(faceY('inner'))
       const gaps = [...root.querySelectorAll('.jc-rear, .jc-tray, .jc-leaf')].map(el =>
         parseFloat(css(el)[edge]) / mm - inner)
-      // The tab plane faces inwards, so its local X is mirrored. Sample
-      // both skins inside and outside each slot, including beyond the tab.
-      const tabs = root.querySelectorAll(edge === 'top' ? '.jc-tabs.tab :is(.tl,.tr)' : '.jc-tabs.tab :is(.bl,.br)')
+      // Sample both skins inside and outside each slot, including beyond the tab.
+      const tabs = root.querySelectorAll(edge === 'top' ? '.jc-tab:is(.tl,.tr)' : '.jc-tab:is(.bl,.br)')
+      const tabWall = parseFloat(css(root.querySelector('.jc-tabs'))[edge]) / mm
       const slots = [...wall.querySelectorAll('svg path')].flatMap(path =>
         [...tabs].map(tab => {
-          const x = (parseFloat(css(wall).width) - parseFloat(css(tab).left)) / mm
-          const radius = parseFloat(css(tab).width) / (2 * mm)
-          const y = Math.min(1.4, height(wall) * .14) + 1.15 / 2
+          const x = (parseFloat(css(tab.parentElement).left) + parseFloat(css(tab).left)) / mm
+          const radius = parseFloat(css(root).getPropertyValue('--tab-width')) / (2 * mm)
+          const y = lip + slot / 2
           const filled = (dx, dy) => path.isPointInFill(new DOMPoint(x + dx, y + dy))
           return [-1, 1].every(sign =>
-            !filled(0, sign * .55) && filled(0, sign * .6) &&
+            !filled(0, sign * (slot / 2 - .05)) && filled(0, sign * (slot / 2 + .05)) &&
             !filled(sign * (radius + .2), 0) && filled(sign * (radius + 1), 0))
         }))
       // The outer cap is a single uninterrupted plane across the hinge.
@@ -211,21 +216,27 @@ async function checkNestedLid() {
           !ledge.isPointInFill(above) && ledge.isPointInFill(below)
       })
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
-      return { outer: inward(faceY('outer')), inner, backing, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
+      return { outer: inward(faceY('outer')), inner, backing, tabWall, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
-    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, paperDepth, tabDepth,
+    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, coverDepth, paperDepth, tabDepth, slot, leaves,
       lip, sidePrints, spineTitles, mm, seams, channel, positions, discGaps }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
   assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
-  assert.ok(shell.seams.every(gap => Math.abs(gap - shell.lip) < .02), 'both seams follow the smooth rim')
+  assert.ok(shell.seams.length === 4 && shell.seams.every(gap => Math.abs(gap - shell.lip) < .02), 'front and back panels look equally thick from both sides')
   assert.ok(Math.abs(shell.channel + shell.lip - shell.thickness) < .04, 'the rim meets the inside wall')
-  const printWidth = shell.thickness - shell.lip * (shell.type === 'fatbox' ? 2 : 1)
+  const printWidth = shell.thickness - shell.lip * 2
   assert.equal(shell.sidePrints.length, 4)
   assert.ok(shell.sidePrints.every(w => Math.abs(w - printWidth) < .04), 'spine and return faces fill the housing')
   const titlePx = Math.max(4, shell.mm * 7.5 * 25.4 / 72)
   assert.equal(shell.spineTitles.length, 2)
   assert.ok(shell.spineTitles.every(px => Math.abs(px - titlePx) < .02), 'both sides use 7.5 pt type at case scale')
+  assert.ok(Math.abs(shell.coverDepth - shell.lip) < .02, 'the cover lies against the back of the front panel')
+  const bookletThickness = shell.paperDepth - shell.coverDepth
+  assert.ok(bookletThickness > .3 && bookletThickness < shell.slot, 'the booklet has a body that fits under the tabs')
+  assert.equal(shell.leaves.length, 4)
+  assert.ok(shell.leaves.every(mm => Math.abs(mm - bookletThickness) < .02), 'its four edges join the cover to the back')
+  assert.ok(Math.abs(shell.tabDepth - shell.lip - shell.slot) < .02, 'the tabs stand on the far edge of the slots')
   assert.equal(shell.stops.length, 2)
   assert.ok(shell.stops[0].y < 40 && shell.stops[1].y > 85, 'clear finger space between stops')
   for (const stop of shell.stops) {
@@ -246,44 +257,55 @@ async function checkNestedLid() {
     assert.ok(wall.ridged, 'outer grip spans the flange and stops before the smooth trapezoidal lip')
     assert.ok(Math.abs(wall.outer) < .02, 'outer flange follows the panel edge')
     assert.ok(Math.abs(wall.backing - wall.inner) < .02, 'booklet backing stops at the inner wall')
+    assert.ok(Math.abs(wall.tabWall - wall.inner) < .02, 'the tabs grow from the inner wall')
     assert.ok(wall.gaps.every(gap => gap > .1 && gap < .2), 'base and trays clear the inner flange')
     assert.ok(wall.depth >= .9 * shell.thickness && wall.depth <= .98 * shell.thickness)
     assert.ok(wall.mating, 'the bevelled lid lip meets the fixed hinge seat along both slopes and the flat')
-    assert.deepEqual(wall.slots, [true, true, true, true], '1.15 mm slots pass through both skins near the front lid edge')
+    assert.deepEqual(wall.slots, [true, true, true, true], 'the slots pass through both skins between the front panel and the tabs')
   }
 }
 
-// Project the two pin centres through the real CSS perspective. The arms
-// must stay on their sockets even when the lid is perpendicular to the tray.
+// Project the hinges through the real CSS perspective. The pins of the lid must
+// stay in their sockets, and the knuckles of each flip tray in line with those
+// on the raised spine, even when either is perpendicular to the base.
 async function checkCaseGeometry() {
   await checkNestedLid()
   const drift = await page.locator('[data-mesh=hingePivot]').evaluate(pivot => {
-    const centre = el => {
-      const rect = el.getBoundingClientRect()
-      return [rect.x + rect.width / 2, rect.y + rect.height / 2]
+    const ends = el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [[x + width / 2, y], [x + width / 2, y + height]]
     }
     const base = pivot.parentElement
+    const hinges = [
+      ...['top', 'bottom'].map(edge => [pivot, pivot.querySelector('.' + edge + ' .jc-boss'), base.querySelector('.jc-' + edge + ' .jc-socket')]),
+      ...[...base.querySelectorAll('[data-mesh=flipTray]')].map(tray =>
+        [tray, tray.querySelector('.jc-barrel.moving'), base.querySelector('.jc-barrel.fixed')]),
+    ]
     let max = 0
     // Move one part at a time. The other parts stay where they are.
-    for (const part of [pivot, ...base.querySelectorAll('[data-mesh=flipTray]')]) {
+    for (const [part, moving, fixed] of hinges) {
       const saved = part.style.transform
       for (const angle of [0, -45, -90, -135, -178]) {
         part.style.transform = 'rotateY(' + angle + 'deg)'
-        for (const edge of ['top', 'bottom']) {
-          const [x, y] = centre(part.querySelector('.' + edge + ' .jc-boss'))
-          const [px, py] = centre(base.querySelector('.jc-' + edge + ' .jc-socket'))
-          max = Math.max(max, Math.hypot(x - px, y - py))
-        }
+        const [a, b] = [ends(moving), ends(fixed)]
+        // a pin is shorter than its socket is wide: compare centres there
+        const points = part === pivot
+          ? [[a, b].map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])]
+          : a.map((p, i) => [p, b[i]])
+        for (const [p, q] of points) max = Math.max(max, Math.hypot(p[0] - q[0], p[1] - q[1]))
       }
       part.style.transform = saved
     }
     return max
   })
-  assert.ok(drift < 1, 'hinge arm drifted ' + drift + 'px from its socket')
+  assert.ok(drift < 1, 'a hinge drifted ' + drift + 'px')
   const well = page.locator('[data-mesh=discWell]').first()
-  assert.equal(await well.locator('[data-mesh=trayRim] use').count(), 4)
+  const flipTrays = await page.locator('[data-mesh=flipTray]').count()
+  // each half of a flip tray has four windows; a fixed tray has a moulded rim instead
+  assert.equal(await page.locator('.jc-leaf-web mask path[transform], .jc-leaf-web mask path:not([fill])').count(), flipTrays * 8)
+  assert.equal(await well.locator('[data-mesh=trayRim] use').count(), flipTrays ? 0 : 4)
   assert.equal(await well.locator('[data-mesh=centerHub] use').count(), 12)
-  assert.equal(await page.locator('.jc-tabs.tab i').count(), 4)
+  assert.equal(await page.locator('.jc-tab').count(), 4)
 }
 
 // Sampling the intervening frames catches a single layout jump even if a
@@ -319,7 +341,7 @@ try {
   const spine = page.locator('.spine')
   const shelfPaper = await spine.first().evaluate(el =>
     parseFloat(getComputedStyle(el.querySelector('.spine-paper')).width) / parseFloat(getComputedStyle(el).width))
-  assert.ok(Math.abs(shelfPaper - .8726) < .003, 'standard shelf spine leaves only the smooth rim exposed')
+  assert.ok(Math.abs(shelfPaper - .7452) < .003, 'the shelf spine leaves the edge of both panels exposed')
   const shelfTitle = index => spine.nth(index).locator('.spine-set b').evaluate(el => parseFloat(getComputedStyle(el).fontSize))
   assert.equal(await shelfTitle(0), 6.5)
   assert.equal(await shelfTitle(1), 6.5, 'a thicker case does not enlarge the title')
@@ -534,9 +556,10 @@ try {
   assert.equal(await page.locator('.jc-lid-in .jc-corner').count(), 0, 'a turned tray covers the lid corners')
   await page.waitForTimeout(520)
   const leafPanel = await page.locator('.jc-leaf-panel').boundingBox()
-  const cover = await page.locator('.jc-lid-in').boundingBox()
-  assert.ok(Math.abs(leafPanel.x + leafPanel.width / 2 - cover.x - cover.width / 2) < cover.width * .03,
-    'turned tray aligns with the open lid')
+  const strip = await page.locator('.jc-hinge').boundingBox()
+  const openLid = await page.locator('.jc-lid-in').boundingBox()
+  assert.ok(Math.abs(leafPanel.x + leafPanel.width - strip.x - strip.width) < strip.width * .4 && leafPanel.x > openLid.x,
+    'a turned tray lies on the raised spine and the open lid')
   await shot('multi')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cv', { state: 'detached' })
@@ -599,8 +622,8 @@ try {
   await saved
   await page.reload()
   await page.waitForSelector('.jc[data-tray-type=solid]')
-  const plastics = await page.locator('.jc-tray, .jc-hinge, .jc-leaf-face').evaluateAll(
-    els => els.map(el => getComputedStyle(el).backgroundColor),
+  const plastics = await page.locator('.jc-tray-floor, .jc-hinge, .jc-leaf-web g[mask] > path:first-child').evaluateAll(
+    els => els.map(el => getComputedStyle(el)[el.tagName === 'path' ? 'fill' : 'backgroundColor']),
   )
   assert.deepEqual(plastics, Array(4).fill('rgb(180, 58, 98)'))
   await page.locator('.edit-preview-ctl .seg button').nth(1).click()

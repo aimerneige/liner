@@ -219,15 +219,6 @@
 .spine[data-case-type='sleeve'] .spine-gloss {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 22% 78%, rgba(0, 0, 0, 0.24));
 }
-/* Multi-disc Fatbox spine: front & rear clear chamber seam lines flanking central body */
-.spine[data-case-type='fatbox']::after {
-  content: '';
-  position: absolute;
-  inset: 0 calc((100% - var(--paper)) / 2);
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
-  pointer-events: none;
-}
 .spine.arranging:focus-visible {
   translate: 0 -14px;
   box-shadow:
@@ -282,7 +273,7 @@
   font-size: 0.88em;
   flex: none;
 }
-/* the spine fold: spineWidthMm wide, 118 of 125 mm tall, centred */
+/* the spine fold: 118 of 125 mm tall, centred between the front and back panels */
 .spine-paper {
   --mm: calc(var(--case-h) / 125);
   --paper-w: calc(var(--mm) * var(--thick-mm, 10.4) * var(--paper-f, 0.625));
@@ -295,10 +286,9 @@
   translate: -50% -50%;
   object-fit: fill;
 }
-/* The shelf faces the left edge of the case, with the rim on the right. */
-.spine:is([data-case-type='jewel'], [data-case-type='slim']) .spine-paper {
-  left: 0;
-  translate: 0 -50%;
+/* the clear front and back panels begin on either side of the paper */
+.spine:is([data-case-type='jewel'], [data-case-type='slim'], [data-case-type='fatbox']) .spine-paper {
+  box-shadow: -1px 0 rgba(255, 255, 255, 0.2), 1px 0 rgba(255, 255, 255, 0.2);
 }
 .spine.pulled {
   opacity: 0;

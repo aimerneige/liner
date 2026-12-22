@@ -3,14 +3,13 @@ import { ExtrudeGeometry, Path, Shape } from 'three'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_WALL_MM } from '../packaging/album'
 import { matingEdge } from './HingeSeat'
 
-const SLOT_HEIGHT_MM = 1.15
 const GRIP_PITCH_MM = .86
 const CURVE_SEGMENTS = 4
 
 // Wrap the same light and dark bands around both halves of the clear pin.
 // Adjacent facets share a colour at their common edge.
 const pinStops = ['#152738c9', '#b4d4e578', '#f5ffffed', '#99b8c880', '#20394fb8', '#edffffbb']
-const pinSides = pinStops.length * 2
+const pinSides = pinStops.length
 const pinFacets = Array.from({ length: pinSides }, (_, i) => ({
   '--turn': `${i / pinSides}turn`,
   '--half-angle': `${.5 / pinSides}turn`,
@@ -22,13 +21,15 @@ interface FlangeDimensions {
   width: number
   depth: number
   rim: number
+  /** height of the relief slots, the room for the booklet */
+  slot: number
   hinge: number
   pivotX: number
 }
 
 // X runs across the lid, local Y runs from the front panel towards the back.
 // Render the extrusion in the same CSS 3D space as the pins and booklet.
-function flangeFaces({ width, depth, rim, hinge, pivotX }: FlangeDimensions) {
+function flangeFaces({ width, depth, rim, slot: slotHeight, hinge, pivotX }: FlangeDimensions) {
   const edge = matingEdge(width, depth, pivotX)
   const corner = Math.min(.72, depth * .12)
   const profile = new Shape()
@@ -39,14 +40,15 @@ function flangeFaces({ width, depth, rim, hinge, pivotX }: FlangeDimensions) {
   profile.closePath()
 
   // Leave a smooth front rim; start both the grip ridges and the relief slots
-  // right at its inner edge so the smooth rim stays unbroken.
+  // right at its inner edge so the smooth rim stays unbroken. The booklet tabs
+  // stand on the far edge of the slots.
   const slotFront = rim
-  const slotBack = slotFront + SLOT_HEIGHT_MM
+  const slotBack = slotFront + slotHeight
   const slotRects: { x: number, y: number, width: number, height: number }[] = []
   for (const offset of [-BOOKLET_TAB_OFFSET_MM, BOOKLET_TAB_OFFSET_MM]) {
     const x = (width + hinge) / 2 + offset
     const radius = BOOKLET_TAB_DIAMETER_MM / 2 + .6
-    slotRects.push({ x: x - radius, y: slotFront, width: radius * 2, height: SLOT_HEIGHT_MM })
+    slotRects.push({ x: x - radius, y: slotFront, width: radius * 2, height: slotHeight })
     const slot = new Path()
     slot.moveTo(x - radius, slotFront)
     slot.lineTo(x + radius, slotFront)

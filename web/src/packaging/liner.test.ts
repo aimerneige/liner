@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
+import { bookletThicknessMm, FLIP_AXIS_MM, flipTrayProfile, lidProfile } from './album'
 import { caseArt, spineArt } from './caseArt'
 import { discTag, isSilentDisc, packAlbum, recordableLabel } from './liner'
 
@@ -34,12 +35,12 @@ const detailAlbum: AlbumDetail = {
 
 describe('tray and spine material', () => {
   it.each([
-    ['jewel', 10.4, 1.32496],
-    ['slim', 5.2, .66248],
+    ['jewel', 10.4, 2.64992],
+    ['slim', 5.2, 1.32496],
     ['fatbox', 24, 2.8],
     ['digipak', 8, 0],
     ['sleeve', 4, 0],
-  ] as const)('fits the automatic %s spine between the visible rims', (caseType, thickness, clear) => {
+  ] as const)('centres the automatic %s spine between two equally thick panels', (caseType, thickness, clear) => {
     const art = spineArt(packAlbum({ ...baseAlbum, packaging: { caseType } }))
     expect(art.thicknessMm).toBe(thickness)
     expect(art.spinePaper * thickness).toBeCloseTo(thickness - clear, 4)
@@ -49,8 +50,40 @@ describe('tray and spine material', () => {
     const album = packAlbum(baseAlbum)
     expect(spineArt(album).spineWidthMm).toBe(6.5)
     expect(spineArt({ ...album, spineWidthMm: 6.5 }).spinePaper).toBeCloseTo(6.5 / 10.4)
-    expect(spineArt({ ...album, caseThicknessMm: 15 }).spinePaper).toBeCloseTo(13.6 / 15)
-    expect(spineArt({ ...album, caseThicknessMm: 10, spineWidthMm: 12 }).spinePaper).toBe(1)
+    expect(spineArt({ ...album, caseThicknessMm: 15 }).spinePaper).toBeCloseTo(12.2 / 15)
+    // a fold wider than the room between the panels is fitted into it
+    expect(spineArt({ ...album, caseThicknessMm: 10, spineWidthMm: 12 }).spinePaper).toBeCloseTo(.7452)
+  })
+
+  it.each([5.2, 10.4, 15, 24])('lays panel, booklet, tabs and trays of a %s mm case behind one another', (thickness) => {
+    const { flangeMm, rimMm, slotMm, tabMm } = lidProfile(thickness)
+    for (const pages of [4, 12, 60, 400]) {
+      const booklet = bookletThicknessMm(thickness, pages)
+      expect(booklet).toBeGreaterThan(0)
+      expect(booklet).toBeLessThan(slotMm)
+    }
+    expect(rimMm + slotMm + tabMm).toBeLessThan(flangeMm)
+    for (const [trays, baseDisc] of [[1, false], [1, true], [2, false], [3, false]] as const) {
+      const flip = flipTrayProfile(thickness, trays, baseDisc)
+      const front = flip.firstMm + flip.trayMm / 2
+      const back = flip.firstMm - flip.pitchMm * (trays - 1) - flip.trayMm / 2
+      expect(front).toBeLessThan(thickness / 2 - rimMm - slotMm - tabMm)
+      expect(back).toBeGreaterThan(rimMm - thickness / 2)
+      expect(flip.trayMm).toBeLessThan(flip.pitchMm)
+      // the hinge stays under the front panel, and a turned tray comes to lie on the raised spine
+      expect(flip.axisMm + flip.barrelMm).toBeLessThan(thickness / 2 - rimMm)
+      expect(2 * flip.axisMm - front).toBeGreaterThan(thickness / 2)
+      expect(flip.barrelMm).toBeLessThan(FLIP_AXIS_MM)
+    }
+  })
+
+  it('makes the booklet as thick as its pages, but never thicker than the room under the tabs', () => {
+    const mm = (patch: Partial<AlbumDetail>) => caseArt(packAlbum({ ...detailAlbum, ...patch })).bookletMm
+    const pages = (count: number) => Array.from({ length: count }, (_, i) => ({ id: i, imageUrl: '/p' + i })) as AlbumDetail['booklet']
+    expect(mm({ booklet: pages(20) })).toBeGreaterThan(mm({ booklet: pages(6) }))
+    expect(mm({ booklet: pages(300) })).toBeLessThan(lidProfile(10.4).slotMm)
+    expect(mm({ booklet: pages(6), packaging: { bookletFormat: 'sheet' } })).toBeLessThan(mm({}))
+    expect(mm({ packaging: { caseType: 'digipak' } })).toBe(0)
   })
 
   it('seats booklets left, centre or right by album, independent of the disc and artwork', () => {

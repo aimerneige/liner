@@ -1,7 +1,7 @@
 // Every printed part of an album case: the uploaded scan where there is one,
 // generated artwork in the album's colours where there is not, plus physical
 // case geometry (caseType, outer mm dimensions, tray material, disc formats).
-import { getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, isSpineWidthMm, lidProfile, SCENE_UNITS_PER_MM } from './album'
+import { bookletThicknessMm, getCaseSpec, getCaseThicknessMm, getCaseType, getSpineWidthMm, isSpineWidthMm, lidProfile, SCENE_UNITS_PER_MM } from './album'
 import { bookletBackTurn } from './booklet'
 import { getDiscFormat } from './disc'
 import { seedOf, type CoverScreen } from './coverScreen'
@@ -43,6 +43,8 @@ export interface CaseArt extends JewelCaseConfig, AlbumArtwork {
   hasFlipTray: boolean
   /** Lateral play under the lid tabs, as seen from the closed front. */
   bookletSeat: -1 | 0 | 1
+  /** Thickness of the closed booklet in the lid; 0 in a paper case. */
+  bookletMm: number
   widthMm: number
   heightMm: number
   thicknessMm: number
@@ -134,12 +136,12 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
     obi = { url: album.obiUrl || prints.obi(), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
   }
   const { spine } = prints
-  // Fit automatic artwork to the side behind the rim. A fatbox has two
-  // opposing covers. Explicit fold widths still come from the user's sheet.
-  const rims = caseType === 'fatbox' ? 2 : 1
+  // The fold stands between two panels of equal thickness. Automatic artwork
+  // fills that room; a fold of a given width is centred in it.
+  const roomMm = thicknessMm - 2 * lidProfile(thicknessMm).rimMm
   const visibleMm = !spec.hasPlasticShell ? thicknessMm
-    : isSpineWidthMm(album.spineWidthMm) ? Math.min(spineWidthMm, thicknessMm)
-    : thicknessMm - rims * lidProfile(thicknessMm).rimMm
+    : isSpineWidthMm(album.spineWidthMm) ? Math.min(spineWidthMm, roomMm)
+    : roomMm
   const [paperWidth, paperHeight] = [visibleMm * 10, spec.spineHeightMm * 10]
   const ground = spine.ground?.(paperWidth, paperHeight)
   return {
@@ -168,6 +170,12 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
   }
 }
 
+/** Covers included. A folded poster is thin; a booklet nobody has scanned gets an ordinary number of pages. */
+function bookletPages({ bookletFormat, bookletPageCount = 0 }: PackAlbum) {
+  if (bookletFormat === 'sheet') return Math.max(4, bookletPageCount)
+  return bookletPageCount ? bookletPageCount + 2 : 12
+}
+
 export function caseArt(album: PackAlbum, discIndex = 0, screen?: CoverScreen | null): CaseArt {
   const prints = stylePrints(album, screen)
   const discs = album.discs?.length ? album.discs : [{ id: album.id, tracks: [] }]
@@ -185,6 +193,7 @@ export function caseArt(album: PackAlbum, discIndex = 0, screen?: CoverScreen | 
     hasFlipTray: discLabels.length > 1,
     // Keep one physical position through page turns, edits and view changes.
     bookletSeat: spine.hasPlasticShell ? ([-1, 0, 1] as const)[seedOf(album.id) % 3] : 0,
+    bookletMm: spine.hasPlasticShell ? bookletThicknessMm(spine.thicknessMm, bookletPages(album)) : 0,
     frontCover: spine.blankPanels.includes('front') ? '' : album.frontCoverUrl || album.coverUrl || prints.front(),
     insideFrontCover: spine.blankPanels.includes('booklet_back') ? '' : album.bookletBackUrl || prints.inner('booklet'),
     insideFrontCoverTurn: getCaseSpec(album).hasPlasticShell ? bookletBackTurn(album) : 0,

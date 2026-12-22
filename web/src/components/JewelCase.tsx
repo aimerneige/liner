@@ -2,14 +2,18 @@ import { motion, useAnimate } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DISPLAY_COPY, shelfCopy, sized } from '../api/client'
 import { useT } from '../i18n'
-import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM } from '../packaging/album'
+import {
+  BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, FLIP_AXIS_MM, flipTrayProfile, getCaseSpec, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM,
+} from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { layeredBackground, panelBackground } from '../packaging/sheets'
 import type { DiscArtwork, DiscFormat } from '../packaging/types'
+import { BookletTabs } from './BookletTabs'
 import { Disc } from './Disc'
+import { FixedKnuckles, FlipTray } from './FlipTray'
 import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
 import { SpinePaper } from './SpinePaper'
-import { CenterHub, HubSeat, TrayRim } from './TrayMoulding'
+import { CenterHub, HubSeat, TrayRim, WellWall } from './TrayMoulding'
 import './jewelcase.css'
 
 // Load Three.js only for cases with a moulded lid.
@@ -133,17 +137,14 @@ export function JewelCase({
   const W = H * (art.widthMm / art.heightMm)
   const D = Math.max(3, H * (art.thicknessMm / art.heightMm))
   const hingeWidth = art.hasHinge ? TRAY_SPINE_MM * mm : 0
-  const { flangeMm, rimMm } = lidProfile(D / mm)
+  const { flangeMm, rimMm, slotMm, tabMm } = lidProfile(D / mm)
   // Keep the shared axis independent of changes to the moulded lip.
   const pinDepth = Math.min(D * .47, 4.4 * mm)
-  // The retention hardware reaches past the thin outer rim to hold the paper.
-  const insertDepth = art.hasPlasticShell
-    ? art.caseType === 'fatbox'
-      ? Math.min(D * 0.22, 4.0 * mm)
-      : art.caseType === 'slim'
-        ? Math.min(D * 0.44, 2.4 * mm)
-        : Math.min(D * 0.37, 3.8 * mm)
-    : Math.max(1.2, 1.4 * mm)
+  const baseInsetMm = art.hasPlasticShell ? LID_WALL_MM + LID_CLEARANCE_MM : 0
+  // the back card is a little narrower than the case
+  const foldInsetMm = art.hasPlasticShell ? (art.widthMm - getCaseSpec(art).backAspect[0]) / 2 : 0
+  // The rails of the base stay clear of everything held in the lid.
+  const insertDepth = art.hasPlasticShell ? (rimMm + slotMm + tabMm + .1) * mm : 0
 
   const isFree = view === 'free'
   const open = isFree ? freeOpen : view === 'open'
@@ -395,6 +396,7 @@ export function JewelCase({
   const discCount = Math.max(1, art.discLabels.length)
   const flipTrayCount = discCount > 1 ? Math.floor(discCount / 2) : 0
   const baseDiscIndex = discCount === 1 ? 0 : discCount % 2 ? discCount - 1 : undefined
+  const flip = flipTrayProfile(D / mm, Math.max(1, flipTrayCount), baseDiscIndex !== undefined)
   // closing the lid turns every tray back first
   const page = open ? Math.ceil(Math.min(discIndex, discCount - 1) / 2) : 0
   const isHidden = (i: number) => (Array.isArray(hiddenDisc) ? hiddenDisc.includes(i) : hiddenDisc === i)
@@ -464,10 +466,15 @@ export function JewelCase({
     '--D': `${D}px`,
     '--lip-d': `${rimMm * mm}px`,
     '--insert-d': `${insertDepth}px`,
+    '--panel': `${art.hasPlasticShell ? rimMm * mm : 0}px`,
+    '--slot-d': `${slotMm * mm}px`,
+    '--tab-d': `${tabMm * mm}px`,
+    '--book-d': `${art.bookletMm * mm}px`,
+    '--fold-inset': `${foldInsetMm * mm}px`,
     '--flange-d': `${flangeMm * mm}px`,
     '--hinge-bevel': `${BEVEL_RUN_MM * mm}px`,
     '--wall': `${LID_WALL_MM * mm}px`,
-    '--base-inset': `${art.hasPlasticShell ? (LID_WALL_MM + LID_CLEARANCE_MM) * mm : 0}px`,
+    '--base-inset': `${baseInsetMm * mm}px`,
     '--pin-depth': `${pinDepth}px`,
     '--tab-offset': `${BOOKLET_TAB_OFFSET_MM * mm}px`,
     '--tab-width': `${BOOKLET_TAB_DIAMETER_MM * mm}px`,
@@ -476,6 +483,9 @@ export function JewelCase({
     '--hinge': `${hingeWidth}px`,
     '--book-seat': art.bookletSeat,
     '--mm': `${mm}px`,
+    '--axis-x': `${hingeWidth + FLIP_AXIS_MM * mm}px`,
+    '--axis-z': `${flip.axisMm * mm}px`,
+    '--barrel-r': `${flip.barrelMm * mm}px`,
     '--paper': `${art.spinePaper * 100}%`,
     '--paper-w': `${D * art.spinePaper}px`,
     '--case-scale': targetScale,
@@ -563,29 +573,36 @@ export function JewelCase({
           <div className="jc-face jc-rear" data-mesh="backBase">
             {art.backInlay && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
             {art.hasPlasticShell && art.backInlay && <div className="jc-rear-creases" aria-hidden="true" />}
-            {art.hasHinge && <div className="jc-rear-slots" aria-hidden="true" />}
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasHinge && <div className="jc-rear-slots" />}
+              <div className="jc-glare" />
+            </div>
             {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
-            <div className="jc-glare" />
           </div>
 
           {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge sockets & mould seam) */}
           <div className="jc-edge jc-left">
             <SpinePaper art={art} className="jc-spine-paper" />
-            {art.hasPlasticShell && <div className="jc-edge-seam left" aria-hidden="true" />}
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasPlasticShell && <><i className="jc-edge-seam front" /><i className="jc-edge-seam rear" /></>}
+              <div className="jc-edge-gloss" />
+            </div>
             {caseObi && <ObiStrip obi={caseObi} part="spine" mm={mm} />}
-            <div className="jc-edge-gloss" />
           </div>
           <div className="jc-edge jc-right">
             {!isDigipak && !isSleeve && <SpinePaper art={art} side="right" className="jc-spine-paper" />}
             {isDigipak && <div className="jc-digipak-sandwich" aria-hidden="true" />}
             {isSleeve && <div className="jc-sleeve-mouth" aria-hidden="true" />}
-            {art.hasPlasticShell && (
-              <>
-                <div className="jc-edge-seam right" aria-hidden="true" />
-                <i className="jc-thumb-notch" aria-hidden="true" />
-              </>
-            )}
-            <div className="jc-edge-gloss" />
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasPlasticShell && (
+                <>
+                  <i className="jc-edge-seam front" />
+                  <i className="jc-edge-seam rear" />
+                  <i className="jc-thumb-notch" />
+                </>
+              )}
+              <div className="jc-edge-gloss" />
+            </div>
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
           {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
@@ -625,6 +642,7 @@ export function JewelCase({
             {art.innerInlay && (art.trayType === 'clear' || isSleeve) && (
               <img className="jc-tray-insert" data-mesh="innerInlay" src={art.innerInlay} alt="" draggable={false} />
             )}
+            {!isSleeve && <div className="jc-tray-floor" aria-hidden="true" />}
             {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
             {isSleeve && <div className="jc-sleeve-pocket" aria-hidden="true" />}
             {art.hasPlasticShell && <div className="jc-tray-frame" aria-hidden="true" />}
@@ -636,24 +654,44 @@ export function JewelCase({
             const front = 2 * i
             const back = front + 1
             return (
-              <FlipTray key={i} index={i} turned={i < page} count={flipTrayCount} hinged={art.hasHinge} delay={turnDelay(i)}>
-                <div className="jc-leaf-face front">
-                  {renderDiscWell(front, back)}
-                  {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
-                </div>
-                <div className="jc-leaf-face back">
-                  {renderDiscWell(back, front)}
-                  {i === page - 1 && prev && <Corners side="left" label={t('player.booklet.prevPage')} onTurn={prev} />}
-                </div>
-              </FlipTray>
+              <FlipTray
+                key={i}
+                index={i}
+                count={flipTrayCount}
+                turned={i < page}
+                depth={flip.firstMm - flip.pitchMm * i}
+                axis={flip.axisMm}
+                thickness={flip.trayMm}
+                gap={FLIP_AXIS_MM + flip.barrelMm}
+                width={art.widthMm - hingeWidth / mm}
+                height={art.heightMm - 2 * baseInsetMm}
+                play={art.hasPlasticShell ? foldInsetMm * 1.2 : 1.5}
+                angle={art.hasPlasticShell ? -178 : -172}
+                delay={turnDelay(i)}
+                front={
+                  <>
+                    {renderDiscWell(front, back)}
+                    {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
+                  </>
+                }
+                back={
+                  <>
+                    {renderDiscWell(back, front)}
+                    {i === page - 1 && prev && <Corners side="left" label={t('player.booklet.prevPage')} onTurn={prev} />}
+                  </>
+                }
+              />
             )
           })}
+          {flipTrayCount > 0 && art.hasHinge && <FixedKnuckles length={art.heightMm - 2 * baseInsetMm} />}
 
           {/* The raised spine stays with the tray. Its return wall drops to the well. */}
           {art.hasHinge && (
-            <div className="jc-face jc-hinge" data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'}>
-              <i className="jc-spine-wall" />
-            </div>
+            <>
+              <div className="jc-face jc-hinge" data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'} />
+              <i className="jc-spine-wall" aria-hidden="true" />
+              <i className="jc-end-wall" aria-hidden="true" />
+            </>
           )}
 
           {/* front lid / front gatefold cover */}
@@ -681,17 +719,17 @@ export function JewelCase({
                       width={art.widthMm}
                       depth={flangeMm}
                       rim={rimMm}
+                      slot={slotMm}
                       hinge={hingeWidth / mm}
                       pivotX={hingePivotOffset / mm}
                     />
                   </Suspense>
                   {(art.frontCover || art.insideFrontCover) && (
-                    <>
-                      <div className="jc-booklet-edge" aria-hidden="true" />
-                      <div className="jc-booklet-edge fold" aria-hidden="true" />
-                    </>
+                    <div className="jc-booklet" aria-hidden="true">
+                      {['fold', 'fore', 'head', 'foot'].map(edge => <i className={'jc-booklet-edge ' + edge} key={edge} />)}
+                    </div>
                   )}
-                  <BookletTabs kind="tab" />
+                  <BookletTabs />
                   {/* Two short moulded stops leave the middle free to lift the booklet. */}
                   {['top', 'bottom'].map(edge => (
                     <div key={edge} className={'jc-booklet-stop ' + edge} data-mesh="bookletStop" aria-hidden="true">
@@ -701,6 +739,7 @@ export function JewelCase({
                   <div className="jc-lid-flange right" aria-hidden="true">
                     <i className="jc-lid-pull" />
                   </div>
+                  <div className="jc-lid-flange left" aria-hidden="true" />
                 </>
               )}
               <div
@@ -722,10 +761,15 @@ export function JewelCase({
                   </div>
                 )}
                 {!art.hasPlasticShell && <div className="jc-cardboard-crease" aria-hidden="true" />}
-                {art.hasPlasticShell && <BookletTabs kind="recess" />}
-                <div className="jc-glare" />
+                <div className="jc-pane" aria-hidden="true">
+                  <div className="jc-glare" />
+                </div>
               </div>
               <div className="jc-face jc-lid-in">
+                <div className="jc-pane" aria-hidden="true">
+                  {art.hasPlasticShell && <div className="jc-lid-rails" />}
+                  <div className="jc-glare" />
+                </div>
                 {art.insideFrontCover && (
                   <div
                     className="jc-lid-in-paper"
@@ -738,8 +782,6 @@ export function JewelCase({
                   </div>
                 )}
                 {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
-                {art.hasPlasticShell && <div className="jc-lid-rails" aria-hidden="true" />}
-                <div className="jc-glare" />
                 {/* once a tray is turned it covers the lid, and its own corners turn it back */}
                 {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}
               </div>
@@ -754,42 +796,6 @@ export function JewelCase({
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** Each leaf turns independently on the lid pins. Only the panel is
- * offset in depth, so stacking more discs never moves the axis. */
-function FlipTray({ index, turned, count, hinged, delay, children }: {
-  index: number
-  turned: boolean
-  count: number
-  hinged: boolean
-  delay: number
-  children: ReactNode
-}) {
-  // Fit all leaves between the back well and the booklet, including slim cases.
-  const pitch = .21 / count
-  return (
-    <motion.div
-      className="jc-leaf"
-      data-mesh="flipTray"
-      data-flip-tray-index={index}
-      style={{
-        '--leaf-z': `calc(var(--D) * ${.02 - pitch * index})`,
-        '--leaf-d': `min(var(--D) * ${Math.min(.12, pitch * .9)}, var(--mm) * 1.4)`,
-      } as CSSProperties}
-      initial={false}
-      animate={{ rotateY: turned ? -178 : 0 }}
-      transition={{ type: 'spring', stiffness: 112, damping: 21, delay }}
-    >
-      {hinged && (['top', 'bottom'] as const).map(edge => (
-        <i className={`jc-leaf-arm ${edge}`} key={edge} aria-hidden="true"><i className="jc-boss" /></i>
-      ))}
-      <div className="jc-leaf-panel">
-        <div className="jc-leaf-edge" aria-hidden="true" />
-        {children}
-      </div>
-    </motion.div>
-  )
-}
 
 /** One keyboard stop per tray (or lid), with two physical corners to grab. */
 function Corners({ side, label, onTurn }: { side: 'left' | 'right'; label: string; onTurn: () => void }) {
@@ -857,9 +863,11 @@ function DiscWell({
       {showReverse && !hidden && <DiscDataSide format={format ?? 'cd'} />}
       {!sleeve && (
         <>
-          <TrayRim flip={flip} />
+          {/* a flip tray brings its own ribs */}
+          {!flip && <><WellWall /><TrayRim /></>}
           <HubSeat />
-          {!hidden && <div className="jc-disc-edge" aria-hidden="true" />}
+          {/* 1.2 mm of polycarbonate */}
+          {!hidden && ['', ' mid', ' top'].map((layer) => <div key={layer} className={'jc-disc-edge' + layer} aria-hidden="true" />)}
         </>
       )}
       {sleeve && <div className="jc-sleeve-liner" aria-hidden="true" />}
@@ -887,17 +895,6 @@ function DiscWell({
           <span className="jc-tray-return-hint">{t('packaging.caseActions.returnDisc')}</span>
         </button>
       )}
-    </div>
-  )
-}
-
-/** the four half-round booklet tabs on the front lid that hold the booklet (and the dents they leave in the front) */
-function BookletTabs({ kind }: { kind: 'tab' | 'recess' }) {
-  return (
-    <div className={'jc-tabs ' + kind} data-mesh="bookletTabs" aria-hidden="true">
-      {['tl', 'tr', 'bl', 'br'].map((p) => (
-        <i key={p} className={p} />
-      ))}
     </div>
   )
 }

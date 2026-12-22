@@ -153,6 +153,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     artworkTheme: p?.artworkTheme as ArtworkTheme | undefined,
     artworkPalette: p?.artworkPalette as ArtworkPalette | undefined,
     coverSwatches: p?.coverSwatches,
+    bookletPageCount: isDetail(a) ? a.booklet?.length : undefined,
     bookletFormat: p?.bookletFormat,
     bookletOpens: p?.bookletOpens,
     bookletBackTurn: p?.bookletBackTurn,

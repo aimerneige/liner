@@ -51,12 +51,6 @@ export interface AlbumDisc {
   labelUrl?: string
   tracks: Track[]
 }
-export interface BookletPage {
-  id: string
-  title: string
-  text: string
-  imageUrl?: string
-}
 export type BookletFormat = 'booklet' | 'accordion' | 'sheet'
 /** 'side': bound / folded at a vertical edge (default); 'top': pages turn up, panels unfold downward */
 export type BookletOpening = 'side' | 'top'
@@ -92,7 +86,8 @@ export interface Album extends Partial<TrayConfig> {
   /** the printed front of the case (booklet front); without one coverUrl is printed there */
   frontCoverUrl?: string
   bookletBackUrl?: string
-  bookletPages?: BookletPage[]
+  /** scanned pages between the covers */
+  bookletPageCount?: number
   /** 'booklet' 为骑马钉小册子（默认），'sheet' 为折叠海报。 */
   bookletFormat?: BookletFormat
   bookletOpens?: BookletOpening

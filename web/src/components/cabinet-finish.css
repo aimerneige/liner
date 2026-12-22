@@ -237,7 +237,6 @@
   border-radius: 1px 2px 2px 1px;
   box-shadow: inset 0 0 0 1px #e7f1f84a, inset 3px 0 0 #e6f0f830, inset -4px 0 0 #bdd4db28, 0 1px 1px #100703a8;
 }
-.spine.flat[data-case-type='fatbox']::after { inset: 14% 0; border: 0; border-block: 1px solid rgba(255, 255, 255, 0.2) }
 .spine.flat.playing::before { left: auto; right: 6px; bottom: auto; top: 50%; margin: -3px 0 0 }
 .page .shelf:not(.arranging) .spine-slot[data-peek] .spine.flat {
   translate: -6px 0;
