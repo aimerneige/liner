@@ -78,7 +78,7 @@ export default function ArtistPage() {
           data-artist={id}
         />
         <div>
-          {logo ? <img className="artist-logo" src={logo.url} alt="" /> : <div className="page-sub">{t('library.artists.title')}</div>}
+          {logo ? <img className="artist-logo" src={sized(logo.url, 800)} alt="" /> : <div className="page-sub">{t('library.artists.title')}</div>}
           <h1 className="page-title" style={{ fontSize: 44 }}>
             {a?.name ?? ' '}
           </h1>

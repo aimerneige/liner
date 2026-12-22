@@ -119,8 +119,8 @@ export default function AlbumPage() {
   // Keep the label on the sliding disc consistent with the one in the case.
   const discArt =
     (base && recordableLabel(base, discNo)) ??
-    (album ? album.discs.find((d) => d.no === discNo)?.artUrl : summary?.discUrl) ??
-    album?.discs[0]?.artUrl ?? sized(base?.coverUrl, 500)
+    sized(album ? album.discs.find((d) => d.no === discNo)?.artUrl : summary?.discUrl, 800) ??
+    sized(album?.discs[0]?.artUrl, 800) ?? sized(base?.coverUrl, 500)
 
   return (
     <div className="page album-page" style={{ '--al-a': palette.vibrant, '--al-b': palette.dominant } as React.CSSProperties}>

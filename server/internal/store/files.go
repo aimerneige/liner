@@ -16,7 +16,7 @@ import (
 //	<data dir>/cache   can be deleted at any time, it fills up again
 type Files struct {
 	Assets FileDir // Asset.SHA256
-	Thumbs FileDir // smaller or turned copies of assets
+	Thumbs FileDir // compressed copies of assets
 	Remote FileDir // RemoteImage.Key
 	Scans  FileDir // ReleaseScan.SHA256
 }
@@ -110,6 +110,26 @@ func (d FileDir) Read(name string) ([]byte, error) {
 		return nil, err
 	}
 	return os.ReadFile(p)
+}
+
+// Has tells whether there is such a file.
+func (d FileDir) Has(name string) bool {
+	p, err := d.path(name)
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(p)
+	return err == nil
+}
+
+// RemoveFunc deletes the files whose names match.
+func (d FileDir) RemoveFunc(match func(name string) bool) error {
+	return filepath.WalkDir(string(d), func(_ string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() || strings.HasPrefix(e.Name(), ".") || !match(e.Name()) {
+			return err
+		}
+		return d.Remove(e.Name())
+	})
 }
 
 // Remove deletes a file; one that is already gone is fine.

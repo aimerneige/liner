@@ -3,7 +3,7 @@
 // Not every album has a back insert, spine, disc label or OBI scan (most have
 // only a cover from Navidrome). The generators draw the missing parts in the
 // album's colours, so every case in the cabinet looks complete.
-import { sized, type Album, type AlbumDetail, type Disc, type Packaging } from '../api/client'
+import { DISPLAY_COPY, sized, type Album, type AlbumDetail, type Disc, type Packaging } from '../api/client'
 import { getSpineColor } from '../lib/cache'
 import { fmtTime } from '../lib/format'
 import { getCaseSpec } from './album'
@@ -161,4 +161,17 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     discs,
     tracks: discs.flatMap((d) => d.tracks),
   }
+}
+
+const SCANS = [
+  'backCoverUrl', 'backInsideUrl', 'bookletBackUrl', 'spineUrl', 'rightSpineUrl', 'spineInsideUrl', 'rightSpineInsideUrl',
+  'obiUrl', 'slipcaseUrl', 'slipcaseTopUrl', 'slipcaseBottomUrl',
+] as const satisfies readonly (keyof PackAlbum)[]
+
+/** The album with its scans as the compressed copies that are shown, not the originals. */
+export function displayCopies(pack: PackAlbum): PackAlbum {
+  const out = { ...pack }
+  for (const key of SCANS) out[key] = sized(pack[key], DISPLAY_COPY)
+  out.discs = pack.discs?.map((d) => (typeof d.labelUrl === 'string' ? { ...d, labelUrl: sized(d.labelUrl, DISPLAY_COPY) } : d))
+  return out
 }

@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Disc3, Grid2X2, Minus, Plus, RotateCcw, Search, ZoomIn, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { sized, type AlbumDetail, type Extra } from '../api/client'
+import { DISPLAY_COPY, sized, type AlbumDetail, type Extra } from '../api/client'
 import { useT } from '../i18n'
 import type { LookFrom } from '../lib/history'
 import { useLastingLook } from './useCaseLooks'
@@ -15,6 +15,7 @@ import './booklet.css'
 
 export interface Page {
   key: string
+  /** the picture as uploaded; pages show a compressed copy, the magnifier this */
   image?: string
   title?: string
   text?: string
@@ -22,15 +23,22 @@ export interface Page {
   kind: 'cover' | 'page' | 'back' | 'blank'
 }
 
-export function PageFace({ page, album }: { page?: Page; album: AlbumDetail }) {
+export function PageFace({ page, album, original = false }: { page?: Page; album: AlbumDetail; original?: boolean }) {
   if (!page || page.kind === 'blank') return <div className="bk-page bk-blank" />
-  if (page.image)
+  if (page.image) {
+    const copy = sized(page.image, page.kind === 'cover' ? 1200 : DISPLAY_COPY)
     return (
       <div className="bk-page bk-image">
-        <img src={page.image} alt={page.title ?? ''} draggable={false} />
+        {original ? (
+          // the copy shows until the original is there; of a foldout only what the glass is over loads
+          <img src={page.image} loading="lazy" style={{ background: `url("${copy}") center / contain no-repeat` }} alt="" draggable={false} />
+        ) : (
+          <img src={copy} alt={page.title ?? ''} draggable={false} />
+        )}
         {page.text && <div className="bk-caption">{page.text}</div>}
       </div>
     )
+  }
   if (page.kind === 'cover')
     return (
       <div className="bk-page bk-gen">
@@ -88,7 +96,7 @@ export function BookletReader({
   const reduced = useReducedMotion()
   const pages = useMemo<Page[]>(() => {
     if (extra) return extra.pages.map((p) => ({ key: 'p' + p.id, kind: 'page', image: p.imageUrl, title: p.title, text: p.text }))
-    const ps: Page[] = [{ key: 'cover', kind: 'cover', image: sized(album.coverUrl, 1200) }]
+    const ps: Page[] = [{ key: 'cover', kind: 'cover', image: album.coverUrl || undefined }]
     for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
     if (!album.booklet.length) {
       // a generated page with liner notes / the track listing

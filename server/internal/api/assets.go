@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/deepteams/webp"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/image/draw"
 	"gorm.io/gorm"
@@ -70,6 +71,12 @@ func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *asset
 	for _, sum := range dropped {
 		s.removeUnusedPicture(sum)
 	}
+	if err == nil && a != nil {
+		select {
+		case s.newPicture <- struct{}{}:
+		default: // already told
+		}
+	}
 	return err
 }
 
@@ -93,17 +100,14 @@ func (s *Server) removeUnusedPicture(sum string) {
 // one, so few copies of a picture exist.
 var assetSizes = []int{128, 256, 512, 1024, 2048}
 
-// querySize is the copy to serve for ?size=, 0 for the original size.
-func querySize(c *gin.Context, width, height int) int {
+// querySize is the copy to serve for ?size=, 0 for the original.
+func querySize(c *gin.Context) int {
 	want, err := strconv.Atoi(c.Query("size"))
 	if err != nil || want <= 0 {
 		return 0
 	}
 	for _, n := range assetSizes {
 		if n >= want {
-			if n >= max(width, height) {
-				return 0 // never enlarged
-			}
 			return n
 		}
 	}
@@ -139,18 +143,14 @@ func (s *Server) serveAsset(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	name := a.SHA256
 	from, to, cropped := queryCrop(c)
-	shown := image.Rect(0, 0, a.Width, a.Height)
-	if cropped && !shown.Empty() {
-		shown = cropRect(shown, from, to)
-		name += fmt.Sprintf("-c%d-%d", from, to)
-	} else {
-		from, to, cropped = 0, 1000, false
+	if !cropped {
+		from, to = 0, 1000
 	}
-	size := querySize(c, shown.Dx(), shown.Dy())
-	if size != 0 {
-		name += "-s" + strconv.Itoa(size)
+	copied, isCopy := copyOf(a, querySize(c), from, to)
+	name := a.SHA256
+	if isCopy {
+		name = copied.name
 	}
 	c.Header("ETag", `"`+name+`"`)
 	// Asset ids are never reused for different content, so they can be cached forever.
@@ -159,8 +159,8 @@ func (s *Server) serveAsset(c *gin.Context) {
 		c.Status(http.StatusNotModified)
 		return
 	}
-	if name != a.SHA256 {
-		data, err := s.assetCopy(a.SHA256, name, size, from, to)
+	if isCopy {
+		data, err := s.assetCopy(a.SHA256, copied)
 		if err == nil {
 			// the type is recognised from the data
 			http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
@@ -195,35 +195,68 @@ func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
 	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "the picture could not be read", "code": "pictureUnreadable"})
 }
 
-// assetCopy returns the smaller copy called name, making it when it is not in
-// the cache. See shrinkImage for the rest.
-func (s *Server) assetCopy(sum, name string, size, from, to int) ([]byte, error) {
-	if data, err := s.files.Thumbs.Read(name); err == nil {
+// pictureCopy is a compressed (WebP) copy of an asset or of a part of it.
+type pictureCopy struct {
+	name string // its file in the cache
+	size int    // the longer side
+	part image.Rectangle
+}
+
+// copyOf is the copy of a, at most size long, of the part between two
+// thousandths of its width (0 and 1000: all of it); size 0 keeps the scale.
+// False when the original is served instead: asked for, or as good.
+func copyOf(a store.Asset, size, from, to int) (pictureCopy, bool) {
+	whole := image.Rect(0, 0, a.Width, a.Height)
+	if whole.Empty() {
+		return pictureCopy{}, false
+	}
+	p := pictureCopy{name: a.SHA256, part: cropRect(whole, from, to)}
+	p.size = max(p.part.Dx(), p.part.Dy())
+	shrunk := size > 0 && size < p.size // never enlarged
+	if p.part == whole {
+		if size == 0 || !shrunk && (a.Mime == "image/webp" || a.Mime == "image/gif") {
+			return pictureCopy{}, false
+		}
+	} else {
+		p.name += fmt.Sprintf("-c%d-%d", from, to)
+	}
+	if shrunk {
+		p.size = size
+	}
+	p.name += fmt.Sprintf("-w%d", p.size)
+	return p, true
+}
+
+// assetCopy returns a copy of a picture, making it when it is not in the cache.
+func (s *Server) assetCopy(sum string, p pictureCopy) ([]byte, error) {
+	if data, err := s.files.Thumbs.Read(p.name); err == nil {
 		return data, nil
 	}
 	// decoded pictures are large: only a few at a time
 	s.resizing <- struct{}{}
 	defer func() { <-s.resizing }()
-	if data, err := s.files.Thumbs.Read(name); err == nil {
+	if data, err := s.files.Thumbs.Read(p.name); err == nil {
 		return data, nil // made while this request waited
 	}
 	data, err := s.files.Assets.Read(sum)
 	if err != nil {
 		return nil, err
 	}
-	if data, err = shrinkImage(data, size, from, to); err != nil {
+	img, err := decodeImage(data)
+	if err != nil {
 		return nil, err
 	}
-	if err := s.files.Thumbs.Put(name, data); err != nil {
-		log.Printf("cache picture %s: %v", name, err)
+	out, err := makeCopy(data, img, p)
+	if err != nil {
+		return nil, err
 	}
-	return data, nil
+	if err := s.files.Thumbs.Put(p.name, out); err != nil {
+		log.Printf("cache picture %s: %v", p.name, err)
+	}
+	return out, nil
 }
 
-// shrinkImage takes the part of an encoded image between two thousandths of
-// its width (0 and 1000: all of it) and scales it so that its longer side is
-// size; 0 or a larger size keeps the scale.
-func shrinkImage(data []byte, size, from, to int) ([]byte, error) {
+func decodeImage(data []byte) (image.Image, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -232,20 +265,32 @@ func shrinkImage(data []byte, size, from, to int) ([]byte, error) {
 		return nil, errTooLarge
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
+	return img, err
+}
+
+// copyQuality keeps small print clean; the original is there for a closer look.
+const copyQuality = 85
+
+// makeCopy makes a copy of the picture img, decoded from data.
+func makeCopy(data []byte, img image.Image, p pictureCopy) ([]byte, error) {
+	b := img.Bounds()
+	part := p.part.Add(b.Min).Intersect(b)
+	long := max(part.Dx(), part.Dy())
+	same := part == b && long <= p.size
+	if !same {
+		size := min(p.size, long)
+		dst := image.NewRGBA(image.Rect(0, 0, max(1, part.Dx()*size/long), max(1, part.Dy()*size/long)))
+		draw.CatmullRom.Scale(dst, dst.Bounds(), img, part, draw.Src, nil)
+		img = dst
+	}
+	var out bytes.Buffer
+	if err := webp.Encode(&out, img, &webp.EncoderOptions{Quality: copyQuality, Method: 4}); err != nil {
 		return nil, err
 	}
-	b := cropRect(img.Bounds(), from, to)
-	long := max(b.Dx(), b.Dy())
-	if size <= 0 || long <= size {
-		if b == img.Bounds() {
-			return data, nil
-		}
-		size = long
+	if same && out.Len() >= len(data) {
+		return data, nil // compressed well enough already
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, max(1, b.Dx()*size/long), max(1, b.Dy()*size/long)))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
-	return encodeImage(dst)
+	return out.Bytes(), nil
 }
 
 // encodeImage writes opaque pictures as JPEG, ones with transparency as PNG.

@@ -475,7 +475,7 @@ export function BookletLoupe({
             {folded && grid ? (
               singleScan ? (
                 <div className="bk-loupe-fold bk-loupe-single-scan">
-                  <PageFace page={pages[0]} album={album} />
+                  <PageFace page={pages[0]} album={album} original />
                   {(grid.columns > 1 || grid.rows > 1) && (
                     <div
                       className="bk-loupe-creases"
@@ -500,19 +500,19 @@ export function BookletLoupe({
                 >
                   {Array.from({ length: grid.columns * grid.rows }, (_, idx) => (
                     <div key={idx} className="bk-loupe-fold-cell">
-                      {idx < pages.length ? <PageFace page={pages[idx]} album={album} /> : null}
+                      {idx < pages.length ? <PageFace page={pages[idx]} album={album} original /> : null}
                     </div>
                   ))}
                 </div>
               )
             ) : wide ? (
               <div className={'bk-loupe-spread' + (top ? ' top' : '')}>
-                <div className="bk-loupe-half left">{left ? <PageFace page={left} album={album} /> : null}</div>
-                <div className="bk-loupe-half right">{right ? <PageFace page={right} album={album} /> : null}</div>
+                <div className="bk-loupe-half left">{left ? <PageFace page={left} album={album} original /> : null}</div>
+                <div className="bk-loupe-half right">{right ? <PageFace page={right} album={album} original /> : null}</div>
                 {!closed && <div className="bk-loupe-gutter" />}
               </div>
             ) : (
-              <div className="bk-loupe-single">{activePage ? <PageFace page={activePage} album={album} /> : null}</div>
+              <div className="bk-loupe-single">{activePage ? <PageFace page={activePage} album={album} original /> : null}</div>
             )}
           </div>
 

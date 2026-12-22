@@ -93,7 +93,8 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
 
   const pickCover = (al: Album) =>
     run('pick', async () => {
-      const blob = await (await fetch(sized(al.coverUrl, 1200) ?? al.coverUrl, { credentials: 'same-origin' })).blob()
+      const blob = await (// an uploaded cover is cut from the original
+      await fetch(al.coverUrl.startsWith('/api/assets/') ? al.coverUrl : (sized(al.coverUrl, 1200) ?? al.coverUrl), { credentials: 'same-origin' })).blob()
       const source = await new Promise<string>((resolve, reject) => {
         const r = new FileReader()
         r.onload = () => resolve(r.result as string)

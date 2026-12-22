@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/color"
@@ -11,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -106,7 +108,7 @@ func TestAssetSizes(t *testing.T) {
 		w, h  int
 	}{
 		{"", 600, 300}, {"?size=80", 128, 64}, {"?size=256", 256, 128}, {"?size=300", 512, 256},
-		{"?size=600", 600, 300}, {"?size=5000", 600, 300}, {"?size=-1", 600, 300}, {"?size=x", 600, 300},
+		{"?size=600", 600, 300}, {"?size=2048", 600, 300}, {"?size=5000", 600, 300}, {"?size=-1", 600, 300}, {"?size=x", 600, 300},
 	} {
 		for range 2 { // made, then from the cache
 			w := do(r, "GET", assetPath(a)+tc.query, "")
@@ -125,6 +127,79 @@ func TestAssetSizes(t *testing.T) {
 	}
 	if w := do(r, "GET", assetPath(a)+"?size=80", ""); w.Code != 200 {
 		t.Errorf("after emptying the cache: %d", w.Code)
+	}
+}
+
+func TestCopiesAreWebP(t *testing.T) {
+	s, r := testServer(t)
+	r.GET("/assets/:id", s.serveAsset)
+	// half transparent red on the left, opaque blue on the right
+	pic := image.NewNRGBA(image.Rect(0, 0, 600, 300))
+	for y := range 300 {
+		for x := range 600 {
+			c := color.NRGBA{B: 255, A: 255}
+			if x < 300 {
+				c = color.NRGBA{R: 255, A: 128}
+			}
+			pic.Set(x, y, c)
+		}
+	}
+	var data bytes.Buffer
+	if err := (&png.Encoder{CompressionLevel: png.NoCompression}).Encode(&data, pic); err != nil {
+		t.Fatal(err)
+	}
+	a := addAsset(t, s, data.Bytes())
+	for _, q := range []string{"?size=256", "?size=2048"} {
+		w := do(r, "GET", assetPath(a)+q, "")
+		if ct := w.Header().Get("Content-Type"); w.Code != 200 || ct != "image/webp" {
+			t.Fatalf("%s: %d %s", q, w.Code, ct)
+		}
+		img, _, err := image.Decode(bytes.NewReader(w.Body.Bytes()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b := img.Bounds()
+		c := color.NRGBAModel.Convert(img.At(b.Dx()/4, b.Dy()/2)).(color.NRGBA)
+		if c.R < 235 || c.B > 20 || c.A < 120 || c.A > 136 {
+			t.Errorf("%s: transparent side is %v", q, c)
+		}
+	}
+	if w := do(r, "GET", assetPath(a), ""); !bytes.Equal(w.Body.Bytes(), data.Bytes()) {
+		t.Error("without a size the original is served")
+	}
+}
+
+func TestPrepareMissingCopies(t *testing.T) {
+	s, r := testServer(t)
+	r.GET("/assets/:id", s.serveAsset)
+	a := addAsset(t, s, cornerPNG(t, 600, 300, color.Black))
+	ctx := context.Background()
+	if n := s.prepareMissing(ctx, map[string]bool{}); n != 1 {
+		t.Fatalf("prepared %d pictures", n)
+	}
+	made := filesIn(t, s.files.Thumbs)
+	if len(made) != len(readySizes) {
+		t.Fatalf("copies: %v", made)
+	}
+	for _, size := range readySizes {
+		do(r, "GET", assetPath(a)+"?size="+strconv.Itoa(size), "")
+	}
+	if n := filesIn(t, s.files.Thumbs); len(n) != len(made) {
+		t.Errorf("requests made other copies: %v", n)
+	}
+	if n := s.prepareMissing(ctx, map[string]bool{}); n != 0 {
+		t.Errorf("prepared %d pictures again", n)
+	}
+	// copies of a picture deleted meanwhile do not stay
+	p, _ := copyOf(*a, 256, 0, 1000)
+	if err := s.db.Delete(a).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.makeCopies(a.SHA256, []pictureCopy{p}); err != nil {
+		t.Fatal(err)
+	}
+	if n := filesIn(t, s.files.Thumbs); len(n) != 0 {
+		t.Errorf("left behind: %v", n)
 	}
 }
 

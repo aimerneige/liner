@@ -40,7 +40,7 @@ import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
-import { useCaseArt } from './useCaseArt'
+import { useCaseArt, useCloseUp } from './useCaseArt'
 import { useCaseLooks } from './useCaseLooks'
 import './caseviewer.css'
 
@@ -90,7 +90,8 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
 
   const base = detail ?? album
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useCaseArt(base, discIndex)
+  const closeUp = useCloseUp(orbit.zoom)
+  const art = useCaseArt(base, discIndex, closeUp)
   const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
   /** in its paper outer case, which has to come off before the lid opens */
   const slipOn = !!art.slipcase && !slipcaseOff && !isCaseOpen
@@ -473,7 +474,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: art.frontCover && sized(printedCover(base), 900) || art.frontCover }}
+                art={{ ...art, frontCover: art.frontCover && (closeUp ? printedCover(base) : sized(printedCover(base), 900)) || art.frontCover }}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}

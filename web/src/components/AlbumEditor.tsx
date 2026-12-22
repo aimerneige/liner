@@ -373,6 +373,8 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
   const [cut, cutter] = useSheetCutter()
   const pack = useMemo(() => packAlbum(album), [album])
   const art = useCaseArt(album)
+  /** what new pictures are made from; `art` is only shown */
+  const originals = useCaseArt(album, 0, true)
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
 
   const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
@@ -414,7 +416,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     const at = full.findIndex((p) => p.id === res.layout[0].id)
     const part = { url: res.whole!, from: 0, to: 1 }
     if (kind === 'obi') {
-      const obi = art.obi!
+      const obi = originals.obi!
       const mm = [obi.backMm, obi.depthMm, obi.frontMm]
       const total = mm[0] + mm[1] + mm[2]
       const lines = [0, mm[0] / total, (mm[0] + mm[1]) / total, 1]
@@ -428,12 +430,13 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         patch: { obiDimensions: { backWidthMm: dims.backWidthMm, spineWidthMm: dims.spineWidthMm, frontWidthMm: dims.frontWidthMm, heightMm: dims.heightMm, [keys[at]]: mm[at] } },
       }
     }
-    const slip = art.slipcase!
+    const slip = originals.slipcase!
     const [a, b] = slip.folds
     const spans = [[0, a], [a, b], [b, 1]]
     const totalMm = full.reduce((sum, p) => sum + p.mm, 0)
     // without a scan the outer case repeats the back, spine and front of the case
-    const same = [art.backInlay, slipSpine, art.frontCover]
+    const slipSpineScan = art.hasPlasticShell ? originals.rightSpineInlay : originals.spineInlay
+    const same = [originals.backInlay, slipSpineScan, originals.frontCover]
     const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
     return {
       whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),

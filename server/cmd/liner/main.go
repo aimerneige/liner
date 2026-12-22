@@ -47,6 +47,7 @@ func main() {
 	background, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
 	go app.WatchLibrary(background)
+	go app.PrepareCopies(background)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           app.Router(),

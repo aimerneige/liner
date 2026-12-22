@@ -253,16 +253,24 @@ export function sheetPackaging(kind: SheetKind, cut: SheetCut, album: ObiAlbum):
   return {}
 }
 
-/**
- * CSS background that shows only the part of a picture between two fractions of its width.
- * `copy` is a small picture of just that part, showing until the whole one has loaded.
- */
-export function panelBackground(url: string, from: number, to: number, copy?: string) {
+/** CSS background that shows only the part of a picture between two fractions of its width. */
+export function panelBackground(url: string, from: number, to: number) {
   const width = Math.max(0.001, to - from)
   return {
-    backgroundImage: `url("${url}")` + (copy ? `, url("${copy}")` : ''),
-    backgroundSize: `${100 / width}% 100%` + (copy ? ', 100% 100%' : ''),
-    backgroundPosition: `${width >= 1 ? 0 : (from / (1 - width)) * 100}% 0` + (copy ? ', 0 0' : ''),
+    backgroundImage: `url("${url}")`,
+    backgroundSize: `${100 / width}% 100%`,
+    backgroundPosition: `${width >= 1 ? 0 : (from / (1 - width)) * 100}% 0`,
+    backgroundRepeat: 'no-repeat',
+  }
+}
+
+/** panelBackground with stand-ins under it, the best first: they show until the picture has loaded. */
+export function layeredBackground(...layers: ReturnType<typeof panelBackground>[]) {
+  const join = (key: keyof ReturnType<typeof panelBackground>) => layers.map((l) => l[key]).join(', ')
+  return {
+    backgroundImage: join('backgroundImage'),
+    backgroundSize: join('backgroundSize'),
+    backgroundPosition: join('backgroundPosition'),
     backgroundRepeat: 'no-repeat',
   }
 }

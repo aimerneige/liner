@@ -1176,16 +1176,25 @@ export const streamUrl = (songId: string) => `/api/stream/${encodeURIComponent(s
 export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 
 /**
- * Uploaded pictures shown larger than this keep their full resolution, so the
- * print stays readable in the 3D case and the booklet.
+ * Longer side of the compressed copy that uploaded pictures are shown as when
+ * they are large: on a page, a case, the whole screen. The original (the
+ * address without a size) is for a closer look, and for cutting and saving.
  */
-const MAX_ASSET_COPY = 800
+export const DISPLAY_COPY = 2048
 
-/** The picture at about `size` pixels, for Navidrome covers and Liner's own pictures. */
+/**
+ * The picture at about `size` pixels, for Navidrome covers and Liner's own
+ * pictures. A size already asked for is replaced.
+ */
 export function sized(url: string | undefined, size: number): string | undefined {
   if (!url) return undefined
-  if (url.startsWith('/api/cover/') || (url.startsWith('/api/assets/') && size <= MAX_ASSET_COPY)) return `${url}${url.includes('?') ? '&' : '?'}size=${size}`
-  return url
+  const own = url.startsWith('/api/assets/')
+  if (!own && !url.startsWith('/api/cover/')) return url
+  // between small ones and the display copy there is little to save
+  const px = own && size > 800 ? DISPLAY_COPY : size
+  const [path, query] = url.split('?')
+  const kept = (query ?? '').split('&').filter((p) => p && !p.startsWith('size='))
+  return `${path}?${[...kept, `size=${px}`].join('&')}`
 }
 
 /**

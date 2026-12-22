@@ -1,10 +1,10 @@
 import { motion, useAnimate } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { shelfCopy } from '../api/client'
+import { DISPLAY_COPY, shelfCopy, sized } from '../api/client'
 import { useT } from '../i18n'
 import { BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
-import { panelBackground } from '../packaging/sheets'
+import { layeredBackground, panelBackground } from '../packaging/sheets'
 import type { DiscArtwork, DiscFormat } from '../packaging/types'
 import { Disc } from './Disc'
 import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
@@ -903,6 +903,19 @@ function BookletTabs({ kind }: { kind: 'tab' | 'recess' }) {
 }
 
 /**
+ * One panel of an unfolded strip. While a picture loads, the copy shown before
+ * it shows through: the shelf's on the spine, the display copy under an original.
+ */
+function stripBackground(url: string, from: number, to: number, spine = false) {
+  const layers = [panelBackground(url, from, to)]
+  const display = sized(url, DISPLAY_COPY)
+  if (display && display !== url) layers.push(panelBackground(display, from, to))
+  const shelf = spine ? shelfCopy(url, from, to) : undefined
+  if (shelf) layers.push(panelBackground(shelf, 0, 1))
+  return layeredBackground(...layers)
+}
+
+/**
  * One panel of the OBI strip. The strip wraps outside the hinge edge: front flap
  * over the hinge + lid, middle panel over the left spine, back flap over the rear.
  * All three show contiguous slices of the unfolded OBI artwork.
@@ -919,7 +932,7 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
       style={{
         width: part === 'spine' ? '100%' : width * mm,
         height: obi.heightMm * mm,
-        ...panelBackground(obi.url, from, to, part === 'spine' ? shelfCopy(obi.url, from, to) : undefined),
+        ...stripBackground(obi.url, from, to, part === 'spine'),
       }}
     />
   )
@@ -938,17 +951,17 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
   const strip = (part: 'front' | 'spine' | 'back') => art.obi && <ObiStrip obi={art.obi} part={part} mm={mm} />
   return (
     <div className="jc-slip" data-mesh="slipcase" style={{ '--slip-paper': color } as CSSProperties} aria-hidden="true">
-      <div className="jc-slip-face back" style={url ? panelBackground(url, 0, a) : undefined}>
+      <div className="jc-slip-face back" style={url ? stripBackground(url, 0, a) : undefined}>
         {!url && art.backInlay && <img src={art.backInlay} alt="" draggable={false} />}
         {strip('back')}
       </div>
       <div className="jc-slip-face top">{top && <img src={top} alt="" draggable={false} />}</div>
       <div className="jc-slip-face bottom">{bottom && <img src={bottom} alt="" draggable={false} />}</div>
-      <div className="jc-slip-face spine" style={url ? panelBackground(url, a, b, shelfCopy(url, a, b)) : undefined}>
+      <div className="jc-slip-face spine" style={url ? stripBackground(url, a, b, true) : undefined}>
         {!url && <SpinePaper art={art} className="jc-slip-paper" />}
         {strip('spine')}
       </div>
-      <div className="jc-slip-face front" style={url ? panelBackground(url, b, 1) : undefined}>
+      <div className="jc-slip-face front" style={url ? stripBackground(url, b, 1) : undefined}>
         {!url && art.frontCover && <img src={art.frontCover} alt="" draggable={false} />}
         {strip('front')}
       </div>

@@ -8,8 +8,14 @@ describe('sized', () => {
     expect(sized('/api/assets/3?rotate=90', 300)).toBe('/api/assets/3?rotate=90&size=300')
   })
 
-  it('keeps uploaded pictures in full resolution for large views', () => {
-    expect(sized('/api/assets/3', 900)).toBe('/api/assets/3')
+  it('shows uploaded pictures as one large copy in large views', () => {
+    expect(sized('/api/assets/3', 900)).toBe('/api/assets/3?size=2048')
+    expect(sized('/api/assets/3', 2048)).toBe('/api/assets/3?size=2048')
+  })
+
+  it('replaces a size', () => {
+    expect(sized('/api/assets/3?size=2048', 300)).toBe('/api/assets/3?size=300')
+    expect(sized('/api/cover/al-1?size=600', 900)).toBe('/api/cover/al-1?size=900')
   })
 
   it('leaves other addresses alone', () => {

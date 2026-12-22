@@ -23,7 +23,7 @@ let seq = 0
 
 const setKey = (photos: BackdropPhoto[]) => photos.map((p) => p.url).join('|')
 
-/** a copy large enough for a screen, not the original upload */
+/** the compressed copy, not the original upload */
 const screenUrl = (url: string) => (url.startsWith('/api/assets/') ? url + (url.includes('?') ? '&' : '?') + 'size=2048' : url)
 
 /** zoom directions the photos take turns with */

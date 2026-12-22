@@ -13,7 +13,7 @@ import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
 import { ExtrasViewer } from './ExtrasViewer'
-import { useCaseArt } from './useCaseArt'
+import { useCaseArt, useCloseUp } from './useCaseArt'
 import { useCaseLooks, useLastingLook } from './useCaseLooks'
 import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
@@ -109,7 +109,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
   const base = detail ?? initial
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const art = useCaseArt(base, discIndex)
+  const closeUp = useCloseUp(orbit.zoom)
+  const art = useCaseArt(base, discIndex, closeUp)
   /** in its paper outer case: that comes off first, the lid opens on the next go */
   const slipOn = !!art.slipcase && !slipcaseOff && !lidOpen
   const toggleLid = useCallback(() => (slipOn ? setSlipcaseOff(true) : setLidOpen((v) => !v)), [slipOn])
@@ -365,7 +366,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: art.frontCover && sized(printedCover(base), 1000) || art.frontCover }}
+          art={{ ...art, frontCover: art.frontCover && (closeUp ? printedCover(base) : sized(printedCover(base), 1000)) || art.frontCover }}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}

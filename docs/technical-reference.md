@@ -57,7 +57,9 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 | `liner.db` | SQLite 数据库（用 PostgreSQL / MySQL 时没有） | 需要 |
 | `assets/` | 上传和获取的原图，以内容的 SHA-256 命名，相同的图片只存一份 | 需要 |
 | `scans/` | 编辑者主动存档的 Cover Art Archive 原图和缩略图，以 SHA-256 命名，不会自动清理 | 需要 |
-| `cache/` | 缩略图和外站图片缓存 | 不需要，可随时删除 |
+| `cache/` | 图片的 WebP 压缩副本和外站图片缓存 | 不需要，可随时删除 |
+
+界面默认显示压缩过的 WebP 副本（长边最多 2048 像素，质量 85），只有放大查看时才加载原图：歌词本的放大镜、把 3D 包装放大到 1.2 倍以上、在照片管理里点开照片。重新裁切、导出和写回始终使用原图，原图不会被改动。副本在上传后和启动时由后台逐张生成，每处理一张就停顿同样长的时间，避免占满服务器；还没生成的在第一次访问时生成。删除 `cache/` 后重启会重新生成。
 
 备份时先停止 Liner，再复制数据库、`assets/` 和 `scans/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/` 和 `scans/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
 
@@ -194,6 +196,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
 | `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）、外壳上下两面的扫描图与颜色，以及外壳的开关、取下 |
 | `extras` | 附赠物料：添加写真本、卡片、抽选券，裁切与直接上传，翻页、翻面、切换、删除和手机布局 |
+| `picture-copies` | 上传的图片默认以 WebP 副本显示，放大镜和放大 3D 包装时才加载原图 |
 | `styles` | 正在播放的十二种视觉风格 |
 | `vinyl` | 黑胶唱机按键、唱头拖动、进度定位、减少动态效果和横竖屏布局 |
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
@@ -203,7 +206,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 | `release` | 查找发行版本、导入扫描图、显示制作人员；需要访问 MusicBrainz 和 Cover Art Archive，因此默认不运行 |
 
-也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`album-info`、`song-titles`、`artist-split`、`artist-names`、`cabinet`、`packaging`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
+也可以对已有的 Liner 单独运行某个脚本，环境变量见 `web/e2e/lib.mjs`。`ai-translation`、`album-info`、`song-titles`、`artist-split`、`artist-names`、`cabinet`、`packaging`、`picture-copies`、`covers` 和 `artists` 会修改数据（`artists` 会清除所有艺术家照片），不要对正式使用的 Liner 运行。
 
 ### 添加设置
 
@@ -340,7 +343,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate`；它和不带 `fromYear` 的 `byYear` 按合并后的值排序 |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
 | GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
-| GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大则为原图；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
+| GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大或不带 `size` 则为原图；除原图外都是 WebP；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |

@@ -60,6 +60,8 @@ type Server struct {
 	assetsMu sync.Mutex
 	// resizing limits how many pictures are resized at once.
 	resizing chan struct{}
+	// newPicture wakes PrepareCopies.
+	newPicture chan struct{}
 
 	library librarySync
 	// tags is the tag editor; nil when no music folder is configured
@@ -71,24 +73,25 @@ type Server struct {
 
 func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 	s := &Server{
-		cfg:       cfg,
-		db:        db,
-		files:     files,
-		resizing:  make(chan struct{}, 3),
-		sub:       subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
-		lyrics:    lyrics.NewService(cfg.EnableNetEase),
-		llmClient: llm.New(),
-		artistImg: artistimg.NewDeezer(),
-		fanart:    fanart.New(cfg.MaxUploadMB << 20),
-		covers:    coverart.New(),
-		releases:  musicbrainz.New(cfg.MaxUploadMB << 20),
-		vgmdb:     vgmdb.New(),
-		fonts:     fonts.NewDir(cfg.FontDir),
-		sessions:  newSessionCache(),
-		users:     newUserCache(),
-		limiter:   newFailLimiter(10),
-		library:   librarySync{wake: make(chan struct{}, 1)},
-		tags:      newTagEditor(cfg.MusicDir, cfg.DataDir),
+		cfg:        cfg,
+		db:         db,
+		files:      files,
+		resizing:   make(chan struct{}, 3),
+		newPicture: make(chan struct{}, 1),
+		sub:        subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
+		lyrics:     lyrics.NewService(cfg.EnableNetEase),
+		llmClient:  llm.New(),
+		artistImg:  artistimg.NewDeezer(),
+		fanart:     fanart.New(cfg.MaxUploadMB << 20),
+		covers:     coverart.New(),
+		releases:   musicbrainz.New(cfg.MaxUploadMB << 20),
+		vgmdb:      vgmdb.New(),
+		fonts:      fonts.NewDir(cfg.FontDir),
+		sessions:   newSessionCache(),
+		users:      newUserCache(),
+		limiter:    newFailLimiter(10),
+		library:    librarySync{wake: make(chan struct{}, 1)},
+		tags:       newTagEditor(cfg.MusicDir, cfg.DataDir),
 	}
 	s.loadSettings()
 	s.createFirstAdmin()

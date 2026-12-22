@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { sized, type AlbumDetail, type BookletPage, type Extra } from '../api/client'
+import { DISPLAY_COPY, sized, type AlbumDetail, type BookletPage, type Extra } from '../api/client'
 import { useT } from '../i18n'
 import { cardsOf, extraName, shownExtras } from '../lib/extras'
 import { BookletReader } from './BookletReader'
@@ -122,7 +122,7 @@ function Cards({ extra }: { extra: Extra }) {
   const face = (p: BookletPage, side: 'front' | 'back') => (
     // a side scanned in another shape is shown whole rather than cropped
     <span className={'xv-face ' + side + (Math.abs(Math.log(shape(p) / ratio)) > 0.08 ? ' whole' : '')}>
-      <img src={p.imageUrl} alt={p.title || t(side === 'front' ? 'packaging.extras.front' : 'packaging.extras.back', { no: at + 1 })} draggable={false} />
+      <img src={sized(p.imageUrl, DISPLAY_COPY)} alt={p.title || t(side === 'front' ? 'packaging.extras.front' : 'packaging.extras.back', { no: at + 1 })} draggable={false} />
     </span>
   )
   const label = t('packaging.extras.flip')
