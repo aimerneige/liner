@@ -39,42 +39,65 @@ export function bookletThicknessMm(thicknessMm: number, pages: number) {
   return Math.max(Math.min(.35, slotMm * .6), Math.min(slotMm * .94, pages / 2 * .14))
 }
 
+/** The pins the lid turns on, in mm from the left edge and from the front of the case. */
+export function hingePin(thicknessMm: number) {
+  return { xMm: TRAY_SPINE_MM / 2 - 1, depthMm: Math.min(thicknessMm * .47, 4.4) }
+}
+
+/** The raised spine of a tray in section, in mm: x from the left edge of the case, depths from its front. */
+export interface TraySpineShape {
+  leftMm: number
+  topMm: number
+  /** the top ends here, and the side slopes down to the foot, where the panel begins */
+  edgeMm: number
+  footMm: number
+  footDepthMm: number
+  /** how much shorter it is than the case at either end */
+  insetMm: number
+}
+
 /**
- * Flip trays and the raised spine they hang on, in mm: x from the left edge of
- * the case, depths from its front. The axis runs inside that spine, just under
- * its top and close to its inner edge. Each tray reaches it with an arm at
- * either end, through a slot in the spine (EP 0923079, figs. 5 to 14). A turned
- * tray therefore comes to lie on top of the spine, and one axis serves them all:
- * the further back a tray, the higher it ends up on the pile.
+ * The trays of a case. A flip tray is one piece with its raised spine, and that
+ * spine turns on the pins of the lid. Tray and lid thus swing about one axis,
+ * and a turned tray lies in the open lid just as it did in the closed one.
+ * Several trays nest: every next spine sits inside the one in front of it.
  */
-export function flipTrayProfile(thicknessMm: number, trays: number, baseDisc: boolean, paper = false) {
+export function trayProfile(thicknessMm: number, trays: number, baseDisc: boolean, paper = false) {
   const { rimMm, slotMm, tabMm } = lidProfile(thicknessMm)
-  const scale = Math.min(1, thicknessMm / 10.4)
+  const pin = paper ? { xMm: 0, depthMm: 0 } : hingePin(thicknessMm)
+  const floorMm = trays ? thicknessMm - rimMm - .35 : thicknessMm - Math.min(2.5, thicknessMm * .23)
   // the trays fill the room between the lid tabs and the back card, or the odd disc in the base
   const frontMm = rimMm + slotMm + tabMm + .15
-  const floorMm = thicknessMm - rimMm - .35
-  const pitchMm = Math.min(4.3, (floorMm - (baseDisc ? Math.min(2.8, thicknessMm * .2) : 0) - frontMm) / trays)
-  // a paper case has no spine of plastic: there the trays bring a narrow one
-  const topMm = paper ? thicknessMm * .1 : 0
-  const leftMm = paper ? .5 : LID_WALL_MM
+  const pitchMm = Math.min(4.3, (floorMm - (baseDisc ? Math.min(2.8, thicknessMm * .2) : 0) - frontMm) / Math.max(1, trays))
+  const trayMm = pitchMm * .94
+  // a turned spine has to stay clear of the back card
+  const topMm = paper ? thicknessMm * .1 : trays ? Math.max(.1, 2 * pin.depthMm - floorMm + .3) : 0
   const edgeMm = paper ? 5.4 : TRAY_SPINE_MM - .4
-  const slope = paper ? .15 : Math.min(.303, 2.9 / (floorMm - topMm))
+  const steps = trays + Number(baseDisc) - 1
+  const step = (most: number, room: number) => steps > 0 ? Math.min(most, room / steps) : 0
+  const down = step(1.3, (paper ? frontMm : pin.depthMm) - topMm - 1)
+  const aside = step(1.2, 4)
+  const inwards = step(1, 4)
+  const spine = (i: number, footDepthMm: number): TraySpineShape => {
+    const [top, edge] = [topMm + down * i, edgeMm - aside * i]
+    return {
+      leftMm: paper ? .5 : LID_WALL_MM + .1,
+      topMm: top,
+      edgeMm: edge,
+      footMm: edge + Math.min((footDepthMm - top) * .3, edgeMm + 2.8 - edge),
+      footDepthMm,
+      insetMm: inwards * i,
+    }
+  }
   return {
+    pin,
     pitchMm,
-    trayMm: pitchMm * .94,
+    trayMm,
     /** depth of the front of the first tray; the others follow behind it */
     frontMm,
-    floorMm,
-    scale,
-    axisX: edgeMm - 1.25 * scale,
-    axisDepth: Math.min(topMm + 1.8 * scale, (frontMm + topMm) / 2 - .1),
-    spine: {
-      leftMm,
-      topMm,
-      /** its top ends here, and the side towards the disc leans out by `slope` */
-      edgeMm,
-      slope,
-    },
+    flips: Array.from({ length: trays }, (_, i) => spine(i, frontMm + pitchMm * i + trayMm)),
+    /** the tray fixed in the base, if there is one */
+    base: baseDisc && !paper ? spine(trays, floorMm) : undefined,
   }
 }
 

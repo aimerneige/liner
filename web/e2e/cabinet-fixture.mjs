@@ -90,7 +90,11 @@ async function checkNestedLid() {
     const matrix = el => new DOMMatrixReadOnly(css(el).transform)
     const height = el => parseFloat(css(el).height) / mm
     const width = el => parseFloat(css(el).width) / mm
-    const spine = width(root.querySelector('.jc-end-wall')) + width(root.querySelector('.jc-hinge'))
+    // the lid begins beside the raised spine, whose far side slopes away under it
+    const spine = parseFloat(css(root).getPropertyValue('--hinge')) / mm
+    const ridge = parseFloat(css(root.querySelector('.jc-hinge')).left) / mm + width(root.querySelector('.jc-hinge'))
+    const slope = matrix(root.querySelector('.jc-spine-wall'))
+    const lean = Math.atan2(slope.m11, -slope.m13) * 180 / Math.PI
     // Each print is positioned by its centre.
     // The inside print's local left edge faces the opening when closed.
     const paperGap = el => parseFloat(css(el).left) / mm - width(el) / 2
@@ -218,11 +222,12 @@ async function checkNestedLid() {
       const backing = parseFloat(css(root.querySelector('.jc-lid-in'))[edge]) / mm
       return { outer: inward(faceY('outer')), inner, backing, tabWall, gaps, slots, continuous, ridged, fits, inwardPin, mating, depth: -matrix(wall).m23 * height(wall) }
     })
-    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, stops, coverDepth, paperDepth, tabDepth, slot, leaves,
+    return { type: root.dataset.caseType, thickness: front - rear, walls, spine, ridge, lean, stops, coverDepth, paperDepth, tabDepth, slot, leaves,
       lip, sidePrints, spineTitles, mm, seams, channel, positions, discGaps }
   })
   if (shell.type === 'jewel') assert.ok(Math.abs(shell.thickness - 10.4) < .01)
-  assert.ok(Math.abs(shell.spine - 13) < .05, 'narrow raised tray spine')
+  assert.ok(Math.abs(shell.spine - 13) < .05 && shell.ridge > 12 && shell.ridge < shell.spine, 'narrow raised tray spine')
+  assert.ok(shell.lean > 10 && shell.lean < 25, 'the side of the spine slopes down to the tray')
   assert.ok(shell.seams.length === 4 && shell.seams.every(gap => Math.abs(gap - shell.lip) < .02), 'front and back panels look equally thick from both sides')
   assert.ok(Math.abs(shell.channel + shell.lip - shell.thickness) < .04, 'the rim meets the inside wall')
   const printWidth = shell.thickness - shell.lip * 2
@@ -266,8 +271,8 @@ async function checkNestedLid() {
 }
 
 // Project the hinges through the real CSS perspective. The pins of the lid must
-// stay in their sockets, and the bore through each arm of a flip tray on the pin
-// in its slot, even when either is perpendicular to the base.
+// stay in their sockets, and so must the bores at the ends of every flip tray's
+// spine, even when either is perpendicular to the base.
 async function checkCaseGeometry() {
   await checkNestedLid()
   const drift = await page.locator('[data-mesh=hingePivot]').evaluate(pivot => {
@@ -278,19 +283,12 @@ async function checkCaseGeometry() {
     const base = pivot.parentElement
     const hinges = ['top', 'bottom'].map(edge =>
       [pivot, pivot.querySelector('.' + edge + ' .jc-boss'), base.querySelector('.jc-' + edge + ' .jc-socket')])
-    // the pin that stands in the slot around an arm, and the bore next to it
-    const pins = [...base.querySelectorAll('.jc-slot b')]
     for (const tray of base.querySelectorAll('[data-mesh=flipTray]')) {
-      for (const arm of tray.querySelectorAll('[data-mesh=flipHinge]')) {
-        const pairs = [...arm.querySelectorAll('.jc-arm-bore:first-of-type')].flatMap(bore => pins.map(pin => {
-          const [[a, b], [c, d]] = [centre(bore), centre(pin)]
-          return { bore, pin, apart: Math.hypot(a - c, b - d) }
-        }))
-        const { bore, pin } = pairs.reduce((a, b) => b.apart < a.apart ? b : a)
-        hinges.push([tray, bore, pin])
+      for (const edge of ['top', 'bottom']) {
+        hinges.push([tray, tray.querySelector('.jc-spine-end.' + edge + ' circle'), base.querySelector('.jc-' + edge + ' .jc-socket')])
       }
     }
-    // the play of an arm in its slot
+    // nested spines end a little short of the socket
     const play = parseFloat(getComputedStyle(base).getPropertyValue('--mm')) * .4
     let max = 0
     // Move one part at a time. The other parts stay where they are.
@@ -308,9 +306,10 @@ async function checkCaseGeometry() {
   assert.ok(drift < 1, 'a hinge drifted ' + drift + 'px')
   const well = page.locator('[data-mesh=discWell]').first()
   const flipTrays = await page.locator('[data-mesh=flipTray]').count()
-  // an arm at either end of each tray, and a slot with a pin for every arm
-  assert.equal(await page.locator('[data-mesh=flipHinge]').count(), flipTrays * 2)
-  assert.equal(await page.locator('.jc-slot b').count(), flipTrays * 2)
+  // every flip tray is one piece with its raised spine; a fixed one stays in the base
+  assert.equal(await page.locator('.jc-leaf .jc-hinge').count(), flipTrays)
+  assert.equal(await page.locator('.jc-leaf .jc-spine-end circle').count(), flipTrays * 2)
+  assert.equal(await page.locator('.jc-tray-spine').count(), flipTrays || 1)
   // each half of a flip tray has four windows; a fixed tray has a moulded rim instead
   assert.equal(await page.locator('.jc-leaf-web mask path[transform], .jc-leaf-web mask path:not([fill])').count(), flipTrays * 8)
   assert.equal(await well.locator('[data-mesh=trayRim] use').count(), flipTrays ? 0 : 4)
@@ -561,15 +560,18 @@ try {
   await shot('multi-read-side')
   await page.locator('.jc-tray-return').click()
   await readSide.waitFor({ state: 'detached' })
+  const spineBefore = await page.locator('.jc-hinge').boundingBox()
   await page.locator('.jc-corner.right.top').click()
   await page.waitForSelector('.jc-leaf .jc-corner.left.top')
   assert.equal(await page.locator('.jc-lid-in .jc-corner').count(), 0, 'a turned tray covers the lid corners')
   await page.waitForTimeout(520)
-  const leafEdge = await page.locator('.jc-leaf-edge.spine').boundingBox()
-  const strip = await page.locator('.jc-hinge').boundingBox()
+  const turned = await page.locator('.jc-leaf-panel').boundingBox()
+  const spineAfter = await page.locator('.jc-hinge').boundingBox()
   const openLid = await page.locator('.jc-lid-in').boundingBox()
-  assert.ok(leafEdge.x > strip.x && leafEdge.x + leafEdge.width < strip.x + strip.width && strip.x > openLid.x,
-    'a turned tray lies on the raised spine and the open lid')
+  assert.ok(Math.abs(turned.x - openLid.x) < 8 && Math.abs(turned.x + turned.width - openLid.x - openLid.width) < 8,
+    'a turned tray lies in the open lid')
+  assert.ok(spineAfter.x < spineBefore.x - 2 && spineAfter.x + spineAfter.width > turned.x + turned.width,
+    'and has taken its raised spine along')
   await shot('multi')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cv', { state: 'detached' })

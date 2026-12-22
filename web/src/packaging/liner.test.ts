@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
-import { bookletThicknessMm, flipTrayProfile, lidProfile } from './album'
+import { bookletThicknessMm, lidProfile, trayProfile } from './album'
 import { caseArt, spineArt } from './caseArt'
 import { discTag, isSilentDisc, packAlbum, recordableLabel } from './liner'
 
@@ -65,15 +65,31 @@ describe('tray and spine material', () => {
     expect(rimMm + slotMm + tabMm).toBeLessThan(flangeMm)
     for (const [trays, baseDisc] of [[1, false], [1, true], [2, false], [3, false]] as const) {
       for (const paper of [false, true]) {
-        const { frontMm, pitchMm, trayMm, axisX, axisDepth, spine } = flipTrayProfile(thickness, trays, baseDisc, paper)
+        const { frontMm, pitchMm, trayMm, pin, flips, base } = trayProfile(thickness, trays, baseDisc, paper)
+        const floor = thickness - rimMm
         expect(frontMm).toBeGreaterThan(rimMm + slotMm + tabMm)
-        expect(frontMm + pitchMm * (trays - 1) + trayMm).toBeLessThan(thickness - rimMm)
+        expect(frontMm + pitchMm * (trays - 1) + trayMm).toBeLessThan(floor)
         expect(trayMm).toBeLessThan(pitchMm)
-        // the pins sit inside the raised spine, and a turned tray comes to lie on top of it
-        expect(axisX).toBeGreaterThan(spine.leftMm)
-        expect(axisX).toBeLessThan(spine.edgeMm)
-        expect(axisDepth).toBeGreaterThan(spine.topMm)
-        expect(2 * axisDepth - frontMm).toBeLessThan(spine.topMm)
+        expect(flips).toHaveLength(trays)
+        expect(!!base).toBe(baseDisc && !paper)
+        const spines = base ? [...flips, base] : flips
+        spines.forEach(({ leftMm, topMm, edgeMm, footMm, footDepthMm }, i) => {
+          // the raised spine slopes down to its own panel, well short of the disc
+          expect(footMm).toBeGreaterThan(edgeMm)
+          expect(footMm - edgeMm).toBeLessThan((footDepthMm - topMm) * .4)
+          expect(footMm).toBeLessThan(17)
+          expect(footDepthMm).toBeGreaterThan(topMm)
+          if (!paper) {
+            // it holds the pins of the lid, and once turned over them it stays clear of the back card
+            expect(pin.xMm).toBeGreaterThan(leftMm)
+            expect(pin.xMm).toBeLessThan(edgeMm)
+            expect(pin.depthMm).toBeGreaterThan(topMm)
+            expect(2 * pin.depthMm - topMm).toBeLessThan(floor)
+          }
+          // and nests inside the one in front of it
+          if (i) expect(topMm).toBeGreaterThan(spines[i - 1].topMm)
+          if (i) expect(edgeMm).toBeLessThan(spines[i - 1].edgeMm)
+        })
       }
     }
   })
