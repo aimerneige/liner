@@ -91,7 +91,6 @@ export const stats = {
     inspector: '360° view',
     artist: 'Artist page',
     search: 'Search',
-    queue: 'Queue',
     restored: 'Last queue',
     stats: 'Listening page',
     other: 'Other',

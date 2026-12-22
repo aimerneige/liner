@@ -244,7 +244,7 @@ function StatsBody({ stats, range, t, locale }: { stats: Stats; range: Range; t:
 }
 
 function sourceLabel(t: TranslateFn, key: string) {
-  const known = ['library', 'album', 'cabinet', 'inspector', 'artist', 'search', 'queue', 'restored', 'stats'] as const
+  const known = ['library', 'album', 'cabinet', 'inspector', 'artist', 'search', 'restored', 'stats'] as const
   return (known as readonly string[]).includes(key) ? t(`stats.sources.${key as (typeof known)[number]}`) : t('stats.sources.other')
 }
 

@@ -68,6 +68,18 @@ await step('merge', async () => {
   await expect(page.locator('.agrid > *')).toHaveCount(2)
   await expect(page.locator('.song-row-title')).toHaveText(['Three'])
   await shot('merged')
+  // both albums, one at a time in the track list
+  const listed = page.locator('.q-title')
+  await page.locator('.album-actions button', { hasText: '播放全部' }).click()
+  await page.locator('.pb-right [aria-label="曲目列表"]').click()
+  await expect(listed).toHaveText(['One'])
+  await page.locator('.pb-controls [aria-label="下一首"]').click()
+  await expect(listed).toHaveText(['Two'])
+  await page.reload() // goes on where it was
+  await page.locator('.pb-controls [aria-label="上一首"]').click()
+  await expect(page.locator('.pb-title')).toHaveText(['One']) // a list: two while they cross-fade
+  await page.locator('.album-actions button', { hasText: '随机' }).click()
+  await expect(page.locator('.pb-title')).toHaveText([/One|Two/])
   // an album still says the name it was released under, and leads to the artist
   await page.locator('.agrid').getByText('Beta').click()
   await expect(page.locator('.album-artist')).toHaveText('まじ娘')

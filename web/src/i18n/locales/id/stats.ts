@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Tampilan 360°',
     artist: 'Halaman artis',
     search: 'Pencarian',
-    queue: 'Antrean',
     restored: 'Antrean terakhir',
     stats: 'Halaman riwayat',
     other: 'Lainnya',

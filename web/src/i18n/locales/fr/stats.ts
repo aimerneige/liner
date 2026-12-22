@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Vue 360°',
     artist: 'Page de l’artiste',
     search: 'Recherche',
-    queue: 'File d’attente',
     restored: 'Dernière file d’attente',
     stats: 'Page des écoutes',
     other: 'Autre',

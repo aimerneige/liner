@@ -8,27 +8,25 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import type { PlaySource } from '../lib/history'
 import { springs } from '../lib/motion'
-import { usePlayer } from '../store/player'
+import { takeTurn, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { Cover } from './Cover'
 import { DigitalMark } from './DigitalMark'
 import { Disc } from './Disc'
 
-let asked = 0
-
 /** Play an album, from the given song if there is one. */
 export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource; from?: Song }) {
-  const ask = ++asked
+  const current = takeTurn()
   try {
     const d = await api.album(id)
-    if (ask !== asked) return // another one was picked meanwhile
+    if (!current()) return // another one was picked meanwhile
     const songs = d.discs.flatMap((x) => x.tracks)
     const from = opts?.from
     const at = from ? songs.findIndex((s) => s.id === from.id) : 0
     if (from && at < 0) usePlayer.getState().playList([from], 0, opts)
     else usePlayer.getState().playList(songs, at, opts)
   } catch (e) {
-    if (ask === asked) toast((e as Error).message, 'error')
+    if (current()) toast((e as Error).message, 'error')
   }
 }
 

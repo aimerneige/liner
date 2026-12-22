@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Chế độ xem 360°',
     artist: 'Trang nghệ sĩ',
     search: 'Tìm kiếm',
-    queue: 'Hàng chờ phát',
     restored: 'Hàng chờ lần trước',
     stats: 'Nhật ký nghe',
     other: 'Khác',

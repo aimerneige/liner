@@ -31,16 +31,9 @@ export default function ArtistPage() {
       .catch((e) => toast((e as Error).message, 'error'))
   }, [id])
 
-  const playAll = async (shuffle: boolean) => {
-    if (!data) return
-    try {
-      const details = await Promise.all(data.albums.map((a) => api.album(a.id)))
-      const songs = [...details.flatMap((d) => d.discs.flatMap((x) => x.tracks)), ...data.songs]
-      usePlayer.getState().playList(songs, 0, { shuffle, source: 'artist' })
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    }
-  }
+  // an artist without albums of their own: those their songs are on
+  const albumIds = [...new Set(data?.albums.length ? data.albums.map((al) => al.id) : data?.songs.map((s) => s.albumId))]
+  const playAll = (shuffle: boolean) => usePlayer.getState().playAlbums(albumIds, { shuffle, source: 'artist' })
 
   const a = data?.artist ?? cachedArtist(id)
   const { logo, background } = data?.artwork ?? {}
@@ -121,10 +114,10 @@ export default function ArtistPage() {
           )}
           <div className="faint">{a ? artistCount(t, a) : ''}</div>
           <div className="album-actions">
-            <button className="btn primary" onClick={() => void playAll(false)} disabled={!data}>
+            <button className="btn primary" onClick={() => void playAll(false)} disabled={!albumIds.length}>
               <Play size={16} fill="currentColor" /> {t('common.actions.playAll')}
             </button>
-            <button className="btn" onClick={() => void playAll(true)} disabled={!data}>
+            <button className="btn" onClick={() => void playAll(true)} disabled={!albumIds.length}>
               <Shuffle size={16} /> {t('common.actions.shuffle')}
             </button>
           </div>

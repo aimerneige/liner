@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'มุมมอง 360°',
     artist: 'หน้าศิลปิน',
     search: 'ค้นหา',
-    queue: 'คิว',
     restored: 'คิวล่าสุด',
     stats: 'หน้าประวัติการฟัง',
     other: 'อื่น ๆ',

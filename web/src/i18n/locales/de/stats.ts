@@ -91,7 +91,6 @@ export const stats = {
     inspector: '360°-Ansicht',
     artist: 'Künstlerseite',
     search: 'Suche',
-    queue: 'Warteschlange',
     restored: 'Letzte Warteschlange',
     stats: 'Hörverlauf',
     other: 'Sonstiges',

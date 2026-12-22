@@ -164,6 +164,73 @@ describe('play queue', () => {
   })
 })
 
+describe('albums in a row', () => {
+  const library: Record<string, string> = { x: 'ab', none: '', y: 'cd' }
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const id = /^\/api\/albums\/(\w+)$/.exec(url)?.[1]
+      if (!id) return fetched(url)
+      if (!(id in library)) return new Response('{}', { status: 500 })
+      return new Response(JSON.stringify({ id, discs: [{ no: 1, tracks: songs(library[id]).map((s) => ({ ...s, albumId: id })) }], assets: [] }))
+    })
+  })
+  const at = () => [ids(), now()].join(' ')
+  const comes = (what: string) => vi.waitFor(() => expect(at()).toBe(what))
+
+  it('has one album in the queue and goes on to the next by itself', async () => {
+    await P().playAlbums(['x', 'none', 'y'], { source: 'artist' })
+    expect([at(), P().source]).toEqual(['ab a', 'artist'])
+    fire('ended')
+    expect(at()).toBe('ab b')
+    fire('ended') // past the album with nothing to play
+    await comes('cd c')
+    expect([P().playing, P().source]).toEqual([true, 'artist'])
+    expect(JSON.parse(localStorage.getItem('liner.player')!).albums).toEqual({ ids: ['x', 'none', 'y'], at: 2 })
+    P().prev()
+    await comes('ab b')
+    P().next()
+    await comes('cd c')
+    fire('ended')
+    fire('ended') // the last album: stop
+    await new Promise((r) => setTimeout(r))
+    expect([at(), P().playing]).toEqual(['cd d', false])
+    P().cycleRepeat()
+    fire('ended')
+    await comes('ab a')
+  })
+
+  it('picks an album at random and plays it in order', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0) // swaps the two
+    await P().playAlbums(['x', 'y'], { shuffle: true })
+    expect([at(), P().unshuffled]).toEqual(['cd c', null])
+  })
+
+  it('is over once something else is played, also while an album is on its way', async () => {
+    await P().playAlbums(['x', 'y'])
+    P().jump(1)
+    P().next()
+    P().playList(songs('z'))
+    await new Promise((r) => setTimeout(r))
+    expect([at(), P().albums]).toEqual(['z z', null])
+  })
+
+  it('stops at the end when the last album has nothing to play', async () => {
+    await P().playAlbums(['x', 'none'])
+    P().jump(1)
+    fire('ended')
+    await new Promise((r) => setTimeout(r))
+    expect(at()).toBe('ab b')
+  })
+
+  it('says when an album cannot be loaded', async () => {
+    await P().playAlbums(['x', 'gone'])
+    P().jump(1)
+    P().next()
+    await vi.waitFor(() => expect(useUI.getState().toasts).toMatchObject([{ kind: 'error' }]))
+    expect(at()).toBe('ab b')
+  })
+})
+
 describe('what is kept for the next visit', () => {
   const kept = () => JSON.parse(localStorage.getItem('liner.player')!)
 

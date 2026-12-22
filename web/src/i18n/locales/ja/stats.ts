@@ -91,7 +91,6 @@ export const stats = {
     inspector: '360° ビュー',
     artist: 'アーティストページ',
     search: '検索',
-    queue: '再生キュー',
     restored: '前回のキュー',
     stats: 'リスニング記録',
     other: 'その他',

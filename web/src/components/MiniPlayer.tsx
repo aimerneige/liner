@@ -25,7 +25,7 @@ export function MiniPlayer() {
   const close = () => setPanel(null)
   const P = usePlayer.getState()
   const expand = () => P.setNowPlaying(true)
-  const swipe = useSwipe({ up: expand, left: () => P.next(), right: () => P.jump(P.index > 0 ? P.index - 1 : P.queue.length - 1) })
+  const swipe = useSwipe({ up: expand, left: () => P.next(), right: () => P.back() })
 
   return (
     <>

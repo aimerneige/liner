@@ -29,8 +29,10 @@ let gating = false
 export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
 
 interface PlayerState {
-  /** what plays: the songs of the album (or albums) last started, never put together by hand */
+  /** what plays: the songs of one album */
   queue: Song[]
+  /** the albums played one after another (an artist's), and which of them is the queue */
+  albums: { ids: string[]; at: number } | null
   /** original order when shuffle is on */
   unshuffled: Song[] | null
   index: number
@@ -59,9 +61,13 @@ interface PlayerState {
 
   current: () => Song | undefined
   playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean; source?: PlaySource }) => void
+  /** Play whole albums one after another; `shuffle` puts the albums, not their songs, in random order. */
+  playAlbums: (ids: string[], opts?: { shuffle?: boolean; source?: PlaySource }) => Promise<void>
   jump: (i: number) => void
   next: (auto?: boolean) => void
   prev: () => void
+  /** to the song before, wherever the current one is */
+  back: () => void
   toggle: () => void
   seek: (t: number) => void
   setVolume: (v: number) => void
@@ -85,9 +91,14 @@ const PERSIST_KEY = 'liner.player'
 function persisted(): Partial<PlayerState> {
   try {
     const p = JSON.parse(localStorage.getItem(PERSIST_KEY) ?? '{}')
+    const all: Song[] = Array.isArray(p.queue) ? p.queue : []
+    // older versions kept songs of several albums
+    const cur = all[p.index]
+    const queue = cur ? all.filter((s) => s.albumId === cur.albumId) : []
     return {
-      queue: Array.isArray(p.queue) ? p.queue : [],
-      index: typeof p.index === 'number' ? p.index : -1,
+      queue,
+      index: cur ? queue.indexOf(cur) : -1,
+      albums: Array.isArray(p.albums?.ids) && p.albums.ids[p.albums.at] ? p.albums : null,
       volume: typeof p.volume === 'number' ? p.volume : 1,
       repeat: p.repeat ?? 'off',
     }
@@ -102,6 +113,26 @@ let accAbort: AbortController | null = null
 let scrobbled = false
 let listened = 0
 let resumeAt = 0
+
+/** Counts what was asked to play, so that an album arriving late does not replace a later choice. */
+let turn = 0
+export function takeTurn() {
+  const mine = ++turn
+  return () => mine === turn
+}
+
+/** the album after this one, fetched while the last song plays so that there is no gap */
+let ahead: { id: string; songs: Promise<Song[]> } | null = null
+function albumSongs(id: string) {
+  if (ahead?.id === id) return ahead.songs
+  const songs = api.album(id).then((d) => d.discs.flatMap((x) => x.tracks))
+  const entry = { id, songs }
+  ahead = entry
+  songs.catch(() => {
+    if (ahead === entry) ahead = null
+  })
+  return songs
+}
 
 export const usePlayer = create<PlayerState>((set, get) => {
   const init = persisted()
@@ -141,6 +172,41 @@ export const usePlayer = create<PlayerState>((set, get) => {
     loadAccompaniment(s)
     loadPalette(s)
     updateMediaSession(s)
+    const { albums, index, queue } = get()
+    if (albums && index === queue.length - 1) void albumSongs(albums.ids[(albums.at + 1) % albums.ids.length]).catch(() => {})
+  }
+
+  const start = (songs: Song[], at: number, shuffle: boolean, more: Partial<PlayerState>) => {
+    let queue = songs
+    let index = at
+    let unshuffled: Song[] | null = null
+    if (shuffle) {
+      unshuffled = songs
+      const first = at === 0 ? songs[Math.floor(Math.random() * songs.length)] : songs[at]
+      queue = [first, ...shuffled(songs.filter((s) => s !== first))]
+      index = 0
+    }
+    set({ queue, index, unshuffled, ...more })
+    load(true)
+  }
+
+  /** Go to one of the albums played in a row, or past those with nothing to play. */
+  const startAlbum = async (ids: string[], at: number, step: 1 | -1, wrap: boolean, more?: Partial<PlayerState>) => {
+    const current = takeTurn()
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        if (!wrap && at + i >= ids.length) return
+        const n = (((at + i * step) % ids.length) + ids.length) % ids.length
+        const songs = await albumSongs(ids[n])
+        if (!current()) return
+        ahead = null // the next time it may have changed
+        if (!songs.length) continue
+        const shuffle = !more && !!get().unshuffled
+        return start(songs, step < 0 && !shuffle ? songs.length - 1 : 0, shuffle, { ...more, albums: { ids, at: n } })
+      }
+    } catch (e) {
+      if (current()) toast((e as Error).message, 'error')
+    }
   }
 
   const applyAccompaniment = (p: AccompanimentPayload | undefined) => {
@@ -218,6 +284,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   return {
     queue: init.queue ?? [],
+    albums: init.albums ?? null,
     unshuffled: null,
     index: init.index ?? -1,
     playing: false,
@@ -234,27 +301,22 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     current: () => get().queue[get().index],
 
-    playList(songs, start = 0, opts) {
+    playList(songs, at = 0, opts) {
       if (!songs.length) return
-      let queue = songs
-      let index = start
-      let unshuffled: Song[] | null = null
-      if (opts?.shuffle) {
-        unshuffled = songs
-        const first = opts.shuffle && start === 0 ? songs[Math.floor(Math.random() * songs.length)] : songs[start]
-        queue = [first, ...shuffled(songs.filter((s) => s !== first))]
-        index = 0
-      }
-      set({ queue, index, unshuffled, source: opts?.source ?? 'album' })
-      load(true)
+      takeTurn()
+      start(songs, at, !!opts?.shuffle, { source: opts?.source ?? 'album', albums: null })
+    },
+    async playAlbums(ids, opts) {
+      if (ids.length) await startAlbum(opts?.shuffle ? shuffled(ids) : ids, 0, 1, false, { source: opts?.source ?? 'album' })
     },
     jump(i) {
       if (i < 0 || i >= get().queue.length) return
+      takeTurn()
       set({ index: i })
       load(true)
     },
     next(auto = false) {
-      const { queue, index, repeat } = get()
+      const { queue, index, repeat, albums } = get()
       if (!queue.length) return
       if (auto && repeat === 'one') {
         engine.seek(0)
@@ -262,11 +324,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
         return
       }
       if (index + 1 < queue.length) set({ index: index + 1 })
+      else if (albums && (albums.at + 1 < albums.ids.length || repeat === 'all' || !auto)) return void startAlbum(albums.ids, albums.at + 1, 1, !auto || repeat === 'all')
       else if (repeat === 'all' || !auto) set({ index: 0 })
       else {
         set({ playing: false })
         return
       }
+      takeTurn()
       load(true)
     },
     prev() {
@@ -274,8 +338,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
         endPlay('skipped') // from the start is another play
         return engine.seek(0)
       }
-      const { index, queue } = get()
+      get().back()
+    },
+    back() {
+      const { index, queue, albums } = get()
       if (!queue.length) return
+      if (index === 0 && albums) return void startAlbum(albums.ids, albums.at - 1, -1, true)
+      takeTurn()
       set({ index: index > 0 ? index - 1 : queue.length - 1 })
       load(true)
     },
@@ -318,12 +387,14 @@ export const usePlayer = create<PlayerState>((set, get) => {
       set({ repeat: order[(order.indexOf(get().repeat) + 1) % 3] })
     },
     clear() {
+      takeTurn()
       endPlay('stopped')
       engine.pause()
-      set({ queue: [], unshuffled: null, index: -1 })
+      set({ queue: [], albums: null, unshuffled: null, index: -1 })
       load(false)
     },
     eject() {
+      takeTurn()
       endPlay('stopped')
       engine.pause()
       engine.seek(0)
@@ -448,16 +519,16 @@ engine.setVolume(usePlayer.getState().volume)
 resumeAt = Number(localStorage.getItem('liner.pos')) || 0
 
 usePlayer.subscribe((s, prev) => {
-  if (s.queue !== prev.queue || s.index !== prev.index || s.volume !== prev.volume || s.repeat !== prev.repeat) {
+  if (s.queue !== prev.queue || s.index !== prev.index || s.albums !== prev.albums || s.volume !== prev.volume || s.repeat !== prev.repeat) {
     const queue = s.queue.length > 500 ? s.queue.slice(Math.max(0, s.index - 100), s.index + 400) : s.queue
     const index = s.queue.length > 500 ? s.index - Math.max(0, s.index - 100) : s.index
-    localStorage.setItem(PERSIST_KEY, JSON.stringify({ queue, index, volume: s.volume, repeat: s.repeat }))
+    localStorage.setItem(PERSIST_KEY, JSON.stringify({ queue, index, albums: s.albums, volume: s.volume, repeat: s.repeat }))
   }
   if (s.palette !== prev.palette) {
     document.documentElement.style.setProperty('--accent', s.palette.vibrant)
     document.documentElement.style.setProperty('--accent-dark', s.palette.dark)
   }
-  if (s.index !== prev.index) localStorage.setItem('liner.pos', '0')
+  if (s.index !== prev.index || s.queue[s.index]?.id !== prev.queue[prev.index]?.id) localStorage.setItem('liner.pos', '0')
   // playing again, or another song, puts a disc back in the deck
   if (s.ejected && ((s.playing && !prev.playing) || s.index !== prev.index || s.queue !== prev.queue)) usePlayer.setState({ ejected: false })
 })

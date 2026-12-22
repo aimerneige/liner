@@ -89,7 +89,6 @@ export const stats = {
     inspector: '360° 查看',
     artist: '艺术家页',
     search: '搜索',
-    queue: '播放队列',
     restored: '上次的队列',
     stats: '听歌档案',
     other: '其他',

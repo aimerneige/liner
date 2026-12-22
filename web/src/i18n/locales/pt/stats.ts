@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Visão 360°',
     artist: 'Página do artista',
     search: 'Busca',
-    queue: 'Fila',
     restored: 'Última fila',
     stats: 'Página de histórico',
     other: 'Outro',

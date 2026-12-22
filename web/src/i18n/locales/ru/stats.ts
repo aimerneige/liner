@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Вид 360°',
     artist: 'Страница исполнителя',
     search: 'Поиск',
-    queue: 'Очередь',
     restored: 'Прошлая очередь',
     stats: 'Страница истории',
     other: 'Другое',

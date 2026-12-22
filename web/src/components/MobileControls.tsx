@@ -40,7 +40,7 @@ export function MobileArtwork({ onLyrics }: { onLyrics: () => void }) {
   const swipe = useSwipe({
     down: () => P.setNowPlaying(false),
     left: () => P.next(),
-    right: () => P.jump(P.index > 0 ? P.index - 1 : P.queue.length - 1),
+    right: () => P.back(),
   })
   return (
     song && (

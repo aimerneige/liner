@@ -91,7 +91,6 @@ export const stats = {
     inspector: '360° 檢視',
     artist: '藝人頁',
     search: '搜尋',
-    queue: '播放佇列',
     restored: '上次的佇列',
     stats: '聽歌檔案',
     other: '其他',

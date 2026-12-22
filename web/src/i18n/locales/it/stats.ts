@@ -91,7 +91,6 @@ export const stats = {
     inspector: 'Vista 360°',
     artist: 'Pagina dell’artista',
     search: 'Ricerca',
-    queue: 'Coda',
     restored: 'Ultima coda',
     stats: 'Pagina degli ascolti',
     other: 'Altro',

@@ -91,7 +91,6 @@ export const stats = {
     inspector: '360° 보기',
     artist: '아티스트 페이지',
     search: '검색',
-    queue: '재생 대기열',
     restored: '이전 대기열',
     stats: '감상 기록',
     other: '기타',
