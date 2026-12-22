@@ -7,6 +7,7 @@ import { recordableLabel } from '../packaging/liner'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import type { PlaySource } from '../lib/history'
+import { springs } from '../lib/motion'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { Cover } from './Cover'
@@ -23,7 +24,18 @@ export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?:
   }
 }
 
-function AlbumCardImpl({ album, index = 0, source = 'library' }: { album: Album; index?: number; source?: PlaySource }) {
+function AlbumCardImpl({
+  album,
+  index = 0,
+  source = 'library',
+  settled = false,
+}: {
+  album: Album
+  index?: number
+  source?: PlaySource
+  /** was here before, e.g. on coming back to the page: no entrance */
+  settled?: boolean
+}) {
   const t = useT()
   const navigate = useNavigate()
   const open = () => {
@@ -33,9 +45,10 @@ function AlbumCardImpl({ album, index = 0, source = 'library' }: { album: Album;
   return (
     <motion.div
       className="acard"
-      initial={{ opacity: 0, y: 18 }}
+      data-album={album.id}
+      initial={settled ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index % 60, 24) * 0.022, type: 'spring', stiffness: 260, damping: 26 }}
+      transition={{ ...springs.settle, delay: Math.min(index % 60, 20) * 0.016 }}
     >
       <div className="acard-art" onClick={open} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open()}>
         <div className="acard-disc">

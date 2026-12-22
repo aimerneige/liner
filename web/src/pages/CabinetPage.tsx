@@ -11,6 +11,8 @@ import {
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useT } from '../i18n'
+import { useKeepScroll } from '../lib/keepScroll'
+import { useFlip } from '../lib/motion'
 import { toast, useUI } from '../store/ui'
 import { Select } from '../components/Select'
 
@@ -67,10 +69,15 @@ export default function CabinetPage() {
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const saveTimer = useRef(0)
   const albums = useMemo(() => entries.flatMap((e) => (e.kind === 'album' ? [e.album] : [])), [entries])
+  // cases slide along the boards to where a filter or a move puts them
+  const shelf = useRef<HTMLDivElement>(null)
+  const flip = useFlip(shelf, '.spine-slot', (el) => el.querySelector<HTMLElement>('[data-spine]')?.dataset.spine)
+  useKeepScroll('cabinet')
   // the choice is only there while it makes a difference
   const hasFormats = useMemo(() => albums.some((a) => a.digital) && albums.some((a) => !a.digital), [albums])
   const format = hasFormats ? chosenFormat : ''
   const setFormat = (v: ShelfFormat) => {
+    flip.snapshot()
     localStorage.setItem(FORMAT, v)
     setChosenFormat(v)
   }
@@ -137,6 +144,7 @@ export default function CabinetPage() {
   }
   /** Shows the new layout and saves it: at once, or after typing pauses. */
   const commit = (next: ShelfEntry[], later = false) => {
+    flip.snapshot()
     setEntries(next)
     memo.entries = next
     window.clearTimeout(saveTimer.current)
@@ -191,7 +199,7 @@ export default function CabinetPage() {
     document.querySelector(`[data-spine="${CSS.escape(id)}"]`)?.getBoundingClientRect()
 
   return (
-    <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
+    <div className="page">
       <div className="page-head cabinet-head">
         <div>
           <div className="page-sub">
@@ -204,7 +212,11 @@ export default function CabinetPage() {
           <>
             <label className="cab-search">
               <Search size={15} />
-              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('library.cabinet.searchPlaceholder')} />
+              <input className="input" value={query} onChange={(e) => {
+                  flip.snapshot()
+                  setQuery(e.target.value)
+                }}
+                placeholder={t('library.cabinet.searchPlaceholder')} />
             </label>
             {hasFormats && (
               <Select
@@ -224,7 +236,10 @@ export default function CabinetPage() {
                 style={{ width: 150 }}
                 aria-label={t('library.cabinet.allGenres')}
                 value={genre}
-                onChange={setGenre}
+                onChange={(g) => {
+                  flip.snapshot()
+                  setGenre(g)
+                }}
                 options={[{ value: '', label: t('library.cabinet.allGenres') }, ...genres.map((g) => ({ value: g, label: g }))]}
               />
             )}
@@ -285,6 +300,7 @@ export default function CabinetPage() {
           </div>
         </div>
       ) : (
+        <div ref={shelf}>
         <Shelf
           entries={shown}
           arranging={arranging}
@@ -296,6 +312,7 @@ export default function CabinetPage() {
           onToggleFlat={toggleFlat}
           onEditDivider={(id, el) => setEditing({ id, from: el.getBoundingClientRect() })}
         />
+        </div>
       )}
       {arranging && editing && editingDivider && (
         <DividerEditor
@@ -320,6 +337,6 @@ export default function CabinetPage() {
           onClosed={() => setOpen(null)}
         />
       )}
-    </motion.div>
+    </div>
   )
 }

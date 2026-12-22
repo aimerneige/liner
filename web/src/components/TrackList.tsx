@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import type { AlbumDetail, Song } from '../api/client'
 import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
+import { springs } from '../lib/motion'
 import { usePlayer } from '../store/player'
 import { discTag } from '../packaging/liner'
 import { Bars } from './QueuePanel'
@@ -37,9 +38,9 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
               <motion.div
                 key={s.id}
                 className={'track' + (cur ? ' current' : '')}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + Math.min(i, 20) * 0.025, type: 'spring', stiffness: 300, damping: 30 }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...springs.settle, delay: 0.08 + Math.min(i, 18) * 0.016 }}
                 onClick={() => (cur ? P.toggle() : onPlay(s))}
               >
                 <span className="track-no">{cur ? <Bars playing={playing} /> : s.track || i + 1}</span>

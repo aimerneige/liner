@@ -111,7 +111,7 @@ export default function AlbumEditPage() {
   if (album && !album.canEdit) return <div className="empty">{t('library.album.noEditPermission')}</div>
 
   return (
-    <motion.div className="page edit-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+    <div className="page edit-page">
       <header className="edit-head">
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label={t('common.actions.back')}>
           <ArrowLeft size={18} />
@@ -272,6 +272,6 @@ export default function AlbumEditPage() {
       <AnimatePresence>
         {inspector && album && <CaseInspector album={album} initialDiscNo={discNo} onClose={() => setInspector(false)} />}
       </AnimatePresence>
-    </motion.div>
+    </div>
   )
 }

@@ -429,11 +429,11 @@ export function NowPlaying() {
         {drawerOpen && <div className="panel-scrim" onClick={closePanel} />}
       </div>
 
-      {mobile ? panel === 'queue' && (
+      <AnimatePresence>{panel === 'queue' && (mobile ? (
         <MobileSheet title={t('player.bar.queue')} panel onClose={closePanel}>
           <QueuePanel onClose={closePanel} />
         </MobileSheet>
-      ) : <AnimatePresence>{panel === 'queue' && <QueuePanel onClose={closePanel} />}</AnimatePresence>}
+      ) : <QueuePanel onClose={closePanel} />)}</AnimatePresence>
       <AnimatePresence>
         {panel === 'lyrics' && song && (lyricsEditable || (canEdit && lyricsDraft)) && (
           <LyricsPanel song={song} onClose={closePanel} onDraft={setLyricsDraft} />

@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { ListMusic, Pause, Play } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { sized } from '../api/client'
@@ -6,6 +7,7 @@ import { useFrame } from '../audio/hooks'
 import { useT } from '../i18n'
 import { useDiscArt } from '../lib/discArt'
 import { useSwipe } from '../lib/mobile'
+import { springs } from '../lib/motion'
 import { usePlayer } from '../store/player'
 import { AudioChainBadge, AudioChainPanel, useAudioChain } from './AudioChain'
 import { Cover } from './Cover'
@@ -34,10 +36,10 @@ export function MiniPlayer() {
               <Disc art={typeof discArt === 'object' ? discArt : sized(discArt ?? song.coverUrl, 120)} size={40} spinning={playing} className="pb-disc" />
               <Cover src={sized(song.coverUrl, 120)} className="pb-cover" />
             </span>
-            <span key={song.id} className="pb-meta">
+            <motion.span key={song.id} className="pb-meta" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={springs.settle}>
               <span className="pb-title">{song.title}</span>
               <span className="pb-artist">{song.artist}</span>
-            </span>
+            </motion.span>
           </button>
           {chain && <AudioChainBadge chain={chain} open={panel === 'chain'} onToggle={() => setPanel('chain')} />}
           <button className="icon-btn" onClick={P.toggle} aria-label={t(playing ? 'common.actions.pause' : 'common.actions.play')}>
@@ -49,16 +51,18 @@ export function MiniPlayer() {
           <MiniProgress />
         </footer>
       )}
+      <AnimatePresence>
       {panel === 'queue' && (
-        <MobileSheet panel title={t('player.bar.queue')} onClose={close}>
+        <MobileSheet key="queue" panel title={t('player.bar.queue')} onClose={close}>
           <QueuePanel onClose={close} />
         </MobileSheet>
       )}
       {panel === 'chain' && chain && (
-        <MobileSheet panel title={t('player.chain.title')} onClose={close}>
+        <MobileSheet key="chain" panel title={t('player.chain.title')} onClose={close}>
           <AudioChainPanel chain={chain} onClose={close} />
         </MobileSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

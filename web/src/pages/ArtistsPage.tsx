@@ -1,5 +1,7 @@
 import { LibraryHeader } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
+import { useKeepScroll } from '../lib/keepScroll'
+import { springs } from '../lib/motion'
 import { motion } from 'motion/react'
 import { Check, Merge, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +18,12 @@ const ALBUMS_ONLY = 'liner.albumArtistsOnly'
 /** cards drawn at first, and more each time the end comes near */
 const PAGE = 200
 
+/** what the list says about an artist, so that the artist's page has something to start with */
+export const cachedArtist = (id: string) => cached?.find((a) => a.id === id)
+
+/** how much of the list was shown when the page was left */
+let shownCount = 0
+
 /** drop the cached list after an artist's picture changed elsewhere */
 export function forgetArtists() {
   cached = null
@@ -31,7 +39,7 @@ export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[] | null>(cached)
   const [filter, setFilter] = useState('')
   const [albumsOnly, setAlbumsOnly] = useState(() => localStorage.getItem(ALBUMS_ONLY) === 'true')
-  const [count, setCount] = useState(PAGE)
+  const [count, setCount] = useState(() => (cached ? Math.max(PAGE, shownCount) : PAGE))
   // the artists picked to be merged, the one with the main name first in `main`
   const [picked, setPicked] = useState<Artist[] | null>(null)
   const [main, setMain] = useState('')
@@ -121,7 +129,14 @@ export default function ArtistsPage() {
       (a) => (a.albumArtist || !albumsOnly) && (!f || [a.name, ...(a.aliases ?? [])].some((n) => n.toLowerCase().includes(f))),
     )
   }, [artists, filter, albumsOnly])
-  useEffect(() => setCount(PAGE), [filter, albumsOnly])
+  const [settled] = useState(() => (cached ? shownCount : 0))
+  useKeepScroll('artists')
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) first.current = false
+    else setCount(PAGE)
+  }, [filter, albumsOnly])
+  shownCount = count
   useEffect(() => {
     const el = sentinel.current
     if (!el || count >= shown.length) return
@@ -131,7 +146,7 @@ export default function ArtistsPage() {
   }, [count, shown.length])
 
   return (
-    <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div className="page">
       {mobile && <LibraryHeader />}
       <div className="page-head artists-head">
         {!mobile && <h1 className="page-title">{t('library.artists.title')}</h1>}
@@ -211,9 +226,9 @@ export default function ArtistsPage() {
         {shown.slice(0, count).map((a, i) => (
           <motion.div
             key={a.id}
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={i < settled ? false : { opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: Math.min(i % PAGE, 30) * 0.015, type: 'spring', stiffness: 300, damping: 26 }}
+            transition={{ ...springs.settle, delay: Math.min(i % PAGE, 24) * 0.012 }}
           >
             <Link
               to={`/artist/${a.id}`}
@@ -225,7 +240,7 @@ export default function ArtistsPage() {
                 pick(a)
               }}
             >
-              <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} />
+              <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} data-artist={a.id} />
               <div className="artist-name">{a.name}</div>
               <div className="faint" style={{ fontSize: 12.5 }}>
                 {artistCount(t, a)}
@@ -236,6 +251,6 @@ export default function ArtistsPage() {
       </div>
       <div ref={sentinel} style={{ height: 1 }} />
       {artists && !shown.length && <div className="empty">{t('library.artists.empty')}</div>}
-    </motion.div>
+    </div>
   )
 }

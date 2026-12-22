@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { tagsApi, type LibraryIssue } from '../api/client'
 import { useT } from '../i18n'
 import { useUI } from '../store/ui'
+import { Collapse } from './Collapse'
 
 /** The issues once read, so a page visited again shows them at once. */
 let cached: { issues: LibraryIssue[]; canFix: boolean } | undefined
@@ -44,7 +45,7 @@ export function LibraryIssues({ onOpen, open: startOpen = false }: { onOpen: (fo
         </span>
         <ChevronDown size={17} className="lib-issues-chev" />
       </button>
-      {open && (
+      <Collapse open={open}>
         <ul className="lib-issues-list">
           {data.issues.map((is) => (
             <li key={is.albumId + is.folder}>
@@ -70,7 +71,7 @@ export function LibraryIssues({ onOpen, open: startOpen = false }: { onOpen: (fo
           ))}
           {!data.canFix && <li className="faint lib-issue-note">{t('library.issues.editorOff')}</li>}
         </ul>
-      )}
+      </Collapse>
     </section>
   )
 }

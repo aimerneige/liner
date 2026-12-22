@@ -93,7 +93,7 @@ export default function StatsPage() {
   const nothingEver = stats && !first
 
   return (
-    <motion.div className="page stats" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div className="page stats">
       <div className="page-head">
         {mobile && <MobileBack fallback="/settings" />}
         <div>
@@ -126,7 +126,7 @@ export default function StatsPage() {
       {stats && !nothingEver && <StatsBody stats={stats} range={range} t={t} locale={locale} />}
 
       {(dusty || dustyError) && <DustySection dusty={dusty} error={dustyError} t={t} locale={locale} />}
-    </motion.div>
+    </div>
   )
 }
 

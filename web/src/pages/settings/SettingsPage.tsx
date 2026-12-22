@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { ChevronRight, ChartNoAxesColumn } from 'lucide-react'
 import { useMobile } from '../../lib/mobile'
 import { Avatar } from '../../components/Avatar'
@@ -6,6 +7,7 @@ import { MobileBack } from '../../components/MobileNavigation'
 import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
 import { useT } from '../../i18n'
 import { useUI } from '../../store/ui'
+import { springs } from '../../lib/motion'
 import { visibleSections } from './sections'
 import './settings.css'
 
@@ -16,6 +18,12 @@ export default function SettingsPage() {
   const sections = visibleSections(me)
   const current = sections.find((s) => s.id === section)
   const mobile = useMobile()
+  // the page itself comes in with the first section; later ones move alone
+  const visited = useRef(false)
+  useEffect(() => {
+    visited.current = !!current
+    if (!mobile) document.getElementById('main-scroll')?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [current, mobile])
   if (mobile) {
     return (
       <div className="page settings">
@@ -61,7 +69,7 @@ export default function SettingsPage() {
   if (!current) return <Navigate to={`/settings/${sections[0].id}`} replace />
 
   return (
-    <motion.div className="page settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div className="page settings">
       <div className="page-head">
         <h1 className="page-title">{t('settings.title')}</h1>
       </div>
@@ -69,15 +77,22 @@ export default function SettingsPage() {
         <nav className="settings-nav" aria-label={t('settings.title')}>
           {sections.map((s) => (
             <NavLink key={s.id} to={`/settings/${s.id}`} replace className={({ isActive }) => (isActive ? 'on' : '')}>
+              {s.id === current.id && <motion.span layoutId="settings-pill" className="settings-pill" transition={springs.snap} />}
               <s.icon size={16} /> {t(s.labelKey)}
             </NavLink>
           ))}
         </nav>
-        <section className="settings-body" key={current.id}>
+        <motion.section
+          className="settings-body"
+          key={current.id}
+          initial={visited.current ? { opacity: 0, y: 8 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={springs.settle}
+        >
           <h2>{t(current.labelKey)}</h2>
           <current.component />
-        </section>
+        </motion.section>
       </div>
-    </motion.div>
+    </div>
   )
 }

@@ -24,6 +24,7 @@ import { useT } from '../i18n'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Disc } from './Disc'
+import { Pop } from './Pop'
 import { QueuePanel } from './QueuePanel'
 import './playerbar.css'
 
@@ -87,7 +88,9 @@ export function PlayerBar() {
       <div className="pb-center">
         <div className="pb-controls">
           <button className={'icon-btn sm' + (shuffle ? ' on' : '')} onClick={P.toggleShuffle} aria-label={t('player.bar.shuffle')}>
-            <Shuffle size={16} />
+            <Pop on={shuffle}>
+              <Shuffle size={16} />
+            </Pop>
           </button>
           <button className="icon-btn" onClick={P.prev} aria-label={t('player.bar.prev')} disabled={!song}>
             <SkipBack size={20} fill="currentColor" />
@@ -116,7 +119,7 @@ export function PlayerBar() {
             <SkipForward size={20} fill="currentColor" />
           </button>
           <button className={'icon-btn sm' + (repeat !== 'off' ? ' on' : '')} onClick={P.cycleRepeat} aria-label={t('player.bar.repeat')}>
-            {repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
+            <Pop on={repeat}>{repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}</Pop>
           </button>
         </div>
         <Progress />

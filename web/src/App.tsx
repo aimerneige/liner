@@ -14,6 +14,7 @@ import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
 import { startHistory } from './lib/history'
+import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
 import AlbumPage from './pages/AlbumPage'
 import AlbumEditPage from './pages/AlbumEditPage'
@@ -93,6 +94,7 @@ function Shell() {
   const mobile = useMobile()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
   const t = useT()
+  const pageKey = pageKeyOf(location.pathname, mobile)
 
   // A mobile player gets its own history entry after the case animation.
   // Back returns to the exact underlying route without remounting the list.
@@ -190,7 +192,7 @@ function Shell() {
             </button>
           </div>
         </nav>}
-        <main key={location.pathname} className="main" id="main-scroll">
+        <main key={pageKey} className="main" id="main-scroll">
           {!me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (
             <NotConnected />
           ) : (

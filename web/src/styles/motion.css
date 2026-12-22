@@ -1,0 +1,109 @@
+/* Changes of page (lib/PageRouter.tsx). The sidebar and the player stay where
+   they are: only .main is swapped, and a cover on both pages flies across. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-deeper {
+  from {
+    opacity: 0;
+    translate: 26px 0;
+  }
+}
+@keyframes page-back {
+  from {
+    opacity: 0;
+    translate: -26px 0;
+  }
+}
+/* a browser without view transitions fades each page in */
+html:not(.has-vt) .main > .page {
+  animation: page-in 0.32s var(--ease-out);
+}
+html[data-nav] .main {
+  view-transition-name: page;
+}
+/* clicks go to the new page while it is still coming in */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-group(page) {
+  animation: none;
+  overflow: clip;
+}
+::view-transition-old(page) {
+  animation: page-out 0.13s ease-out both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(page) {
+  animation: page-in 0.36s var(--ease-out) 0.05s both;
+  mix-blend-mode: normal;
+}
+html[data-nav='in']::view-transition-new(page) {
+  animation-name: page-deeper;
+}
+html[data-nav='out']::view-transition-new(page) {
+  animation-name: page-back;
+}
+::view-transition-group(album-cover),
+::view-transition-group(album-disc),
+::view-transition-group(artist-pic) {
+  animation-duration: 0.46s;
+  animation-timing-function: var(--ease-out);
+}
+/* the same picture at two sizes: no need to fade one into the other for long */
+::view-transition-old(album-cover),
+::view-transition-new(album-cover),
+::view-transition-old(album-disc),
+::view-transition-new(album-disc),
+::view-transition-old(artist-pic),
+::view-transition-new(artist-pic) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 0.22s;
+}
+
+/* an icon that has just been switched */
+@keyframes icon-pop {
+  0% {
+    scale: 0.55;
+  }
+  55% {
+    scale: 1.18;
+  }
+}
+.icon-still,
+.icon-pop {
+  display: inline-grid;
+}
+.icon-pop {
+  animation: icon-pop 0.34s var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -5,6 +5,7 @@
   align-items: start;
 }
 .settings-nav {
+  isolation: isolate;
   position: sticky;
   top: 24px;
   display: flex;
@@ -12,6 +13,7 @@
   gap: 4px;
 }
 .settings-nav a {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -30,6 +32,12 @@
 }
 .settings-nav a.on {
   color: var(--text);
+}
+.settings-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
   background: var(--panel-2);
 }
 .settings-body h2 {

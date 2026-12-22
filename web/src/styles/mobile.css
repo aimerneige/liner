@@ -262,14 +262,22 @@
   border: none;
   border-radius: 24px 24px 0 0;
   overscroll-behavior: contain;
-  animation: sheet-in .24s var(--ease);
+  --shade: 1;
+  animation: sheet-in .36s var(--ease-out);
 }
-.mobile-sheet::backdrop { background: rgba(0,0,0,.5) }
+.mobile-sheet::backdrop {
+  background: rgba(0,0,0,.5);
+  opacity: var(--shade);
+  animation: shade-in .28s ease-out;
+}
+.mobile-sheet.leaving { pointer-events: none }
+.mobile-sheet.leaving::backdrop { transition: opacity .24s }
+@keyframes shade-in { from { opacity: 0 } }
 @keyframes sheet-in { from { transform: translateY(100%) } }
 .sheet-content { padding: 0 16px calc(16px + env(safe-area-inset-bottom)) }
 .sheet-grip { display: grid; place-items: center; width: 100%; height: 26px; touch-action: none }
 .sheet-grip::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--text-3) }
-.sheet-heading { display: flex; align-items: center; gap: 12px; padding: 0 0 8px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line) }
+.sheet-heading { touch-action: none; display: flex; align-items: center; gap: 12px; padding: 0 0 8px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line) }
 .sheet-heading strong { flex: 1; font-size: 18px; overflow-wrap: anywhere }
 .sheet-action {
   display: flex;

@@ -1,5 +1,5 @@
-import { motion } from 'motion/react'
 import { LibraryHeader } from '../components/MobileNavigation'
+import { AnimatePresence } from 'motion/react'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, LayoutGrid, Library, List } from 'lucide-react'
@@ -10,6 +10,7 @@ import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
 import { ALBUM_SORTS, savedOrder, savedSort, saveSort } from '../lib/albumSort'
+import { useFlip } from '../lib/motion'
 import { toast, useUI } from '../store/ui'
 import { Choice } from './settings/parts'
 import { Select } from '../components/Select'
@@ -31,6 +32,12 @@ export default function LibraryPage() {
   const [albums, setAlbums] = useState<Album[]>(() => (memo.key === key ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.key === key ? memo.hasMore : true)
   const [busy, setBusy] = useState(false)
+  /** the albums shown are still in the order before; the new one is on its way */
+  const [stale, setStale] = useState(false)
+  /** these were on the page before it was left, and so stand still */
+  const [settled] = useState(() => new Set(albums.map((a) => a.id)))
+  const grid = useRef<HTMLDivElement>(null)
+  const flip = useFlip(grid, '.acard[data-album]', (el) => el.dataset.album)
   const setType = (type: AlbumListType) => setSort({ type, order: savedOrder(type) })
   const setOrder = (order: SortOrder) => setSort({ type, order })
   const OrderIcon = order === 'asc' ? ArrowUpNarrowWide : ArrowDownWideNarrow
@@ -69,11 +76,21 @@ export default function LibraryPage() {
         if (loading.current !== run) return
         const next = reset ? r.albums : [...memo.albums, ...r.albums.filter((a) => !memo.albums.some((b) => b.id === a.id))]
         Object.assign(memo, { key, albums: next, hasMore: r.hasMore })
+        if (reset) {
+          // the albums on both lists glide to where they now belong
+          flip.snapshot()
+          setStale(false)
+          document.getElementById('main-scroll')?.scrollTo({ top: 0, behavior: 'instant' })
+        }
         setAlbums(next)
         setHasMore(r.hasMore)
       } catch (e) {
         if (loading.current !== run) return
         toast((e as Error).message, 'error')
+        if (reset) {
+          setAlbums([])
+          setStale(false)
+        }
         setHasMore(false)
       } finally {
         if (loading.current === run) {
@@ -82,7 +99,7 @@ export default function LibraryPage() {
         }
       }
     },
-    [type, order, key],
+    [type, order, key, flip],
   )
   // a list on its way when the page is left must not land in the memo
   useEffect(() => () => void (loading.current = null), [])
@@ -114,7 +131,7 @@ export default function LibraryPage() {
     if (memo.key !== key) {
       memo.albums = []
       memo.scroll = 0
-      setAlbums([])
+      setStale(true)
       void load(true)
     }
   }, [type, order, key, load])
@@ -142,7 +159,7 @@ export default function LibraryPage() {
   }, [hasMore, load, albums.length, searching])
 
   return (
-    <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
+    <div className="page">
       {mobile ? (
         <LibraryHeader actions={canEdit && <FetchCoversButton onFetched={coverFetched} />}>
           <button className="sort-button" onClick={() => setSorting(true)} aria-label={t('common.actions.sort')}>
@@ -154,11 +171,13 @@ export default function LibraryPage() {
             aria-label={t(list ? 'common.actions.grid' : 'common.actions.list')}
             onClick={() => {
               localStorage.setItem('liner.mobileList', String(!list))
+              flip.snapshot()
               setList(!list)
             }}
           >
             {list ? <LayoutGrid size={19} /> : <List size={21} />}
           </button>
+          <AnimatePresence>
           {sorting && (
             <MobileSheet title={t('common.actions.sort')} onClose={() => setSorting(false)}>
               {type !== 'random' && (
@@ -186,6 +205,7 @@ export default function LibraryPage() {
               ))}
             </MobileSheet>
           )}
+          </AnimatePresence>
         </LibraryHeader>
       ) : (
         <div className="page-head">
@@ -230,11 +250,12 @@ export default function LibraryPage() {
         found.res && <SearchResults query={query.trim()} res={found.res} />
       ) : (
         <>
-          <div className={mobile && list ? 'agrid album-list' : 'agrid'}>
+          <div ref={grid} className={'agrid' + (mobile && list ? ' album-list' : '') + (stale && albums.length ? ' stale' : '')} aria-busy={stale}>
             {albums.map((a, i) => (
-              <AlbumCard key={a.id} album={a} index={i} />
+              <AlbumCard key={a.id} album={a} index={i} settled={settled.has(a.id)} />
             ))}
             {busy &&
+              !(stale && albums.length) &&
               Array.from({ length: albums.length ? 6 : 18 }, (_, i) => (
                 <div key={'s' + i} className="acard">
                   <div className="skel" style={{ aspectRatio: '1' }} />
@@ -246,6 +267,6 @@ export default function LibraryPage() {
           <div ref={sentinel} style={{ height: 1 }} />
         </>
       )}
-    </motion.div>
+    </div>
   )
 }

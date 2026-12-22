@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import {
   BookOpen,
   ChevronDown,
@@ -155,6 +156,7 @@ export function MobileControls({
           </button>
         </div>
       </div>
+      <AnimatePresence>
       {tools && (
         <MobileSheet title={song?.title || t('common.nav.nowPlaying')} onClose={() => setTools(false)}>
           <Volume />
@@ -216,6 +218,7 @@ export function MobileControls({
           )}
         </MobileSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

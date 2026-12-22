@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { Disc3, Ellipsis, ListPlus, ListStart, SquarePen } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -47,6 +48,7 @@ export function SongActions({ song, showAlbum, canEdit }: { song: Song; showAlbu
       <button className="icon-btn song-actions" aria-label={t('common.actions.more') + ' · ' + song.title} onClick={() => setOpen(true)}>
         <Ellipsis size={21} />
       </button>
+      <AnimatePresence>
       {open && (
         <MobileSheet title={song.title} onClose={close}>
           <QueueActions songs={[song]} onClose={close} />
@@ -64,6 +66,7 @@ export function SongActions({ song, showAlbum, canEdit }: { song: Song; showAlbu
           )}
         </MobileSheet>
       )}
+      </AnimatePresence>
     </span>
   )
 }

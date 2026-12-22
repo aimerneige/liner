@@ -6,6 +6,7 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Ke
 import type { Album } from '../api/client'
 import { useT } from '../i18n'
 import { hasCaseColor, sampleCaseColor } from '../lib/caseColor'
+import { springs } from '../lib/motion'
 import { usePrintStyle } from '../lib/printStyle'
 import { spineArt } from '../packaging/caseArt'
 import { caseColors, packAlbum } from '../packaging/liner'
@@ -116,9 +117,9 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
       data-case-type={art.caseType}
       data-marker={marker}
       style={{ '--thick-mm': thickMm } as CSSProperties}
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index, 40) * 0.012, type: 'spring', stiffness: 260, damping: 24 }}
+      transition={{ ...springs.settle, delay: Math.min(index, 36) * 0.009 }}
     >
       <button
         ref={(el) => {

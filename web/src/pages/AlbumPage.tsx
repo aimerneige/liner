@@ -25,6 +25,8 @@ import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
+import { springs } from '../lib/motion'
+import { Pop } from '../components/Pop'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './album.css'
@@ -121,13 +123,7 @@ export default function AlbumPage() {
     album?.discs[0]?.artUrl ?? sized(base?.coverUrl, 500)
 
   return (
-    <motion.div
-      className="page album-page"
-      style={{ '--al-a': palette.vibrant, '--al-b': palette.dominant } as React.CSSProperties}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-    >
+    <div className="page album-page" style={{ '--al-a': palette.vibrant, '--al-b': palette.dominant } as React.CSSProperties}>
       <div className="album-tint" />
       {mobile && (
         <div className="album-top">
@@ -147,6 +143,7 @@ export default function AlbumPage() {
           <button className="icon-btn" aria-label={t('common.actions.more')} disabled={!album} onClick={() => setMore(true)}>
             <Ellipsis />
           </button>
+          <AnimatePresence>
           {more && album && (
             <MobileSheet title={album.name} onClose={close}>
               <QueueActions songs={songs} onClose={close} />
@@ -198,6 +195,7 @@ export default function AlbumPage() {
               )}
             </MobileSheet>
           )}
+          </AnimatePresence>
         </div>
       )}
       {error ? (
@@ -206,12 +204,23 @@ export default function AlbumPage() {
         <div className="album-layout">
           <section className="album-stage">
             {base && (
-              <div className={'acard-art album-sleeve' + (playingAlbum && isPlaying ? ' playing' : '')}>
+              <div className={'acard-art album-sleeve' + (playingAlbum && isPlaying ? ' playing' : '')} data-album={id}>
                 <div className="acard-disc">
-                  <Disc art={discArt} size="100%" onClick={songs.length ? playDisc : undefined} label={t('library.album.playDisc')} />
+                  {/* the next disc: this one goes back into the sleeve first */}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={discNo}
+                      className="album-disc"
+                      initial={{ x: '-34%' }}
+                      animate={{ x: 0, transition: springs.settle }}
+                      exit={{ x: '-34%', transition: { duration: 0.16, ease: 'easeIn' } }}
+                    >
+                      <Disc art={discArt} size="100%" onClick={songs.length ? playDisc : undefined} label={t('library.album.playDisc')} />
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
                 <div className="acard-cover">
-                  <Cover src={cover} alt={base.name} fallback={base.name} />
+                  <Cover src={cover} low={sized(base.coverUrl, 400)} alt={base.name} fallback={base.name} />
                 </div>
               </div>
             )}
@@ -247,9 +256,9 @@ export default function AlbumPage() {
 
           <section className="album-info">
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15, type: 'spring', stiffness: 200, damping: 24 }}
+              transition={{ ...springs.settle, delay: 0.06 }}
             >
               <div className="album-kicker">
                 {base?.genre && <span>{base.genre}</span>}
@@ -292,7 +301,9 @@ export default function AlbumPage() {
                     onClick={() => void toggleStar()}
                     aria-label={t('library.album.star')}
                   >
-                    <Heart size={18} fill={album.starred ? 'currentColor' : 'none'} />
+                    <Pop on={album.starred}>
+                      <Heart size={18} fill={album.starred ? 'currentColor' : 'none'} />
+                    </Pop>
                   </button>
                 )}
                 {!mobile && (
@@ -382,6 +393,6 @@ export default function AlbumPage() {
         )}
         {inspect && base && <CaseInspector album={album ?? base} initialDiscNo={discNo} lookFrom="album" onClose={() => setInspect(false)} />}
       </AnimatePresence>
-    </motion.div>
+    </div>
   )
 }

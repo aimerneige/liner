@@ -14,6 +14,13 @@
 .cover img.in {
   opacity: 1;
 }
+.cover .stand-in {
+  position: absolute;
+  inset: 0;
+}
+.cover .stand-in + img {
+  position: relative;
+}
 .cover-fallback {
   position: absolute;
   inset: 0;
@@ -31,6 +38,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: 30px 26px;
+}
+/* waiting for the new order: a quick answer never gets to dim them */
+.agrid {
+  transition: opacity 0.2s;
+}
+.agrid.stale {
+  opacity: 0.45;
+  transition-delay: 0.12s;
 }
 .acard-art {
   position: relative;
@@ -703,7 +718,7 @@
 .lib-issues-chev {
   flex: none;
   color: var(--text-3);
-  transition: transform 0.2s;
+  transition: transform 0.3s var(--ease-out);
 }
 .lib-issues.open .lib-issues-chev {
   transform: rotate(180deg);

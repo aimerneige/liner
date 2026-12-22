@@ -1,4 +1,4 @@
-import { motion, useAnimate } from 'motion/react'
+import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import {
   BookOpen,
   Box,
@@ -655,9 +655,11 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           </button>
         </div>
       </motion.aside>
-      {booklet !== null && detail && <BookletReader album={detail} start={booklet} lookFrom="cabinet" onClose={() => setBooklet(null)} />}
-      {extras && detail && <ExtrasViewer album={detail} onClose={() => setExtras(false)} />}
-      {inspector && <CaseInspector album={detail ?? album} initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
+      <AnimatePresence>
+      {booklet !== null && detail && <BookletReader key="booklet" album={detail} start={booklet} lookFrom="cabinet" onClose={() => setBooklet(null)} />}
+      {extras && detail && <ExtrasViewer key="extras" album={detail} onClose={() => setExtras(false)} />}
+      {inspector && <CaseInspector key="inspector" album={detail ?? album} initialDiscNo={discNo} lookFrom="cabinet" onClose={() => setInspector(false)} />}
+      </AnimatePresence>
       {flight && <FlyingDisc key={flight.id} flight={flight} onDone={() => setFlight((cur) => (cur?.id === flight.id ? null : cur))} />}
     </div>,
     document.body,

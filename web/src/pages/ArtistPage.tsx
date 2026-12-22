@@ -1,6 +1,5 @@
 import { MobileBack } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
-import { motion } from 'motion/react'
 import { Play, Shuffle, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -14,7 +13,7 @@ import { SongRows } from '../components/SongRows'
 import { useT } from '../i18n'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
-import { artistCount, forgetArtists } from './ArtistsPage'
+import { artistCount, cachedArtist, forgetArtists } from './ArtistsPage'
 
 export default function ArtistPage() {
   const t = useT()
@@ -43,7 +42,7 @@ export default function ArtistPage() {
     }
   }
 
-  const a = data?.artist
+  const a = data?.artist ?? cachedArtist(id)
   const { logo, background } = data?.artwork ?? {}
   const refreshArt = async () => {
     forgetArtists()
@@ -67,11 +66,17 @@ export default function ArtistPage() {
     }
   }
   return (
-    <motion.div className="page" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div className="page">
       {mobile && <MobileBack fallback="/artists" />}
       <div className={background ? 'artist-hero with-art' : 'artist-hero'}>
         {background && <img className="artist-backdrop" src={sized(background.url, 1600)} alt="" />}
-        <Cover src={sized(a?.imageUrl || a?.coverUrl, 400)} className="artist-hero-pic" fallback={a?.name.slice(0, 1)} />
+        <Cover
+          src={sized(a?.imageUrl || a?.coverUrl, 400)}
+          low={sized(a?.imageUrl || a?.coverUrl, 300)}
+          className="artist-hero-pic"
+          fallback={a?.name.slice(0, 1)}
+          data-artist={id}
+        />
         <div>
           {logo ? <img className="artist-logo" src={logo.url} alt="" /> : <div className="page-sub">{t('library.artists.title')}</div>}
           <h1 className="page-title" style={{ fontSize: 44 }}>
@@ -161,6 +166,6 @@ export default function ArtistPage() {
           />
         </section>
       )}
-    </motion.div>
+    </div>
   )
 }
