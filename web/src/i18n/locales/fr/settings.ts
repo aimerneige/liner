@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'Fichiers musicaux',
   },
+  export: {
+    title: 'Export et noms de fichiers',
+    intro: 'Choisissez un album. « Exporter » télécharge une copie avec tous les tags, les paroles et les scans, sans toucher aux fichiers d’origine. « Écrire dans les fichiers » écrit les infos de Liner dans les fichiers d’origine et range les noms du dossier et des fichiers ; toutes les modifications sont d’abord affichées.',
+    more: 'Afficher plus',
+  },
   users: {
     title: 'Utilisateurs',
     you: 'Vous',

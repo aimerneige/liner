@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'File musicali',
   },
+  export: {
+    title: 'Esportazione e nomi dei file',
+    intro: 'Scegli un album. «Esporta» scarica una copia con tutti i tag, i testi e le scansioni, senza toccare i file originali. «Scrivi nei file musicali» scrive le informazioni di Liner nei file originali e riordina i nomi della cartella e dei file; prima vengono mostrate tutte le modifiche.',
+    more: 'Mostra altro',
+  },
   users: {
     title: 'Utenti',
     you: 'Tu',

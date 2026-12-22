@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'File musik',
   },
+  export: {
+    title: 'Ekspor & nama file',
+    intro: 'Pilih album. “Ekspor” mengunduh salinan dengan tag lengkap, lirik, dan pindaian tanpa mengubah file asli. “Tulis ke file musik” menulis info dari Liner ke file asli serta merapikan nama folder dan file; semua perubahan ditampilkan lebih dulu.',
+    more: 'Tampilkan lainnya',
+  },
   users: {
     title: 'Pengguna',
     you: 'Anda',

@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'Tệp nhạc',
   },
+  export: {
+    title: 'Xuất và sắp xếp tên tệp',
+    intro: 'Chọn một album. “Xuất” tải về bản sao với đầy đủ thẻ, lời bài hát và ảnh scan, không thay đổi tệp gốc. “Ghi vào tệp nhạc” ghi thông tin trong Liner vào tệp gốc và sắp xếp lại tên thư mục, tên tệp; mọi thay đổi đều được hiển thị trước khi ghi.',
+    more: 'Hiện thêm',
+  },
   users: {
     title: 'Người dùng',
     you: 'Bạn',

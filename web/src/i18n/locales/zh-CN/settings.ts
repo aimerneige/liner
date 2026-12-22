@@ -199,6 +199,11 @@ export const settings = {
   files: {
     title: '音乐文件',
   },
+  export: {
+    title: '导出与整理文件名',
+    intro: '选一张专辑：「导出」下载一份带完整标签、歌词和扫描图的副本，原文件不动；「写回音乐文件」把 Liner 里的信息写进原文件，并整理文件夹和文件名，写入前会先列出所有修改。',
+    more: '显示更多',
+  },
   users: {
     title: '用户',
     you: '你',

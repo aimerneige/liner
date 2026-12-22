@@ -38,6 +38,22 @@ await step('settings entry', async () => {
   await page.waitForURL(/\/tags/)
 })
 
+await step('export and write-back entry', async () => {
+  await page.goto(base + '/settings/export')
+  await expect(page.locator('.settings-nav a.on')).toHaveText('导出与整理文件名')
+  await page.fill('.set-export-search input', '范特西')
+  const row = page.locator('.set-album', { hasText: '范特西' }).first()
+  await expect(row.locator('a[download]')).toHaveAttribute('href', /\/api\/albums\/.+\/export$/)
+  await shot('export')
+  await row.locator('button', { hasText: '写回音乐文件' }).click()
+  // the plan only: nothing is written here
+  await expect(page.locator('.writeback .wb-actions')).toBeVisible()
+  await shot('export-writeback')
+  await page.locator('.writeback .pick-head .icon-btn').click()
+  await expect(page.locator('.writeback')).toHaveCount(0)
+  await page.goto(base + '/tags')
+})
+
 await step('open a folder', async () => {
   await page.locator('.te-folder', { hasText: '周杰倫' }).click()
   await page.locator('.te-tile', { hasText: '范特西' }).click()

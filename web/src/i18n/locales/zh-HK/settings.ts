@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: '音樂檔案',
   },
+  export: {
+    title: '匯出與整理檔名',
+    intro: '選一張專輯：「匯出」會下載一份附完整標籤、歌詞和掃描圖的副本，原檔不變；「寫回音樂檔案」會把 Liner 裡的資料寫進原檔，並整理資料夾和檔名，寫入前會先列出所有修改。',
+    more: '顯示更多',
+  },
   users: {
     title: '用戶',
     you: '你',

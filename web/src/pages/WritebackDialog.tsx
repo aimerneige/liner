@@ -8,6 +8,7 @@ import { toast } from '../store/ui'
 import { fieldName, show } from './tags/fields'
 import { RealPathSteps } from './tags/TagsStatusNote'
 import { springs } from '../lib/motion'
+import './album.css'
 
 const base = (p: string) => p.split('/').pop() ?? p
 

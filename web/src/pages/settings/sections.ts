@@ -1,8 +1,9 @@
-import { CircleUser, Languages, Link2, MonitorPlay, Server, Tags, Users } from 'lucide-react'
+import { CircleUser, FolderSync, Languages, Link2, MonitorPlay, Server, Tags, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
 import { AccountSection } from './AccountSection'
+import { ExportSection } from './ExportSection'
 import { FilesSection } from './FilesSection'
 import { InterfaceSection } from './InterfaceSection'
 import { LibrarySection } from './LibrarySection'
@@ -29,6 +30,7 @@ export const SECTIONS: readonly SettingsSection[] = [
   { id: 'library', labelKey: 'settings.library.title', icon: Link2, component: LibrarySection, admin: true },
   { id: 'users', labelKey: 'settings.users.title', icon: Users, component: UsersSection, admin: true },
   { id: 'files', labelKey: 'settings.files.title', icon: Tags, component: FilesSection, admin: true },
+  { id: 'export', labelKey: 'settings.export.title', icon: FolderSync, component: ExportSection, admin: true },
 ]
 
 export const visibleSections = (me: Me) => SECTIONS.filter((s) => !s.admin || me.isAdmin)

@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'Arquivos de música',
   },
+  export: {
+    title: 'Exportar e organizar nomes',
+    intro: 'Escolha um álbum. “Exportar” baixa uma cópia com todas as tags, letras e digitalizações, sem alterar os arquivos originais. “Gravar nos arquivos” grava as informações do Liner nos arquivos originais e organiza os nomes da pasta e dos arquivos; todas as alterações são mostradas antes.',
+    more: 'Mostrar mais',
+  },
   users: {
     title: 'Usuários',
     you: 'Você',

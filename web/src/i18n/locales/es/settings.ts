@@ -201,6 +201,11 @@ export const settings = {
   files: {
     title: 'Archivos de música',
   },
+  export: {
+    title: 'Exportar y ordenar nombres',
+    intro: 'Elige un álbum. «Exportar» descarga una copia con todas las etiquetas, letras y escaneos, sin tocar los archivos originales. «Escribir en los archivos» escribe los datos de Liner en los archivos originales y ordena los nombres de la carpeta y los archivos; antes se muestran todos los cambios.',
+    more: 'Mostrar más',
+  },
   users: {
     title: 'Usuarios',
     you: 'Tú',
