@@ -76,9 +76,17 @@ select {
   position: absolute;
   inset: 0;
 }
+/* changing style: out, swap, in (FADE_MS in Stage.tsx) */
 .stage-layer {
   position: absolute;
   inset: 0;
+  transition: opacity 0.18s ease-out;
+}
+.stage-layer[data-out] {
+  opacity: 0;
+}
+.stage[data-still='true'] .stage-layer {
+  transition: none;
 }
 
 /* The visual takes the lyric slot. Keep room for the transport and theme headers. */

@@ -1,9 +1,9 @@
 import type { CSSProperties, SVGProps } from 'react'
 import type { StyleDef } from '../styles/registry'
 
-/** A style's flat line glyph, stroked in its accent colour unless `plain` (then it takes the text colour). */
-export const StyleLogo = ({ style, plain }: { style: StyleDef; plain?: boolean }) => (
-  <span className="style-logo" data-style={style.id} style={plain ? undefined : ({ '--style-color': style.color } as CSSProperties)}>
+/** A style's flat line glyph, stroked in its accent colour. */
+export const StyleLogo = ({ style }: { style: StyleDef }) => (
+  <span className="style-logo" data-style={style.id} style={{ '--style-color': style.color } as CSSProperties}>
     <style.icon strokeWidth={1.75} aria-hidden />
   </span>
 )

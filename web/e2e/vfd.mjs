@@ -17,7 +17,7 @@ for (const dpr of [1, 1.5, 2, 3]) {
     await page.click('.style-btn')
     await page.click('.sp-chip[data-style="cd"]')
     await page.waitForSelector('.hf-transport')
-    await page.waitForSelector('.curtain', { state: 'hidden' })
+    await page.waitForSelector('.stage-layer:not([data-out])')
     await page.waitForTimeout(2500)
     const grab = async (sel, name) => page.locator(sel).screenshot({ path: `${out}/${name}-${dpr}.png`, animations: 'disabled' })
     for (const mode of [0, 1]) {
