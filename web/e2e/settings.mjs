@@ -184,8 +184,28 @@ await choose(row.locator('.ui-select'), 'readonly')
 await admin.waitForTimeout(300)
 assert.equal(await status(reader, 'GET', '/settings'), 403)
 
-// --- passwords ---
+// --- signed-in devices ---
+const [second, third] = [await open('MIKA', READER), await open('MIKA', READER)]
 await reader.goto(`${base}/settings/account`)
+await reader.waitForSelector('.set-device')
+const devices = await reader.locator('.set-device').count()
+assert.ok(devices >= 3)
+assert.equal(await reader.locator('.set-device .chip:has-text("当前浏览器")').count(), 1)
+await shot(reader, 'devices')
+await reader.locator('.set-device').nth(1).locator('button').click()
+await toastText(reader, '已退出设备')
+assert.equal(await reader.locator('.set-device').count(), devices - 1)
+const statuses = [await status(second, 'GET', '/auth/me'), await status(third, 'GET', '/auth/me')]
+assert.deepEqual(statuses.sort(), [200, 401])
+await open('MIKA', READER)
+await reader.reload()
+await reader.click('button:has-text("全部退出")')
+await reader.click('[role=alertdialog] .danger-solid')
+await reader.waitForFunction(() => document.querySelectorAll('.set-device').length === 1)
+for (const p of [second, third]) assert.equal(await status(p, 'GET', '/auth/me'), 401)
+assert.equal(await status(reader, 'GET', '/auth/me'), 200)
+
+// --- passwords ---
 await reader.getByLabel('当前密码').fill('not it')
 await reader.getByLabel('新密码（至少 8 个字符）').fill(READER + '2')
 await reader.getByLabel('再次输入密码').fill(READER + '2')

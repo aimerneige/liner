@@ -37,6 +37,17 @@ export interface ServerFontFace {
 /** a server font file; the id changes with the file, so it may be cached for good */
 export const fontUrl = (id: string) => `/api/fonts/${encodeURIComponent(id)}`
 
+/** a browser the user is logged in with */
+export interface LoginSession {
+  id: string
+  /** empty when not known */
+  userAgent: string
+  createdAt: string
+  /** a few minutes exact */
+  lastSeenAt: string
+  current: boolean
+}
+
 export interface User {
   username: string
   role: Role
@@ -946,6 +957,10 @@ export const api = {
   deleteAvatar: () => request<Me>('DELETE', '/auth/me/avatar'),
 
   changePassword: (current: string, password: string) => request<void>('PUT', '/auth/me/password', { current, password }),
+  /** this browser first, then the last used */
+  sessions: () => request<{ sessions: LoginSession[] }>('GET', '/auth/me/sessions').then((r) => r.sessions),
+  endSession: (id: string) => request<void>('DELETE', '/auth/me/sessions/' + encodeURIComponent(id)),
+  endOtherSessions: () => request<void>('DELETE', '/auth/me/sessions'),
   /** whether the first administrator has yet to be created */
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),

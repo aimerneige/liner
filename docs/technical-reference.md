@@ -90,6 +90,8 @@ Liner 有自己的账号系统，与 Navidrome 账号无关。密码至少 8 个
 
 只读用户的界面不显示编辑入口，接口也会拒绝（403）。管理员在「设置 → 用户」中添加或删除用户、重设密码、修改权限；权限修改对已登录的用户立即生效，重设密码会让该用户重新登录。管理员不能修改自己的权限或删除自己，因此始终至少有一位管理员。
 
+每个人都可以在「设置 → 个人 → 登录设备」中查看自己在哪些浏览器登录，并退出其中一个或其他所有设备，立即生效；修改密码也会让其他设备退出。「最近使用」时间约有 5 分钟误差。
+
 忘记管理员密码时，用下面的命令生成新密码。账号不存在时会新建，已存在的会成为管理员：
 
 ```bash
@@ -234,7 +236,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
 | `LINER_COOKIE_SECURE` | `false` | 设为 `true` 时 cookie 只经 HTTPS 发送。反向代理传来 `X-Forwarded-Proto: https` 时会自动这样做 |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP。`true` 只信任本机和内网地址（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 及 IPv6 对应网段）的代理；代理在其他地址时，改填它的 IP 或网段，多个用逗号分隔。代理应传递原始的 `Host`（或 `X-Forwarded-Host`），否则通过 HTTP 访问时登录和修改会被当作跨站请求拒绝 |
-| `LINER_SESSION_DAYS` | `30` | 会话有效期 |
+| `LINER_SESSION_DAYS` | `30` | 登录有效天数，从登录时算起 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
 | `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions）※ |
@@ -336,6 +338,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
 | POST | `/api/auth/login` · `/api/auth/logout` | 公开 | 登录 / 退出 |
+| GET / DELETE | `/api/auth/me/sessions` | | 自己的登录设备 / 退出其他所有设备 |
+| DELETE | `/api/auth/me/sessions/:id` | | 退出自己的一个设备 |
 | GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |

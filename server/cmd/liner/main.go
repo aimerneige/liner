@@ -77,6 +77,8 @@ func resetAdmin(db *gorm.DB, name string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	db.Delete(&store.Session{}, "username = ?", u.Key)
+	if err := db.Delete(&store.Session{}, "username = ?", u.Key).Error; err != nil {
+		log.Fatalf("the password was replaced, but the account is still logged in where it was; run this again: %v", err)
+	}
 	fmt.Printf("administrator: %s\nnew password:  %s\n", u.Name, password)
 }

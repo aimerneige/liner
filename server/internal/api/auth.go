@@ -131,7 +131,8 @@ func (s *Server) login(c *gin.Context) {
 func (s *Server) startSession(c *gin.Context, u *store.User) {
 	now := time.Now().UTC()
 	token := randomID()
-	sess := &store.Session{ID: store.SessionID(token), Username: u.Key, ExpiresAt: now.Add(s.cfg.SessionTTL)}
+	sess := &store.Session{ID: store.SessionID(token), Username: u.Key, ExpiresAt: now.Add(s.cfg.SessionTTL),
+		UserAgent: userAgent(c), LastSeenAt: &now}
 	if err := s.db.Create(sess).Error; err != nil {
 		fail(c, err)
 		return
@@ -261,6 +262,9 @@ func (s *Server) requireAuth(c *gin.Context) {
 			return
 		}
 		sess = &row
+		if time.Now().Before(sess.ExpiresAt) {
+			s.touchSession(c, sess)
+		}
 		s.sessions.put(sess, gen)
 	}
 	if time.Now().After(sess.ExpiresAt) {

@@ -67,7 +67,8 @@
 }
 .set-row + .set-row,
 form + .set-row,
-.set-user + .set-user {
+.set-user + .set-user,
+.set-user + .set-row {
   border-top: 1px solid var(--line);
 }
 .set-row.stacked {
@@ -175,6 +176,10 @@ ul.set-note {
 }
 .set-user {
   flex-wrap: wrap;
+}
+.set-device > svg {
+  flex: none;
+  color: var(--text-3);
 }
 .set-user > .select {
   flex: none;

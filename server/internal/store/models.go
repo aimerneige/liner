@@ -11,6 +11,11 @@ type Session struct {
 	Username  string `gorm:"size:191;index"`     // User.Key
 	CreatedAt time.Time
 	ExpiresAt time.Time `gorm:"index"`
+	// UserAgent is the browser that logged in; empty when not known.
+	UserAgent string `gorm:"size:512"`
+	// LastSeenAt is up to a few minutes old; nil for a session that has not
+	// been used since this was added.
+	LastSeenAt *time.Time
 }
 
 // AlbumMeta holds Liner-side metadata for a Navidrome album. Empty override

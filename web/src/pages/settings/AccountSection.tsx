@@ -1,4 +1,4 @@
-import { ImagePlus, LogOut, Trash2 } from 'lucide-react'
+import { ImagePlus, Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api/client'
 import { Avatar } from '../../components/Avatar'
@@ -7,13 +7,13 @@ import { useT } from '../../i18n'
 import { avatarBlob } from '../../lib/avatar'
 import { readArtwork } from '../../packaging/readArtwork'
 import { toast, useUI } from '../../store/ui'
+import { DevicesGroup } from './DevicesGroup'
 import { Group, Row } from './parts'
 
 export function AccountSection() {
   const t = useT()
   const me = useUI((s) => s.me)!
   const setMe = useUI((s) => s.setMe)
-  const logout = useUI((s) => s.logout)
   const [busy, setBusy] = useState(false)
   const [crop, cropper] = useCropper()
   const input = useRef<HTMLInputElement>(null)
@@ -62,12 +62,8 @@ export function AccountSection() {
       </Group>
       <Group>
         <PasswordForm />
-        <Row label={t('settings.account.thisDevice')}>
-          <button className="btn sm" onClick={() => void logout()}>
-            <LogOut size={15} /> {t('common.nav.logout')}
-          </button>
-        </Row>
       </Group>
+      <DevicesGroup />
       <input
         ref={input}
         type="file"

@@ -125,6 +125,9 @@ func (s *Server) Router() *gin.Engine {
 	a := api.Group("", s.requireAuth, s.allowRefetch)
 	a.GET("/auth/me", s.me)
 	a.PUT("/auth/me/password", limitCredentials, s.changePassword)
+	a.GET("/auth/me/sessions", s.listSessions)
+	a.DELETE("/auth/me/sessions", s.endOtherSessions)
+	a.DELETE("/auth/me/sessions/:id", s.endSession)
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)
 
