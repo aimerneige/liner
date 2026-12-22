@@ -1,4 +1,4 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { StyleId } from '../core/store'
 import type { StyleProps } from './common'
@@ -13,7 +13,8 @@ export interface StyleDef {
   icon: LucideIcon
   /** the style's accent: the glyph's stroke */
   color: string
-  comp: LazyExoticComponent<ComponentType<StyleProps>>
+  /** the component itself once loaded, else a lazy one; hold on to it while mounted, as it changes */
+  comp: () => ComponentType<StyleProps>
   /** start (or reuse) the chunk download; resolves when the style is ready */
   load: () => Promise<unknown>
   /** whether the global UI should use dark-on-light tones */
@@ -22,17 +23,29 @@ export interface StyleDef {
 
 type Loader = () => Promise<{ default: ComponentType<StyleProps> }>
 
-/** lazy component + a memoised loader, so transitions and idle prefetch share one request */
+/**
+ * A memoised loader, so switching and idle prefetch share one request, and the
+ * component. A lazy one suspends on its first render even when its chunk is
+ * here, and React then keeps the fallback up for 300 ms; a loaded one does not.
+ */
 function lazyStyle(factory: Loader) {
   let p: ReturnType<Loader> | null = null
+  let loaded: ComponentType<StyleProps> | null = null
   const load = () => {
-    p ??= factory().catch((e) => {
-      p = null // allow retry
-      throw e
-    })
+    p ??= factory().then(
+      (m) => {
+        loaded = m.default
+        return m
+      },
+      (e) => {
+        p = null // allow retry
+        throw e
+      },
+    )
     return p
   }
-  return { comp: lazy(load), load }
+  const deferred = lazy(load)
+  return { comp: () => loaded ?? deferred, load }
 }
 
 /** prefetch every style chunk during idle time (sequentially, lowest priority) */

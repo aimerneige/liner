@@ -1,4 +1,4 @@
-import { Component, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePrefersReducedMotion } from '../core/hooks'
 import { useStore, type StyleId } from '../core/store'
 import { styleById, styleText } from '../styles/registry'
@@ -85,7 +85,8 @@ export function Stage(props: Omit<StyleProps, 'settings'>) {
 
   const def = styleById(shown)
   const defTxt = styleText(def.id, t)
-  const Comp = def.comp
+  // one component for as long as the style is shown, or it would remount when its chunk arrives
+  const Comp = useMemo(() => def.comp(), [def])
   return (
     <div className="stage" data-still={still} data-perf={settings.perf} lang={songLang ?? undefined}>
       <StyleBoundary key={shown} name={defTxt.name}>
