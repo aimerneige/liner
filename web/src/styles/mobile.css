@@ -305,8 +305,7 @@
   overflow: auto;
 }
 .sheet-content .q-head { padding: 0 0 6px 8px; flex: none; flex-wrap: wrap }
-.sheet-content .q-head .btn { height: 44px; padding-inline: 6px }
-.sheet-content .q-item { padding: 8px 0 8px 8px; gap: 8px }
+.sheet-content .q-item { padding: 8px 10px 8px 8px; gap: 8px }
 .sheet-content .q-list { overscroll-behavior: contain; padding: 4px 0 }
 @media (max-width: 374px) {
   .sort-button span { display: none }
