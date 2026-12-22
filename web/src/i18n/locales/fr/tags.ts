@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(supprimé)',
   apply: 'Appliquer',
   scope: {
+    fillAll: 'Remplir les {count} morceaux',
+    fillPicked: 'Remplir les {count} morceaux cochés',
     all: 'Tout le dossier',
-    hint: 'Les modifications s’appliquent aux {count} morceaux ; cliquez sur un morceau pour le modifier seul',
+    hint: 'Les modifications s’appliquent aux {count} morceaux',
     many: '{count} morceaux sélectionnés',
     manyHint: 'Les modifications s’appliquent aux morceaux sélectionnés',
     mixed: 'Plusieurs valeurs',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Renuméroter de 1 à {count} dans cet ordre',
   separate: 'Séparez plusieurs valeurs par « ; ». Un tag vide est supprimé.',
-  keys: '↑ ↓ sélectionner · Entrée modifier · Maj plage · Ctrl ajouter · Ctrl+S vérifier et écrire',
+  keys: 'Cliquez sur une case et tapez · Entrée / ↑ ↓ monter et descendre · Tab case suivante · Ctrl+Entrée pour tous les morceaux ou ceux cochés · Ctrl+D copier la ligne du dessus · collez des listes ou des tableaux · Ctrl+Z annuler · Alt+↑ ↓ autre dossier · Ctrl+S vérifier, encore une fois pour écrire',
   issues: {
     garbled: '{count} tags semblent illisibles',
     untitled: 'Reprendre {count} titres des noms de fichiers',

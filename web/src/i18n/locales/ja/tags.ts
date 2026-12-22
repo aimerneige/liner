@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '（削除）',
   apply: '適用',
   scope: {
+    fillAll: '全 {count} 曲にまとめて入力',
+    fillPicked: 'チェックした {count} 曲にまとめて入力',
     all: 'フォルダ全体',
-    hint: '変更は全 {count} 曲に適用されます。曲をクリックすると個別に編集できます',
+    hint: '変更は全 {count} 曲に適用されます',
     many: '{count} 曲を選択中',
     manyHint: '変更は選択した曲に適用されます',
     mixed: '複数の値',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'この順で 1 – {count} に振り直す',
   separate: '複数の値は「;」で区切ります。空にするとタグを削除します。',
-  keys: '↑ ↓ 選択 · Enter 編集 · Shift 範囲選択 · Ctrl 複数選択 · Ctrl+S 確認して書き込み',
+  keys: 'セルをクリックして入力 · Enter / ↑ ↓ 上下 · Tab 次のセル · Ctrl+Enter 全曲またはチェックした曲に適用 · Ctrl+D 上の行をコピー · 複数行や表の貼り付け可 · Ctrl+Z 元に戻す · Alt+↑ ↓ 別のフォルダ · Ctrl+S 確認、もう一度で書き込み',
   issues: {
     garbled: '{count} 個のタグが文字化けしているようです',
     untitled: 'ファイル名から {count} 曲のタイトルを補う',

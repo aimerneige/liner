@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '（刪除）',
   apply: '套用',
   scope: {
+    fillAll: '統一填寫全部 {count} 首',
+    fillPicked: '統一填寫勾選的 {count} 首',
     all: '整個資料夾',
-    hint: '變更會套用到全部 {count} 首；點選歌曲可以個別編輯',
+    hint: '變更會套用到全部 {count} 首',
     many: '已選 {count} 首',
     manyHint: '變更會套用到所選的歌曲',
     mixed: '多個值',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: '依順序重新編號 1 – {count}',
   separate: '多個值用「;」分隔，留空即刪除。',
-  keys: '↑ ↓ 選取 · Enter 編輯 · Shift 連續選取 · Ctrl 多選 · Ctrl+S 檢查並寫入',
+  keys: '直接點格子輸入 · Enter / ↑ ↓ 上下 · Tab 下一格 · Ctrl+Enter 填到全部或勾選的歌曲 · Ctrl+D 複製上一列 · 可貼上多行或表格 · Ctrl+Z 復原 · Alt+↑ ↓ 換資料夾 · Ctrl+S 檢查，再按一次寫入',
   issues: {
     garbled: '{count} 處標籤像是亂碼',
     untitled: '用檔名補上 {count} 個標題',

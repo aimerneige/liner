@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(dihapus)',
   apply: 'Terapkan',
   scope: {
+    fillAll: 'Isi semua {count} lagu',
+    fillPicked: 'Isi {count} lagu yang dicentang',
     all: 'Seluruh folder',
-    hint: 'Perubahan berlaku untuk semua {count} lagu; klik satu lagu untuk mengeditnya sendiri',
+    hint: 'Perubahan berlaku untuk semua {count} lagu',
     many: '{count} lagu dipilih',
     manyHint: 'Perubahan berlaku untuk lagu yang dipilih',
     mixed: 'Beberapa nilai',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Nomori ulang 1 – {count} sesuai urutan ini',
   separate: 'Pisahkan beberapa nilai dengan ";". Tag yang kosong akan dihapus.',
-  keys: '↑ ↓ pilih · Enter edit · Shift rentang · Ctrl tambah · Ctrl+S tinjau dan tulis',
+  keys: 'Klik sel lalu ketik · Enter / ↑ ↓ naik turun · Tab sel berikutnya · Ctrl+Enter untuk semua atau lagu yang dicentang · Ctrl+D salin dari atas · tempel daftar atau tabel · Ctrl+Z urungkan · Alt+↑ ↓ folder lain · Ctrl+S tinjau, sekali lagi untuk menulis',
   issues: {
     garbled: '{count} tag tampak rusak',
     untitled: 'Ambil {count} judul dari nama file',

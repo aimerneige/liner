@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(removed)',
   apply: 'Apply',
   scope: {
+    fillAll: 'Fill in all {count} songs',
+    fillPicked: 'Fill in the {count} ticked songs',
     all: 'Whole folder',
-    hint: 'Changes apply to all {count} songs; click a song to edit it alone',
+    hint: 'Changes apply to all {count} songs',
     many: '{count} songs selected',
     manyHint: 'Changes apply to the selected songs',
     mixed: 'Several values',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Renumber 1 – {count} in this order',
   separate: 'Separate several values with ";". An empty tag is removed.',
-  keys: '↑ ↓ select · Enter edit · Shift range · Ctrl add · Ctrl+S review and write',
+  keys: 'Click a cell and type · Enter / ↑ ↓ up and down · Tab next cell · Ctrl+Enter give it to all or the ticked songs · Ctrl+D copy from above · paste lists or tables · Ctrl+Z undo · Alt+↑ ↓ other folder · Ctrl+S review, again to write',
   issues: {
     garbled: '{count} tags look garbled',
     untitled: 'Take {count} titles from the file names',

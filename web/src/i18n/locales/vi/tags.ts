@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(xóa)',
   apply: 'Áp dụng',
   scope: {
+    fillAll: 'Điền cho cả {count} bài',
+    fillPicked: 'Điền cho {count} bài đã đánh dấu',
     all: 'Cả thư mục',
-    hint: 'Thay đổi áp dụng cho cả {count} bài; nhấp vào một bài để sửa riêng',
+    hint: 'Thay đổi áp dụng cho cả {count} bài',
     many: 'Đã chọn {count} bài',
     manyHint: 'Thay đổi áp dụng cho các bài đã chọn',
     mixed: 'Nhiều giá trị',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Đánh số lại 1 – {count} theo thứ tự này',
   separate: 'Phân cách nhiều giá trị bằng ";". Thẻ để trống sẽ bị xóa.',
-  keys: '↑ ↓ chọn · Enter sửa · Shift chọn dải · Ctrl chọn thêm · Ctrl+S xem lại và ghi',
+  keys: 'Nhấp vào ô rồi gõ · Enter / ↑ ↓ lên xuống · Tab ô tiếp theo · Ctrl+Enter cho tất cả hoặc các bài đã đánh dấu · Ctrl+D chép từ dòng trên · dán được danh sách hoặc bảng · Ctrl+Z hoàn tác · Alt+↑ ↓ thư mục khác · Ctrl+S xem lại, nhấn lần nữa để ghi',
   issues: {
     garbled: '{count} thẻ có vẻ bị lỗi phông',
     untitled: 'Lấy {count} tên bài từ tên tệp',

@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(entfernt)',
   apply: 'Übernehmen',
   scope: {
+    fillAll: 'Alle {count} Titel ausfüllen',
+    fillPicked: 'Die {count} angehakten Titel ausfüllen',
     all: 'Ganzer Ordner',
-    hint: 'Änderungen gelten für alle {count} Titel; zum Einzelbearbeiten einen Titel anklicken',
+    hint: 'Änderungen gelten für alle {count} Titel',
     many: '{count} Titel ausgewählt',
     manyHint: 'Änderungen gelten für die ausgewählten Titel',
     mixed: 'Mehrere Werte',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'In dieser Reihenfolge neu nummerieren: 1 – {count}',
   separate: 'Mehrere Werte mit „;“ trennen. Ein leeres Tag wird entfernt.',
-  keys: '↑ ↓ auswählen · Enter bearbeiten · Umschalt Bereich · Strg mehrere · Strg+S prüfen und schreiben',
+  keys: 'Zelle anklicken und tippen · Enter / ↑ ↓ auf und ab · Tab nächste Zelle · Strg+Enter für alle oder die angehakten Titel · Strg+D von oben übernehmen · Listen oder Tabellen einfügen · Strg+Z rückgängig · Alt+↑ ↓ anderer Ordner · Strg+S prüfen, nochmals zum Schreiben',
   issues: {
     garbled: '{count} Tags wirken unlesbar',
     untitled: '{count} Titel aus den Dateinamen übernehmen',

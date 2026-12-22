@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(rimosso)',
   apply: 'Applica',
   scope: {
+    fillAll: 'Compila tutti i {count} brani',
+    fillPicked: 'Compila i {count} brani spuntati',
     all: 'Intera cartella',
-    hint: 'Le modifiche valgono per tutti i {count} brani; fai clic su un brano per modificarlo da solo',
+    hint: 'Le modifiche valgono per tutti i {count} brani',
     many: '{count} brani selezionati',
     manyHint: 'Le modifiche valgono per i brani selezionati',
     mixed: 'Più valori',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Rinumera 1 – {count} in quest’ordine',
   separate: 'Separa più valori con ";". Un tag vuoto viene rimosso.',
-  keys: '↑ ↓ seleziona · Invio modifica · Maiusc intervallo · Ctrl aggiungi · Ctrl+S controlla e scrivi',
+  keys: 'Fai clic su una cella e scrivi · Invio / ↑ ↓ su e giù · Tab cella successiva · Ctrl+Invio per tutti i brani o quelli spuntati · Ctrl+D copia da sopra · incolla elenchi o tabelle · Ctrl+Z annulla · Alt+↑ ↓ altra cartella · Ctrl+S controlla, di nuovo per scrivere',
   issues: {
     garbled: '{count} tag sembrano illeggibili',
     untitled: 'Ricava {count} titoli dai nomi dei file',

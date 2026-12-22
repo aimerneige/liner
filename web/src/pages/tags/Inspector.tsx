@@ -1,5 +1,5 @@
 import { ArrowDown01, Plus, RotateCcw, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { tagsApi, type FileTags, type TagFile } from '../../api/client'
 import { Collapse } from '../../components/Collapse'
 import { useT } from '../../i18n'
@@ -16,15 +16,15 @@ const LONG = new Set(['LYRICS', 'UNSYNCEDLYRICS', 'COMMENT', 'DESCRIPTION'])
 const CHOICES = 6
 
 /**
- * Edits the tags of the songs picked in the list, or of the whole folder
- * while none is. Where they differ it says so, and offers what there is.
+ * All tags of the ticked songs, of the one being typed in, or of the whole
+ * folder. Where they differ it says so, and offers what there is.
  */
 export function Inspector({
   files,
   all,
   edits,
   whole,
-  focus,
+  full,
   onClear,
 }: {
   /** what is edited */
@@ -34,22 +34,14 @@ export function Inspector({
   edits: Edits
   /** nothing is picked: the whole folder is edited */
   whole: boolean
-  /** a field to go to, asked for by the list's header or an issue */
-  focus?: { key: string; at: number }
+  /** with the fields the table has, too: on a phone it has room for few */
+  full: boolean
   onClear: () => void
 }) {
   const t = useT()
-  const root = useRef<HTMLDivElement>(null)
   const one = files.length === 1 && !whole ? files[0] : undefined
   const tagsOf = (f: TagFile) => edited(f, edits[f.path])
   const scope = whole ? '' : files.map((f) => f.path).join('\0')
-
-  useEffect(() => {
-    if (!focus) return
-    const el = root.current?.querySelector<HTMLInputElement>(`[data-field="${focus.key}"] :is(input, textarea)`)
-    el?.focus()
-    el?.select?.()
-  }, [focus])
 
   const set = (key: string, values: string[], typing = false) =>
     useDrafts.getState().edit(Object.fromEntries(files.map((f) => [f.path, { [key]: values }])), typing ? key + '\0' + scope : undefined)
@@ -70,7 +62,6 @@ export function Inspector({
           aria-label={fieldName(t, key)}
           placeholder={mixed ? t('tags.scope.mixed') : t('tags.emptyValue')}
           onText={(v) => set(key, v, true)}
-          onDone={useDrafts.getState().endRun}
         />
         {extra?.choices !== false && (
           <Collapse open={offers.length > 0}>
@@ -94,7 +85,7 @@ export function Inspector({
   const renumber = () => useDrafts.getState().edit(Object.fromEntries(files.map((f, i) => [f.path, { TRACKNUMBER: [String(i + 1)] }])))
 
   return (
-    <div className="te-inspector" ref={root}>
+    <div className="te-inspector">
       <header className="te-scope">
         {pictured ? (
           <img key={pictured.path} src={tagsApi.imageUrl(pictured.path, pictured.modTime)} alt={t('tags.details.cover')} />
@@ -113,23 +104,27 @@ export function Inspector({
       </header>
 
       <div className="te-fields">
-        {one && (
+        {full && (
           <>
-            {field('TITLE', { choices: false })}
+            {one && (
+              <>
+                {field('TITLE', { choices: false })}
+                <div className="te-pair">
+                  {field('TRACKNUMBER', { choices: false })}
+                  {field('DISCNUMBER', { choices: false })}
+                </div>
+              </>
+            )}
+            {field('ALBUM', { choices: true })}
+            {field('ALBUMARTIST', { choices: true })}
+            {field('ARTIST', { choices: true })}
             <div className="te-pair">
-              {field('TRACKNUMBER', { choices: false })}
-              {field('DISCNUMBER', { choices: false })}
+              {field('DATE', { choices: true })}
+              {field('GENRE', { choices: true })}
             </div>
+            {!one && field('DISCNUMBER')}
           </>
         )}
-        {field('ALBUM', { choices: true })}
-        {field('ALBUMARTIST', { choices: true })}
-        {field('ARTIST', { choices: true })}
-        <div className="te-pair">
-          {field('DATE', { choices: true })}
-          {field('GENRE', { choices: true })}
-        </div>
-        {!one && field('DISCNUMBER')}
         <div className={'te-field line' + (isDirty('COMPILATION') ? ' dirty' : '')} data-field="COMPILATION">
           <span className="te-label">
             {fieldName(t, 'COMPILATION')}
@@ -141,13 +136,13 @@ export function Inspector({
             onChange={(on) => set('COMPILATION', on ? ['1'] : [])}
           />
         </div>
-        {!one && files.length > 1 && (
+        {full && !one && files.length > 1 && (
           <button className="te-wide" onClick={renumber}>
             <ArrowDown01 size={16} /> {t('tags.renumber', { count: files.length })}
           </button>
         )}
 
-        <div className="te-part">{t('tags.details.more')}</div>
+        {full && <div className="te-part">{t('tags.details.more')}</div>}
         {others.map((k) => {
           const vs = variants(files, tagsOf, k)
           const mixed = vs.length > 1
@@ -163,7 +158,6 @@ export function Inspector({
                 disabled={gone}
                 placeholder={mixed ? t('tags.scope.mixed') : undefined}
                 onText={(v) => set(k, v, true)}
-                onDone={useDrafts.getState().endRun}
               />
             </Field>
           )

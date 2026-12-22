@@ -20,7 +20,11 @@ export function ReviewBar({ open, onOpen, onFolder }: { open: boolean; onOpen: (
   const write = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (open) write.current?.focus({ preventScroll: true })
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    write.current?.focus({ preventScroll: true })
+    // back to the cell one was in
+    return () => before?.focus({ preventScroll: true })
   }, [open])
   useEffect(() => {
     if (!count && open) onOpen(false)

@@ -25,8 +25,10 @@ export const tags = {
   removedValue: '（删除）',
   apply: '应用',
   scope: {
+    fillAll: '统一填写全部 {count} 首',
+    fillPicked: '统一填写勾选的 {count} 首',
     all: '整个文件夹',
-    hint: '改动会用到全部 {count} 首；点歌曲可以单独编辑',
+    hint: '改动会用到全部 {count} 首',
     many: '已选 {count} 首',
     manyHint: '改动会用到所选的歌曲',
     mixed: '多个值',
@@ -34,7 +36,7 @@ export const tags = {
   },
   renumber: '按顺序重新编号 1 – {count}',
   separate: '多个值用「;」分隔，留空即删除。',
-  keys: '↑ ↓ 选择 · Enter 编辑 · Shift 连选 · Ctrl 多选 · Ctrl+S 检查并写入',
+  keys: '直接点格子输入 · Enter / ↑ ↓ 上下 · Tab 下一格 · Ctrl+Enter 填到全部或勾选的歌曲 · Ctrl+D 复制上一行 · 可粘贴多行或表格 · Ctrl+Z 撤销 · Alt+↑ ↓ 换文件夹 · Ctrl+S 检查，再按一次写入',
   issues: {
     garbled: '{count} 处标签像是乱码',
     untitled: '用文件名补全 {count} 个标题',

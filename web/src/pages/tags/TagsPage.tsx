@@ -1,24 +1,26 @@
 import { AnimatePresence } from 'motion/react'
 import { ArrowLeft, ChevronRight, FolderTree, History } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { tagsApi, type TagsStatus } from '../../api/client'
 import { MobileSheet } from '../../components/MobileSheet'
 import { useT } from '../../i18n'
 import { useMedia } from '../../lib/mobile'
-import { useDrafts } from './drafts'
+import { folderOf, useDrafts } from './drafts'
 import { FolderBrowser } from './FolderBrowser'
 import { HistoryDrawer } from './HistoryDrawer'
 import { ReviewBar } from './ReviewBar'
 import { TagsStatusNote } from './TagsStatusNote'
+import { subfolders } from './useFolder'
+import { writeEdits } from './saving'
 import { Workspace } from './Workspace'
 import './tags.css'
 import './editor.css'
 
 /**
  * The tag editor: rewrites the tags inside the music files. Administrators
- * only. Folders on the left, the folder's songs, and what is edited of them
- * on the right; nothing is written before it was reviewed.
+ * only. Folders on the left and the folder's songs as a table to type in;
+ * nothing is written before it was reviewed.
  */
 export default function TagsPage() {
   const t = useT()
@@ -32,8 +34,10 @@ export default function TagsPage() {
   const [browsing, setBrowsing] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [undone, setUndone] = useState(0)
-  // without room for three columns the folders are kept behind a button
-  const narrow = useMedia('(max-width: 1340px)')
+  /** the column to go on in, after changing folders with the keyboard */
+  const landing = useRef<string | null>(null)
+  // without room for the folders beside the table the folders are kept behind a button
+  const narrow = useMedia('(max-width: 1100px)')
 
   useEffect(() => {
     tagsApi.status().then(setStatus, (e) => setError((e as Error).message))
@@ -46,18 +50,44 @@ export default function TagsPage() {
     },
     [setParams, state],
   )
-  const open = useCallback((p: string) => go(p), [go])
+
+  const open = useCallback(
+    (p: string) => {
+      landing.current = null
+      go(p)
+    },
+    [go],
+  )
+  /** to the folder before or after this one, staying in the same column */
+  const beside = useCallback(
+    async (by: number) => {
+      if (!path) return
+      const dirs = await subfolders(folderOf(path)).catch(() => [])
+      const next = dirs[dirs.findIndex((d) => d.path === path) + by]
+      if (!next) return
+      landing.current = (document.activeElement as HTMLElement | null)?.dataset.col ?? 'TITLE'
+      go(next.path)
+    },
+    [path, go],
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('.drawer, .confirm-modal, dialog[open]')) return
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault()
+        return void beside(e.key === 'ArrowUp' ? -1 : 1)
+      }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return
       const key = e.key.toLowerCase()
       if (key === 's') {
         e.preventDefault()
-        ;(document.activeElement as HTMLElement | null)?.blur()
-        if (Object.keys(useDrafts.getState().edits).length) setReviewing(true)
-      } else if ((key === 'z' || key === 'y') && !(e.target as Element).closest('input:not([type=checkbox]), textarea')) {
-        // inside a field the browser's own undo is the better one
+        const s = useDrafts.getState()
+        if (e.repeat || s.saving || !Object.keys(s.edits).length) return
+        // once to look over the changes, twice to write them
+        if (reviewing) void writeEdits().then((ok) => ok && setReviewing(false))
+        else setReviewing(true)
+      } else if ((key === 'z' || key === 'y') && !(e.target as Element).closest('.te-search, .te-tool, .te-add')) {
         e.preventDefault()
         if (key === 'y' || e.shiftKey) useDrafts.getState().redo()
         else useDrafts.getState().undo()
@@ -65,7 +95,7 @@ export default function TagsPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [beside, reviewing])
 
   const ready = status?.ready && status.writable
   const crumbs = path ? path.split('/') : []
@@ -116,7 +146,7 @@ export default function TagsPage() {
               <FolderBrowser current={path} onOpen={open} />
             </aside>
           )}
-          <Workspace path={path} onOpen={open} refresh={undone} />
+          <Workspace path={path} onOpen={open} refresh={undone} landing={landing} />
         </div>
       )}
       {ready && <ReviewBar open={reviewing} onOpen={setReviewing} onFolder={open} />}

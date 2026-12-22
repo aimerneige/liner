@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(삭제)',
   apply: '적용',
   scope: {
+    fillAll: '{count}곡 모두 한 번에 입력',
+    fillPicked: '체크한 {count}곡에 한 번에 입력',
     all: '폴더 전체',
-    hint: '변경 사항이 {count}곡 모두에 적용됩니다. 곡을 클릭하면 따로 편집할 수 있습니다',
+    hint: '변경 사항이 {count}곡 모두에 적용됩니다',
     many: '{count}곡 선택됨',
     manyHint: '변경 사항이 선택한 곡에 적용됩니다',
     mixed: '여러 값',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: '이 순서대로 1 – {count} 번호 다시 매기기',
   separate: '여러 값은 ";"로 구분합니다. 비워 두면 태그가 삭제됩니다.',
-  keys: '↑ ↓ 선택 · Enter 편집 · Shift 범위 선택 · Ctrl 다중 선택 · Ctrl+S 검토 후 쓰기',
+  keys: '칸을 클릭해 입력 · Enter / ↑ ↓ 위아래 · Tab 다음 칸 · Ctrl+Enter 전체 또는 체크한 곡에 적용 · Ctrl+D 윗줄 복사 · 여러 줄이나 표 붙여넣기 가능 · Ctrl+Z 실행 취소 · Alt+↑ ↓ 다른 폴더 · Ctrl+S 검토, 한 번 더 누르면 쓰기',
   issues: {
     garbled: '태그 {count}개가 깨진 것 같습니다',
     untitled: '파일 이름으로 제목 {count}개 채우기',

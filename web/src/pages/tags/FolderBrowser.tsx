@@ -1,9 +1,7 @@
-import { AnimatePresence, motion } from 'motion/react'
 import { ChevronLeft, Folder, Library, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tagsApi } from '../../api/client'
 import { useT } from '../../i18n'
-import { springs } from '../../lib/motion'
 import { folderOf, useDrafts } from './drafts'
 import { subfolders } from './useFolder'
 
@@ -16,7 +14,7 @@ const nameOf = (path: string) => path.split('/').pop() ?? ''
  */
 export function FolderBrowser({ current, onOpen }: { current: string; onOpen: (p: string) => void }) {
   const t = useT()
-  const [shown, setShown] = useState<{ at: string; dirs: { name: string; path: string }[]; way: number }>()
+  const [shown, setShown] = useState<{ at: string; dirs: { name: string; path: string }[] }>()
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<{ path: string; audio: number }[] | null>(null)
   const edits = useDrafts((s) => s.edits)
@@ -31,7 +29,7 @@ export function FolderBrowser({ current, onOpen }: { current: string; onOpen: (p
         at = folderOf(current)
         dirs = await subfolders(at).catch(() => [])
       }
-      if (live) setShown((old) => ({ at, dirs, way: old && old.at !== at ? Math.sign(depth(at) - depth(old.at)) || 1 : 0 }))
+      if (live) setShown({ at, dirs })
     })()
     return () => {
       live = false
@@ -56,7 +54,7 @@ export function FolderBrowser({ current, onOpen }: { current: string; onOpen: (p
     <div className="te-browser">
       <label className="te-search">
         <Search size={14} />
-        <input placeholder={t('tags.searchFolders')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder={t('tags.searchFolders')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && hits?.[0] && onOpen(hits[0].path)} />
       </label>
       {hits ? (
         <ul className="te-folders">
@@ -73,48 +71,30 @@ export function FolderBrowser({ current, onOpen }: { current: string; onOpen: (p
       ) : (
         shown && (
           <div className="te-level">
-            <AnimatePresence initial={false} custom={shown.way} mode="popLayout">
-              <motion.div
-                key={shown.at}
-                custom={shown.way}
-                variants={{
-                  enter: (way: number) => ({ opacity: 0, x: way * 48 }),
-                  here: { opacity: 1, x: 0 },
-                  leave: (way: number) => ({ opacity: 0, x: way * -48 }),
-                }}
-                initial="enter"
-                animate="here"
-                exit="leave"
-                transition={springs.settle}
-              >
-                <button
-                  className={'te-up' + (shown.at === current ? ' here' : '')}
-                  disabled={!shown.at}
-                  onClick={() => onOpen(shown.at === current ? folderOf(shown.at) : shown.at)}
-                  title={shown.at || undefined}
-                >
-                  {shown.at ? <ChevronLeft size={16} /> : <Library size={15} />}
-                  <span>{shown.at ? nameOf(shown.at) : t('tags.library')}</span>
-                </button>
-                <ul className="te-folders" ref={list}>
-                  {shown.dirs.map((d) => (
-                    <li key={d.path}>
-                      <button className={'te-folder' + (d.path === current ? ' on' : '')} onClick={() => onOpen(d.path)} title={d.name}>
-                        {d.path === current && <motion.i layoutId="te-folder-pill" className="te-pill" transition={springs.snap} />}
-                        <Folder size={15} />
-                        <span>{d.name}</span>
-                        {isPending(d.path) && <i className="te-dot" title={t('tags.save.unwritten')} />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            </AnimatePresence>
+            <button
+              className={'te-up' + (shown.at === current ? ' here' : '')}
+              disabled={!shown.at}
+              onClick={() => onOpen(shown.at === current ? folderOf(shown.at) : shown.at)}
+              title={shown.at || undefined}
+            >
+              {shown.at ? <ChevronLeft size={16} /> : <Library size={15} />}
+              <span>{shown.at ? nameOf(shown.at) : t('tags.library')}</span>
+            </button>
+            <ul className="te-folders" ref={list}>
+              {shown.dirs.map((d) => (
+                <li key={d.path}>
+                  <button className={'te-folder' + (d.path === current ? ' on' : '')} onClick={() => onOpen(d.path)} title={d.name}>
+                    {d.path === current && <i className="te-pill" />}
+                    <Folder size={15} />
+                    <span>{d.name}</span>
+                    {isPending(d.path) && <i className="te-dot" title={t('tags.save.unwritten')} />}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         )
       )}
     </div>
   )
 }
-
-const depth = (p: string) => (p ? p.split('/').length : 0)

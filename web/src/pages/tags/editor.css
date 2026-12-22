@@ -1,9 +1,9 @@
-/* The tag editor (pages/tags): folders, the folder's songs, and what is edited
-   of them. Flat; edited values take the accent, doubtful ones the warning colour. */
+/* The tag editor (pages/tags): a tool for typing fast. Folders, the folder's
+   songs as a table of fields, and a panel when asked for. Flat; edited values take the accent, doubtful ones the warning colour. */
 .page.te-page {
-  --te-gap: 22px;
+  --te-gap: 16px;
   /* wider windows give names more room on both sides, too */
-  --te-left: clamp(220px, 16vw, 330px);
+  --te-left: clamp(190px, 14vw, 300px);
   --te-side: clamp(300px, 21vw, 420px);
   position: relative;
   display: flex;
@@ -278,314 +278,277 @@
   margin-bottom: 20px;
 }
 .te-tile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 8px 14px;
-  border-radius: 11px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 8px;
   background: var(--panel);
   font-size: 13.5px;
   text-align: left;
-  transition: background 0.15s;
+  overflow-wrap: anywhere;
 }
 .te-tile:hover {
   background: var(--panel-2);
 }
-.te-tile svg {
-  flex: none;
-  color: var(--text-3);
-}
-.te-tile:hover svg {
-  color: var(--accent-fg);
-}
-.te-tile span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 
-/* ---------- the folder as an album ---------- */
+/* ---------- songs ---------- */
 .te-sheet {
   min-width: 0;
   min-height: 0;
-  overflow: hidden auto;
-  padding: 2px 4px 96px;
-  margin: 0 -4px;
+  overflow: auto;
+  padding: 0 0 96px;
+  container-type: inline-size;
+  /* a cell gone to by keyboard is not hidden under the first rows */
+  scroll-padding-top: 130px;
 }
 .te-sheet > .lib-issues {
   margin-bottom: 16px;
 }
-.te-album {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 14px;
-}
-.te-album > img,
-.te-album > .te-nopic {
-  flex: none;
-  width: 128px;
-  height: 128px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-.te-album > div {
-  flex: 1;
-  min-width: 0;
-}
-.te-album-name,
-.te-album-artist {
-  display: block;
-  max-width: 100%;
-  margin-left: -7px;
-  padding: 1px 7px;
-  border-radius: 8px;
-  text-align: left;
-  transition: background 0.15s;
-}
-.te-album-name:hover,
-.te-album-artist:hover {
-  background: var(--panel-2);
-}
-.te-album-name {
-  font-size: 23px;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-}
-.te-album-artist {
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--text-2);
-}
-.te-album-name.none,
-.te-album-artist.none {
-  color: var(--text-3);
-}
-.te-album-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  margin: 3px 0 12px;
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-.te-album-facts > * + *::before {
-  content: '·';
-  margin-right: 6px;
-}
-.te-album-facts > .te-roll {
-  display: inline-flex;
-}
 .te-tools {
+  position: sticky;
+  left: 0;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  padding-bottom: 8px;
 }
 .te-tools .btn[aria-pressed='true'],
 .te-tools .btn[aria-pressed='true']:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 24%, transparent);
   border-color: transparent;
 }
-.te-issues {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.te-issues:not(:empty) {
-  margin-bottom: 12px;
-}
 .te-issue {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  padding: 4px 12px 4px 10px;
-  border-radius: 9px;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--warn) 13%, transparent);
   font-size: 12.5px;
   text-align: left;
-  transition: background 0.15s;
 }
 .te-issue:hover {
-  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  background: color-mix(in srgb, var(--warn) 24%, transparent);
 }
 .te-issue svg {
   flex: none;
   color: var(--warn);
 }
-
-/* ---------- songs ---------- */
-.te-list,
-.te-list:focus-visible,
-.te-tool:focus-visible {
-  outline: none;
+.te-grid {
+  min-width: 740px;
 }
-.te-list {
-  user-select: none;
+/* the headings and the row that fills in all stay in view */
+.te-heads {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
 }
 .te-row {
   position: relative;
   display: grid;
-  grid-template-columns: 26px 46px minmax(0, 1.5fr) minmax(0, 1fr) 46px;
+  grid-template-columns: 22px 46px 40px minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.6fr) minmax(0, 1.2fr) 66px minmax(0, 0.8fr);
   align-items: center;
-  align-content: center;
-  gap: 1px 8px;
-  min-height: 48px;
-  padding: 6px 10px 6px 8px;
-  border-radius: 10px;
-  cursor: default;
+  gap: 1px 3px;
+  padding: 5px 4px 6px 6px;
+  border-bottom: 1px solid var(--line);
 }
-.te-row::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: transparent;
-  transition: background 0.16s;
+.te-row.sel {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
-.te-row:not(.head):hover::before {
-  background: var(--panel);
-}
-.te-row.sel::before,
-.te-row.sel:hover::before {
-  background: color-mix(in srgb, var(--accent) 17%, transparent);
-}
-/* neighbours picked together read as one block */
-.te-row.sel:has(+ .te-row.sel)::before {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.te-row.sel + .te-row.sel::before {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-.te-list:focus-visible .te-row.sel::before {
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
+.te-row.cur {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .te-row.head {
-  min-height: 30px;
+  min-height: 26px;
+  padding-block: 2px;
   font-size: 12px;
   color: var(--text-3);
 }
-.te-row input[type='checkbox'] {
-  display: block;
+.te-row.head span {
+  padding-left: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.te-row.fill {
+  border-bottom: 0;
+}
+.te-row > input[type='checkbox'] {
   width: 15px;
   height: 15px;
   margin: 0;
   accent-color: var(--accent);
-  opacity: 0;
-  transition: opacity 0.15s;
 }
-.te-row:hover input[type='checkbox'],
-.te-row input[type='checkbox']:focus-visible,
-.te-list.picking .te-row input[type='checkbox'] {
-  opacity: 1;
-}
-.te-tick {
-  display: grid;
-  align-self: stretch;
-  align-items: center;
-}
-.te-main,
-.te-row > .te-artist,
-.te-no {
+/* the file's name over its fields: as wide as the row, and never cut */
+/* and in view when the table is scrolled sideways */
+.te-name {
+  grid-column: 2 / -1;
+  position: sticky;
+  left: 22px;
+  max-width: calc(100cqw - 32px);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   min-width: 0;
-}
-.te-tick,
-.te-no {
-  grid-row: 1 / span 2;
-}
-/* file names are long: a line of their own as wide as the row, and never cut */
-.te-file {
-  grid-column: 3 / -1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  padding: 0 2px 1px 7px;
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-3);
 }
-.te-file.te-error {
-  color: var(--danger-text);
-}
-.te-file em {
-  margin-left: 10px;
-  font-style: normal;
-  color: var(--warn);
-}
-.te-main .te-roll > span {
-  white-space: normal;
+.te-name span {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.te-dur {
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-  text-align: right;
+.te-row:not(.fill) .te-name {
+  cursor: pointer;
 }
-.te-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 21px;
-  font-size: 13.5px;
-  line-height: 21px;
+.te-row:not(.fill) .te-name:hover span {
+  color: var(--text);
+}
+.te-name .te-error {
+  color: var(--danger-text);
+}
+.te-name small {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.te-name button {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 18px;
   border-radius: 5px;
-}
-/* a click on what is picked edits it */
-.te-row.sel .te-cell {
-  cursor: text;
-}
-.te-no .te-cell {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-}
-.te-row > .te-artist .te-cell {
-  color: var(--text-2);
-}
-.te-row > .te-artist .te-cell.usual {
   color: var(--text-3);
 }
-.te-row .te-cell.changed {
-  color: var(--accent-fg);
+.te-name button:hover {
+  background: var(--panel-2);
+  color: var(--text);
 }
-.te-row .te-cell.missing {
+.te-row > input[data-col],
+.te-fill input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  outline: none;
+  background: var(--well);
+  font-size: 13px;
+}
+.te-row > input[data-col]:hover,
+.te-fill input:hover {
+  border-color: rgb(var(--fg) / 0.28);
+}
+.te-row > input[data-col]:focus,
+.te-fill input:focus {
+  position: relative;
+  z-index: 2;
+  border-color: var(--accent);
+  background: var(--bg-2);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+/* long text gets room while it is typed in, where the browser can */
+.te-row > input:is([data-col='TITLE'], [data-col='ARTIST'], [data-col='ALBUM'], [data-col='ALBUMARTIST']):focus {
+  field-sizing: content;
+  width: auto;
+  min-width: 100%;
+  max-width: 460px;
+}
+.te-row > input::placeholder,
+.te-fill input::placeholder {
   color: var(--text-3);
   font-style: italic;
 }
-.te-row .te-cell.garbled {
+.te-row > input.changed {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.te-row > input.garbled,
+.te-row > input.odd {
   color: var(--warn);
-  text-decoration: underline dotted;
+}
+.te-row > input.garbled {
+  text-decoration: underline wavy;
   text-underline-offset: 3px;
 }
-.te-cell s {
-  flex: 0 1 auto;
+.te-row > input.missing {
+  border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent);
+}
+/* the box to tick stands over nothing */
+.te-row > input[data-col='TRACKNUMBER'],
+.te-renumber {
+  grid-column: 2;
+}
+.te-fill {
+  position: relative;
   min-width: 0;
-  max-width: 46%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.te-renumber {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text-2);
+}
+.te-renumber:hover {
+  color: var(--text);
+}
+/* what the songs have where they differ, while the field is in use */
+.te-choices {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 6;
+  min-width: 100%;
+  width: max-content;
+  max-width: 420px;
+  margin-top: 3px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(var(--surface));
+  box-shadow: 0 10px 24px -10px rgb(var(--shadow) / 0.6);
+}
+.te-fill:focus-within .te-choices {
+  display: grid;
+}
+.te-fill:nth-last-child(-n + 2) .te-choices {
+  left: auto;
+  right: 0;
+}
+.te-choices button {
+  display: flex;
+  gap: 12px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  text-align: left;
+}
+.te-choices button:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.te-choices span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.te-choices small {
   color: var(--text-3);
 }
-.te-edit {
-  width: 100%;
-  height: 25px;
-  margin: -2px 0 -2px -7px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  outline: none;
-  background: var(--bg-2);
-  box-shadow: 0 0 0 1.5px var(--accent);
-  font-size: 13.5px;
-  user-select: text;
-}
 .te-keys {
-  margin: 14px 8px 0;
+  position: sticky;
+  left: 0;
+  margin: 10px 6px 0;
   font-size: 12px;
+  line-height: 1.6;
   color: var(--text-3);
 }
 
@@ -1193,20 +1156,12 @@
 }
 
 /* ---------- narrower ---------- */
-@media (max-width: 1340px) {
+@media (max-width: 1100px) {
   .te-body {
     grid-template-columns: minmax(0, 1fr) var(--te-side);
   }
   .te-body:not(:has(.te-right)) {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 1080px) {
-  .te-row {
-    grid-template-columns: 26px 40px minmax(0, 1fr) 46px;
-  }
-  .te-row > .te-artist {
-    display: none;
   }
   .te-page:has(.te-right) .te-review {
     right: 0;
@@ -1255,21 +1210,6 @@
   .te-tiles {
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   }
-  .te-album {
-    align-items: flex-start;
-    gap: 14px;
-  }
-  .te-album > img,
-  .te-album > .te-nopic {
-    width: 84px;
-    height: 84px;
-  }
-  .te-album-name {
-    font-size: 18px;
-  }
-  .te-tools {
-    gap: 4px;
-  }
   .te-tools .btn.sm {
     padding: 0 9px;
     font-size: 12px;
@@ -1279,36 +1219,60 @@
   .te-issue {
     min-height: 38px;
   }
-  .te-row {
-    min-height: 56px;
-    padding: 7px 2px;
-  }
-  .te-row input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
-    opacity: 1;
-  }
-  .te-keys {
+  .te-keys,
+  .te-row.head {
     display: none;
   }
-  .te-fab {
-    position: fixed;
-    right: 16px;
-    bottom: calc(var(--playerbar) + 14px);
-    z-index: 15;
-    display: flex;
-    gap: 6px;
+  /* number and title, then artist and album; the rest is behind the button */
+  .te-grid {
+    min-width: 0;
   }
-  .te-fab :is(.btn, .icon-btn) {
-    height: 46px;
-    background: rgb(var(--surface));
-    border: 1px solid var(--line);
+  .te-heads {
+    position: static;
   }
-  .te-fab .icon-btn {
-    width: 46px;
+  .te-row {
+    grid-template-columns: 26px 48px minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 4px;
+    padding: 8px 0 10px;
   }
-  .te-page:has(.te-review) .te-fab {
-    bottom: calc(var(--playerbar) + 84px);
+  .te-row > :is([data-col='TITLE'], [data-field='TITLE']) {
+    grid-column: 3 / -1;
+  }
+  .te-row > :is([data-col='ARTIST'], [data-field='ARTIST']) {
+    grid-column: 2 / 4;
+  }
+  .te-row > :is([data-col='DISCNUMBER'], [data-col='ALBUMARTIST'], [data-col='DATE'], [data-col='GENRE']) {
+    display: none;
+  }
+  .te-row.fill > [data-field='DISCNUMBER'] {
+    display: none;
+  }
+  .te-row.fill > [data-field='ALBUMARTIST'] {
+    grid-column: 2 / 4;
+  }
+  .te-row.fill > [data-field='DATE'] {
+    grid-column: 4;
+  }
+  .te-row.fill > [data-field='GENRE'] {
+    grid-column: 2 / -1;
+  }
+  .te-row > input[type='checkbox'] {
+    width: 19px;
+    height: 19px;
+  }
+  .te-row > input[data-col],
+  .te-fill input,
+  .te-renumber {
+    height: 40px;
+    font-size: 16px;
+  }
+  .te-row > input[data-col]:focus {
+    width: 100%;
+    max-width: none;
+  }
+  .te-name button {
+    width: 40px;
+    height: 32px;
   }
   .te-review-scrim {
     position: fixed;
@@ -1369,7 +1333,6 @@
   }
 }
 @media (hover: none) {
-  .te-row input[type='checkbox'],
   .te-label button {
     opacity: 1;
   }

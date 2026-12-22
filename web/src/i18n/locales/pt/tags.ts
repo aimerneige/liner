@@ -27,8 +27,10 @@ export const tags = {
   removedValue: '(removido)',
   apply: 'Aplicar',
   scope: {
+    fillAll: 'Preencher todas as {count} músicas',
+    fillPicked: 'Preencher as {count} músicas marcadas',
     all: 'Pasta inteira',
-    hint: 'As alterações valem para todas as {count} músicas; clique em uma música para editá-la sozinha',
+    hint: 'As alterações valem para todas as {count} músicas',
     many: '{count} músicas selecionadas',
     manyHint: 'As alterações valem para as músicas selecionadas',
     mixed: 'Vários valores',
@@ -36,7 +38,7 @@ export const tags = {
   },
   renumber: 'Renumerar 1 – {count} nesta ordem',
   separate: 'Separe vários valores com ";". Uma tag vazia é removida.',
-  keys: '↑ ↓ selecionar · Enter editar · Shift intervalo · Ctrl adicionar · Ctrl+S revisar e gravar',
+  keys: 'Clique em uma célula e digite · Enter / ↑ ↓ para cima e para baixo · Tab próxima célula · Ctrl+Enter para todas ou as marcadas · Ctrl+D copiar de cima · cole listas ou tabelas · Ctrl+Z desfazer · Alt+↑ ↓ outra pasta · Ctrl+S revisar, de novo para gravar',
   issues: {
     garbled: '{count} tags parecem ilegíveis',
     untitled: 'Usar {count} títulos dos nomes dos arquivos',
