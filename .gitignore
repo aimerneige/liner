@@ -11,9 +11,3 @@ dist/
 web/shots/
 web/test-results/
 web/.shots/
-
-# desktop client
-desktop/node_modules/
-desktop/vendor/
-desktop/out/
-desktop/release/
