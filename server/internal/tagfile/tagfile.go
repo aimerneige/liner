@@ -41,6 +41,7 @@ var (
 	ErrOutside  = errors.New("path is outside the music folder")
 	ErrNotAudio = errors.New("not an audio file")
 	ErrChanged  = errors.New("the audio changed while writing tags; the file was left untouched")
+	ErrInUse    = errors.New("the file is in use by another program")
 	ErrTagName  = errors.New("invalid tag name")
 )
 
@@ -351,7 +352,7 @@ func rewrite(full string, perm fs.FileMode, props taglib.Properties, change func
 	if err := syncFile(tmp); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, full); err != nil {
+	if err := rename(tmp, full); err != nil {
 		return err
 	}
 	keep = true

@@ -1,0 +1,105 @@
+// liner-desktop is the server inside the desktop client: Liner for the one
+// person at this computer, with a Navidrome of its own.
+//
+// The client starts it and reads one line of JSON from its output, with the
+// address to open and the session to open it with. It runs until its input
+// is closed, which also happens when the client crashes.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"liner/internal/api"
+	"liner/internal/app"
+	"liner/internal/config"
+	"liner/internal/desktop"
+	"liner/internal/store"
+)
+
+func main() {
+	data := flag.String("data", "", "folder for everything Liner keeps")
+	music := flag.String("music", "", "music folder; without one there is no library yet")
+	web := flag.String("web", "", "folder of the web client")
+	navidrome := flag.String("navidrome", "", "Navidrome program")
+	ffmpeg := flag.String("ffmpeg", "", "ffmpeg program")
+	port := flag.Int("port", 0, "port on 127.0.0.1; 0 picks a free one")
+	flag.Parse()
+	if *data == "" || *web == "" || *navidrome == "" || *ffmpeg == "" {
+		log.Fatal("-data, -web, -navidrome and -ffmpeg are required")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		stop()
+	}()
+	if err := run(ctx, *data, *music, *web, *navidrome, *ffmpeg, *port); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context, data, music, web, navidrome, ffmpeg string, port int) error {
+	// first of all: the client may want another port when this one is taken
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
+	if os.Getenv("GIN_MODE") == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+	liner := filepath.Join(data, "liner")
+	if err := os.MkdirAll(liner, 0o700); err != nil {
+		return err
+	}
+	cfg := config.Load()
+	cfg.Desktop = true
+	cfg.DBDriver, cfg.DBDSN = "sqlite", filepath.Join(liner, "liner.db")
+	cfg.DataDir, cfg.FontDir = liner, filepath.Join(liner, "fonts")
+	cfg.WebDir, cfg.MusicDir = web, music
+	cfg.NavidromeURL, cfg.NavidromeUser, cfg.NavidromePassword = "", "", ""
+	cfg.TrustedProxies = nil
+	cfg.SessionTTL = 10 * 365 * 24 * time.Hour // there is no way to log in again
+
+	if music != "" {
+		nd := &desktop.Navidrome{Bin: navidrome, FFmpeg: ffmpeg, Data: filepath.Join(data, "navidrome"), Music: music, Log: os.Stderr}
+		if err := nd.Start(ctx); err != nil {
+			return err
+		}
+		defer nd.Stop()
+		cfg.NavidromeURL, cfg.NavidromeUser, cfg.NavidromePassword = nd.URL, desktop.User, nd.Password
+	}
+
+	db, err := store.Open(cfg.DBDriver, cfg.DBDSN)
+	if err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	srv, err := app.New(cfg, db)
+	if err != nil {
+		return err
+	}
+	token, err := srv.LocalSession()
+	if err != nil {
+		return fmt.Errorf("session: %w", err)
+	}
+	err = json.NewEncoder(os.Stdout).Encode(map[string]string{
+		"url": "http://" + ln.Addr().String(), "cookie": api.DesktopCookie, "token": token,
+	})
+	if err != nil {
+		return err
+	}
+	return app.Serve(ctx, srv, ln)
+}

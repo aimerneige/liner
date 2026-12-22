@@ -3,19 +3,17 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"fmt"
 	"log"
-	"net/http"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"liner/internal/api"
+	"liner/internal/app"
 	"liner/internal/config"
 	"liner/internal/store"
 )
@@ -36,36 +34,20 @@ func main() {
 		resetAdmin(db, os.Args[2])
 		return
 	}
-	files, err := store.OpenFiles(cfg.DataDir)
+	srv, err := app.New(cfg, db)
 	if err != nil {
-		log.Fatalf("pictures: %v", err)
+		log.Fatal(err)
 	}
-	if err := store.MoveBlobsToFiles(db, files); err != nil {
-		log.Fatalf("database: %v", err)
+	ln, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		log.Fatal(err)
 	}
-	app := api.New(cfg, db, files)
-	background, stopBackground := context.WithCancel(context.Background())
-	defer stopBackground()
-	go app.WatchLibrary(background)
-	go app.PrepareCopies(background)
-	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           app.Router(),
-		ReadHeaderTimeout: 15 * time.Second,
-		IdleTimeout:       120 * time.Second,
+	log.Printf("liner listening on %s (db: %s)", cfg.Addr, cfg.DBDriver)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := app.Serve(ctx, srv, ln); err != nil {
+		log.Fatal(err)
 	}
-	go func() {
-		log.Printf("liner listening on %s (db: %s)", cfg.Addr, cfg.DBDriver)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatal(err)
-		}
-	}()
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
-	<-stop
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_ = srv.Shutdown(ctx)
 }
 
 // resetAdmin is the way back in when no administrator remembers a password:

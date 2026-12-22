@@ -2,6 +2,7 @@ import { Archive, ChartNoAxesColumn, ChevronLeft, Library, Settings } from 'luci
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '../i18n'
+import { isDesktop } from '../lib/desktop'
 import { useUI } from '../store/ui'
 import { Avatar } from './Avatar'
 
@@ -71,9 +72,11 @@ export function LibraryHeader({ actions, children }: { actions?: ReactNode; chil
         <Link to="/stats" className="icon-btn" aria-label={t('common.nav.stats')}>
           <ChartNoAxesColumn size={22} />
         </Link>
-        <Link to="/settings/account" className="icon-btn" aria-label={me.username}>
-          <Avatar name={me.username} url={me.avatarUrl} />
-        </Link>
+        {!isDesktop && (
+          <Link to="/settings/account" className="icon-btn" aria-label={me.username}>
+            <Avatar name={me.username} url={me.avatarUrl} />
+          </Link>
+        )}
       </div>
       <div className="library-tabs">
         <NavLink to="/" end replace>

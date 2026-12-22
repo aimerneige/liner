@@ -2,6 +2,7 @@ export const library = {
   kicker: '资料库',
   title: '专辑',
   empty: '还没有唱片。在 Navidrome 中添加音乐后会出现在这里。',
+  reading: '正在读取音乐，已找到 {count} 首',
   sort: {
     newest: '最近添加',
     alphabeticalByName: '专辑名',

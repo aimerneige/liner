@@ -560,6 +560,15 @@ img {
   text-align: center;
 }
 
+.library-scan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- skeleton / spinners ---------- */
 .skel {
   background: linear-gradient(90deg, rgb(var(--fg) / 0.04), rgb(var(--fg) / 0.09), rgb(var(--fg) / 0.04));

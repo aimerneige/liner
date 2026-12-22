@@ -4,6 +4,7 @@ export const library = {
   kicker: 'ライブラリ',
   title: 'アルバム',
   empty: 'まだアルバムがありません。Navidrome に音楽を追加するとここに表示されます。',
+  reading: '音楽を読み取っています（{count} 曲）',
   sort: {
     newest: '最近追加',
     alphabeticalByName: 'アルバム名',

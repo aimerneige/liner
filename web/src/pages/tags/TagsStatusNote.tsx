@@ -1,7 +1,9 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { TagsStatus } from '../../api/client'
 import { useT } from '../../i18n'
+import { isDesktop } from '../../lib/desktop'
 import './tags.css'
 
 const EXAMPLE = `services:
@@ -52,6 +54,8 @@ export function TagsStatusNote({ status }: { status: TagsStatus }) {
 export function PathsNote({ paths, folder }: { paths: TagsStatus['paths']; folder?: string }) {
   const t = useT()
   if (!paths) return null
+  // the desktop's Navidrome is Liner's own: there is nothing to set up
+  if (isDesktop) return paths === 'found' ? null : <PathsWarning text={t('tags.paths.elsewhere', { folder: folder ?? '' })} />
   if (paths === 'found')
     return (
       <div className="tg-status ok">
@@ -60,12 +64,20 @@ export function PathsNote({ paths, folder }: { paths: TagsStatus['paths']; folde
       </div>
     )
   return (
+    <PathsWarning text={paths === 'madeUp' ? t('tags.paths.madeUp') : t('tags.paths.elsewhere', { folder: folder ?? '' })}>
+      {paths === 'madeUp' && <RealPathSteps />}
+    </PathsWarning>
+  )
+}
+
+function PathsWarning({ text, children }: { text: string; children?: ReactNode }) {
+  return (
     <div className="tg-status">
       <div className="tg-status-line">
         <AlertTriangle size={16} />
-        <span>{paths === 'madeUp' ? t('tags.paths.madeUp') : t('tags.paths.elsewhere', { folder: folder ?? '' })}</span>
+        <span>{text}</span>
       </div>
-      {paths === 'madeUp' && <RealPathSteps />}
+      {children}
     </div>
   )
 }

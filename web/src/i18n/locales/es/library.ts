@@ -4,6 +4,7 @@ export const library = {
   kicker: 'Biblioteca',
   title: 'Álbumes',
   empty: 'Aún no hay álbumes. Añade música en Navidrome y aparecerá aquí.',
+  reading: 'Leyendo tu música, {count} canciones hasta ahora',
   sort: {
     newest: 'Añadidos recientemente',
     alphabeticalByName: 'Nombre del álbum',

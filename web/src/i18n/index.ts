@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 import { create } from 'zustand'
+import { isDesktop } from '../lib/desktop'
+import { isSupportedLocale, normalizeLocale } from './locale'
 import { de } from './locales/de'
 import { en } from './locales/en'
 import { es } from './locales/es'
@@ -25,7 +27,7 @@ import {
   type TranslationSchema,
 } from './types'
 
-export { LOCALE_LIST, SUPPORTED_LOCALES }
+export { LOCALE_LIST, SUPPORTED_LOCALES, isSupportedLocale, normalizeLocale }
 export type { Locale, LocaleMeta, TranslateFn, TranslationKey, TranslationParams, TranslationSchema } from './types'
 
 export const STORAGE_KEY = 'liner.locale'
@@ -75,28 +77,10 @@ const FLAT: Record<Locale, Record<string, string>> = {
   ru: flatten(ru),
 }
 
-export function isSupportedLocale(value: unknown): value is Locale {
-  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
-}
-
-export function normalizeLocale(tag: string | undefined | null): Locale | null {
-  if (!tag) return null
-  const lower = tag.trim().toLowerCase().replace(/_/g, '-')
-  if (lower === 'yue' || lower.startsWith('yue-')) return 'zh-HK'
-  if (lower === 'zh' || lower.startsWith('zh-')) {
-    const parts = lower.split('-')
-    if (parts.includes('hk') || parts.includes('mo')) return 'zh-HK'
-    if (parts.includes('tw') || parts.includes('hant')) return 'zh-TW'
-    return 'zh-CN'
-  }
-  if (lower === 'ja' || lower.startsWith('ja-')) return 'ja'
-  if (lower === 'ko' || lower.startsWith('ko-')) return 'ko'
-  // 'in' is the code Indonesian had before ISO 639 changed it to 'id'
-  if (lower === 'in' || lower.startsWith('in-')) return 'id'
-  for (const code of ['th', 'vi', 'id', 'en', 'de', 'fr', 'it', 'es', 'pt', 'ru'] as const) {
-    if (lower === code || lower.startsWith(`${code}-`)) return code
-  }
-  return null
+/** A text by its key. The desktop client has its own wording for some. */
+function find(locale: Locale, key: string): string | undefined {
+  const table = FLAT[locale] ?? FLAT['zh-CN']
+  return (isDesktop ? table[`desktop.instead.${key}`] : undefined) ?? table[key] ?? FLAT['zh-CN'][key]
 }
 
 export function detectLocale(): Locale {
@@ -136,9 +120,7 @@ export function translateFor<K extends TranslationKey>(
   key: K,
   ...args: TranslationParams<K> extends undefined ? [] : [params: TranslationParams<K>]
 ): string {
-  const table = FLAT[locale] ?? FLAT['zh-CN']
-  const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
-  return formatMessage(raw, args[0] as Record<string, string | number> | undefined)
+  return formatMessage(find(locale, key) ?? key, args[0] as Record<string, string | number> | undefined)
 }
 
 interface I18nState {
@@ -165,10 +147,7 @@ export const useI18nStore = create<I18nState>((set) => ({
 
 /** Imperative translation helper for stores, toasts, and non-React utilities. */
 export const t: TranslateFn = ((key: TranslationKey, params?: Record<string, string | number>) => {
-  const locale = useI18nStore.getState().locale
-  const table = FLAT[locale] ?? FLAT['zh-CN']
-  const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
-  return formatMessage(raw, params)
+  return formatMessage(find(useI18nStore.getState().locale, key) ?? key, params)
 }) as TranslateFn
 
 /**
@@ -177,20 +156,14 @@ export const t: TranslateFn = ((key: TranslationKey, params?: Record<string, str
  */
 export function serverErrorMessage(code: string | undefined): string | undefined {
   if (!code) return undefined
-  const key = `common.errors.${code}`
-  const locale = useI18nStore.getState().locale
-  return FLAT[locale]?.[key] ?? FLAT['zh-CN'][key]
+  return find(useI18nStore.getState().locale, `common.errors.${code}`)
 }
 
 /** Reactive translation hook for React components. */
 export function useT(): TranslateFn {
   const locale = useI18nStore((s) => s.locale)
   return useCallback(
-    ((key: TranslationKey, params?: Record<string, string | number>) => {
-      const table = FLAT[locale] ?? FLAT['zh-CN']
-      const raw = table[key] ?? FLAT['zh-CN'][key] ?? key
-      return formatMessage(raw, params)
-    }) as TranslateFn,
+    ((key: TranslationKey, params?: Record<string, string | number>) => formatMessage(find(locale, key) ?? key, params)) as TranslateFn,
     [locale],
   )
 }

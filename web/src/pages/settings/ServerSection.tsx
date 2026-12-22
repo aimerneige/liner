@@ -2,6 +2,7 @@ import { HardDriveDownload, Square } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, ApiError, type LinkPreview, type NavidromeConnection, type ScanArchiveJob, type ServerSettings } from '../../api/client'
 import { serverErrorMessage, useT } from '../../i18n'
+import { isDesktop } from '../../lib/desktop'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { toast, useUI } from '../../store/ui'
@@ -58,9 +59,11 @@ export function ServerSection() {
 
   return (
     <>
-      <Group title="Navidrome">
-        <NavidromeForm conn={settings.navidrome} onSaved={setSettings} />
-      </Group>
+      {!isDesktop && (
+        <Group title="Navidrome">
+          <NavidromeForm conn={settings.navidrome} onSaved={setSettings} />
+        </Group>
+      )}
       <Group title={t('settings.server.online')}>
         {toggle('netease', t('settings.server.netease'), t('settings.server.neteaseHint'))}
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
@@ -76,7 +79,7 @@ export function ServerSection() {
       <Group title={t('settings.llm.group')}>
         <LLMForm llm={settings.llm} onSaved={setSettings} />
       </Group>
-      <p className="set-note">{t('settings.server.precedence')}</p>
+      {!isDesktop && <p className="set-note">{t('settings.server.precedence')}</p>}
     </>
   )
 }

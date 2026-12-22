@@ -113,7 +113,7 @@ func (l *Library) move(from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(src, dst); err != nil {
+	if err := rename(src, dst); err != nil {
 		return err
 	}
 	l.pruneEmpty(filepath.Dir(src))
@@ -166,7 +166,7 @@ func (l *Library) Put(rel string, data []byte) error {
 		os.Remove(tmp)
 		return err
 	}
-	if err := os.Rename(tmp, full); err != nil {
+	if err := rename(tmp, full); err != nil {
 		os.Remove(tmp)
 		return err
 	}

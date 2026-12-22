@@ -5,6 +5,12 @@
 ## 项目概览与架构边界
 
 - **技术栈**：`server/`（Go 1.26 + Gin + GORM，SQLite 使用纯 Go `glebarez/sqlite`，**保持 CGO-free**）+ `web/`（Vite + React + TypeScript + Zustand + Three.js）。
+- **桌面版**（`desktop/` Electron 外壳 + `server/cmd/liner-desktop`）：面向不懂服务器的用户，下载安装、选好音乐文件夹就能用；网页版始终优先，两者共用同一份 `web/` 和服务端。
+  - 只有一个管理员，没有登录、用户和 Navidrome 设置；SQLite；Navidrome 随包附带，只监听 `127.0.0.1`。**不要因此去掉会话认证**，本机其他程序和网页都能访问本地端口。
+  - 界面上不出现 Navidrome、Docker、环境变量等字样。与网页版不同的措辞写在各 locale 的 `desktop.ts`（`instead` 覆盖同名 key），界面差异用 `isDesktop` 判断。
+  - 进程管理放在 Go 一侧，Electron 只管窗口和系统对话框；任何退出方式（含崩溃）都不得留下后台进程。
+  - 修改音乐文件的新接口必须经过 `changesFiles`（`internal/api/filegate.go`），否则在 Windows 上会因文件正在播放而失败。
+  - Windows、macOS、Linux（deb / rpm）由同一份 `electron-builder.yml` 和 GitHub Actions 流程产出，暂不做证书签名。
 - **独立账号体系**：Liner 维护自己的用户与角色系统（`admin` 可读写、`readonly` 只读且隐藏编辑入口），**绝不将 Liner 登录或权限绑定到 Navidrome 账号**。Navidrome 仅是管理员在设置页配置的后端服务；数据库内保存的配置优先于环境变量 / Compose 默认值。
 - **音乐文件标签编辑**：位于 `/tags`（仅管理员可见），默认关闭，仅在配置 `LINER_MUSIC_DIR` 时启用。该功能会直接修改源音频文件，变更历史记录在 `<LINER_DATA_DIR>/tag-history`。交互规则见下文「标签编辑器」。
 - **专辑导出与写回**（`server/internal/api/albumpack.go`）：两者共用同一份「专辑包」。
@@ -17,7 +23,7 @@
 
 ## 开发与测试约定
 
-- **任务入口**：统一通过根目录 `justfile` 执行与维护任务（`just test`、`just build`、`just e2e [names]`、`just dev-server`、`just dev-web`），**不要新增或恢复 `Makefile`**。
+- **任务入口**：统一通过根目录 `justfile` 执行与维护任务（`just test`、`just build`、`just e2e [names]`、`just dev-server`、`just dev-web`、`just desktop`、`just desktop-package`、`just desktop-smoke`），**不要新增或恢复 `Makefile`**。
 - **前端类型检查**：必须使用 `npm run typecheck`（即 `tsc -b`，也是 `just test` 与 `npm run build` 所执行的），不要只跑 `tsc --noEmit -p .`（会漏检测试文件等项目引用）。
 - **构建约束**：后端保持 `CGO_ENABLED=0`，不要引入需要 CGO 的依赖。
 

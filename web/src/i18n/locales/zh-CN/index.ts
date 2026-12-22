@@ -1,4 +1,5 @@
 import { common } from './common'
+import { desktop } from './desktop'
 import { library } from './library'
 import { lyrics } from './lyrics'
 import { packaging } from './packaging'
@@ -16,4 +17,5 @@ export const zhCN = {
   settings,
   stats,
   tags,
+  desktop,
 } as const

@@ -1,0 +1,62 @@
+# Installers for every system, from one configuration. Nothing is signed with a
+# certificate yet; see "桌面版" in docs/technical-reference.md.
+appId: io.github.aimerneige.liner
+productName: Liner
+copyright: Liner contributors, AGPL-3.0-only
+directories:
+  output: release
+files:
+  - out
+  - package.json
+extraResources:
+  - from: vendor/${os}-${arch}
+    to: bin
+  - from: ../web/dist
+    to: web
+  - from: ../LICENSE
+    to: LICENSE.txt
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true
+
+win:
+  target: nsis
+  artifactName: Liner-${version}-Windows-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+
+mac:
+  target: dmg
+  category: public.app-category.music
+  artifactName: Liner-${version}-macOS-${arch}.${ext}
+  # no certificate, but Apple silicon runs nothing without this much
+  identity: "-"
+  hardenedRuntime: false
+
+linux:
+  target: [deb, rpm]
+  executableName: liner
+  syncDesktopName: true
+  category: AudioVideo
+  synopsis: Your music library as CDs you can hold
+  maintainer: Liner contributors <noreply@github.com>
+  artifactName: Liner-${version}-Linux-${arch}.${ext}
+# the defaults, and what they forget
+deb:
+  depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libasound2, libgbm1]
+rpm:
+  depends:
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - (libXtst or libXtst6)
+    - xdg-utils
+    - at-spi2-core
+    - (libuuid or libuuid1)
+    - (alsa-lib or libasound2)
+    - (mesa-libgbm or libgbm1)

@@ -69,6 +69,8 @@ type Server struct {
 	library librarySync
 	// tags is the tag editor; nil when no music folder is configured
 	tags *tagEditor
+	// musicFiles is used by the desktop client only
+	musicFiles fileGate
 	// albumShelf: the library's albums for the statistics page
 	albumShelf albumShelf
 	wholeLists wholeLists
@@ -117,17 +119,21 @@ func (s *Server) Router() *gin.Engine {
 	api := r.Group("/api")
 	api.Use(sameOrigin())
 	api.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok": true}) })
-	api.POST("/auth/login", limitCredentials, s.login)
-	api.POST("/auth/logout", s.logout)
-	api.GET("/auth/setup", s.setupStatus)
-	api.POST("/auth/setup", limitCredentials, s.setup)
+	if !s.cfg.Desktop {
+		api.POST("/auth/login", limitCredentials, s.login)
+		api.POST("/auth/logout", s.logout)
+		api.GET("/auth/setup", s.setupStatus)
+		api.POST("/auth/setup", limitCredentials, s.setup)
+	}
 
 	a := api.Group("", s.requireAuth, s.allowRefetch)
 	a.GET("/auth/me", s.me)
-	a.PUT("/auth/me/password", limitCredentials, s.changePassword)
-	a.GET("/auth/me/sessions", s.listSessions)
-	a.DELETE("/auth/me/sessions", s.endOtherSessions)
-	a.DELETE("/auth/me/sessions/:id", s.endSession)
+	if !s.cfg.Desktop {
+		a.PUT("/auth/me/password", limitCredentials, s.changePassword)
+		a.GET("/auth/me/sessions", s.listSessions)
+		a.DELETE("/auth/me/sessions", s.endOtherSessions)
+		a.DELETE("/auth/me/sessions/:id", s.endSession)
+	}
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)
 
@@ -138,6 +144,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/artists/:id", s.getArtist)
 	a.GET("/search", s.search)
 	a.GET("/shelf", s.getShelf)
+	a.GET("/library/scan", s.scanProgress)
 	a.GET("/songs/:id", s.getSong)
 	a.POST("/songs/:id/scrobble", s.scrobble)
 
@@ -222,10 +229,12 @@ func (s *Server) Router() *gin.Engine {
 	adm.GET("/settings", s.getSettings)
 	adm.PUT("/settings/fanart", s.putFanart)
 	adm.DELETE("/settings/fanart", s.putFanart)
-	adm.PUT("/settings/navidrome", s.putNavidrome)
-	adm.DELETE("/settings/navidrome", s.resetNavidrome)
-	adm.POST("/settings/navidrome/preview", s.previewNavidrome)
-	adm.POST("/settings/navidrome/default/preview", s.previewDefaultNavidrome)
+	if !s.cfg.Desktop {
+		adm.PUT("/settings/navidrome", s.putNavidrome)
+		adm.DELETE("/settings/navidrome", s.resetNavidrome)
+		adm.POST("/settings/navidrome/preview", s.previewNavidrome)
+		adm.POST("/settings/navidrome/default/preview", s.previewDefaultNavidrome)
+	}
 	adm.GET("/settings/library", s.getLibraryLinks)
 	adm.POST("/settings/library/check", s.checkLibrary)
 	adm.GET("/settings/library/targets", s.linkTargets)
@@ -237,10 +246,12 @@ func (s *Server) Router() *gin.Engine {
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.DELETE("/settings/llm", s.deleteLLM)
 	adm.POST("/settings/llm/test", s.testLLM)
-	adm.GET("/users", s.listUsers)
-	adm.POST("/users", s.createUser)
-	adm.PATCH("/users", s.updateUser)
-	adm.DELETE("/users", s.deleteUser)
+	if !s.cfg.Desktop {
+		adm.GET("/users", s.listUsers)
+		adm.POST("/users", s.createUser)
+		adm.PATCH("/users", s.updateUser)
+		adm.DELETE("/users", s.deleteUser)
+	}
 
 	// the tag editor writes into the music files
 	adm.GET("/tags/status", s.tagsStatus)
@@ -252,13 +263,13 @@ func (s *Server) Router() *gin.Engine {
 	tg.GET("/album/:id", s.tagsAlbumFolder)
 	tg.GET("/image", s.tagsImage)
 	tg.POST("/encoding", s.tagsEncoding)
-	tg.POST("/save", s.tagsSave)
+	tg.POST("/save", s.changesFiles, s.tagsSave)
 	tg.GET("/history", s.tagsHistoryList)
 	tg.GET("/history/:id", s.tagsHistoryGet)
-	tg.POST("/history/:id/undo", s.tagsUndo)
+	tg.POST("/history/:id/undo", s.changesFiles, s.tagsUndo)
 	// an album's write-back: shown, then done
 	tg.GET("/album/:id/writeback", s.previewWriteback)
-	tg.POST("/album/:id/writeback", s.applyWriteback)
+	tg.POST("/album/:id/writeback", s.changesFiles, s.applyWriteback)
 
 	s.mountWeb(r)
 	return r

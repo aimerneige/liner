@@ -217,6 +217,8 @@ func (c *Client) AllSongs(ctx context.Context, cr Creds, size, offset int) ([]So
 type ScanStatus struct {
 	Scanning bool   `json:"scanning"`
 	LastScan string `json:"lastScan"`
+	// Count is how many songs there are, or so far while it is scanning.
+	Count int `json:"count"`
 }
 
 func (c *Client) ScanStatus(ctx context.Context, cr Creds) (*ScanStatus, error) {

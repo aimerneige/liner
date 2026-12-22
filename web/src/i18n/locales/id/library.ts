@@ -4,6 +4,7 @@ export const library = {
   kicker: 'Pustaka',
   title: 'Album',
   empty: 'Belum ada album. Tambahkan musik di Navidrome dan musiknya akan muncul di sini.',
+  reading: 'Membaca musik, {count} lagu sejauh ini',
   sort: {
     newest: 'Baru Ditambahkan',
     alphabeticalByName: 'Nama Album',

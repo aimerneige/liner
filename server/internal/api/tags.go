@@ -132,6 +132,8 @@ func tagFileCode(err error) string {
 		return "audioChanged"
 	case errors.Is(err, tagfile.ErrTagName):
 		return "badTagName"
+	case errors.Is(err, tagfile.ErrInUse): // also a permission error
+		return "fileInUse"
 	case errors.Is(err, os.ErrPermission), errors.Is(err, syscall.EROFS):
 		return "musicReadOnly"
 	}

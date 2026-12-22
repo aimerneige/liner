@@ -1,5 +1,6 @@
 import type { TranslationSchema } from '../../types'
 import { common } from './common'
+import { desktop } from './desktop'
 import { library } from './library'
 import { lyrics } from './lyrics'
 import { packaging } from './packaging'
@@ -17,4 +18,5 @@ export const th = {
   settings,
   stats,
   tags,
+  desktop,
 } satisfies TranslationSchema

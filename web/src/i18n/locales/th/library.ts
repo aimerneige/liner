@@ -4,6 +4,7 @@ export const library = {
   kicker: 'คลังเพลง',
   title: 'อัลบั้ม',
   empty: 'ยังไม่มีอัลบั้ม เพิ่มเพลงใน Navidrome แล้วเพลงจะแสดงที่นี่',
+  reading: 'กำลังอ่านเพลง พบแล้ว {count} เพลง',
   sort: {
     newest: 'เพิ่มล่าสุด',
     alphabeticalByName: 'ชื่ออัลบั้ม',

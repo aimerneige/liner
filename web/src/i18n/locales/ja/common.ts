@@ -111,6 +111,7 @@ export const common = {
     audioChanged: 'タグの書き込み中に音声が変わったため、ファイルはそのままにしました',
     badTagName: 'タグ名が無効です',
     musicReadOnly: '音楽ファイルに書き込む権限がありません',
+    fileInUse: 'ほかのプログラムがこのファイルを使用しています。閉じてからもう一度お試しください',
     tagWriteFailed: 'タグを書き込めませんでした',
     tagReadFailed: 'ファイルを読み込めませんでした',
     noChanges: '書き込む変更はありません',

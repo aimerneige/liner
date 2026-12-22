@@ -111,6 +111,7 @@ export const common = {
     audioChanged: 'Âm thanh đã thay đổi trong lúc ghi thẻ; tệp được giữ nguyên',
     badTagName: 'Tên thẻ không hợp lệ',
     musicReadOnly: 'Không có quyền ghi tệp nhạc',
+    fileInUse: 'Một chương trình khác đang dùng tệp này; hãy đóng nó rồi thử lại',
     tagWriteFailed: 'Không ghi được thẻ',
     tagReadFailed: 'Không đọc được tệp',
     noChanges: 'Không có thay đổi nào để ghi',

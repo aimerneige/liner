@@ -965,6 +965,8 @@ export const api = {
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),
 
+  /** whether the music is being read, and how many songs were found so far */
+  scan: (signal?: AbortSignal) => request<{ scanning: boolean; songs: number }>('GET', '/library/scan', undefined, signal),
   /** the fonts in the server's font folder */
   fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),
   settings: () => request<ServerSettings>('GET', '/settings'),

@@ -13,9 +13,11 @@ import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
+import { isDesktop } from './lib/desktop'
 import { startHistory } from './lib/history'
 import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
+import ChooseFolderPage from './pages/ChooseFolderPage'
 import AlbumPage from './pages/AlbumPage'
 import AlbumEditPage from './pages/AlbumEditPage'
 import ArtistPage from './pages/ArtistPage'
@@ -61,6 +63,8 @@ export default function App() {
           </motion.div>
         ) : me === null ? (
           <LoginPage key="login" />
+        ) : isDesktop && !me.connected ? (
+          <ChooseFolderPage key="folder" />
         ) : (
           <Shell key="shell" />
         )}
@@ -182,15 +186,17 @@ function Shell() {
               </>
             )}
           </NavLink>
-          <div className="side-foot">
-            <Link className="side-user" to="/settings/account" title={me.username}>
-              <Avatar name={me.username} url={me.avatarUrl} />
-              <span>{me.username}</span>
-            </Link>
-            <button className="icon-btn sm" onClick={() => void logout()} aria-label={t('common.nav.logout')}>
-              <LogOut size={16} />
-            </button>
-          </div>
+          {!isDesktop && (
+            <div className="side-foot">
+              <Link className="side-user" to="/settings/account" title={me.username}>
+                <Avatar name={me.username} url={me.avatarUrl} />
+                <span>{me.username}</span>
+              </Link>
+              <button className="icon-btn sm" onClick={() => void logout()} aria-label={t('common.nav.logout')}>
+                <LogOut size={16} />
+              </button>
+            </div>
+          )}
         </nav>}
         <main key={pageKey} className="main" id="main-scroll">
           {!me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (

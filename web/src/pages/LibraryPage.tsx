@@ -10,7 +10,9 @@ import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
 import { ALBUM_SORTS, savedOrder, savedSort, saveSort } from '../lib/albumSort'
+import { isDesktop } from '../lib/desktop'
 import { useFlip } from '../lib/motion'
+import { useScan } from '../lib/useScan'
 import { toast, useUI } from '../store/ui'
 import { Choice } from './settings/parts'
 import { Select } from '../components/Select'
@@ -136,6 +138,10 @@ export default function LibraryPage() {
     }
   }, [type, order, key, load])
 
+  // a new library fills up while the music is read
+  const empty = !busy && !albums.length
+  const scan = useScan(isDesktop || empty, empty, () => void load(true))
+
   const coverFetched = (albumId: string, cover: Asset) => {
     memo.albums = memo.albums.map((a) => (a.id === albumId ? { ...a, coverUrl: cover.url } : a))
     setAlbums(memo.albums)
@@ -244,6 +250,11 @@ export default function LibraryPage() {
           <SearchField ref={searchInput} value={query} onChange={setQuery} loading={found.loading} />
         </div>
       )}
+      {scan && (
+        <div className="library-scan" role="status">
+          <span className="spinner" /> {t('library.reading', { count: scan.songs })}
+        </div>
+      )}
       {!searching && <LibraryIssues onOpen={openIssue} />}
 
       {searching ? (
@@ -263,7 +274,7 @@ export default function LibraryPage() {
                 </div>
               ))}
           </div>
-          {!busy && !albums.length && <div className="empty">{t('library.empty')}</div>}
+          {empty && !scan && <div className="empty">{t('library.empty')}</div>}
           <div ref={sentinel} style={{ height: 1 }} />
         </>
       )}

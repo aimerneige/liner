@@ -4,6 +4,7 @@ export const library = {
   kicker: 'Медиатека',
   title: 'Альбомы',
   empty: 'Альбомов пока нет. Добавьте музыку в Navidrome, и она появится здесь.',
+  reading: 'Чтение музыки, найдено песен: {count}',
   sort: {
     newest: 'Недавно добавленные',
     alphabeticalByName: 'Название альбома',

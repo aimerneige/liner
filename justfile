@@ -27,6 +27,27 @@ test:
     cd server && go vet ./... && go test ./...
     cd web && npx tsc -b && npm test
 
+# run the desktop client from the working copy
+[working-directory('desktop')]
+desktop: _desktop-web
+    npm ci
+    npm start
+
+# installers for this system in desktop/release (or e.g. `just desktop-package --linux deb`)
+[working-directory('desktop')]
+desktop-package *args: _desktop-web
+    npm ci
+    npm run package -- {{ args }}
+
+# drive the desktop client like a new user; an executable tries a packaged one
+[working-directory('desktop')]
+desktop-smoke *executable:
+    npm run compile
+    npm run smoke -- {{ executable }}
+
+_desktop-web:
+    cd web && npm ci && npm run build
+
 # browser tests in throwaway containers: all, or only the named ones
 e2e *tests:
     scripts/e2e.sh {{ tests }}

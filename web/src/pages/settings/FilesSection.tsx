@@ -1,8 +1,9 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tagsApi, type TagsStatus } from '../../api/client'
 import { useT } from '../../i18n'
+import { chooseMusicFolder, isDesktop } from '../../lib/desktop'
 import { PathsNote, TagsStatusNote } from '../tags/TagsStatusNote'
 import { Group, Row } from './parts'
 import '../tags/tags.css'
@@ -35,6 +36,13 @@ export function FilesSection() {
         </div>
       </Group>
       <Group title={t('tags.section.folder')}>
+        {isDesktop && (
+          <Row label={status?.folder ?? ''} hint={t('desktop.folder.changeHint')}>
+            <button className="btn" onClick={() => void chooseMusicFolder()}>
+              <FolderOpen size={16} /> {t('desktop.folder.change')}
+            </button>
+          </Row>
+        )}
         <div className="tg-status-card">
           {error && <div className="tg-err">{error}</div>}
           {!status && !error && <div className="skel" style={{ height: 40 }} />}

@@ -2,7 +2,7 @@
 
 **给数字音乐找回唱片的手感。**
 
-Liner 是一个自部署的音乐平台。它接上你的 [Navidrome](https://www.navidrome.org/) 音乐库，把每张专辑还原成一张可以拿在手里的 CD：从唱片柜里抽出来，打开珠宝盒，翻歌词本，把碟片放进机器——然后跟着逐字滚动的歌词一起听。
+Liner 有[桌面版](#桌面版windows--macos--linux)和[自部署的服务器版](#服务器版docker)。桌面版装好就能用；服务器版接上你的 [Navidrome](https://www.navidrome.org/) 音乐库，在浏览器和手机上听。它把每张专辑还原成一张可以拿在手里的 CD：从唱片柜里抽出来，打开珠宝盒，翻歌词本，把碟片放进机器——然后跟着逐字滚动的歌词一起听。
 
 <p align="center">
   <img src="docs/images/jewel-case.jpg" alt="打开的 3D 珠宝盒：左侧是歌词本封面，右侧是碟片，旁边是曲目与播放按钮" width="860">
@@ -16,7 +16,7 @@ Liner 想把它们找回来：
 
 - **唱片是一个物件**，不是一张图。它有正面、背面、侧脊和碟面，可以打开、翻转、360° 查看。
 - **歌词是一场演出**，不是一段文本。它逐字高亮，带翻译和罗马音，有十二种舞台可选。
-- **音乐库还是你的**。音乐文件留在 Navidrome，Liner 只在旁边保存属于「唱片」的那一部分；只有管理员打开标签编辑器并确认写入时，才会改动文件里的标签。
+- **音乐库还是你的**。音乐文件留在原处，Liner 只在旁边保存属于「唱片」的那一部分；只有管理员打开标签编辑器并确认写入时，才会改动文件里的标签。
 
 ## 功能一览
 
@@ -110,9 +110,33 @@ Navidrome 只读取音乐文件里的标签。标签错了（乱码、一张专�
 
 改了专辑名、重建了 Navidrome，甚至换了一台服务器，Liner 都会自动把你整理过的封面、歌词本和歌词对应到新的专辑上。拿不准的交给你确认，所有关联都可以撤销，数据从不删除。
 
-## 快速开始
+## 桌面版（Windows / macOS / Linux）
 
-只需要 Docker：
+自己一个人听，用桌面版最省事：不用注册账号，也不用懂服务器。
+
+1. 到 [Releases](https://github.com/aimerneige/liner/releases) 下载对应系统的安装包：
+
+   | 系统 | 下载 |
+   | --- | --- |
+   | Windows 10 / 11 | `Liner-…-Windows-x64.exe` |
+   | macOS 13 及以后，Apple 芯片（M1 及以后） | `Liner-…-macOS-arm64.dmg` |
+   | macOS 13 及以后，Intel 芯片 | `Liner-…-macOS-x64.dmg` |
+   | Debian、Ubuntu 等 | `Liner-…-Linux-amd64.deb`（ARM：`arm64.deb`） |
+   | Fedora、openSUSE 等 | `Liner-…-Linux-x86_64.rpm`（ARM：`aarch64.rpm`） |
+
+2. 安装并打开 Liner；
+3. 选择存放音乐的文件夹，等它读完就能听了。以后往文件夹里加歌，会自动出现。
+
+安装包目前**没有代码签名**，第一次打开时系统会提醒，请只从上面的 Releases 页面下载：
+
+- **Windows** 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。
+- **macOS** 提示无法验证开发者：先点「完成」，再到「系统设置 → 隐私与安全性」底部点「仍要打开」。
+
+音乐文件不会被移动或上传。Liner 自己的数据（歌词、扫描图、设置）保存在本机，卸载后仍会保留，位置见[技术参考](docs/technical-reference.md#桌面版)。
+
+## 服务器版（Docker）
+
+想在手机和其他电脑上听，或和家人一起用，就装在服务器上。只需要 Docker：
 
 ```bash
 mkdir music && cp -r /path/to/albums music/

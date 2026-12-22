@@ -75,6 +75,44 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 字体选择也只保存在当前浏览器。所选字体缺少的字形（例如西文字体中的汉字）由当前风格的推荐字体补上。
 
+## 桌面版
+
+`desktop/` 是 Electron 外壳，界面与网页版是同一份 `web/`。打开后依次启动：
+
+```
+Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navidrome（127.0.0.1，只给 Liner 用）──▶ ffmpeg
+```
+
+- **没有账号**：`server/cmd/liner-desktop` 建立唯一的管理员，并把会话交给 Electron 窗口；登录、用户和 Navidrome 设置的接口都不注册。本机其他程序没有会话，访问接口得到 401。
+- **固定端口**：第一次随机选取，之后沿用，因为浏览器按地址保存主题、语言和播放队列。端口被占用时换一个新的。
+- **一起结束**：`liner-desktop` 在标准输入关闭时退出，并带走 Navidrome，所以 Electron 崩溃也不会留下后台进程。
+- **修改正在播放的文件**：Windows 不允许替换打开着的文件。桌面版写标签、撤销和写回之前先中断来自音乐文件的响应（`internal/api/filegate.go`），播放器随后自动续上；仍被其他程序占用时报 `fileInUse`。
+- **没有封面的专辑**：Navidrome 会先看数据目录的 `resources/`，启动前在那里放一张 Liner 自己的占位图，替换印有 navidrome 字样的那张。
+- **标签编辑器**：选好文件夹就能用，写入前仍要逐条确认，可以撤销。
+
+| 系统 | 数据位置 |
+| --- | --- |
+| Windows | `%APPDATA%\Liner` |
+| macOS | `~/Library/Application Support/Liner` |
+| Linux | `~/.config/Liner` |
+
+其中 `data/liner` 是 Liner 的数据，需要备份；`data/navidrome` 可由音乐文件重建，但播放次数等只在这里；`logs/liner.log` 是日志；`desktop.json` 记录音乐文件夹、端口和窗口位置。
+
+### 构建与发布
+
+```bash
+just desktop                          # 从源码运行
+just desktop-package                  # 为当前系统打包到 desktop/release
+just desktop-package --linux deb      # 只打其中一种
+just desktop-smoke                    # 像新用户一样操作一遍；可附上打包好的程序路径
+```
+
+Navidrome 和 ffmpeg 的版本、地址与 SHA-256 写在 `desktop/vendor.json`，打包时下载并核对。它们都以 GPL-3.0 发布，许可证和源代码地址随安装包附带（`THIRD-PARTY.md`）。
+
+`.github/workflows/desktop.yml` 在各系统自己的机器上打包，并对打包结果运行 `desktop/test/smoke.mjs`。推送 `v1.2.3` 形式的标签会以它为版本号，生成一个**草稿** Release，检查后在 GitHub 上手动发布；也可以在 Actions 页面手动运行，只产生安装包。
+
+安装包没有用证书签名。macOS 版带有不需要证书的 ad-hoc 签名，否则 Apple 芯片拒绝运行；它不能免去首次打开时的提醒。
+
 ## 用户与设置
 
 ### 用户
@@ -389,7 +427,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 ```
 server/
   cmd/liner            入口；reset-admin 子命令
+  cmd/liner-desktop    桌面版的服务端：没有登录，自带 Navidrome
   cmd/liner-bench      压力测试客户端
+  internal/app         两个入口共用的启动与退出
+  internal/desktop     启动并看管 Navidrome
   internal/config      环境变量
   internal/store       GORM 模型、迁移与多数据库驱动；图片文件
   internal/subsonic    Navidrome / Subsonic 客户端
@@ -411,6 +452,7 @@ web/src
   components/          珠宝盒、CD、播放栏、歌词编辑、歌词本、编辑器
   pages/               专辑、唱片柜、艺术家、搜索、登录、设置
 web/e2e/               端到端测试（Playwright）
+desktop/               桌面版：Electron 外壳、打包配置、冒烟测试
 docs/                  术语规范
 scripts/               端到端测试、数据库冒烟测试、压力测试、测试音乐库生成
 ```

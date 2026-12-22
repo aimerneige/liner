@@ -143,6 +143,10 @@ func (s *Server) settingOn(key string) bool {
 func (s *Server) applyNavidrome() {
 	cr := s.envCreds
 	cr.Base = s.cfg.NavidromeURL
+	if s.cfg.Desktop { // always its own; a data folder from a server may name another
+		s.navidrome.Store(&cr)
+		return
+	}
 	if v, ok := s.saved.get(setNavidromeURL); ok {
 		cr.Base = v
 	}

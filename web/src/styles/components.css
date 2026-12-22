@@ -478,6 +478,9 @@
   font-size: 13px;
   margin-top: 10px;
 }
+.login-folder {
+  width: min(400px, 88vw);
+}
 @media (max-width: 860px) {
   .login-disc {
     position: absolute;

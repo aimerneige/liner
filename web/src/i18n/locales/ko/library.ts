@@ -4,6 +4,7 @@ export const library = {
   kicker: '보관함',
   title: '앨범',
   empty: '아직 앨범이 없습니다. Navidrome에 음악을 추가하면 여기에 표시됩니다.',
+  reading: '음악을 읽는 중입니다. {count}곡을 찾았습니다',
   sort: {
     newest: '최근 추가',
     alphabeticalByName: '앨범명',

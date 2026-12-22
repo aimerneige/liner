@@ -6,6 +6,7 @@ import { Avatar } from '../../components/Avatar'
 import { MobileBack } from '../../components/MobileNavigation'
 import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
 import { useT } from '../../i18n'
+import { isDesktop } from '../../lib/desktop'
 import { useUI } from '../../store/ui'
 import { springs } from '../../lib/motion'
 import { visibleSections } from './sections'
@@ -37,14 +38,16 @@ export default function SettingsPage() {
           </section>
         ) : (
           <nav className="settings-menu">
-            <Link to="/settings/account">
-              <Avatar name={me.username} url={me.avatarUrl} size={52} />
-              <strong>
-                {me.username}
-                <small>{t('settings.account.title')}</small>
-              </strong>
-              <ChevronRight />
-            </Link>
+            {!isDesktop && (
+              <Link to="/settings/account">
+                <Avatar name={me.username} url={me.avatarUrl} size={52} />
+                <strong>
+                  {me.username}
+                  <small>{t('settings.account.title')}</small>
+                </strong>
+                <ChevronRight />
+              </Link>
+            )}
             {me.connected && (
               <Link to="/stats">
                 <ChartNoAxesColumn />

@@ -111,6 +111,7 @@ export const common = {
     audioChanged: 'El audio cambió mientras se escribían las etiquetas; el archivo quedó como estaba',
     badTagName: 'Nombre de etiqueta no válido',
     musicReadOnly: 'No hay permiso para escribir los archivos de música',
+    fileInUse: 'Otro programa está usando este archivo; ciérralo e inténtalo de nuevo',
     tagWriteFailed: 'No se pudieron escribir las etiquetas',
     tagReadFailed: 'No se pudo leer el archivo',
     noChanges: 'No hay cambios que escribir',

@@ -109,6 +109,7 @@ export const common = {
     audioChanged: '写入标签时音频内容发生了变化，文件保持原样',
     badTagName: '标签名称无效',
     musicReadOnly: '没有权限写入音乐文件',
+    fileInUse: '另一个程序正在使用这个文件，请关闭它再试',
     tagWriteFailed: '写入标签失败',
     tagReadFailed: '读取文件失败',
     noChanges: '没有要写入的修改',

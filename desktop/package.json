@@ -1,0 +1,29 @@
+{
+  "name": "liner-desktop",
+  "productName": "Liner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your music library as CDs you can hold",
+  "license": "AGPL-3.0-only",
+  "author": "Liner contributors <noreply@github.com>",
+  "homepage": "https://github.com/aimerneige/liner",
+  "main": "out/main.cjs",
+  "desktopName": "liner.desktop",
+  "scripts": {
+    "typecheck": "tsc",
+    "compile": "node scripts/compile.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "start": "npm run vendor && npm run compile && electron .",
+    "package": "npm run vendor && npm run compile && electron-builder --publish never",
+    "smoke": "node test/smoke.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "^24.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.2",
+    "typescript": "^7.0.2"
+  }
+}

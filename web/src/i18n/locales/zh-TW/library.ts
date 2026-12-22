@@ -4,6 +4,7 @@ export const library = {
   kicker: '資料庫',
   title: '專輯',
   empty: '還沒有唱片。在 Navidrome 中加入音樂後會出現在這裡。',
+  reading: '正在讀取音樂，已找到 {count} 首',
   sort: {
     newest: '最近加入',
     alphabeticalByName: '專輯名稱',

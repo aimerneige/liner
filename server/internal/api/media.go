@@ -20,10 +20,16 @@ func (s *Server) proxy(c *gin.Context, endpoint string, params url.Values, cache
 			hdr.Set(h, v)
 		}
 	}
-	res, err := s.sub.Raw(c.Request.Context(), s.creds(), endpoint, params, hdr)
+	ctx := c.Request.Context()
+	if s.cfg.Desktop {
+		use, done := s.musicFiles.use(c)
+		defer done()
+		ctx = use
+	}
+	res, err := s.sub.Raw(ctx, s.creds(), endpoint, params, hdr)
 	if err != nil {
-		if c.Request.Context().Err() != nil {
-			return // client went away
+		if ctx.Err() != nil {
+			return // client went away, or the file is about to change
 		}
 		fail(c, err)
 		return

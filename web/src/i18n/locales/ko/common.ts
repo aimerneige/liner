@@ -111,6 +111,7 @@ export const common = {
     audioChanged: '태그를 쓰는 동안 오디오가 바뀌어 파일을 그대로 두었습니다',
     badTagName: '잘못된 태그 이름입니다',
     musicReadOnly: '음악 파일에 쓸 권한이 없습니다',
+    fileInUse: '다른 프로그램이 이 파일을 사용하고 있습니다. 닫은 뒤 다시 시도하세요',
     tagWriteFailed: '태그를 쓰지 못했습니다',
     tagReadFailed: '파일을 읽지 못했습니다',
     noChanges: '기록할 변경이 없습니다',

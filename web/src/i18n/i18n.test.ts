@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   LOCALE_LIST,
   MESSAGES,
@@ -10,6 +10,7 @@ import {
   t,
   translateFor,
   useI18nStore,
+  type Locale,
 } from './index'
 
 function flattenEntries(obj: Record<string, unknown>, prefix = ''): [string, string][] {
@@ -52,6 +53,37 @@ describe('i18n dictionaries integrity', () => {
       }
     })
   }
+})
+
+describe('wording of the desktop client', () => {
+  const instead = (locale: Locale) => flattenEntries(MESSAGES[locale].desktop.instead)
+
+  it('replaces texts that exist and keeps their placeholders', () => {
+    const canonical = new Map(flattenEntries(MESSAGES['zh-CN']))
+    for (const [key, value] of instead('zh-CN')) {
+      expect(canonical.has(key), key).toBe(true)
+      expect(extractPlaceholders(value), key).toEqual(extractPlaceholders(canonical.get(key)!))
+    }
+  })
+
+  it('never mentions what the desktop hides', () => {
+    for (const locale of SUPPORTED_LOCALES)
+      for (const [key, value] of flattenEntries(MESSAGES[locale].desktop)) expect(value, `${locale}:${key}`).not.toMatch(/Navidrome|LINER_|Docker/i)
+  })
+
+  it('is used there, and only there', async () => {
+    expect(translateFor('en', 'library.empty')).toBe(MESSAGES.en.library.empty)
+    window.linerDesktop = { chooseMusicFolder: async () => false }
+    vi.resetModules()
+    try {
+      const desktop = await import('./index')
+      expect(desktop.translateFor('en', 'library.empty')).toBe(MESSAGES.en.desktop.instead.library.empty)
+      expect(desktop.translateFor('en', 'library.title')).toBe(MESSAGES.en.library.title)
+    } finally {
+      delete window.linerDesktop
+      vi.resetModules()
+    }
+  })
 })
 
 describe('i18n runtime behavior', () => {

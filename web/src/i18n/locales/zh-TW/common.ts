@@ -111,6 +111,7 @@ export const common = {
     audioChanged: '寫入標籤時音訊內容發生了變化，檔案保持原樣',
     badTagName: '標籤名稱無效',
     musicReadOnly: '沒有權限寫入音樂檔案',
+    fileInUse: '另一個程式正在使用這個檔案，請關閉它再試',
     tagWriteFailed: '寫入標籤失敗',
     tagReadFailed: '讀取檔案失敗',
     noChanges: '沒有要寫入的修改',

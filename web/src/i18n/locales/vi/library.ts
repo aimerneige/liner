@@ -4,6 +4,7 @@ export const library = {
   kicker: 'Thư viện',
   title: 'Album',
   empty: 'Chưa có đĩa nhạc nào. Hãy thêm nhạc vào Navidrome để hiển thị tại đây.',
+  reading: 'Đang đọc nhạc, đã thấy {count} bài',
   sort: {
     newest: 'Mới thêm gần đây',
     alphabeticalByName: 'Tên album',
