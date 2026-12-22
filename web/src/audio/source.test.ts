@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackSource, forgetFallback, looksAlac, playableSource } from './source'
+import { fallbackSource, forgetFallback, looksAlac, playableSource, rereadSource } from './source'
 
 describe('playback source', () => {
   it('tells ALAC from AAC by bit rate', () => {
@@ -23,4 +23,24 @@ describe('playback source', () => {
     expect(fallbackSource('/api/stream/b', { code: 2 })).toBeUndefined()
     expect(fallbackSource('/api/stream/b', null)).toBeUndefined()
   })
+})
+
+it('reads a song again whose file changed, from a new address, but not over and over at one place', () => {
+  const network = { code: 2 }
+  const url = '/api/stream/9'
+  expect(rereadSource(url, { code: 3 }, 10)).toBeUndefined()
+  const again = rereadSource(url, network, 10)!
+  expect(again).toMatch(/^\/api\/stream\/9\?reread=\d+$/)
+  expect(rereadSource(again, network, 10.2)).toBeUndefined()
+  const later = rereadSource(again, network, 80)!
+  expect(later).toMatch(/^\/api\/stream\/9\?reread=\d+$/)
+  expect(later).not.toBe(again)
+  // the file at the new address cannot be decoded: remembered for the song
+  const alt = fallbackSource(later, { code: 3 })!
+  expect(alt).toBe('/api/stream/9?format=flac')
+  expect(playableSource(url)).toBe(alt)
+  const altAgain = rereadSource(alt, network, 5)!
+  expect(altAgain).toMatch(/^\/api\/stream\/9\?format=flac&reread=\d+$/)
+  forgetFallback(altAgain)
+  expect(playableSource(url)).toBe(url)
 })

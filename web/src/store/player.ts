@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { api, sized, streamUrl, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
-import { fallbackSource, forgetFallback, playableSource, songSource } from '../audio/source'
+import { fallbackSource, forgetFallback, playableSource, rereadSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { endPlay, heard, type PlaySource } from '../lib/history'
 import { shuffled } from '../lib/format'
@@ -475,10 +475,10 @@ a.addEventListener('error', () => {
   const src = a.getAttribute('src')
   if (!src) return
   // The browser cannot decode this file (e.g. ALAC): play it as FLAC instead.
-  const alt = fallbackSource(src, a.error)
+  const at = a.currentTime
+  const alt = fallbackSource(src, a.error) ?? rereadSource(src, a.error, at)
   if (alt) {
     const resume = !a.paused
-    const at = a.currentTime
     a.src = alt
     if (at > 0) a.addEventListener('loadedmetadata', () => engine.seek(at), { once: true })
     if (resume) void engine.play()
