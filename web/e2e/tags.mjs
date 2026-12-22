@@ -90,7 +90,7 @@ await step('file names', async () => {
   await pick(0)
   await field('ALBUM').fill('范特西 (Remaster)')
   // a row whose album differs from the first of the most common says so
-  await expect(page.locator('.te-row[data-row="1"] small em')).toHaveText('专辑: 范特西')
+  await expect(page.locator('.te-row[data-row="1"] .te-file em')).toHaveText('专辑: 范特西')
   await expect(bar).toContainText('2 个文件')
   await write('のぶなが', '范特西 (Remaster)')
   const tags = await tagsOf('1-01 简单爱.wav')

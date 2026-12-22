@@ -102,7 +102,7 @@ export function Inspector({
           <span className="te-nopic" title={t('tags.details.noCover')} />
         )}
         <div>
-          <strong>{one ? show(tagsOf(one).TITLE) || one.name : whole ? t('tags.scope.all') : t('tags.scope.many', { count: files.length })}</strong>
+          <strong title={one?.name}>{one ? show(tagsOf(one).TITLE) || one.name : whole ? t('tags.scope.all') : t('tags.scope.many', { count: files.length })}</strong>
           <small>{one ? techOf(one) : whole ? t('tags.scope.hint', { count: files.length }) : t('tags.scope.manyHint')}</small>
         </div>
         {!whole && (

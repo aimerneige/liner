@@ -327,16 +327,16 @@ const Row = memo(function Row({ index, file, edits, preview, selected, editing, 
       </span>
       <span role="gridcell" className="te-main">
         {cell('TITLE')}
-        <small className={file.error ? 'te-error' : ''} title={file.error ?? file.name}>
-          {file.error ?? file.name}
-          {odd && <em>{odd}</em>}
-        </small>
       </span>
       <span role="gridcell" className="te-artist">
         {cell('ARTIST')}
       </span>
       <span role="gridcell" className="te-dur">
         {fmtTime(file.duration)}
+      </span>
+      <span role="gridcell" className={'te-file' + (file.error ? ' te-error' : '')}>
+        {file.error ? `${file.name}: ${file.error}` : file.name}
+        {odd && <em>{odd}</em>}
       </span>
     </motion.div>
   )

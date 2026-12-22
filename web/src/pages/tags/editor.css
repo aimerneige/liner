@@ -2,6 +2,9 @@
    of them. Flat; edited values take the accent, doubtful ones the warning colour. */
 .page.te-page {
   --te-gap: 22px;
+  /* wider windows give names more room on both sides, too */
+  --te-left: clamp(220px, 16vw, 330px);
+  --te-side: clamp(300px, 21vw, 420px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -46,6 +49,11 @@
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
+/* a long folder name gives way before the way back up does */
+.te-crumbs button:not(.cur) {
+  flex-shrink: 0;
+  max-width: 220px;
+}
 .te-crumbs button:hover {
   background: var(--panel-2);
   color: var(--text);
@@ -58,12 +66,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 228px minmax(0, 1fr) 316px;
+  grid-template-columns: var(--te-left) minmax(0, 1fr) var(--te-side);
   gap: var(--te-gap);
 }
 /* a folder of folders has nothing to edit */
 .te-body:not(:has(.te-right)) {
-  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-columns: var(--te-left) minmax(0, 1fr);
 }
 /* room for the bar with what is not written yet */
 .te-sheet,
@@ -247,6 +255,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.te-folder span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .te-folder small {
   font-size: 11.5px;
   color: var(--text-3);
@@ -261,7 +273,7 @@
 }
 .te-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px;
   margin-bottom: 20px;
 }
@@ -288,9 +300,8 @@
   color: var(--accent-fg);
 }
 .te-tile span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- the folder as an album ---------- */
@@ -418,9 +429,10 @@
   display: grid;
   grid-template-columns: 26px 46px minmax(0, 1.5fr) minmax(0, 1fr) 46px;
   align-items: center;
-  gap: 8px;
+  align-content: center;
+  gap: 1px 8px;
   min-height: 48px;
-  padding: 0 10px 0 8px;
+  padding: 6px 10px 6px 8px;
   border-radius: 10px;
   cursor: default;
 }
@@ -481,23 +493,30 @@
 .te-no {
   min-width: 0;
 }
-.te-main {
-  display: grid;
+.te-tick,
+.te-no {
+  grid-row: 1 / span 2;
 }
-.te-main small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
+/* file names are long: a line of their own as wide as the row, and never cut */
+.te-file {
+  grid-column: 3 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text-3);
 }
-.te-main small.te-error {
+.te-file.te-error {
   color: var(--danger-text);
 }
-.te-main small em {
+.te-file em {
   margin-left: 10px;
   font-style: normal;
   color: var(--warn);
+}
+.te-main .te-roll > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .te-dur {
   font-size: 12.5px;
@@ -609,10 +628,11 @@
   min-width: 0;
 }
 .te-scope strong {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 14.5px;
 }
 .te-scope small {
@@ -932,7 +952,7 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  width: min(660px, calc(100% - 40px));
+  width: min(860px, calc(100% - 40px));
   max-height: calc(100% - 40px);
   margin: 0 auto;
   border-radius: 16px;
@@ -942,7 +962,8 @@
 }
 /* clear of the inspector, whose tools have their buttons at the bottom */
 .te-page:has(.te-right) .te-review {
-  right: 316px;
+  right: calc(var(--te-side) + 28px);
+  width: min(860px, calc(100% - var(--te-side) - 60px));
 }
 .te-review-bar {
   display: flex;
@@ -1024,9 +1045,7 @@
 .te-review-name span {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .te-review-file button {
   flex: none;
@@ -1176,7 +1195,7 @@
 /* ---------- narrower ---------- */
 @media (max-width: 1340px) {
   .te-body {
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) var(--te-side);
   }
   .te-body:not(:has(.te-right)) {
     grid-template-columns: minmax(0, 1fr);
@@ -1191,6 +1210,7 @@
   }
   .te-page:has(.te-right) .te-review {
     right: 0;
+    width: min(860px, calc(100% - 40px));
   }
   .te-page:has(.te-right.tool) .te-review {
     display: none;
@@ -1261,7 +1281,7 @@
   }
   .te-row {
     min-height: 56px;
-    padding: 0 2px;
+    padding: 7px 2px;
   }
   .te-row input[type='checkbox'] {
     width: 18px;
