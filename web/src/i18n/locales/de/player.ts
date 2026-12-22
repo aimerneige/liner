@@ -8,7 +8,7 @@ export const player = {
     prev: 'Zurück',
     next: 'Weiter',
     repeat: 'Wiederholmodus',
-    queue: 'Warteschlange',
+    queue: 'Titelliste',
     progress: 'Wiedergabefortschritt',
     mute: 'Stumm',
     volume: 'Lautstärke',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'Der Browser gibt über den Systemmixer (geteilter Modus) aus und kann das Gerät nicht exklusiv nutzen, daher ist die Ausgabe nicht bitgenau.',
   },
   queue: {
-    title: 'Warteschlange',
+    title: 'Titelliste',
     count: '{count} Titel',
-    clear: 'Leeren',
-    empty: 'Die Warteschlange ist leer',
-    playedNext: '{count} als Nächstes eingereiht',
-    enqueued: '{count} zur Warteschlange hinzugefügt',
     playError: '„{title}“ konnte nicht abgespielt werden',
   },
   trackList: {

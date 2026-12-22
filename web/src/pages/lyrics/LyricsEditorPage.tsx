@@ -13,6 +13,7 @@ import { canTranslateLyrics, lineAlignedLRC, translateLines, translationPrompt }
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
 import { TRANSLATION_LANGS, langName, translationKey, translationName } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
+import { playAlbum } from '../../components/AlbumCard'
 import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
 import './lyrics.css'
@@ -77,7 +78,7 @@ export default function LyricsEditorPage() {
   const play = () => {
     const P = usePlayer.getState()
     if (P.current()?.id === songId) P.toggle()
-    else if (song) P.playList([song])
+    else if (song) void playAlbum(song.albumId, { from: song })
   }
 
   if (error) return <div className="page"><div className="empty">{error}</div></div>

@@ -8,7 +8,7 @@ export const player = {
     prev: '이전 곡',
     next: '다음 곡',
     repeat: '반복 모드',
-    queue: '재생 대기열',
+    queue: '트랙 목록',
     progress: '재생 진행률',
     mute: '음소거',
     volume: '볼륨',
@@ -39,12 +39,8 @@ export const player = {
     mixer: '브라우저는 시스템 믹서(공유 모드)를 거쳐 출력하며 장치를 독점할 수 없으므로 비트 퍼펙트 출력이 아닙니다.',
   },
   queue: {
-    title: '재생 대기열',
+    title: '트랙 목록',
     count: '{count}곡',
-    clear: '비우기',
-    empty: '대기열이 비어 있습니다',
-    playedNext: '{count}곡을 다음에 재생하도록 추가했습니다',
-    enqueued: '{count}곡을 대기열에 추가했습니다',
     playError: '"{title}" 재생 실패',
   },
   trackList: {

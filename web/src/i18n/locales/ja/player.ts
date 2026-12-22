@@ -8,7 +8,7 @@ export const player = {
     prev: '前の曲',
     next: '次の曲',
     repeat: 'リピートモード',
-    queue: '再生キュー',
+    queue: 'トラックリスト',
     progress: '再生位置',
     mute: 'ミュート',
     volume: '音量',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'ブラウザはシステムのミキサー（共有モード）を通して出力し、デバイスを占有できないため、ビットパーフェクトではありません。',
   },
   queue: {
-    title: '再生キュー',
+    title: 'トラックリスト',
     count: '{count} 曲',
-    clear: 'クリア',
-    empty: 'キューは空です',
-    playedNext: '{count} 曲を次に再生するよう追加しました',
-    enqueued: '{count} 曲をキューに追加しました',
     playError: '「{title}」を再生できませんでした',
   },
   trackList: {

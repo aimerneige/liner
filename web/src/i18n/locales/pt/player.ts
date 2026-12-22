@@ -8,7 +8,7 @@ export const player = {
     prev: 'Anterior',
     next: 'Próxima',
     repeat: 'Modo de repetição',
-    queue: 'Fila de reprodução',
+    queue: 'Lista de faixas',
     progress: 'Progresso da reprodução',
     mute: 'Silenciar',
     volume: 'Volume',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'O navegador toca pelo mixer do sistema (modo compartilhado) e não pode usar o dispositivo com exclusividade, então a saída não é bit-perfect.',
   },
   queue: {
-    title: 'Fila de reprodução',
+    title: 'Lista de faixas',
     count: '{count} faixas',
-    clear: 'Limpar',
-    empty: 'A fila está vazia',
-    playedNext: '{count} na fila para tocar em seguida',
-    enqueued: '{count} adicionadas à fila',
     playError: 'Não foi possível tocar “{title}”',
   },
   trackList: {

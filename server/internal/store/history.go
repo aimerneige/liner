@@ -83,7 +83,7 @@ const (
 	PlaySourceInspector = "inspector" // the 360° view
 	PlaySourceArtist    = "artist"
 	PlaySourceSearch    = "search"
-	PlaySourceQueue     = "queue" // added with "play next" or "add to queue"
+	PlaySourceQueue     = "queue" // added by hand, in versions that could; kept for their history
 	PlaySourceRestored  = "restored"
 	PlaySourceStats     = "stats" // the statistics page
 )

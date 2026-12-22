@@ -8,7 +8,7 @@ export const player = {
     prev: 'Previous',
     next: 'Next',
     repeat: 'Repeat mode',
-    queue: 'Play queue',
+    queue: 'Track list',
     progress: 'Playback progress',
     mute: 'Mute',
     volume: 'Volume',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'The browser plays through the system mixer (shared mode) and cannot take the device exclusively, so the output is not bit-perfect.',
   },
   queue: {
-    title: 'Play Queue',
+    title: 'Track list',
     count: '{count} tracks',
-    clear: 'Clear',
-    empty: 'Queue is empty',
-    playedNext: 'Queued {count} to play next',
-    enqueued: 'Added {count} to queue',
     playError: 'Could not play "{title}"',
   },
   trackList: {

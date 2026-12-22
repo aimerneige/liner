@@ -6,7 +6,7 @@ export const player = {
     prev: '上一首',
     next: '下一首',
     repeat: '循环模式',
-    queue: '播放队列',
+    queue: '曲目列表',
     progress: '播放进度',
     mute: '静音',
     volume: '音量',
@@ -37,12 +37,8 @@ export const player = {
     mixer: '浏览器经系统混音器输出（共享模式），无法独占声卡，因此不是逐位一致（bit-perfect）的输出。',
   },
   queue: {
-    title: '播放队列',
+    title: '曲目列表',
     count: '{count} 首',
-    clear: '清空',
-    empty: '队列是空的',
-    playedNext: '已插播 {count} 首',
-    enqueued: '已加入队列 {count} 首',
     playError: '无法播放「{title}」',
   },
   trackList: {

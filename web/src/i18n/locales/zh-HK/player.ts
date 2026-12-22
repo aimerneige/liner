@@ -8,7 +8,7 @@ export const player = {
     prev: '上一首',
     next: '下一首',
     repeat: '循環播放模式',
-    queue: '播放佇列',
+    queue: '曲目列表',
     progress: '播放進度',
     mute: '靜音',
     volume: '音量',
@@ -39,12 +39,8 @@ export const player = {
     mixer: '瀏覽器經系統混音器輸出（共享模式），無法獨佔音效卡，因此不是逐位元一致（bit-perfect）的輸出。',
   },
   queue: {
-    title: '播放佇列',
+    title: '曲目列表',
     count: '{count} 首',
-    clear: '清空',
-    empty: '佇列是空的',
-    playedNext: '已插播 {count} 首',
-    enqueued: '已將 {count} 首加入佇列',
     playError: '無法播放「{title}」',
   },
   trackList: {

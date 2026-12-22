@@ -129,8 +129,6 @@ export const library = {
     stats: '{songs} 首 · {duration}',
     discCount: '{count} 张碟',
     star: '收藏',
-    playNext: '下一首播放',
-    enqueue: '加入队列',
     linerNotes: 'Liner notes',
     editTitle: '编辑唱片',
     noEditPermission: '没有编辑这张唱片的权限',

@@ -49,8 +49,8 @@ await step('playing', async () => {
   expect(text, '音量 100%')
   if (text.includes('开始播放后可知')) throw new Error('output rate still unknown while playing')
   await shot('chain-lossless')
-  // the queue and the path share the space above the bar
-  await page.getByRole('button', { name: '播放队列' }).click()
+  // the track list and the path share the space above the bar
+  await page.getByRole('button', { name: '曲目列表' }).click()
   await page.locator('.chain-panel').waitFor({ state: 'detached' })
   await page.locator('.queue').waitFor()
   await page.keyboard.press('Escape')

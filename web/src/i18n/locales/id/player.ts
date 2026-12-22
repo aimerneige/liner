@@ -8,7 +8,7 @@ export const player = {
     prev: 'Sebelumnya',
     next: 'Berikutnya',
     repeat: 'Mode ulang',
-    queue: 'Antrean putar',
+    queue: 'Daftar trek',
     progress: 'Progres pemutaran',
     mute: 'Bisukan',
     volume: 'Volume',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'Browser memutar melalui mixer sistem (mode bersama) dan tidak dapat memakai perangkat secara eksklusif, jadi keluarannya tidak bit-perfect.',
   },
   queue: {
-    title: 'Antrean Putar',
+    title: 'Daftar trek',
     count: '{count} trek',
-    clear: 'Bersihkan',
-    empty: 'Antrean kosong',
-    playedNext: '{count} diantrekan untuk diputar berikutnya',
-    enqueued: '{count} ditambahkan ke antrean',
     playError: 'Tidak dapat memutar “{title}”',
   },
   trackList: {

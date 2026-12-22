@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs}곡 · {duration}',
     discCount: '디스크 {count}장',
     star: '즐겨찾기',
-    playNext: '다음에 재생',
-    enqueue: '대기열에 추가',
     linerNotes: '라이너 노츠',
     editTitle: '앨범 편집',
     noEditPermission: '이 앨범을 편집할 권한이 없습니다',

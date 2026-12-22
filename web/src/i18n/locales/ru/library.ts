@@ -131,8 +131,6 @@ export const library = {
     stats: 'Треков: {songs} · {duration}',
     discCount: 'Дисков: {count}',
     star: 'В избранное',
-    playNext: 'Играть следующим',
-    enqueue: 'В очередь',
     linerNotes: 'Примечания к альбому',
     editTitle: 'Изменить альбом',
     noEditPermission: 'У вас нет прав на изменение этого альбома',

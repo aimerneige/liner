@@ -1,7 +1,7 @@
 import { SongActions } from './SongActions'
 import { useMobile } from '../lib/mobile'
 import { motion } from 'motion/react'
-import { AudioLines, ListPlus, ListStart, MicVocal, SquarePen } from 'lucide-react'
+import { AudioLines, MicVocal, SquarePen } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { AlbumDetail, Song } from '../api/client'
 import { useT } from '../i18n'
@@ -77,28 +77,8 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                     <MicVocal size={13} />
                   </span>
                 )}
-                {!mobile && <span className="track-acts">
-                  <button
-                    className="icon-btn sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      P.playNext([s])
-                    }}
-                    aria-label={t('library.album.playNext')}
-                  >
-                    <ListStart size={15} />
-                  </button>
-                  <button
-                    className="icon-btn sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      P.enqueue([s])
-                    }}
-                    aria-label={t('library.album.enqueue')}
-                  >
-                    <ListPlus size={15} />
-                  </button>
-                  {album.canEdit && (
+                {!mobile && album.canEdit && (
+                  <span className="track-acts">
                     <button
                       className="icon-btn sm"
                       onClick={(e) => {
@@ -110,8 +90,8 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
                     >
                       <SquarePen size={15} />
                     </button>
-                  )}
-                </span>}
+                  </span>
+                )}
                 <span className="track-dur">{fmtTime(s.duration)}</span>
                 {mobile && <SongActions song={s} canEdit={album.canEdit} />}
               </motion.div>

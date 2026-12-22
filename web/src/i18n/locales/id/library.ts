@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs} trek · {duration}',
     discCount: '{count} disk',
     star: 'Beri bintang',
-    playNext: 'Putar berikutnya',
-    enqueue: 'Tambah ke antrean',
     linerNotes: 'Catatan album',
     editTitle: 'Edit Album',
     noEditPermission: 'Anda tidak punya izin untuk mengedit album ini',

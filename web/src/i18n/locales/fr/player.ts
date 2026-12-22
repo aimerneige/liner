@@ -8,7 +8,7 @@ export const player = {
     prev: 'Précédent',
     next: 'Suivant',
     repeat: 'Mode de répétition',
-    queue: 'File d’attente',
+    queue: 'Liste des titres',
     progress: 'Progression de la lecture',
     mute: 'Couper le son',
     volume: 'Volume',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'Le navigateur sort par le mixeur du système (mode partagé) et ne peut pas prendre le périphérique en exclusivité : la sortie n’est donc pas bit-perfect.',
   },
   queue: {
-    title: 'File d’attente',
+    title: 'Liste des titres',
     count: '{count} titres',
-    clear: 'Vider',
-    empty: 'La file d’attente est vide',
-    playedNext: '{count} à lire ensuite',
-    enqueued: '{count} ajoutés à la file d’attente',
     playError: 'Impossible de lire « {title} »',
   },
   trackList: {

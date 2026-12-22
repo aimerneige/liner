@@ -8,7 +8,7 @@ export const player = {
     prev: 'ก่อนหน้า',
     next: 'ถัดไป',
     repeat: 'โหมดเล่นซ้ำ',
-    queue: 'คิวเล่น',
+    queue: 'รายการเพลง',
     progress: 'ความคืบหน้าการเล่น',
     mute: 'ปิดเสียง',
     volume: 'ระดับเสียง',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'เบราว์เซอร์เล่นผ่านมิกเซอร์ของระบบ (โหมดแชร์) และใช้อุปกรณ์แบบเอกสิทธิ์ไม่ได้ เอาต์พุตจึงไม่ใช่ bit-perfect',
   },
   queue: {
-    title: 'คิวเล่น',
+    title: 'รายการเพลง',
     count: '{count} เพลง',
-    clear: 'ล้าง',
-    empty: 'คิวว่าง',
-    playedNext: 'เพิ่ม {count} เพลงให้เล่นถัดไป',
-    enqueued: 'เพิ่ม {count} เพลงลงคิว',
     playError: 'เล่น “{title}” ไม่ได้',
   },
   trackList: {

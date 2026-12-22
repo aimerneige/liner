@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { Play } from 'lucide-react'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, sized, type Album } from '../api/client'
+import { api, sized, type Album, type Song } from '../api/client'
 import { recordableLabel } from '../packaging/liner'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
@@ -14,13 +14,21 @@ import { Cover } from './Cover'
 import { DigitalMark } from './DigitalMark'
 import { Disc } from './Disc'
 
-export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource }) {
+let asked = 0
+
+/** Play an album, from the given song if there is one. */
+export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource; from?: Song }) {
+  const ask = ++asked
   try {
     const d = await api.album(id)
+    if (ask !== asked) return // another one was picked meanwhile
     const songs = d.discs.flatMap((x) => x.tracks)
-    usePlayer.getState().playList(songs, 0, opts)
+    const from = opts?.from
+    const at = from ? songs.findIndex((s) => s.id === from.id) : 0
+    if (from && at < 0) usePlayer.getState().playList([from], 0, opts)
+    else usePlayer.getState().playList(songs, at, opts)
   } catch (e) {
-    toast((e as Error).message, 'error')
+    if (ask === asked) toast((e as Error).message, 'error')
   }
 }
 

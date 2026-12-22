@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs} 曲 · {duration}',
     discCount: '{count} 枚組',
     star: 'お気に入り',
-    playNext: '次に再生',
-    enqueue: 'キューに追加',
     linerNotes: 'ライナーノーツ',
     editTitle: 'アルバムを編集',
     noEditPermission: 'このアルバムを編集する権限がありません',

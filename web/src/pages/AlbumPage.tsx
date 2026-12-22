@@ -1,9 +1,8 @@
 import { MobileBack } from '../components/MobileNavigation'
 import { MobileSheet } from '../components/MobileSheet'
-import { QueueActions } from '../components/SongActions'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, FileText, Gift, Heart, Pause, ListPlus, ListStart, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
+import { Archive, BookOpen, Ellipsis, FileText, Gift, Heart, Pause, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
@@ -133,7 +132,6 @@ export default function AlbumPage() {
           <AnimatePresence>
           {more && album && (
             <MobileSheet title={album.name} onClose={close}>
-              <QueueActions songs={songs} onClose={close} />
               <button className="sheet-action" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
                 <Archive />
                 {t('library.album.viewInCabinet')}
@@ -269,35 +267,15 @@ export default function AlbumPage() {
                     </Pop>
                   </button>
                 )}
-                {!mobile && (
-                  <>
-                    <button
-                      className="icon-btn"
-                      onClick={() => P.playNext(songs)}
-                      disabled={!songs.length}
-                      aria-label={t('library.album.playNext')}
-                    >
-                      <ListStart size={18} />
+                {!mobile && album?.canEdit && (
+                  <span className="album-tools">
+                    <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
+                      <FileText size={15} /> {t('lyrics.album.button')}
                     </button>
-                    <button
-                      className="icon-btn"
-                      onClick={() => P.enqueue(songs)}
-                      disabled={!songs.length}
-                      aria-label={t('library.album.enqueue')}
-                    >
-                      <ListPlus size={18} />
+                    <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
+                      <Pencil size={15} /> {t('common.actions.edit')}
                     </button>
-                    {album?.canEdit && (
-                      <span className="album-tools">
-                        <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
-                          <FileText size={15} /> {t('lyrics.album.button')}
-                        </button>
-                        <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
-                          <Pencil size={15} /> {t('common.actions.edit')}
-                        </button>
-                      </span>
-                    )}
-                  </>
+                  </span>
                 )}
               </div>
             </motion.div>

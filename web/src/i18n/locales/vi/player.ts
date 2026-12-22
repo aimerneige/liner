@@ -8,7 +8,7 @@ export const player = {
     prev: 'Bài trước',
     next: 'Bài tiếp',
     repeat: 'Chế độ lặp lại',
-    queue: 'Hàng chờ phát',
+    queue: 'Danh sách bài hát',
     progress: 'Tiến độ phát',
     mute: 'Tắt tiếng',
     volume: 'Âm lượng',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'Trình duyệt phát qua bộ trộn của hệ thống (chế độ chia sẻ) và không thể độc chiếm thiết bị, nên đầu ra không bit-perfect.',
   },
   queue: {
-    title: 'Hàng chờ phát',
+    title: 'Danh sách bài hát',
     count: '{count} bài',
-    clear: 'Xóa trống',
-    empty: 'Hàng chờ đang trống',
-    playedNext: 'Đã xếp {count} bài phát tiếp theo',
-    enqueued: 'Đã thêm {count} bài vào hàng chờ',
     playError: 'Không thể phát “{title}”',
   },
   trackList: {

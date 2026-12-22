@@ -29,6 +29,7 @@ let gating = false
 export type LyricsStatus = 'idle' | 'loading' | 'ready' | 'none' | 'error'
 
 interface PlayerState {
+  /** what plays: the songs of the album (or albums) last started, never put together by hand */
   queue: Song[]
   /** original order when shuffle is on */
   unshuffled: Song[] | null
@@ -58,8 +59,6 @@ interface PlayerState {
 
   current: () => Song | undefined
   playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean; source?: PlaySource }) => void
-  playNext: (songs: Song[]) => void
-  enqueue: (songs: Song[]) => void
   jump: (i: number) => void
   next: (auto?: boolean) => void
   prev: () => void
@@ -68,7 +67,6 @@ interface PlayerState {
   setVolume: (v: number) => void
   toggleShuffle: () => void
   cycleRepeat: () => void
-  removeAt: (i: number) => void
   clear: () => void
   /** stop at the start and take the disc out of the deck, keeping the queue */
   eject: () => void
@@ -104,8 +102,6 @@ let accAbort: AbortController | null = null
 let scrobbled = false
 let listened = 0
 let resumeAt = 0
-/** songs put in the queue by hand, which the history says came from the queue */
-const queued = new WeakSet<Song>()
 
 export const usePlayer = create<PlayerState>((set, get) => {
   const init = persisted()
@@ -249,21 +245,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
         queue = [first, ...shuffled(songs.filter((s) => s !== first))]
         index = 0
       }
-      set({ queue, index, unshuffled, source: opts?.source ?? 'queue' })
+      set({ queue, index, unshuffled, source: opts?.source ?? 'album' })
       load(true)
-    },
-    playNext(songs) {
-      const { queue, index } = get()
-      if (index < 0) return get().playList(songs)
-      songs.forEach((s) => queued.add(s))
-      set({ queue: [...queue.slice(0, index + 1), ...songs, ...queue.slice(index + 1)] })
-      toast(t('player.queue.playedNext', { count: songs.length }))
-    },
-    enqueue(songs) {
-      if (get().index < 0) return get().playList(songs)
-      songs.forEach((s) => queued.add(s))
-      set({ queue: [...get().queue, ...songs] })
-      toast(t('player.queue.enqueued', { count: songs.length }))
     },
     jump(i) {
       if (i < 0 || i >= get().queue.length) return
@@ -333,16 +316,6 @@ export const usePlayer = create<PlayerState>((set, get) => {
     cycleRepeat() {
       const order: Repeat[] = ['off', 'all', 'one']
       set({ repeat: order[(order.indexOf(get().repeat) + 1) % 3] })
-    },
-    removeAt(i) {
-      const { queue, index } = get()
-      if (i === index) {
-        const q = queue.filter((_, j) => j !== i)
-        set({ queue: q, index: Math.min(index, q.length - 1) })
-        load(get().playing)
-        return
-      }
-      set({ queue: queue.filter((_, j) => j !== i), index: i < index ? index - 1 : index })
     },
     clear() {
       endPlay('stopped')
@@ -448,8 +421,7 @@ a.addEventListener('error', () => {
 })
 const playContext = () => {
   const P = usePlayer.getState()
-  const s = P.current()
-  return { source: s && queued.has(s) ? ('queue' as const) : P.source, shuffle: !!P.unshuffled, repeat: P.repeat }
+  return { source: P.source, shuffle: !!P.unshuffled, repeat: P.repeat }
 }
 let lastT = 0
 a.addEventListener('timeupdate', () => {

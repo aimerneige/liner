@@ -168,6 +168,7 @@
   .track, .song-row { padding: 0 0 0 4px; gap: 8px; min-height: 58px; height: auto }
   .track-no { justify-content: center }
   .track-dur { min-width: auto; font-size: 12px }
+  .track-dur:last-child { padding-inline-end: 10px } /* no “…” button after it */
   .track-no, .track-dur { color: var(--text-2) }
   .track .song-actions, .song-row .song-actions { color: var(--text-2) }
   .track:not(.current):hover, .song-row:hover { background: none }
@@ -306,7 +307,6 @@
 .sheet-content .q-head { padding: 0 0 6px 8px; flex: none; flex-wrap: wrap }
 .sheet-content .q-head .btn { height: 44px; padding-inline: 6px }
 .sheet-content .q-item { padding: 8px 0 8px 8px; gap: 8px }
-.sheet-content .q-rm { opacity: 1; color: var(--text-2) }
 .sheet-content .q-list { overscroll-behavior: contain; padding: 4px 0 }
 @media (max-width: 374px) {
   .sort-button span { display: none }

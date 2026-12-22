@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs} tracks · {duration}',
     discCount: '{count} discs',
     star: 'Star',
-    playNext: 'Play next',
-    enqueue: 'Add to queue',
     linerNotes: 'Liner notes',
     editTitle: 'Edit Album',
     noEditPermission: 'You do not have permission to edit this album',

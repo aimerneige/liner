@@ -8,7 +8,7 @@ export const player = {
     prev: 'Anterior',
     next: 'Siguiente',
     repeat: 'Modo de repetición',
-    queue: 'Cola de reproducción',
+    queue: 'Lista de canciones',
     progress: 'Progreso de la reproducción',
     mute: 'Silenciar',
     volume: 'Volumen',
@@ -39,12 +39,8 @@ export const player = {
     mixer: 'El navegador sale por el mezclador del sistema (modo compartido) y no puede usar el dispositivo en exclusiva, así que la salida no es bit-perfect.',
   },
   queue: {
-    title: 'Cola de reproducción',
+    title: 'Lista de canciones',
     count: '{count} canciones',
-    clear: 'Vaciar',
-    empty: 'La cola está vacía',
-    playedNext: '{count} se reproducirán a continuación',
-    enqueued: '{count} añadidas a la cola',
     playError: 'No se pudo reproducir «{title}»',
   },
   trackList: {

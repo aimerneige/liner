@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs} เพลง · {duration}',
     discCount: '{count} แผ่น',
     star: 'ติดดาว',
-    playNext: 'เล่นถัดไป',
-    enqueue: 'เพิ่มลงคิว',
     linerNotes: 'บันทึกประกอบอัลบั้ม',
     editTitle: 'แก้ไขอัลบั้ม',
     noEditPermission: 'คุณไม่มีสิทธิ์แก้ไขอัลบั้มนี้',

@@ -131,8 +131,6 @@ export const library = {
     stats: '{songs} bài · {duration}',
     discCount: '{count} đĩa',
     star: 'Yêu thích',
-    playNext: 'Phát tiếp theo',
-    enqueue: 'Thêm vào hàng chờ',
     linerNotes: 'Ghi chú album (Liner notes)',
     editTitle: 'Chỉnh sửa album',
     noEditPermission: 'Bạn không có quyền chỉnh sửa album này',

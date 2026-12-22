@@ -78,21 +78,16 @@ afterEach(async () => {
 })
 
 describe('play queue', () => {
-  it('plays from the chosen song and puts songs next or last', async () => {
+  it('plays from the chosen song, and another list takes its place', () => {
     P().playList(songs('abc'), 1, { source: 'album' })
     expect([ids(), now(), P().playing, P().source]).toEqual(['abc', 'b', true, 'album'])
     expect(engine.audio.src).toContain('b')
-    await settled()
-    P().playNext(songs('xy'))
-    P().enqueue(songs('z'))
-    expect([ids(), now()]).toEqual(['abxycz', 'b'])
-  })
-
-  it('starts playing what is added to an empty queue', () => {
-    P().enqueue(songs('ab'))
-    expect([ids(), now(), P().playing]).toEqual(['ab', 'a', true])
-    P().playList([])
-    expect(ids()).toBe('ab')
+    P().playList(songs('xyz'), 2)
+    expect([ids(), now(), P().playing]).toEqual(['xyz', 'z', true])
+    P().playList([]) // nothing to play: go on
+    expect([ids(), now()]).toEqual(['xyz', 'z'])
+    P().clear()
+    expect([now(), P().playing, engine.audio.src]).toEqual([undefined, false, ''])
   })
 
   it('goes on at the end of a song as repeat says', () => {
@@ -129,18 +124,6 @@ describe('play queue', () => {
     expect(now()).toBe('a')
     P().prev()
     expect(now()).toBe('c')
-  })
-
-  it('keeps the song playing when others are removed, and moves on when it is', () => {
-    P().playList(songs('abcd'), 2)
-    P().removeAt(0)
-    expect([ids(), now()]).toEqual(['bcd', 'c'])
-    P().removeAt(2)
-    expect([ids(), now()]).toEqual(['bc', 'c'])
-    P().removeAt(1)
-    expect([ids(), now(), P().playing]).toEqual(['b', 'b', true])
-    P().removeAt(0)
-    expect([now(), P().playing, engine.audio.src]).toEqual([undefined, false, ''])
   })
 
   it('shuffles around the current song and puts the order back', async () => {

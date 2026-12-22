@@ -47,7 +47,7 @@ Outside React (Zustand stores, `toast()`, utilities):
 ```ts
 import { t } from '../i18n'
 
-toast(t('player.queue.enqueued', { count: songs.length }))
+toast(t('player.queue.playError', { title: song.title }))
 ```
 
 ## Maintenance Guide

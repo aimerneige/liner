@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { sized } from '../api/client'
 import { useT } from '../i18n'
@@ -7,6 +7,7 @@ import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Cover } from './Cover'
 
+/** The songs of the album being played, to jump to one of them. */
 export function QueuePanel({ onClose }: { onClose: () => void }) {
   const t = useT()
   const queue = usePlayer((s) => s.queue)
@@ -36,9 +37,6 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
         <strong>{t('player.queue.title')}</strong>
         <span className="faint">{t('player.queue.count', { count: queue.length })}</span>
         <span className="spacer" />
-        <button className="btn sm ghost" onClick={P.clear} disabled={!queue.length}>
-          <Trash2 size={14} /> {t('player.queue.clear')}
-        </button>
         <button className="icon-btn sm" onClick={onClose} aria-label={t('common.actions.close')}>
           <X size={16} />
         </button>
@@ -58,19 +56,9 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
             </div>
             {i === index && <Bars playing={playing} />}
             <span className="q-dur">{fmtTime(s.duration)}</span>
-            <button
-              className="icon-btn sm q-rm"
-              onClick={(e) => {
-                e.stopPropagation()
-                P.removeAt(i)
-              }}
-              aria-label={t('common.actions.remove')}
-            >
-              <X size={14} />
-            </button>
           </motion.div>
         ))}
-        {!queue.length && <div className="empty">{t('player.queue.empty')}</div>}
+        {!queue.length && <div className="empty">{t('player.nowPlaying.empty')}</div>}
       </div>
     </motion.aside>
   )

@@ -7,7 +7,7 @@
 import type { Song } from '../api/client'
 import { useUI } from '../store/ui'
 
-export type PlaySource = 'library' | 'album' | 'cabinet' | 'inspector' | 'artist' | 'search' | 'queue' | 'restored' | 'stats'
+export type PlaySource = 'library' | 'album' | 'cabinet' | 'inspector' | 'artist' | 'search' | 'restored' | 'stats'
 export type PlayEnd = 'finished' | 'skipped' | 'stopped' | 'closed' | 'error'
 export type LookKind = 'pull' | 'open' | 'booklet' | 'inspect' | 'obi' | 'slipcase'
 export type LookFrom = 'cabinet' | 'inspector' | 'album' | 'nowplaying'
