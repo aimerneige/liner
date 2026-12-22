@@ -375,6 +375,46 @@
 }
 .te-row.fill {
   border-bottom: 0;
+  padding-block: 7px 9px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.te-row.fill > .te-name {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-bottom: 4px;
+}
+.te-row.fill > .te-name > span {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+.te-row.fill .te-fill input {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.te-row.fill .te-fill input:focus {
+  border-color: var(--accent);
+}
+.te-name .te-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.te-name .te-act:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.te-act input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 .te-row > input[type='checkbox'] {
   width: 15px;
@@ -482,24 +522,15 @@
   border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent);
 }
 /* the box to tick stands over nothing */
-.te-row > input[data-col='TRACKNUMBER'],
-.te-renumber {
+.te-row > input[data-col='TRACKNUMBER'] {
   grid-column: 2;
+}
+.te-fill[data-field='DISCNUMBER'] {
+  grid-column: 3;
 }
 .te-fill {
   position: relative;
   min-width: 0;
-}
-.te-renumber {
-  display: grid;
-  place-items: center;
-  height: 28px;
-  border-radius: 5px;
-  background: var(--panel-2);
-  color: var(--text-2);
-}
-.te-renumber:hover {
-  color: var(--text);
 }
 /* what the songs have where they differ, while the field is in use */
 .te-choices {
@@ -1247,6 +1278,13 @@
   .te-row.fill > [data-field='DISCNUMBER'] {
     display: none;
   }
+  .te-row.fill > [data-field='TITLE'] {
+    grid-column: 2 / -1;
+  }
+  .te-name .te-act {
+    width: auto;
+    height: 34px;
+  }
   .te-row.fill > [data-field='ALBUMARTIST'] {
     grid-column: 2 / 4;
   }
@@ -1261,8 +1299,7 @@
     height: 19px;
   }
   .te-row > input[data-col],
-  .te-fill input,
-  .te-renumber {
+  .te-fill input {
     height: 40px;
     font-size: 16px;
   }

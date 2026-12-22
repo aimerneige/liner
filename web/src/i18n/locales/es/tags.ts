@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} canciones',
   emptyFolder: 'Esta carpeta está vacía.',
   tools: {
+    batch: 'Rellenar en bloque',
+    batchCount: 'Rellenar en bloque ({count})',
     encoding: 'Reparar texto ilegible',
     filename: 'Desde los nombres de archivo',
     reload: 'Volver a leer los archivos',

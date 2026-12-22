@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} เพลง',
   emptyFolder: 'โฟลเดอร์นี้ว่างเปล่า',
   tools: {
+    batch: 'กรอกพร้อมกัน',
+    batchCount: 'กรอกพร้อมกัน ({count})',
     encoding: 'แก้ตัวอักษรเพี้ยน',
     filename: 'ดึงจากชื่อไฟล์',
     reload: 'อ่านไฟล์ใหม่',

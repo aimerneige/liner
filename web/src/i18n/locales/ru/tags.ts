@@ -11,6 +11,8 @@ export const tags = {
   songCount: 'Песен: {count}',
   emptyFolder: 'Эта папка пуста.',
   tools: {
+    batch: 'Заполнить сразу',
+    batchCount: 'Заполнить сразу ({count})',
     encoding: 'Исправить кракозябры',
     filename: 'Из имён файлов',
     reload: 'Перечитать файлы',

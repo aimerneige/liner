@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} 首',
   emptyFolder: '這個資料夾是空的。',
   tools: {
+    batch: '批次填寫',
+    batchCount: '批次填寫（{count}）',
     encoding: '修復亂碼',
     filename: '從檔名擷取',
     reload: '重新讀取檔案',
@@ -27,8 +29,8 @@ export const tags = {
   removedValue: '（刪除）',
   apply: '套用',
   scope: {
-    fillAll: '統一填寫全部 {count} 首',
-    fillPicked: '統一填寫勾選的 {count} 首',
+    fillAll: '批次填寫全部 {count} 首',
+    fillPicked: '批次填寫勾選的 {count} 首',
     all: '整個資料夾',
     hint: '改動會套用到全部 {count} 首',
     many: '已選 {count} 首',

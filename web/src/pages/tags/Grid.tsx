@@ -61,6 +61,8 @@ export function Grid({ files, edits, preview, ticked, current, bad, mobile, land
   const common = useMemo(() => Object.fromEntries(SHARED.map((k) => [k, usual(files, tagsOf, k)])), [files, tagsOf])
   const targets = useMemo(() => (ticked.size ? files.filter((f) => ticked.has(f.path)) : files), [files, ticked])
 
+  const compilation = targets.filter((f) => show(tagsOf(f).COMPILATION) === '1').length
+
   // the handlers of the memoised rows read what is current
   const now = useRef({ files, targets, ticked, onTick, onCurrent, onMore })
   now.current = { files, targets, ticked, onTick, onCurrent, onMore }
@@ -165,16 +167,21 @@ export function Grid({ files, edits, preview, ticked, current, bad, mobile, land
                 <X size={14} />
               </button>
             )}
+            <button className="te-act" onClick={() => useDrafts.getState().edit(Object.fromEntries(targets.map((f, i) => [f.path, { TRACKNUMBER: [String(i + 1)] }])))}>
+              <ArrowDown01 size={14} /> {t('tags.renumber', { count: targets.length })}
+            </button>
+            <label className="te-act">
+              <input
+                type="checkbox"
+                checked={compilation === targets.length}
+                ref={(el) => {
+                  if (el) el.indeterminate = compilation > 0 && compilation < targets.length
+                }}
+                onChange={(e) => useDrafts.getState().edit(Object.fromEntries(targets.map((f) => [f.path, { COMPILATION: e.target.checked ? ['1'] : [] }])))}
+              />
+              {fieldName(t, 'COMPILATION')}
+            </label>
           </div>
-          <button
-            className="te-renumber"
-            tabIndex={-1}
-            aria-label={t('tags.renumber', { count: targets.length })}
-            title={t('tags.renumber', { count: targets.length })}
-            onClick={() => useDrafts.getState().edit(Object.fromEntries(targets.map((f, i) => [f.path, { TRACKNUMBER: [String(i + 1)] }])))}
-          >
-            <ArrowDown01 size={16} />
-          </button>
           {COLS.slice(1).map((k) => (
             <Fill key={k} col={k} files={targets} tagsOf={tagsOf} mobile={mobile} />
           ))}

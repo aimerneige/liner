@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} 曲',
   emptyFolder: 'このフォルダは空です。',
   tools: {
+    batch: '一括入力',
+    batchCount: '一括入力（{count}）',
     encoding: '文字化けを修復',
     filename: 'ファイル名から取得',
     reload: 'ファイルを読み直す',
@@ -27,8 +29,8 @@ export const tags = {
   removedValue: '（削除）',
   apply: '適用',
   scope: {
-    fillAll: '全 {count} 曲にまとめて入力',
-    fillPicked: 'チェックした {count} 曲にまとめて入力',
+    fillAll: '全 {count} 曲に一括入力',
+    fillPicked: 'チェックした {count} 曲に一括入力',
     all: 'フォルダ全体',
     hint: '変更は全 {count} 曲に適用されます',
     many: '{count} 曲を選択中',

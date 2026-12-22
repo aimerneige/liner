@@ -132,6 +132,9 @@ await step('typing by keyboard alone', async () => {
 let beforeWhole
 await step('all songs at once', async () => {
   beforeWhole = await tagsOf('1-02 双截棍.wav')
+  await tool('批量填写').click()
+  await expect(fill('ALBUM')).toBeFocused()
+  await page.locator('.te-row.fill .te-act input').check()
   await fill('ALBUMARTIST').fill('Various Artists')
   await expect(cell('ALBUMARTIST', 1)).toHaveValue('Various Artists')
   // values that differ are offered to make all the same
@@ -150,7 +153,7 @@ await step('all songs at once', async () => {
   await expect(bar).toHaveCount(0)
   await expect(cell('GENRE', 1)).toBeFocused()
   const tags = await tagsOf('1-02 双截棍.wav')
-  assert.deepEqual([tags.ALBUMARTIST, tags.ALBUM], [['Various Artists'], beforeWhole.ALBUM])
+  assert.deepEqual([tags.ALBUMARTIST, tags.COMPILATION, tags.ALBUM], [['Various Artists'], ['1'], beforeWhole.ALBUM])
 })
 
 await step('all tags of one song', async () => {

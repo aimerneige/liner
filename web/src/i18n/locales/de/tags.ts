@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} Titel',
   emptyFolder: 'Dieser Ordner ist leer.',
   tools: {
+    batch: 'Gemeinsam ausfüllen',
+    batchCount: 'Gemeinsam ausfüllen ({count})',
     encoding: 'Zeichensalat reparieren',
     filename: 'Aus Dateinamen',
     reload: 'Dateien neu einlesen',

@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count}곡',
   emptyFolder: '이 폴더는 비어 있습니다.',
   tools: {
+    batch: '일괄 입력',
+    batchCount: '일괄 입력 ({count})',
     encoding: '깨진 글자 복구',
     filename: '파일 이름에서 가져오기',
     reload: '파일 다시 읽기',

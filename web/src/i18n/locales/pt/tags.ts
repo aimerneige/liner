@@ -11,6 +11,8 @@ export const tags = {
   songCount: '{count} músicas',
   emptyFolder: 'Esta pasta está vazia.',
   tools: {
+    batch: 'Preencher em lote',
+    batchCount: 'Preencher em lote ({count})',
     encoding: 'Corrigir texto ilegível',
     filename: 'Dos nomes de arquivo',
     reload: 'Ler os arquivos de novo',

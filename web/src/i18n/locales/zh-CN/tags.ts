@@ -9,6 +9,8 @@ export const tags = {
   songCount: '{count} 首',
   emptyFolder: '这个文件夹是空的。',
   tools: {
+    batch: '批量填写',
+    batchCount: '批量填写（{count}）',
     encoding: '修复乱码',
     filename: '从文件名提取',
     reload: '重新读取文件',
@@ -25,8 +27,8 @@ export const tags = {
   removedValue: '（删除）',
   apply: '应用',
   scope: {
-    fillAll: '统一填写全部 {count} 首',
-    fillPicked: '统一填写勾选的 {count} 首',
+    fillAll: '批量填写全部 {count} 首',
+    fillPicked: '批量填写勾选的 {count} 首',
     all: '整个文件夹',
     hint: '改动会用到全部 {count} 首',
     many: '已选 {count} 首',
