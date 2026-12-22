@@ -39,32 +39,42 @@ export function bookletThicknessMm(thicknessMm: number, pages: number) {
   return Math.max(Math.min(.35, slotMm * .6), Math.min(slotMm * .94, pages / 2 * .14))
 }
 
-/** From the fixed spine (or the crease of a paper case) to the axis of the flip trays. The pins of the lid are elsewhere. */
-export const FLIP_AXIS_MM = 1.25
-
 /**
- * Flip trays in mm, depths measured from the middle of the case to the front.
- * They fill the room between the lid tabs and the back card (or the odd disc in
- * the base). One axis serves them all: half way between the front of the first
- * tray and the raised spine, so that turned trays come to lie on that spine,
- * one on top of the other.
+ * Flip trays and the raised spine they hang on, in mm: x from the left edge of
+ * the case, depths from its front. The axis runs inside that spine, just under
+ * its top and close to its inner edge. Each tray reaches it with an arm at
+ * either end, through a slot in the spine (EP 0923079, figs. 5 to 14). A turned
+ * tray therefore comes to lie on top of the spine, and one axis serves them all:
+ * the further back a tray, the higher it ends up on the pile.
  */
-export function flipTrayProfile(thicknessMm: number, trays: number, baseDisc: boolean) {
+export function flipTrayProfile(thicknessMm: number, trays: number, baseDisc: boolean, paper = false) {
   const { rimMm, slotMm, tabMm } = lidProfile(thicknessMm)
-  const half = thicknessMm / 2
-  const front = half - rimMm - slotMm - tabMm - .15
-  const floor = rimMm + .35 - half + (baseDisc ? Math.min(2.8, thicknessMm * .2) : 0)
-  const pitchMm = Math.min(4.3, (front - floor) / trays)
-  const trayMm = pitchMm * .94
-  const axisMm = (half + front) / 2 + .03
+  const scale = Math.min(1, thicknessMm / 10.4)
+  // the trays fill the room between the lid tabs and the back card, or the odd disc in the base
+  const frontMm = rimMm + slotMm + tabMm + .15
+  const floorMm = thicknessMm - rimMm - .35
+  const pitchMm = Math.min(4.3, (floorMm - (baseDisc ? Math.min(2.8, thicknessMm * .2) : 0) - frontMm) / trays)
+  // a paper case has no spine of plastic: there the trays bring a narrow one
+  const topMm = paper ? thicknessMm * .1 : 0
+  const leftMm = paper ? .5 : LID_WALL_MM
+  const edgeMm = paper ? 5.4 : TRAY_SPINE_MM - .4
+  const slope = paper ? .15 : Math.min(.303, 2.9 / (floorMm - topMm))
   return {
     pitchMm,
-    trayMm,
-    /** middle of the first tray; the others follow behind it */
-    firstMm: front - trayMm / 2,
-    axisMm,
-    /** the barrel stays clear of the front panel */
-    barrelMm: Math.min(.7, half - rimMm - axisMm - .02),
+    trayMm: pitchMm * .94,
+    /** depth of the front of the first tray; the others follow behind it */
+    frontMm,
+    floorMm,
+    scale,
+    axisX: edgeMm - 1.25 * scale,
+    axisDepth: Math.min(topMm + 1.8 * scale, (frontMm + topMm) / 2 - .1),
+    spine: {
+      leftMm,
+      topMm,
+      /** its top ends here, and the side towards the disc leans out by `slope` */
+      edgeMm,
+      slope,
+    },
   }
 }
 

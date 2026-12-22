@@ -3,14 +3,14 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type R
 import { DISPLAY_COPY, shelfCopy, sized } from '../api/client'
 import { useT } from '../i18n'
 import {
-  BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, FLIP_AXIS_MM, flipTrayProfile, getCaseSpec, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM,
+  BOOKLET_TAB_DIAMETER_MM, BOOKLET_TAB_OFFSET_MM, flipTrayProfile, getCaseSpec, LID_CLEARANCE_MM, LID_WALL_MM, lidProfile, TRAY_SPINE_MM,
 } from '../packaging/album'
 import type { CaseArt, ObiArt } from '../packaging/caseArt'
 import { layeredBackground, panelBackground } from '../packaging/sheets'
 import type { DiscArtwork, DiscFormat } from '../packaging/types'
 import { BookletTabs } from './BookletTabs'
 import { Disc } from './Disc'
-import { FixedKnuckles, FlipTray } from './FlipTray'
+import { FlipTray, HingeSpine, slottedTop } from './FlipTray'
 import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
 import { SpinePaper } from './SpinePaper'
 import { CenterHub, HubSeat, TrayRim, WellWall } from './TrayMoulding'
@@ -396,7 +396,8 @@ export function JewelCase({
   const discCount = Math.max(1, art.discLabels.length)
   const flipTrayCount = discCount > 1 ? Math.floor(discCount / 2) : 0
   const baseDiscIndex = discCount === 1 ? 0 : discCount % 2 ? discCount - 1 : undefined
-  const flip = flipTrayProfile(D / mm, Math.max(1, flipTrayCount), baseDiscIndex !== undefined)
+  const flip = flipTrayProfile(D / mm, Math.max(1, flipTrayCount), baseDiscIndex !== undefined, !art.hasHinge)
+  const spineLength = art.heightMm - 2 * baseInsetMm
   // closing the lid turns every tray back first
   const page = open ? Math.ceil(Math.min(discIndex, discCount - 1) / 2) : 0
   const isHidden = (i: number) => (Array.isArray(hiddenDisc) ? hiddenDisc.includes(i) : hiddenDisc === i)
@@ -483,9 +484,8 @@ export function JewelCase({
     '--hinge': `${hingeWidth}px`,
     '--book-seat': art.bookletSeat,
     '--mm': `${mm}px`,
-    '--axis-x': `${hingeWidth + FLIP_AXIS_MM * mm}px`,
-    '--axis-z': `${flip.axisMm * mm}px`,
-    '--barrel-r': `${flip.barrelMm * mm}px`,
+    '--axis-x': `${flip.axisX * mm}px`,
+    '--axis-z': `${D / 2 - flip.axisDepth * mm}px`,
     '--paper': `${art.spinePaper * 100}%`,
     '--paper-w': `${D * art.spinePaper}px`,
     '--case-scale': targetScale,
@@ -657,14 +657,11 @@ export function JewelCase({
               <FlipTray
                 key={i}
                 index={i}
-                count={flipTrayCount}
+                profile={flip}
                 turned={i < page}
-                depth={flip.firstMm - flip.pitchMm * i}
-                axis={flip.axisMm}
-                thickness={flip.trayMm}
-                gap={FLIP_AXIS_MM + flip.barrelMm}
+                left={hingeWidth / mm}
                 width={art.widthMm - hingeWidth / mm}
-                height={art.heightMm - 2 * baseInsetMm}
+                height={spineLength}
                 play={art.hasPlasticShell ? foldInsetMm * 1.2 : 1.5}
                 angle={art.hasPlasticShell ? -178 : -172}
                 delay={turnDelay(i)}
@@ -683,13 +680,17 @@ export function JewelCase({
               />
             )
           })}
-          {flipTrayCount > 0 && art.hasHinge && <FixedKnuckles length={art.heightMm - 2 * baseInsetMm} />}
 
-          {/* The raised spine stays with the tray. Its return wall drops to the well. */}
+          {/* The raised spine stays with the tray. Its return wall drops to the well, or leans towards the flip trays. */}
+          {flipTrayCount > 0 && <HingeSpine profile={flip} trays={flipTrayCount} length={spineLength} paper={!art.hasHinge} />}
           {art.hasHinge && (
             <>
-              <div className="jc-face jc-hinge" data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'} />
-              <i className="jc-spine-wall" aria-hidden="true" />
+              <div
+                className="jc-face jc-hinge"
+                data-mesh={art.trayType === 'solid' ? 'ribbedSpine' : 'smoothSpine'}
+                style={flipTrayCount ? { clipPath: slottedTop(flip, spineLength, flipTrayCount) } : undefined}
+              />
+              {!flipTrayCount && <i className="jc-spine-wall" aria-hidden="true" />}
               <i className="jc-end-wall" aria-hidden="true" />
             </>
           )}

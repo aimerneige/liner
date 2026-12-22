@@ -944,53 +944,88 @@
 }
 /* The lid swings on its own pins, near the outer edge of the case. */
 .jc-pivot { transform-origin: var(--pivot-x) center var(--pivot-z) }
-/* The trays swing on a barrel along the inner edge of the fixed spine. */
+/* The trays swing on pins inside the raised spine, by an arm at either end. */
 .jc-leaf { transform-origin: var(--axis-x) center var(--axis-z) }
-.jc-barrel {
+/* Drawn from the side: x along the case, y into it, and the plate as thick as
+   the arm is wide along the hinge. */
+.jc-arm, .jc-hinge-spine {
+  /* Chrome cuts planes that cross along those painted first. Small parts come
+     last, or every large panel is cut to pieces by them. */
+  z-index: 1;
+  pointer-events: none;
+}
+.jc-arm {
   position: absolute;
-  inset-block: 0;
-  left: var(--axis-x);
+  left: 0;
   width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: translateZ(calc(var(--D) / 2)) rotateX(-90deg);
   transform-style: preserve-3d;
-  transform: translateZ(var(--axis-z));
 }
-.jc-barrel.fixed { inset-block: var(--base-inset) }
-.jc-barrel > i {
-  /* six flat sides; 2 tan(30deg) = 1.1547 */
-  --side: calc(var(--barrel-r) * 1.1547);
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--side) / -2);
-  /* a hair wider, so that no gap opens between two sides */
-  width: calc(var(--side) + .3px);
-  transform: rotateY(var(--turn)) translateZ(var(--barrel-r));
-  backface-visibility: hidden;
-  --knuckle: color-mix(in srgb, #f4fdff calc(var(--lit) * 78%), #12283a60);
-  background: var(--knuckles);
+.jc-arm > * { position: absolute; transform-origin: 0 0 }
+.jc-arm > svg { overflow: visible }
+.jc-arm-face {
+  fill: color-mix(in srgb, #dff1f94d, var(--tray-plastic));
+  stroke: #f3fcff;
+  stroke-opacity: .7;
+  stroke-width: .14;
 }
-.jc[data-tray-type='solid'] .jc-barrel > i { --knuckle: color-mix(in srgb, var(--tray-color), #fff calc(var(--lit) * 34%)) }
-/* what holds the fixed knuckles to the spine */
-.jc-barrel-web {
-  position: absolute;
-  inset-block: var(--base-inset);
-  left: var(--hinge);
-  width: calc(var(--axis-x) - var(--hinge));
-  transform: translateZ(var(--axis-z));
-  --knuckle: #cfe6f270;
-  background: var(--knuckles);
+.jc-arm-bore {
+  fill: #06121d;
+  fill-opacity: .45;
+  stroke: #f3fcff;
+  stroke-opacity: .8;
+  stroke-width: .14;
 }
-.jc[data-tray-type='solid'] .jc-barrel-web { --knuckle: color-mix(in srgb, var(--tray-color), #fff 12%) }
-/* From the panel up to the knuckles of this tray, outlined in the markup. */
-.jc-leaf-wall {
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--axis-x) + var(--barrel-r));
-  transform-origin: left;
-  transform: translateZ(calc(var(--leaf-z) - var(--leaf-d) / 2)) rotateY(-90deg);
+.jc-arm-edge {
   background:
-    linear-gradient(90deg, #f3fcffb0, #14283a5c 9%, #cfe4ee38 40%, #0d1e2d4d 72%, #f3fcff8c),
-    var(--tray-plastic);
+    linear-gradient(#fff6, transparent 22% 78%, #fff4),
+    color-mix(in srgb, #f4fdff calc(var(--lit) * 62%), #12283a4d);
 }
+.jc[data-tray-type='solid'] {
+  & .jc-arm-face { fill: color-mix(in srgb, var(--tray-color), #fff 6%); stroke-opacity: .25 }
+  & .jc-arm-edge { background: color-mix(in srgb, var(--tray-color), #fff calc(var(--lit) * 18%)) }
+}
+/* The side of the raised spine that leans towards the discs, and its slots. */
+.jc-hinge-spine {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: var(--base-inset);
+  transform-style: preserve-3d;
+}
+.jc-hinge-side {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform-origin: left;
+}
+.jc-hinge-top {
+  position: absolute;
+  inset-block: 0;
+  background: linear-gradient(90deg, #f3fcffa6, #14283a3d 12%, #cfe4ee2e 50%, #0d1e2d3d 88%, #f3fcff8c), var(--tray-plastic);
+}
+.jc-slot {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.jc-slot > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background: linear-gradient(#f3fcffb0, #0d1e2d66 14%, #0d1e2d38), var(--tray-plastic);
+}
+.jc-slot > .end { height: 100%; transform: rotateY(90deg); background: linear-gradient(90deg, #f3fcffb0, #0d1e2d66 14%, #0d1e2d38), var(--tray-plastic) }
+.jc-slot > .near { transform: rotateX(-90deg) }
+.jc-slot > .far { top: 100%; transform: rotateX(-90deg) }
+.jc-slot b {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #f7fdff, #9db6c4 55%, #3b5262);
+}
+.jc[data-tray-type='solid'] .jc-slot b { background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--tray-color), #fff 45%), var(--tray-color) 70%) }
 .jc-leaf-panel {
   position: absolute;
   inset: 0 0 0 var(--hinge);
@@ -1015,7 +1050,7 @@
   backface-visibility: hidden;
 }
 .jc-leaf-lip { transform: translateZ(var(--rim-depth)) }
-/* the outside of the lip */
+/* the outside of the lip, and the straight edge along the spine */
 .jc-leaf-edge {
   position: absolute;
   background: linear-gradient(90deg, #f6fdffb8, #1021306b 22%, #bcd5e22e 50%, #1021306b 78%, #f6fdffb8), var(--tray-plastic);
@@ -1024,6 +1059,12 @@
   inset: 0 var(--leaf-play) 0 auto;
   width: var(--leaf-d);
   transform: translateX(50%) rotateY(90deg);
+}
+.jc-leaf-edge.spine {
+  inset-block: 0;
+  left: var(--leaf-gap);
+  width: var(--leaf-d);
+  transform: translateX(-50%) rotateY(90deg);
 }
 .jc-leaf-edge:is(.top, .bottom) {
   left: var(--leaf-gap);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextDiscNo, withExtraDiscs, type Album, type AlbumDetail } from '../api/client'
-import { bookletThicknessMm, FLIP_AXIS_MM, flipTrayProfile, lidProfile } from './album'
+import { bookletThicknessMm, flipTrayProfile, lidProfile } from './album'
 import { caseArt, spineArt } from './caseArt'
 import { discTag, isSilentDisc, packAlbum, recordableLabel } from './liner'
 
@@ -64,16 +64,17 @@ describe('tray and spine material', () => {
     }
     expect(rimMm + slotMm + tabMm).toBeLessThan(flangeMm)
     for (const [trays, baseDisc] of [[1, false], [1, true], [2, false], [3, false]] as const) {
-      const flip = flipTrayProfile(thickness, trays, baseDisc)
-      const front = flip.firstMm + flip.trayMm / 2
-      const back = flip.firstMm - flip.pitchMm * (trays - 1) - flip.trayMm / 2
-      expect(front).toBeLessThan(thickness / 2 - rimMm - slotMm - tabMm)
-      expect(back).toBeGreaterThan(rimMm - thickness / 2)
-      expect(flip.trayMm).toBeLessThan(flip.pitchMm)
-      // the hinge stays under the front panel, and a turned tray comes to lie on the raised spine
-      expect(flip.axisMm + flip.barrelMm).toBeLessThan(thickness / 2 - rimMm)
-      expect(2 * flip.axisMm - front).toBeGreaterThan(thickness / 2)
-      expect(flip.barrelMm).toBeLessThan(FLIP_AXIS_MM)
+      for (const paper of [false, true]) {
+        const { frontMm, pitchMm, trayMm, axisX, axisDepth, spine } = flipTrayProfile(thickness, trays, baseDisc, paper)
+        expect(frontMm).toBeGreaterThan(rimMm + slotMm + tabMm)
+        expect(frontMm + pitchMm * (trays - 1) + trayMm).toBeLessThan(thickness - rimMm)
+        expect(trayMm).toBeLessThan(pitchMm)
+        // the pins sit inside the raised spine, and a turned tray comes to lie on top of it
+        expect(axisX).toBeGreaterThan(spine.leftMm)
+        expect(axisX).toBeLessThan(spine.edgeMm)
+        expect(axisDepth).toBeGreaterThan(spine.topMm)
+        expect(2 * axisDepth - frontMm).toBeLessThan(spine.topMm)
+      }
     }
   })
 

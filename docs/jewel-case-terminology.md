@@ -13,7 +13,8 @@
 | **Booklet Tabs** | `bookletTabs` | 前盖上下侧壁内侧的四个半圆卡扣，紧贴脱模孔，与前盖板之间留出放歌词本的空间 |
 | **Booklet Stops** | `bookletStop` | 前盖内侧开口边的两段透明挡条，限制歌词本向外滑动 |
 | **Hinge / Hinge Pivot** | `hingePivot` | 左侧铰链旋转轴心（`frontLid` 的父级旋转锚点） |
-| **Flip Tray Hinge / Knuckles** | `flipHinge` | 多碟翻盘的铰链圆筒，分段交错，固定段属于托盘凸脊，活动段属于翻盘 |
+| **Flip Tray Hinge Arm** | `flipHinge` | 多碟翻盘铰链侧上下两端的小支臂，与盘面垂直，伸进凸脊的切槽里绕小销转动。翻盘的这条边是一条直边，中间没有合页 |
+| **Hinge Slot / Pin** | `hingeSpine` | 托盘凸脊上容纳支臂的切槽，槽壁上有一根小销。多碟盒的凸脊朝碟片一侧是斜面 |
 | **Back Base** | `backBase` | 最底层的透明硬塑料底壳 |
 
 ---
@@ -111,11 +112,12 @@ jewelCase (.jc)
 │       ├── disc (.jc-disc)
 │       │   └── discLabel (.cd-art)
 │       └── centerHub (.jc-tray-hub)
-├── flipTray (.jc-leaf, 绕凸脊内侧的铰链旋转，hasFlipTray 时存在)
-│   ├── flipHinge (.jc-barrel.moving，随翻盘转动的铰链段)
-│   ├── .jc-leaf-wall（从盘板连到铰链的侧壁）
+├── flipTray (.jc-leaf, 绕凸脊里的小销旋转，hasFlipTray 时存在)
+│   ├── flipHinge × 2（.jc-arm，上下两端的支臂，带轴孔 .jc-arm-bore）
 │   └── .jc-leaf-panel（带四个贯通窗口的盘板与外沿，正反两面各有一个 discWell）
-├── flipHinge (.jc-barrel.fixed，凸脊上的固定铰链段)
+├── hingeSpine (.jc-hinge-spine，hasFlipTray 时存在)
+│   ├── .jc-hinge-side（凸脊朝碟片一侧的斜面）
+│   └── .jc-slot（每个支臂一个切槽，槽壁上有小销）
 ├── smoothSpine / ribbedSpine (.jc-hinge, 托盘的固定凸脊，取决于 trayType)
 ├── hingePivot (.jc-pivot)
 │   └── frontLid (.jc-lid)
@@ -143,6 +145,6 @@ jewelCase (.jc)
 - 印刷品都在塑料板的内侧，塑料表面和反光另用 `.jc-pane` 绘制。带 3D 子元素的容器自身不要画背景：Chrome 把大平面分成 512 px 的图块绘制，容器平面被其他平面切开时只剩第一块，表现为零件缺一半。
 - [HingeSeat.tsx](../web/src/components/HingeSeat.tsx) 中的 `matingEdge` 定义闭合时的合缝。前盖左端斜切 2.2 mm，平直下沿延伸至轴心，再经 1.35 mm 斜面回到长边。底壳的承接面沿同一轮廓成形，开盖时留在底壳上。
 - [LidFlanges.tsx](../web/src/components/LidFlanges.tsx) 使用 Three.js 的 `Shape.holes` 和 `ExtrudeGeometry` 生成侧壁。内外表面共用带孔的 SVG 路径，挤出的边沿和孔壁在同一个 CSS 3D 场景中显示。每边两个贯通孔，宽 11.2 mm，前沿紧贴光滑边框内缘，后沿紧贴卡扣。孔中心对齐距光盘轴线 ±40 mm 的卡扣。
-- 前盖绕底壳上下轴孔的中心线（`--pivot-x`、`--pivot-z`）旋转。翻盘的铰链在固定凸脊的内侧边缘外 1.25 mm（`--axis-x`、`--axis-z`），与前盖的轴无关，参见[带翻盘的宝石盒专利](https://patents.google.com/patent/US5284243)。多个翻盘共用一根轴，各占一段铰链，翻过去后依次叠放在凸脊上，深度由 `flipTrayProfile` 计算。纸盒没有凸脊，轴在折痕旁。
+- 前盖绕底壳上下轴孔的中心线（`--pivot-x`、`--pivot-z`）旋转。翻盘的轴在固定凸脊里面，标准盒中位于凸脊表面下 1.8 mm、内侧边缘以内 1.25 mm（`--axis-x`、`--axis-z`），与前盖的轴无关。翻盘只在上下两端各有一个支臂，穿过凸脊的切槽套在小销上，参见[翻盘与托盘凸脊的专利图 5–14](https://patents.google.com/patent/EP0923079A1/en)。多个翻盘共用一根轴，支臂沿凸脊依次向内错开，翻过去后依次叠放在凸脊上，尺寸由 `flipTrayProfile` 计算。纸盒没有托盘凸脊，翻盘自带一条窄凸脊，装在折痕旁。
 - 单碟托盘上下各留一个取碟开口，四处半圆缺口对应前盖卡扣。翻盘采用连续薄边和四角的贯通窗口，纯色翻盘也能透过窗口看到下面。槽底、支撑环、光盘和卡齿的深度随盒厚压缩。
-- 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查前盖和底壳在斜面和平底处的合缝、侧壁包覆间隙、脱模孔、卡扣和歌词本的前后位置，前盖轴销和翻盘铰链在五个开合角度是否对齐，以及透明背卡、多碟翻盘和取放光盘的交互。
+- 在 `web` 目录运行 `node e2e/cabinet-fixture.mjs` 可检查前盖和底壳在斜面和平底处的合缝、侧壁包覆间隙、脱模孔、卡扣和歌词本的前后位置，前盖轴销和翻盘支臂的轴孔在五个开合角度是否都对准固定的一侧，以及透明背卡、多碟翻盘和取放光盘的交互。
