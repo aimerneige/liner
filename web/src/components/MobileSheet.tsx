@@ -86,7 +86,7 @@ export function MobileSheet({
       const height = ref.current?.offsetHeight ?? 1
       // held still before it is let go is no throw
       const speed = e.timeStamp - d.time > 80 ? 0 : d.speed
-      if (y.current > height * 0.35 || (speed > 0.5 && y.current > 12)) onClose()
+      if (y.current > Math.min(72, height * 0.35) || (speed > 0.5 && y.current > 12)) onClose()
       else void glide(0, 320)
     },
     onPointerCancel() {

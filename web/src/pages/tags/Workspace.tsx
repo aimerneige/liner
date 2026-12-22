@@ -33,7 +33,11 @@ export function Workspace({ path, onOpen, refresh }: { path: string; onOpen: (p:
   const typing = useDrafts((s) => s.run !== null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(NONE)
   const [tool, setTool] = useState<Tool | null>(null)
-  const [preview, setPreview] = useState<Record<string, FileTags> | null>(null)
+  const [shown, setShown] = useState<{ tool: Tool; up: Record<string, FileTags> } | null>(null)
+  // a tool on its way out may still report a result: it is not shown
+  const preview = shown && shown.tool === tool ? shown.up : null
+  const previewEncoding = useCallback((up: Record<string, FileTags>) => setShown({ tool: 'encoding', up }), [])
+  const previewFilename = useCallback((up: Record<string, FileTags>) => setShown({ tool: 'filename', up }), [])
   const [focus, setFocus] = useState<{ key: string; at: number }>()
   const [inspecting, setInspecting] = useState(false)
 
@@ -50,7 +54,7 @@ export function Workspace({ path, onOpen, refresh }: { path: string; onOpen: (p:
     at.current = path
     setSelected(NONE)
     setTool(null)
-    setPreview(null)
+    setShown(null)
     setFocus(undefined)
     setInspecting(false)
   }
@@ -60,10 +64,9 @@ export function Workspace({ path, onOpen, refresh }: { path: string; onOpen: (p:
     first.current = refresh
   }, [refresh, reload])
 
-  // the preview belongs to the tool that is open
   const openTool = useCallback((next: Tool | null) => {
     setTool(next)
-    setPreview(null)
+    setShown(null)
   }, [])
   const closeTool = useCallback(() => openTool(null), [openTool])
 
@@ -143,9 +146,9 @@ export function Workspace({ path, onOpen, refresh }: { path: string; onOpen: (p:
     />
   )
   const side = tool === 'encoding' ? (
-    <EncodingTool files={targets} tagsOf={tagsOf} onPreview={setPreview} onApply={apply} onClose={closeTool} />
+    <EncodingTool files={targets} tagsOf={tagsOf} onPreview={previewEncoding} onApply={apply} onClose={closeTool} />
   ) : tool === 'filename' ? (
-    <FilenameTool files={targets} folder={path} tagsOf={tagsOf} onPreview={setPreview} onApply={apply} onClose={closeTool} />
+    <FilenameTool files={targets} folder={path} tagsOf={tagsOf} onPreview={previewFilename} onApply={apply} onClose={closeTool} />
   ) : null
 
   return (

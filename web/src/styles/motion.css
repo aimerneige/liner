@@ -26,6 +26,11 @@
     translate: -26px 0;
   }
 }
+@keyframes picture-in {
+  from {
+    opacity: 0;
+  }
+}
 /* a browser without view transitions fades each page in */
 html:not(.has-vt) .main > .page {
   animation: page-in 0.32s var(--ease-out);
@@ -71,7 +76,7 @@ html[data-nav='out']::view-transition-new(page) {
   animation-duration: 0.46s;
   animation-timing-function: var(--ease-out);
 }
-/* the same picture at two sizes: no need to fade one into the other for long */
+/* the same picture at two sizes */
 ::view-transition-old(album-cover),
 ::view-transition-new(album-cover),
 ::view-transition-old(album-disc),
@@ -80,7 +85,19 @@ html[data-nav='out']::view-transition-new(page) {
 ::view-transition-new(artist-pic) {
   width: 100%;
   height: 100%;
-  animation-duration: 0.22s;
+  mix-blend-mode: normal;
+}
+/* the picture left behind stays opaque under the new one, so that it never
+   dims; the browser's own fade would add the two up */
+::view-transition-new(album-cover),
+::view-transition-new(album-disc),
+::view-transition-new(artist-pic) {
+  animation: picture-in 0.22s ease-out both;
+}
+::view-transition-old(album-cover),
+::view-transition-old(album-disc),
+::view-transition-old(artist-pic) {
+  animation: none;
 }
 
 /* an icon that has just been switched */

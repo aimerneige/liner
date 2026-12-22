@@ -13,7 +13,7 @@ export interface ToolProps {
   files: TagFile[]
   /** the tags as edited so far */
   tagsOf: TagsOf
-  onPreview: (up: Record<string, FileTags> | null) => void
+  onPreview: (up: Record<string, FileTags>) => void
   onApply: (up: Record<string, FileTags>) => void
   onClose: () => void
 }
