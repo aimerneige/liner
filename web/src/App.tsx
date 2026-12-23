@@ -12,6 +12,7 @@ import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
+import { ImportHost } from './components/ImportHost'
 import { useT } from './i18n'
 import { MusicFolderNotice } from './components/MusicFolderNotice'
 import { startClientLink } from './lib/clientLink'
@@ -234,6 +235,7 @@ function Shell() {
       {/* .shell is position: fixed, so it is its own stacking context: rendered
           inside it, Now Playing would sit under body-portaled overlays such as
           the 360° inspector whatever its z-index. */}
+      {me.isAdmin && me.connected && <ImportHost />}
       {createPortal(<AnimatePresence>{npOpen && <NowPlaying key="np" />}</AnimatePresence>, document.body)}
     </motion.div>
   )

@@ -104,6 +104,12 @@ Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navid
 - **修改正在播放的文件**：Windows 不允许替换打开着的文件。桌面版写标签、撤销和写回之前先中断来自音乐文件的响应（`internal/api/filegate.go`），播放器随后自动续上；仍被其他程序占用时报 `fileInUse`。
 - **没有封面的专辑**：Navidrome 会先看数据目录的 `resources/`，启动前在那里放一张 Liner 自己的占位图，替换印有 navidrome 字样的那张。
 - **标签编辑器**：选好文件夹就能用，写入前仍要逐条确认，可以撤销。
+- **标准输出和标准输入是与 Electron 对话的通道**：每行一个 JSON。`liner-desktop` 先报告地址和会话，之后需要访问外网时询问 `{"proxyFor": "https://…"}`，Electron 按系统代理设置（含 PAC）回答；所以在线搜索与浏览器走同一条路。`HTTP_PROXY` 等环境变量优先。
+- **音乐文件夹不见了**（移动硬盘拔出、网络断开）：Navidrome 仍会列出专辑。界面在 `GET /api/desktop/music-folder` 报告缺失时提示，文件夹回来后自动重新启动服务。
+- **桌面歌词**是单独的透明窗口，页面为 `web/desktop-lyrics.html`，通过 BroadcastChannel 接收主窗口的歌词和进度。锁定后鼠标穿透，只能从设置页或托盘解锁。Wayland 不允许程序决定窗口的位置和层级，在那里能否置顶取决于桌面环境。
+- **备份与还原**：`GET /api/backup` 在运行中生成 zip，数据库用 `VACUUM INTO` 取得一致的快照，不含 `cache/`。还原由 Electron 停下服务后运行 `liner-desktop -data <文件夹> -restore <zip>`：先完整解压并检查数据库，再整体替换；原来的数据留在 `data.before-restore`，只保留最近一次。
+- **使用其他电脑上的 Liner 服务器**：窗口直接打开那台服务器的网页，本机的服务不启动。它在单独的浏览器分区中运行，只能使用 `linerClient`（托盘、桌面歌词、返回本机），碰不到本机文件；`linerDesktop` 只提供给本机的页面。
+- **新版本**：每天向 GitHub 查询一次 Releases，只提示，不下载也不安装；可在「设置 → 关于」关闭。
 
 | 系统 | 数据位置 |
 | --- | --- |
@@ -111,7 +117,7 @@ Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navid
 | macOS | `~/Library/Application Support/Liner` |
 | Linux | `~/.config/Liner` |
 
-其中 `data/liner` 是 Liner 的数据，需要备份；`data/navidrome` 可由音乐文件重建，但播放次数等只在这里；`logs/liner.log` 是日志；`desktop.json` 记录音乐文件夹、端口和窗口位置。「设置 → 关于」显示版本号，并能打开 `data` 和 `logs`。
+其中 `data/liner` 是 Liner 的数据，需要备份（「设置 → 关于 → 备份」一次存成一个文件）；`data/navidrome` 可由音乐文件重建，但播放次数等只在这里；`logs/liner.log` 是日志；`desktop.json` 记录音乐文件夹、端口、窗口位置和应用程序的设置。「设置 → 关于」显示版本号，并能打开 `data` 和 `logs`。
 
 ### 构建与发布
 
@@ -260,6 +266,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
 | `cabinet-fixture` · `sideways-fixture` · `booklet-fixture` | 唱片柜、横印正面与歌词本翻阅的细节，接口全部模拟 |
+| `import` | 导入音乐：选择文件和 zip（含旧编码文件名）、检查与放弃、两种存放方式、跳过已有文件、手机布局 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
 | `release` | 查找发行版本、导入扫描图、显示制作人员；需要访问 MusicBrainz 和 Cover Art Archive，因此默认不运行 |
@@ -471,7 +478,9 @@ server/
   cmd/liner-desktop    桌面版的服务端：没有登录，自带 Navidrome
   cmd/liner-bench      压力测试客户端
   internal/app         两个入口共用的启动与退出
-  internal/desktop     启动并看管 Navidrome
+  internal/desktop     启动并看管 Navidrome；向 Electron 询问系统代理
+  internal/backup      桌面版的备份与还原
+  internal/unzip       解开导入的 zip，修复旧编码的文件名
   internal/config      环境变量
   internal/store       GORM 模型、迁移与多数据库驱动；图片文件
   internal/subsonic    Navidrome / Subsonic 客户端

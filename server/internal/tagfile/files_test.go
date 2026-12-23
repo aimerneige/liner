@@ -4,7 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestFileOpsStayInside(t *testing.T) {
@@ -67,4 +69,92 @@ func TestFileOpsStayInside(t *testing.T) {
 	if err := l.Put("d/song.flac", []byte("p")); err == nil {
 		t.Fatal("put wrote an audio file")
 	}
+}
+
+func TestAdd(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	os.Symlink(outside, filepath.Join(root, "out"))
+	l, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := filepath.Join(outside, "track.mp3")
+	wantBytes := []byte("audio-bytes")
+	if err := os.WriteFile(src, wantBytes, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mtime := time.Date(2020, 5, 6, 7, 8, 9, 0, time.UTC)
+	if err := os.Chtimes(src, mtime, mtime); err != nil {
+		t.Fatal(err)
+	}
+
+	// copies audio files, creates folders, keeps mtime and mode 0644, leaves src alone
+	if err := l.Add("Artist/Album/01.mp3", src); err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	dst := filepath.Join(root, "Artist", "Album", "01.mp3")
+	got, err := os.ReadFile(dst)
+	if err != nil || string(got) != string(wantBytes) {
+		t.Fatalf("read back: %q %v", got, err)
+	}
+	st, err := os.Stat(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.ModTime().Equal(mtime) {
+		t.Errorf("mtime = %v, want %v", st.ModTime(), mtime)
+	}
+	if st.Mode().Perm()&0o644 != 0o644 {
+		t.Errorf("mode = %o", st.Mode().Perm())
+	}
+	if b, err := os.ReadFile(src); err != nil || string(b) != string(wantBytes) {
+		t.Fatalf("src changed: %q %v", b, err)
+	}
+
+	// refuses to overwrite an existing file
+	if err := l.Add("Artist/Album/01.mp3", src); !errors.Is(err, ErrExists) {
+		t.Fatalf("add existing: %v", err)
+	}
+
+	// refuses paths outside the root (symlink or root itself)
+	if err := l.Add("out/evil.mp3", src); !errors.Is(err, ErrOutside) {
+		t.Fatalf("add through symlink: %v", err)
+	}
+	if err := l.Add("", src); !errors.Is(err, ErrOutside) {
+		t.Fatalf("add at root: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "evil.mp3")); err == nil {
+		t.Fatal("wrote outside root")
+	}
+
+	// failure leaves no temp files and no empty folders behind
+	if err := l.Add("EmptyA/EmptyB/01.mp3", filepath.Join(outside, "missing.mp3")); err == nil {
+		t.Fatal("add missing src succeeded")
+	}
+	if _, err := os.Stat(filepath.Join(root, "EmptyA")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("left empty dir after missing src: %v", err)
+	}
+
+	// passing a folder as src fails cleanly
+	if err := l.Add("DirA/DirB/01.mp3", outside); err == nil {
+		t.Fatal("add directory as src succeeded")
+	}
+	if _, err := os.Stat(filepath.Join(root, "DirA")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("left empty dir after dir src: %v", err)
+	}
+
+	// a file blocking a parent folder fails and leaves nothing behind
+	os.WriteFile(filepath.Join(root, "blocker"), []byte("x"), 0o644)
+	if err := l.Add("blocker/sub/01.mp3", src); err == nil {
+		t.Fatal("add under file succeeded")
+	}
+
+	// no temporary copies anywhere under root
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err == nil && strings.HasPrefix(d.Name(), tmpPrefix) {
+			t.Errorf("left temp file %s", p)
+		}
+		return nil
+	})
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -171,6 +172,79 @@ func (l *Library) Put(rel string, data []byte) error {
 		return err
 	}
 	return nil
+}
+
+// Add copies src (an absolute path outside the root) to rel without replacing
+// anything already there. Audio files are allowed and src is never changed.
+func (l *Library) Add(rel, src string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	full, err := l.resolveNew(rel)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(full); err == nil {
+		return fmt.Errorf("%w: %s", ErrExists, Clean(rel))
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	st, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() {
+		return fs.ErrInvalid
+	}
+	dir := filepath.Dir(full)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		l.pruneFromExisting(dir)
+		return err
+	}
+	tmp := filepath.Join(dir, tmpPrefix+randHex(6)+filepath.Ext(full))
+	out, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		l.pruneEmpty(dir)
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			os.Remove(tmp)
+			l.pruneEmpty(dir)
+		}
+	}()
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Sync(); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	_ = os.Chtimes(tmp, st.ModTime(), st.ModTime())
+	if _, err := os.Lstat(full); err == nil {
+		return fmt.Errorf("%w: %s", ErrExists, Clean(rel))
+	}
+	if err := rename(tmp, full); err != nil {
+		return err
+	}
+	ok = true
+	return nil
+}
+
+func (l *Library) pruneFromExisting(dir string) {
+	for d := dir; d != l.root && strings.HasPrefix(d, l.root+string(filepath.Separator)); d = filepath.Dir(d) {
+		if _, err := os.Lstat(d); err == nil {
+			l.pruneEmpty(d)
+			return
+		}
+	}
 }
 
 // Remove deletes a file that is not audio, and the folders it leaves empty.

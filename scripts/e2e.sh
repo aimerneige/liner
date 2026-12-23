@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names library-links controls sleeve-hover drawer lyric-seek lyric-preview ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags stale-build)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names library-links controls sleeve-hover drawer lyric-seek lyric-preview ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags import stale-build)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
@@ -102,8 +102,8 @@ for t in "${TESTS[@]}"; do
   # settings.mjs goes through the first-run setup itself
   PRESET=(LINER_ADMIN_USER=admin LINER_ADMIN_PASSWORD="$PASS" LINER_NAVIDROME_USER=admin LINER_NAVIDROME_PASSWORD="$PASS")
   [ "$t" != settings ] || PRESET=()
-  # the tag editor writes into a copy of the library, never into dev/music
-  if [ "$t" = tags ]; then
+  # these write into a copy of the library, never into dev/music
+  if [ "$t" = tags ] || [ "$t" = import ]; then
     rm -rf "$WORK/tags-music" && cp -r dev/music "$WORK/tags-music"
     PRESET+=(LINER_MUSIC_DIR="$WORK/tags-music")
   fi

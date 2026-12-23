@@ -69,6 +69,8 @@ type Server struct {
 	library librarySync
 	// tags is the tag editor; nil when no music folder is configured
 	tags *tagEditor
+	// imports holds staged music imports before they are copied into the music folder
+	imports *importStore
 	// musicFiles is used by the desktop client only
 	musicFiles fileGate
 	folder     folderCheck
@@ -99,6 +101,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		hashing:    make(chan struct{}, runtime.GOMAXPROCS(0)),
 		library:    librarySync{wake: make(chan struct{}, 1)},
 		tags:       newTagEditor(cfg.MusicDir, cfg.DataDir),
+		imports:    newImportStore(cfg.DataDir),
 	}
 	s.loadSettings()
 	s.createFirstAdmin()
@@ -283,6 +286,16 @@ func (s *Server) Router() *gin.Engine {
 	// an album's write-back: shown, then done
 	tg.GET("/album/:id/writeback", s.previewWriteback)
 	tg.POST("/album/:id/writeback", s.changesFiles, s.applyWriteback)
+
+	// music import only adds new files; it never changes or replaces files that
+	// Navidrome could already have open, so changesFiles is not used.
+	imp := adm.Group("/import", s.requireTags)
+	imp.POST("", s.importCreate)
+	imp.PUT("/:id/file", s.importUpload)
+	imp.GET("/:id", s.importJobState)
+	imp.POST("/:id/plan", s.importPlan)
+	imp.POST("/:id/apply", s.importApply)
+	imp.DELETE("/:id", s.importDelete)
 
 	s.mountWeb(r)
 	return r

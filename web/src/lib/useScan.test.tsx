@@ -7,12 +7,12 @@ import { useScan } from './useScan'
 let root: Root
 const done = vi.fn()
 let shown: { songs: number } | undefined
-let set: (p: { active: boolean; empty: boolean }) => void
+let set: (p: { active: boolean; empty: boolean; added?: number }) => void
 
 function Probe() {
-  const [p, setP] = useState({ active: true, empty: false })
+  const [p, setP] = useState<{ active: boolean; empty: boolean; added?: number }>({ active: true, empty: false })
   set = setP
-  shown = useScan(p.active, p.empty, done)
+  shown = useScan(p.active, p.empty, done, p.added)
   return null
 }
 const mount = () => act(async () => root.render(<Probe />))
@@ -71,4 +71,20 @@ it('waits for reading to begin, as it does a moment after the start', async () =
   scan.mockResolvedValue({ scanning: false, songs: 2 }) // read between two looks
   await wait(1500)
   expect(done).toHaveBeenCalledOnce()
+})
+
+it('looks out for music that was imported', async () => {
+  const scan = vi.spyOn(api, 'scan').mockResolvedValue({ scanning: false, songs: 9 })
+  await mount()
+  await act(async () => set({ active: false, empty: false, added: 1 }))
+  await wait(3000)
+  expect(done).not.toHaveBeenCalled()
+  scan.mockResolvedValue({ scanning: false, songs: 11 }) // read between two looks
+  await wait(1500)
+  expect(done).toHaveBeenCalledOnce()
+  // nothing new, as when its files take the place of others: once is enough
+  await act(async () => set({ active: false, empty: false, added: 0 }))
+  await act(async () => set({ active: false, empty: false, added: 2 }))
+  await wait(60_000)
+  expect(done).toHaveBeenCalledTimes(2)
 })

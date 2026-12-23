@@ -8,10 +8,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"liner/internal/lyrics"
+	"liner/internal/safename"
 	"liner/internal/store"
 	"liner/internal/subsonic"
 )
@@ -74,41 +73,9 @@ type albumPack struct {
 	MultiDisc bool
 }
 
-var unsafeName = strings.NewReplacer(
-	"/", "／", "\\", "＼", ":", "：", "*", "＊", "?", "？", `"`, "＂", "<", "＜", ">", "＞", "|", "｜",
-)
+const maxNameBytes = safename.MaxBytes
 
-// maxNameBytes leaves room for an extension and a " (2)" in the 255 bytes most
-// file systems allow.
-const maxNameBytes = 200
-
-// fileNamePart makes s safe as one file or folder name everywhere: characters
-// Windows refuses become their full-width forms, control characters go, and
-// it may not start with a dot (a hidden file) or end with a dot or a space.
-func fileNamePart(s string) string {
-	s = strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, s)
-	s = strings.Join(strings.Fields(unsafeName.Replace(s)), " ")
-	if strings.HasPrefix(s, ".") {
-		s = "．" + s[1:]
-	}
-	if len(s) > maxNameBytes {
-		cut := maxNameBytes
-		for cut > 0 && !utf8.RuneStart(s[cut]) {
-			cut--
-		}
-		s = s[:cut]
-	}
-	s = strings.TrimRight(s, ". ")
-	if s == "" {
-		return "_"
-	}
-	return s
-}
+func fileNamePart(s string) string { return safename.Part(s) }
 
 // albumFolderName is "Album (Year)", or the album alone without a year.
 func albumFolderName(name string, year int) string {

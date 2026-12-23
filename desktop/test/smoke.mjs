@@ -234,6 +234,61 @@ try {
     await page.screenshot({ path: join(shots, '5-exported.png') })
     assert.equal(readFileSync(target).subarray(0, 2).toString(), 'PK')
   })
+  await step('imports albums that are dropped on it or picked', async () => {
+    const tags = { artist: 'Import', album_artist: 'Import', album: 'Fresh', date: 2001 }
+    song('../incoming/rip/CD1', '01  One.flac', 3, 'sine=300:r=44100', { title: 'One', track: 1, ...tags }, 'flac')
+    song('../incoming/rip/CD2', '01  Two.flac', 3, 'sine=500:r=44100', { title: 'Two', track: 1, ...tags }, 'flac')
+    await page.locator('.nav-link').first().click()
+    await page.waitForSelector('.page-head button[aria-label="Import music"]')
+    // a drop, as far as it can be made up: one song
+    const drag = await page.evaluateHandle(async (b64) => {
+      const data = new DataTransfer()
+      data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], '09 Dropped.flac', { type: 'audio/flac' }))
+      return data
+    }, readFileSync(join(work, 'incoming/rip/CD1/01  One.flac')).toString('base64'))
+    await page.dispatchEvent('.page', 'dragover', { dataTransfer: drag })
+    await page.waitForSelector('.import-drop')
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(shots, '5-drop.png') })
+    await page.dispatchEvent('.page', 'drop', { dataTransfer: drag })
+    await page.waitForSelector('.import-plan li')
+    await page.waitForSelector('.import-drop', { state: 'detached' })
+    await page.locator('.import .btn.ghost').click()
+    await page.locator('.confirm-modal .danger-solid').click()
+    await page.waitForSelector('.import', { state: 'detached' })
+    assert.ok(!existsSync(join(music, 'Import')))
+
+    await page.locator('.page-head button[aria-label="Import music"]').click()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(shots, '5-import.png') })
+    await page.locator('.import input[webkitdirectory]').setInputFiles(join(work, 'incoming/rip'))
+    await page.waitForSelector('.import-plan li')
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(shots, '5-import-plan.png') })
+    assert.equal(await page.locator('.import-plan li').count(), 1)
+    await page.locator('.import .btn.primary').click()
+    await page.waitForSelector('.import', { state: 'detached' })
+    for (const f of ['CD1/01  One.flac', 'CD2/01  Two.flac']) assert.ok(existsSync(join(music, 'Import/Fresh (2001)', f)), f)
+    await page.waitForSelector('.acard[data-album]:has-text("Fresh")', { timeout: 60_000 })
+  })
+  await step('says when a file cannot be saved', async () => {
+    const half = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': 2_000_000, 'Content-Disposition': 'attachment; filename="half.zip"' })
+      res.write(Buffer.alloc(1_000_000))
+      setTimeout(() => res.destroy(), 300)
+    })
+    await new Promise((r) => half.listen(0, '127.0.0.1', r))
+    const target = join(work, 'half.zip')
+    await app.evaluate(
+      ({ session, BrowserWindow }, { target, url }) => {
+        session.defaultSession.once('will-download', (_e, item) => item.setSavePath(target))
+        BrowserWindow.getAllWindows()[0].webContents.downloadURL(url)
+      },
+      { target, url: `http://127.0.0.1:${half.address().port}/half.zip` },
+    )
+    await page.waitForSelector('.toast.error', { timeout: 30_000 })
+    half.close()
+  })
   await step('has a menu for the right mouse button', async () => {
     await app.evaluate(({ Menu }) => {
       globalThis.menus = []

@@ -1134,3 +1134,173 @@
   mask-image: linear-gradient(110deg, transparent, #0002 45%, #000a);
 }
 .artist-logo { max-width: min(200px, 60vw); max-height: 72px; object-fit: contain; filter: drop-shadow(0 2px 6px #0005) }
+
+/* ---------- importing music (components/ImportDialog.tsx) ---------- */
+.pick-modal.import {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(86dvh, 860px);
+}
+.import .pick-head {
+  align-items: center;
+}
+.import .pick-head h2 {
+  margin: 0;
+}
+.import-start {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 34px 24px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--text-2);
+  text-align: center;
+}
+.import-start p {
+  max-width: 42ch;
+  margin: 0;
+  line-height: 1.6;
+}
+.import-start > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.import-work {
+  display: grid;
+  gap: 16px;
+  padding: 26px 0 30px;
+  font-variant-numeric: tabular-nums;
+}
+.import-work > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.import-bar {
+  overflow: hidden;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--panel-2);
+}
+.import-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.import-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.import-plan h3 {
+  margin: 4px 0 -4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.import-plan ul {
+  overflow: auto;
+  min-height: 90px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.import-plan li {
+  border-top: 1px solid var(--line);
+}
+.import-plan li label {
+  display: flex;
+  gap: 12px;
+  padding: 10px 2px;
+  cursor: pointer;
+}
+.import-plan li input {
+  flex: none;
+  margin: 3px 0 0;
+}
+.import-plan li label > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.import-album > span {
+  margin-left: 8px;
+  color: var(--text-2);
+}
+.import-album,
+.import-folder {
+  overflow-wrap: anywhere;
+}
+.import-folder {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.import-folder svg {
+  vertical-align: -2px;
+}
+.import-hint {
+  font-size: 12.5px;
+  color: var(--accent-fg);
+}
+.import-note {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.import-note > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.import-tidy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.import-tidy .faint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+.import-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.import-actions > .faint {
+  flex: 1;
+}
+/* it only shows where to let go; the window takes the drop */
+.import-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  display: grid;
+  padding: 18px;
+  background: rgb(var(--surface) / 0.82);
+  pointer-events: none;
+}
+.import-drop > div {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  border: 2px dashed var(--accent);
+  border-radius: 18px;
+  font-size: 18px;
+  font-weight: 600;
+}

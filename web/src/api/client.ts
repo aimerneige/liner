@@ -1448,6 +1448,90 @@ export interface LibraryIssue {
   titles: string[]
 }
 
+/** an album among the files uploaded for importing; "tidy" and "plain" are the two ways to put it into the music folder */
+export interface ImportAlbum {
+  key: string
+  title: string
+  artist: string
+  /** 0 when not known */
+  year: number
+  songs: number
+  files: number
+  bytes: number
+  folder: { tidy: string; plain: string }
+  /** how many of its files are there already */
+  there: { tidy: number; plain: number }
+  /** the library has an album of this name */
+  known: boolean
+  untagged: boolean
+}
+
+export interface ImportPlan {
+  albums: ImportAlbum[]
+  ignored: number
+  problems: { name: string; code: 'archive' | 'encrypted' | 'broken' }[]
+}
+
+export interface ImportResult {
+  albums: number
+  files: number
+  skipped: number
+  errors: { path: string; error: string; code?: string }[]
+}
+
+/** what takes long: the server answers now and then how far it is */
+interface Running {
+  running: true
+  done: number
+  total: number
+}
+
+async function importDone<T extends object>(id: string, first: Promise<T | Running>, signal?: AbortSignal, onPart?: (part: number) => void) {
+  for (let r = await first; ; r = await request<T | Running>('GET', `/import/${id}`, undefined, signal)) {
+    if (!('running' in r)) return r
+    if (r.total) onPart?.(r.done / r.total)
+  }
+}
+
+/** Bringing music into the music folder (administrators). */
+export const importApi = {
+  start: () => request<{ id: string }>('POST', '/import'),
+  cancel: (id: string) => request<void>('DELETE', `/import/${id}`),
+  plan: (id: string, signal: AbortSignal) => importDone<ImportPlan>(id, request('POST', `/import/${id}/plan`, undefined, signal), signal),
+  apply: (id: string, body: { tidy: boolean; albums: string[] }, onPart: (part: number) => void) =>
+    importDone<ImportResult>(id, request('POST', `/import/${id}/apply`, body), undefined, onPart),
+  /** fetch does not tell how far an upload is */
+  upload: (id: string, path: string, file: File, signal: AbortSignal, onSent: (bytes: number) => void) =>
+    new Promise<void>((ok, fail) => {
+      const x = new XMLHttpRequest()
+      const abort = () => x.abort()
+      const settle = (e?: Error) => {
+        signal.removeEventListener('abort', abort)
+        if (e) return fail(e)
+        onSent(file.size)
+        ok()
+      }
+      x.open('PUT', `/api/import/${id}/file` + q({ path }))
+      x.upload.onprogress = (e) => onSent(Math.min(e.loaded, file.size))
+      x.onerror = () => settle(new ApiError(0, `${file.name}: upload failed`))
+      x.onabort = () => settle(new DOMException('aborted', 'AbortError'))
+      x.onload = () => {
+        if (x.status < 400) return settle()
+        if (x.status === 401) unauthorizedListeners.forEach((f) => f())
+        let r: { error?: string; code?: string } = {}
+        try {
+          r = JSON.parse(x.responseText) as typeof r
+        } catch {
+          /* not json */
+        }
+        settle(new ApiError(x.status, serverErrorMessage(r.code) ?? r.error ?? `HTTP ${x.status}`, r.code))
+      }
+      signal.addEventListener('abort', abort)
+      if (signal.aborted) return settle(new DOMException('aborted', 'AbortError'))
+      x.send(file)
+    }),
+}
+
 export const tagsApi = {
   /** songs left out of the library for missing tags (administrators) */
   issues: () => request<{ issues: LibraryIssue[]; canFix: boolean }>('GET', '/library/issues'),

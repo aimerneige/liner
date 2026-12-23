@@ -2,7 +2,7 @@ import { LibraryHeader } from '../components/MobileNavigation'
 import { AnimatePresence } from 'motion/react'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, LayoutGrid, List } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, Import, LayoutGrid, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Album, type AlbumListType, type Asset, type SortOrder } from '../api/client'
@@ -11,6 +11,7 @@ import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
 import { ALBUM_SORTS, savedOrder, savedSort, saveSort } from '../lib/albumSort'
 import { isDesktop } from '../lib/desktop'
+import { openImport, useImport } from '../lib/importMusic'
 import { useFlip } from '../lib/motion'
 import { useScan } from '../lib/useScan'
 import { toast, useUI } from '../store/ui'
@@ -22,7 +23,7 @@ import { SearchField, SearchResults, useSearch } from '../components/SearchResul
 const PAGE = 80
 
 /** Kept across navigations so returning to the library is instant. */
-const memo: { key?: string; albums: Album[]; hasMore: boolean; scroll: number } = { albums: [], hasMore: true, scroll: 0 }
+const memo: { key?: string; albums: Album[]; hasMore: boolean; scroll: number; came: number } = { albums: [], hasMore: true, scroll: 0, came: 0 }
 
 export default function LibraryPage() {
   const t = useT()
@@ -140,7 +141,13 @@ export default function LibraryPage() {
 
   // a new library fills up while the music is read
   const empty = !busy && !albums.length
-  const scan = useScan(isDesktop || empty, empty, () => void load(true))
+  const { can: canImport, came } = useImport()
+  const caughtUp = () => {
+    memo.came = came
+    void load(true)
+  }
+  // music may also have been imported while another page was shown
+  const scan = useScan(isDesktop || empty, empty, caughtUp, came > memo.came ? came : 0)
 
   const coverFetched = (albumId: string, cover: Asset) => {
     memo.albums = memo.albums.map((a) => (a.id === albumId ? { ...a, coverUrl: cover.url } : a))
@@ -164,10 +171,22 @@ export default function LibraryPage() {
     return () => io.disconnect()
   }, [hasMore, load, albums.length, searching])
 
+  const importButton = (
+    <button className="icon-btn" title={t('library.import.title')} aria-label={t('library.import.title')} onClick={openImport}>
+      <Import size={18} />
+    </button>
+  )
   return (
     <div className="page">
       {mobile ? (
-        <LibraryHeader actions={canEdit && <FetchCoversButton onFetched={coverFetched} />}>
+        <LibraryHeader
+          actions={
+            <>
+              {canImport && importButton}
+              {canEdit && <FetchCoversButton onFetched={coverFetched} />}
+            </>
+          }
+        >
           <button className="sort-button" onClick={() => setSorting(true)} aria-label={t('common.actions.sort')}>
             <OrderIcon size={18} />
             <span>{t(`library.sort.${type}`)}</span>
@@ -218,6 +237,7 @@ export default function LibraryPage() {
           <h1 className="page-title">{t('library.title')}</h1>
           <span className="spacer" />
           <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
+          {canImport && importButton}
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}
           <div className="sort-pick">
             <Select
@@ -269,7 +289,16 @@ export default function LibraryPage() {
                 </div>
               ))}
           </div>
-          {empty && !scan && <div className="empty">{t('library.empty')}</div>}
+          {empty && !scan && (
+            <div className="empty">
+              {t('library.empty')}
+              {canImport && (
+                <button className="btn primary" onClick={openImport}>
+                  <Import size={16} /> {t('library.import.title')}
+                </button>
+              )}
+            </div>
+          )}
           <div ref={sentinel} style={{ height: 1 }} />
         </>
       )}
