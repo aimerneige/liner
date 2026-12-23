@@ -110,7 +110,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 
 func (s *Server) Router() *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery(), requestLogger(), securityHeaders())
+	r.Use(passAbort(), gin.Recovery(), catchAbort(), requestLogger(), securityHeaders())
 	if err := r.SetTrustedProxies(s.cfg.TrustedProxies); err != nil {
 		log.Printf("LINER_TRUST_PROXY: %v (trusting no proxy)", err)
 		_ = r.SetTrustedProxies(nil)
@@ -233,6 +233,9 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/albums/:id/lyrics/auto", s.autoAlbumLyrics)
 
 	adm := a.Group("", s.requireAdmin)
+	if s.cfg.Desktop {
+		adm.GET("/backup", s.backup)
+	}
 	adm.GET("/settings", s.getSettings)
 	adm.PUT("/settings/fanart", s.putFanart)
 	adm.DELETE("/settings/fanart", s.putFanart)
@@ -283,6 +286,34 @@ func (s *Server) Router() *gin.Engine {
 
 	s.mountWeb(r)
 	return r
+}
+
+const abortKey = "_liner_abort"
+
+// passAbort and catchAbort wrap gin.Recovery so panic(http.ErrAbortHandler)
+// bypasses gin's recovery and reaches net/http to drop the connection.
+func passAbort() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Next()
+		if _, ok := c.Get(abortKey); ok {
+			panic(http.ErrAbortHandler)
+		}
+	}
+}
+
+func catchAbort() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		defer func() {
+			if r := recover(); r != nil {
+				if r == http.ErrAbortHandler {
+					c.Set(abortKey, true)
+					return
+				}
+				panic(r)
+			}
+		}()
+		c.Next()
+	}
 }
 
 func requestLogger() gin.HandlerFunc {

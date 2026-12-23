@@ -1,6 +1,9 @@
 package api
 
 import (
+	"fmt"
+	"log"
+	"net/http"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -8,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"liner/internal/backup"
 	"liner/internal/store"
 )
 
@@ -89,4 +93,47 @@ func (f *folderCheck) missing(dir string) bool {
 func (s *Server) musicFolder(c *gin.Context) {
 	dir := s.cfg.MusicDir
 	c.JSON(200, gin.H{"folder": dir, "missing": dir != "" && s.folder.missing(dir)})
+}
+
+// backup streams a zip of the desktop client's data folder.
+func (s *Server) backup(c *gin.Context) {
+	if s.cfg.DesktopData == "" {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "backup failed", "code": "backupFailed"})
+		return
+	}
+	w := &backupWriter{c: c, name: fmt.Sprintf("Liner-backup-%s.zip", time.Now().Format("2006-01-02"))}
+	err := backup.Write(work(c), w, s.cfg.DesktopData, s.cfg.DesktopVersion)
+	if err == nil {
+		return
+	}
+	if c.Request.Context().Err() == nil {
+		log.Printf("backup: %v", err)
+	}
+	if !w.started {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "backup failed", "code": "backupFailed"})
+		return
+	}
+	panic(http.ErrAbortHandler)
+}
+
+// backupWriter sets the zip headers on the first byte so an error before any
+// output can still answer with JSON.
+type backupWriter struct {
+	c       *gin.Context
+	name    string
+	started bool
+}
+
+func (w *backupWriter) Write(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	if !w.started {
+		w.started = true
+		w.c.Header("Content-Type", "application/zip")
+		w.c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, w.name))
+		w.c.Header("Cache-Control", "no-store")
+		w.c.Status(http.StatusOK)
+	}
+	return w.c.Writer.Write(p)
 }

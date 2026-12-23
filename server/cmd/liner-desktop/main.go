@@ -9,6 +9,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -26,6 +28,7 @@ import (
 
 	"liner/internal/api"
 	"liner/internal/app"
+	"liner/internal/backup"
 	"liner/internal/config"
 	"liner/internal/desktop"
 	"liner/internal/store"
@@ -38,7 +41,18 @@ func main() {
 	navidrome := flag.String("navidrome", "", "Navidrome program")
 	ffmpeg := flag.String("ffmpeg", "", "ffmpeg program")
 	port := flag.Int("port", 0, "port on 127.0.0.1; 0 picks a free one")
+	version := flag.String("version", "dev", "version of the desktop client")
+	restore := flag.String("restore", "", "backup zip to restore into -data")
 	flag.Parse()
+	if *restore != "" {
+		if *data == "" {
+			log.Fatal("-data is required")
+		}
+		client := takeStdout()
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		os.Exit(runRestore(ctx, client, os.Stderr, *restore, *data))
+	}
 	if *data == "" || *web == "" || *navidrome == "" || *ffmpeg == "" {
 		log.Fatal("-data, -web, -navidrome and -ffmpeg are required")
 	}
@@ -50,9 +64,26 @@ func main() {
 		client.Listen(os.Stdin)
 		stop()
 	}()
-	if err := run(ctx, client, *data, *music, *web, *navidrome, *ffmpeg, *port); err != nil {
+	if err := run(ctx, client, *data, *music, *web, *navidrome, *ffmpeg, *version, *port); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func runRestore(ctx context.Context, client, errOut io.Writer, file, data string) int {
+	err := backup.Restore(ctx, file, data)
+	if err == nil {
+		return 0
+	}
+	code := "failed"
+	switch {
+	case errors.Is(err, backup.ErrNotBackup):
+		code = "notBackup"
+	case errors.Is(err, backup.ErrNewer):
+		code = "newer"
+	}
+	fmt.Fprintln(errOut, err)
+	_ = json.NewEncoder(client).Encode(map[string]string{"error": code})
+	return 1
 }
 
 // takeStdout returns the output that the client reads, and keeps everything
@@ -70,7 +101,7 @@ func takeStdout() *os.File {
 	return client
 }
 
-func run(ctx context.Context, client *desktop.Client, data, music, web, navidrome, ffmpeg string, port int) error {
+func run(ctx context.Context, client *desktop.Client, data, music, web, navidrome, ffmpeg, version string, port int) error {
 	// first of all: the client may want another port when this one is taken
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
@@ -86,6 +117,7 @@ func run(ctx context.Context, client *desktop.Client, data, music, web, navidrom
 	}
 	cfg := config.Load()
 	cfg.Desktop = true
+	cfg.DesktopData, cfg.DesktopVersion = data, version
 	cfg.DBDriver, cfg.DBDSN = "sqlite", filepath.Join(liner, "liner.db")
 	cfg.DataDir, cfg.FontDir = liner, filepath.Join(liner, "fonts")
 	cfg.WebDir, cfg.MusicDir = web, music

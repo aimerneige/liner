@@ -97,7 +97,7 @@ export class Server {
     const data = dataFolder()
     mkdirSync(data, { recursive: true })
     const { musicFolder } = readConfig()
-    const args = ['-data', data, '-web', web, '-navidrome', program('navidrome'), '-ffmpeg', program('ffmpeg'), '-port', String(await pickPort())]
+    const args = ['-data', data, '-web', web, '-navidrome', program('navidrome'), '-ffmpeg', program('ffmpeg'), '-version', app.getVersion(), '-port', String(await pickPort())]
     if (musicFolder) args.push('-music', musicFolder)
     const child = spawn(program('liner-desktop'), args, { cwd: data, env: environment(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     this.child = child

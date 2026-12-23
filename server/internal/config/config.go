@@ -17,7 +17,9 @@ type Config struct {
 	// Desktop: this is the desktop client's own server, for the one person at
 	// this computer. There is nobody to log in, and Navidrome is part of it.
 	// Set by cmd/liner-desktop, never by the environment.
-	Desktop bool
+	Desktop        bool
+	DesktopData    string
+	DesktopVersion string
 
 	// Database: sqlite | postgres | mysql
 	DBDriver string

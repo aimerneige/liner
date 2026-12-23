@@ -9,6 +9,7 @@ import { _electron } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,9 +42,16 @@ function song(folder, name, seconds, source, tags, codec) {
 song('Noise', '01 Long.flac', 240, 'anoisesrc=r=44100:a=0.05', { title: 'Long', artist: 'Smoke', album_artist: 'Smoke', album: 'Noise', track: 1 }, 'flac')
 song('Tones', '01 Apple.m4a', 20, 'sine=440:r=44100', { title: 'Apple', artist: 'Smoke', album_artist: 'Smoke', album: 'Tones', track: 1 }, 'alac')
 
+// what GitHub would answer
+const release = (tag, more) => ({ tag_name: tag, html_url: `https://github.com/aimerneige/liner/releases/tag/${tag}`, draft: false, prerelease: false, assets: [{}], ...more })
+const releases = createServer((_req, res) =>
+  res.end(JSON.stringify([release('v99.0.0'), release('v99.1.0'), release('v99.2.0', { draft: true }), release('v99.3.0-beta.1', { prerelease: true }), release('v99.4.0', { assets: [] })])),
+)
+await new Promise((r) => releases.listen(0, '127.0.0.1', r))
+
 const problems = []
 async function launch() {
-  const env = { ...process.env, LINER_DESKTOP_PROFILE: profile }
+  const env = { ...process.env, LINER_DESKTOP_PROFILE: profile, LINER_DESKTOP_RELEASES: `http://127.0.0.1:${releases.address().port}/` }
   delete env.ELECTRON_RUN_AS_NODE
   // containers and CI have neither a sandbox helper nor a graphics card
   const args = process.platform === 'linux' ? ['--no-sandbox', '--enable-unsafe-swiftshader'] : ['--enable-unsafe-swiftshader']
@@ -194,7 +202,6 @@ try {
   })
   await step('goes through the system proxy', async () => {
     // Liner's server asks the client, which knows the system's settings
-    const { createServer } = await import('node:http')
     const asked = []
     const proxy = createServer((req, res) => (asked.push(req.url), res.writeHead(502).end())).on('connect', (req, socket) => (asked.push(req.url), socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')))
     await new Promise((r) => proxy.listen(0, '127.0.0.1', r))
@@ -296,6 +303,57 @@ try {
     assert.ok(processes().length >= 2)
     await app.evaluate(({ app }) => app.emit('second-instance'))
     await until('the window is back', visible)
+  })
+  // the page is another one after a crash, a restart or a change of servers
+  const run = (code) => app.evaluate(({ BrowserWindow }, code) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(code), code)
+  const ready = () => until('Liner is there', () => run('!!document.querySelector(".shell")').catch(() => false), 60)
+  await step('backs everything up, and restores it', async () => {
+    const file = join(work, 'backup.zip')
+    await app.evaluate(({ session }, file) => void session.defaultSession.on('will-download', (_e, item) => item.setSavePath(file)), file)
+    const { id } = JSON.parse(await run(`fetch('/api/albums?type=alphabeticalByName&size=50').then((r) => r.json()).then((r) => JSON.stringify(r.albums.find((a) => a.name === 'Tones')))`))
+    const rename = (title) =>
+      run(`fetch('/api/albums/${id}/meta', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: ${JSON.stringify(title)} }) }).then((r) => r.status)`)
+    const name = () => run(`fetch('/api/albums/${id}').then((r) => r.json()).then((r) => r.name)`)
+    assert.equal(await rename('Before'), 200)
+    await run(`void Object.assign(document.createElement('a'), { href: '/api/backup', download: '' }).click()`)
+    await until('the backup is written', () => existsSync(file), 30)
+    await until('Liner says so', () => run(`!!document.querySelector('.toast.success')`))
+    assert.equal(await rename('After'), 200)
+    assert.equal(await name(), 'After')
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] })
+      dialog.showMessageBox = async () => ({ response: 0 })
+    }, file)
+    await run('void linerDesktop.restoreBackup()')
+    await until('the name of before is back', async () => (await name().catch(() => '')) === 'Before', 60)
+    assert.ok(existsSync(join(profile, 'data.before-restore/liner/liner.db')))
+    await ready()
+  })
+  await step('shows a Liner server somewhere else, and comes back', async () => {
+    const elsewhere = createServer((req, res) => {
+      if (req.url === '/api/health') return res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"ok":true}')
+      res.writeHead(200, { 'Content-Type': 'text/html' }).end('<h1>elsewhere</h1>')
+    })
+    const other = createServer((_req, res) => res.end('something else'))
+    await Promise.all([elsewhere, other].map((s) => new Promise((r) => s.listen(0, '127.0.0.1', r))))
+    const at = (s) => `127.0.0.1:${s.address().port}`
+    assert.equal(await run(`linerDesktop.useServer('http://${at(other)}')`), 'notLiner')
+    assert.equal(await run(`linerDesktop.useServer('http://127.0.0.1:1')`), 'unreachable')
+    // typed without http://
+    void run(`linerDesktop.useServer('${at(elsewhere)}')`).catch(() => {})
+    await until('its page is shown', () => run(`document.querySelector('h1')?.textContent === 'elsewhere'`).catch(() => false), 30)
+    assert.equal(await run('typeof linerDesktop'), 'undefined')
+    assert.equal(await run('typeof linerClient.chooseMusicFolder'), 'undefined')
+    await until('the server inside has ended', () => processes().length === 0)
+    void run('linerClient.leaveServer()').catch(() => {})
+    await until('the music here is back', () => run(`!!window.linerDesktop && !!document.querySelector('.acard[data-album]')`).catch(() => false), 60)
+    elsewhere.closeAllConnections()
+    elsewhere.close()
+    other.close()
+  })
+  await step('finds a new version', async () => {
+    const found = JSON.parse(await run('linerDesktop.lookForUpdate().then(JSON.stringify)'))
+    assert.deepEqual(found, { version: '99.1.0', url: 'https://github.com/aimerneige/liner/releases/tag/v99.1.0' })
   })
   await step('ends with everything it started', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("localStorage.setItem('liner.theme', 'light')"))
