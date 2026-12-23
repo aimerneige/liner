@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'เปิดโฟลเดอร์บันทึก',
     quit: 'ออก',
   },
+  about: {
+    title: 'เกี่ยวกับ',
+    versionHint: 'เมื่อแจ้งปัญหา โปรดแนบหมายเลขเวอร์ชันนี้และบันทึกมาด้วย',
+    data: 'ข้อมูล',
+    dataHint: 'ปก เนื้อเพลง ภาพสแกน และอื่น ๆ เก็บอยู่ในโฟลเดอร์นี้ และจะยังอยู่แม้ถอนการติดตั้ง หากต้องการสำรองข้อมูล ให้ออกจาก Liner ก่อนแล้วคัดลอกทั้งโฟลเดอร์',
+    openData: 'เปิดโฟลเดอร์ข้อมูล',
+    log: 'บันทึก',
+    logHint: 'บันทึกการทำงานของ Liner และสาเหตุของข้อผิดพลาด',
+    openFailed: 'เปิดโฟลเดอร์ไม่ได้ โปรดเปิดเองที่: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

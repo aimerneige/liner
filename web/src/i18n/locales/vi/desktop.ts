@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Mở thư mục nhật ký',
     quit: 'Thoát',
   },
+  about: {
+    title: 'Giới thiệu',
+    versionHint: 'Khi báo lỗi, hãy gửi kèm số phiên bản này và nhật ký.',
+    data: 'Dữ liệu',
+    dataHint: 'Bìa, lời bài hát, ảnh quét và các dữ liệu khác nằm trong thư mục này và vẫn được giữ sau khi gỡ cài đặt. Để sao lưu, hãy thoát Liner rồi sao chép cả thư mục.',
+    openData: 'Mở thư mục dữ liệu',
+    log: 'Nhật ký',
+    logHint: 'Ghi lại hoạt động của Liner và nguyên nhân gây lỗi.',
+    openFailed: 'Không mở được thư mục. Hãy tự mở: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

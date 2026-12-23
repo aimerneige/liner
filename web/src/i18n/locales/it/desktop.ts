@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Apri la cartella dei registri',
     quit: 'Esci',
   },
+  about: {
+    title: 'Informazioni',
+    versionHint: 'Quando segnali un problema, indica questa versione e allega il registro.',
+    data: 'Dati',
+    dataHint: 'Copertine, testi, scansioni e altro sono conservati in questa cartella, anche dopo la disinstallazione. Per un backup, esci da Liner e copia l’intera cartella.',
+    openData: 'Apri la cartella dei dati',
+    log: 'Registro',
+    logHint: 'Riporta che cosa ha fatto Liner e la causa degli errori.',
+    openFailed: 'Impossibile aprire la cartella. Si trova qui: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

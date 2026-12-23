@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'ログのフォルダーを開く',
     quit: '終了',
   },
+  about: {
+    title: 'Liner について',
+    versionHint: '問題を報告するときは、このバージョン番号とログを添えてください。',
+    data: 'データ',
+    dataHint: 'ジャケット、歌詞、スキャン画像などはこのフォルダーに保存され、アンインストールしても残ります。バックアップするときは、Liner を終了してからフォルダーごとコピーしてください。',
+    openData: 'データのフォルダーを開く',
+    log: 'ログ',
+    logHint: 'Liner の動作とエラーの原因が記録されています。',
+    openFailed: 'フォルダーを開けません。直接開いてください：{folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readConfig, saveConfig } from './config'
 import { text } from './messages'
-import { logFolder, note, Server, type Session } from './server'
+import { dataFolder, logFolder, note, Server, type Session } from './server'
 
 const mac = process.platform === 'darwin'
 
@@ -52,6 +52,12 @@ async function start() {
     done(isOurs(contents.getURL()) && ['fullscreen', 'clipboard-sanitized-write', 'persistent-storage'].includes(permission)),
   )
   ipcMain.handle('choose-music-folder', (e) => isOurs(e.senderFrame?.url ?? '') && chooseMusicFolder())
+  ipcMain.handle('version', () => app.getVersion())
+  ipcMain.handle('open-folder', async (e, which) => {
+    if (!isOurs(e.senderFrame?.url ?? '')) return null
+    const folder = which === 'logs' ? logFolder() : dataFolder()
+    return (await shell.openPath(folder)) ? folder : null
+  })
   server.onCrash = () => void failed(new Error('the server ended'))
   createWindow()
   await open()

@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Open log folder',
     quit: 'Quit',
   },
+  about: {
+    title: 'About',
+    versionHint: 'When you report a problem, please include this version and the log.',
+    data: 'Data',
+    dataHint: 'Covers, lyrics, scans and so on are kept in this folder, also after uninstalling. To back it up, quit Liner and copy the whole folder.',
+    openData: 'Open data folder',
+    log: 'Log',
+    logHint: 'Says what Liner did and why something failed.',
+    openFailed: 'The folder could not be opened. You can find it here: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

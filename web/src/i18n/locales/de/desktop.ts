@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Protokollordner öffnen',
     quit: 'Beenden',
   },
+  about: {
+    title: 'Über',
+    versionHint: 'Bitte gib bei Fehlermeldungen diese Version an und füge das Protokoll bei.',
+    data: 'Daten',
+    dataHint: 'Cover, Liedtexte, Scans und mehr liegen in diesem Ordner und bleiben auch nach der Deinstallation erhalten. Zum Sichern Liner beenden und den ganzen Ordner kopieren.',
+    openData: 'Datenordner öffnen',
+    log: 'Protokoll',
+    logHint: 'Hält fest, was Liner getan hat und warum etwas fehlgeschlagen ist.',
+    openFailed: 'Der Ordner lässt sich nicht öffnen. Er liegt hier: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

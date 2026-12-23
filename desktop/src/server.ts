@@ -18,6 +18,7 @@ const bin = resources ? join(resources, 'bin') : join(app.getAppPath(), 'vendor'
 const web = resources ? join(resources, 'web') : join(app.getAppPath(), '../web/dist')
 const program = (name: string) => join(bin, name + (process.platform === 'win32' ? '.exe' : ''))
 
+export const dataFolder = () => join(app.getPath('userData'), 'data')
 export const logFolder = () => join(app.getPath('userData'), 'logs')
 
 let log: WriteStream | undefined
@@ -83,7 +84,7 @@ export class Server {
   onCrash: () => void = () => {}
 
   async start(): Promise<Session> {
-    const data = join(app.getPath('userData'), 'data')
+    const data = dataFolder()
     mkdirSync(data, { recursive: true })
     const { musicFolder } = readConfig()
     const args = ['-data', data, '-web', web, '-navidrome', program('navidrome'), '-ffmpeg', program('ffmpeg'), '-port', String(await pickPort())]

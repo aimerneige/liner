@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Ouvrir le dossier des journaux',
     quit: 'Quitter',
   },
+  about: {
+    title: 'À propos',
+    versionHint: 'Pour signaler un problème, indiquez cette version et joignez le journal.',
+    data: 'Données',
+    dataHint: 'Les pochettes, les paroles, les scans et le reste sont conservés dans ce dossier, même après la désinstallation. Pour une sauvegarde, quittez Liner puis copiez tout le dossier.',
+    openData: 'Ouvrir le dossier des données',
+    log: 'Journal',
+    logHint: 'Indique ce que Liner a fait et la cause des erreurs.',
+    openFailed: 'Impossible d’ouvrir le dossier. Il se trouve ici : {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

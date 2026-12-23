@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: '打开日志文件夹',
     quit: '退出',
   },
+  about: {
+    title: '关于',
+    versionHint: '反馈问题时，请附上这个版本号和日志。',
+    data: '数据',
+    dataHint: '封面、歌词、扫描图等都保存在这个文件夹里，卸载后仍会保留。备份时先退出 Liner，再复制整个文件夹。',
+    openData: '打开数据文件夹',
+    log: '日志',
+    logHint: '记录了 Liner 的运行情况和出错原因。',
+    openFailed: '打不开文件夹，请手动前往：{folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

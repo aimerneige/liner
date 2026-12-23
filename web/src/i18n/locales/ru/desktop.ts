@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Открыть папку журналов',
     quit: 'Выйти',
   },
+  about: {
+    title: 'О программе',
+    versionHint: 'Сообщая о проблеме, укажите эту версию и приложите журнал.',
+    data: 'Данные',
+    dataHint: 'Обложки, тексты, сканы и прочее хранятся в этой папке и остаются после удаления программы. Чтобы сделать резервную копию, закройте Liner и скопируйте папку целиком.',
+    openData: 'Открыть папку с данными',
+    log: 'Журнал',
+    logHint: 'Показывает, что делал Liner и почему произошла ошибка.',
+    openFailed: 'Не удалось открыть папку. Она находится здесь: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

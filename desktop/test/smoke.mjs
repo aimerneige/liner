@@ -141,13 +141,26 @@ try {
       assert.equal(await page.locator('.avatar, .side-foot, [href="/settings/account"]').count(), 0)
       await page.screenshot({ path: join(shots, `2-library-${w === width ? 'wide' : 'narrow'}.png`) })
     }
-    for (const section of ['server', 'files']) {
+    for (const section of ['server', 'files', 'about']) {
       await page.evaluate((s) => (history.pushState({}, '', '/settings/' + s), dispatchEvent(new PopStateEvent('popstate'))), section)
       await page.waitForSelector('.settings-body .set-group')
       await page.waitForTimeout(800)
       assert.doesNotMatch(await page.locator('.settings').innerText(), /Navidrome|LINER_/)
       await page.screenshot({ path: join(shots, `3-${section}.png`) })
     }
+  })
+  await step('says its version and opens its folders', async () => {
+    const [version, data] = await app.evaluate(({ app, shell }) => {
+      globalThis.opened = []
+      shell.openPath = async (folder) => (globalThis.opened.push(folder), '')
+      return [app.getVersion(), app.getPath('userData')]
+    })
+    assert.ok((await page.locator('.settings').innerText()).includes(`Liner ${version}`))
+    for (const button of await page.locator('.settings-body .btn').all()) await button.click()
+    const opened = () => app.evaluate(() => globalThis.opened)
+    await until('both were opened', async () => (await opened()).length === 2)
+    assert.deepEqual(await opened(), [join(data, 'data'), join(data, 'logs')])
+    for (const folder of await opened()) assert.ok(existsSync(folder), folder)
   })
   await step('shows its own picture for an album without a cover', async () => {
     // asked for by id: once the album is known to have none, it has no coverUrl

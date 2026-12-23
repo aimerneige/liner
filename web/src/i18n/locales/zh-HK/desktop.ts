@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: '開啟記錄檔資料夾',
     quit: '結束',
   },
+  about: {
+    title: '關於',
+    versionHint: '回報問題時，請附上這個版本號和記錄檔。',
+    data: '資料',
+    dataHint: '封面、歌詞、掃描圖等都儲存在這個資料夾裏，解除安裝後仍會保留。備份時先結束 Liner，再複製整個資料夾。',
+    openData: '開啟資料所在的資料夾',
+    log: '記錄檔',
+    logHint: '記錄了 Liner 的運作情況和出錯原因。',
+    openFailed: '無法開啟資料夾，請自行前往：{folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

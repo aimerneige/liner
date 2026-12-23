@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Abrir a pasta de registros',
     quit: 'Sair',
   },
+  about: {
+    title: 'Sobre',
+    versionHint: 'Ao relatar um problema, inclua esta versão e o registro.',
+    data: 'Dados',
+    dataHint: 'Capas, letras, digitalizações e o resto ficam nesta pasta e continuam lá após a desinstalação. Para fazer backup, saia do Liner e copie a pasta inteira.',
+    openData: 'Abrir a pasta de dados',
+    log: 'Registro',
+    logHint: 'Mostra o que o Liner fez e a causa dos erros.',
+    openFailed: 'Não foi possível abrir a pasta. Ela fica aqui: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

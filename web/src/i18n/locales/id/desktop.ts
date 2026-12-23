@@ -14,6 +14,16 @@ export const desktop = {
     openLogs: 'Buka folder log',
     quit: 'Keluar',
   },
+  about: {
+    title: 'Tentang',
+    versionHint: 'Saat melaporkan masalah, sertakan nomor versi ini dan log.',
+    data: 'Data',
+    dataHint: 'Sampul, lirik, hasil pindaian, dan lainnya disimpan di folder ini dan tetap ada setelah Liner dihapus. Untuk mencadangkan, tutup Liner lalu salin seluruh folder.',
+    openData: 'Buka folder data',
+    log: 'Log',
+    logHint: 'Mencatat kerja Liner dan penyebab kesalahan.',
+    openFailed: 'Folder tidak dapat dibuka. Buka sendiri: {folder}',
+  },
   // said instead of the text with the same key: on the desktop there is no
   // server, no other users and no Navidrome to know about
   instead: {

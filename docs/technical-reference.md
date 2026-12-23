@@ -96,7 +96,7 @@ Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navid
 | macOS | `~/Library/Application Support/Liner` |
 | Linux | `~/.config/Liner` |
 
-其中 `data/liner` 是 Liner 的数据，需要备份；`data/navidrome` 可由音乐文件重建，但播放次数等只在这里；`logs/liner.log` 是日志；`desktop.json` 记录音乐文件夹、端口和窗口位置。
+其中 `data/liner` 是 Liner 的数据，需要备份；`data/navidrome` 可由音乐文件重建，但播放次数等只在这里；`logs/liner.log` 是日志；`desktop.json` 记录音乐文件夹、端口和窗口位置。「设置 → 关于」显示版本号，并能打开 `data` 和 `logs`。
 
 ### 构建与发布
 

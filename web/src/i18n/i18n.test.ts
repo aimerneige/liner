@@ -73,7 +73,7 @@ describe('wording of the desktop client', () => {
 
   it('is used there, and only there', async () => {
     expect(translateFor('en', 'library.empty')).toBe(MESSAGES.en.library.empty)
-    window.linerDesktop = { chooseMusicFolder: async () => false }
+    window.linerDesktop = { chooseMusicFolder: async () => false, version: async () => '', openFolder: async () => null }
     vi.resetModules()
     try {
       const desktop = await import('./index')
