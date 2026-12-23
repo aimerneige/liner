@@ -13,6 +13,9 @@ services:
     restart: unless-stopped
 
   liner:
+    # the newest version, test versions included; "latest" is the newest stable one.
+    # With the source code here, `docker compose up -d --build` builds it instead.
+    image: ghcr.io/aimerneige/liner:edge
     build: .
     ports:
       - "8080:8080"

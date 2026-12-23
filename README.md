@@ -141,9 +141,13 @@ Navidrome 只读取音乐文件里的标签。标签错了（乱码、一张专�
 想在手机和其他电脑上听，或和家人一起用，就装在服务器上。只需要 Docker：
 
 ```bash
+mkdir liner && cd liner
+curl -O https://raw.githubusercontent.com/aimerneige/liner/master/docker-compose.yml
 mkdir music && cp -r /path/to/albums music/
-docker compose up -d --build
+docker compose up -d
 ```
+
+镜像支持 x86-64 和 ARM64（树莓派、部分 NAS），发布在 [GitHub](https://github.com/aimerneige/liner/pkgs/container/liner)。更新时执行 `docker compose pull && docker compose up -d`。想自己构建，就克隆仓库后执行 `docker compose up -d --build`。
 
 1. 打开 http://localhost:4533，创建 Navidrome 管理员并等待扫描完成；
 2. 打开 http://localhost:8080，创建 Liner 管理员账号（第一个打开页面的人可以创建，请在部署后立即完成）；

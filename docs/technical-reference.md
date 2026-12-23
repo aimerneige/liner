@@ -29,8 +29,9 @@
 ## 快速开始（Docker）
 
 ```bash
+curl -O https://raw.githubusercontent.com/aimerneige/liner/master/docker-compose.yml
 mkdir music && cp -r /path/to/albums music/
-docker compose up -d --build
+docker compose up -d
 ```
 
 1. 打开 http://localhost:4533 创建 Navidrome 管理员并等待扫描完成；
@@ -38,6 +39,16 @@ docker compose up -d --build
 3. 按提示在「设置 → 服务器」中连接 Navidrome：compose 部署时地址为 `http://navidrome:4533`，账号用第 1 步创建的。
 
 容器以 root 启动，只用来修正 `/data`（`./liner-data`）的所有者，随后降权为普通用户运行。默认 uid/gid 为 1000；想让数据目录属于宿主机上的其他用户，在 compose 里设置 `PUID` / `PGID`（用 `id` 查看）。
+
+镜像由 `.github/workflows/docker.yml` 构建、试运行并发布到 `ghcr.io/aimerneige/liner`，支持 amd64 和 arm64：
+
+| 标签 | 内容 |
+| --- | --- |
+| `edge` | 最新发布的版本，包括测试版；在 Actions 页面手动运行也会更新它。compose 默认用这个 |
+| `latest` | 最新的正式版 |
+| `1.2.3` | 固定版本 |
+
+更新用 `docker compose pull && docker compose up -d`；在仓库里用 `docker compose up -d --build` 则从源码构建。
 
 切换数据库只需改环境变量（见 `docker-compose.yml` 中的注释）：
 

@@ -25,7 +25,7 @@
 
 - **任务入口**：统一通过根目录 `justfile` 执行与维护任务（`just test`、`just build`、`just e2e [names]`、`just dev-server`、`just dev-web`、`just desktop`、`just desktop-package`、`just desktop-smoke`），**不要新增或恢复 `Makefile`**。
 - **前端类型检查**：必须使用 `npm run typecheck`（即 `tsc -b`，也是 `just test` 与 `npm run build` 所执行的），不要只跑 `tsc --noEmit -p .`（会漏检测试文件等项目引用）。
-- **构建约束**：后端保持 `CGO_ENABLED=0`，不要引入需要 CGO 的依赖。
+- **构建约束**：后端保持 `CGO_ENABLED=0`，不要引入需要 CGO 的依赖；服务器镜像（amd64 / arm64）和桌面版都靠它交叉编译。
 
 ## 产品与元数据规则
 
