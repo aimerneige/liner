@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -255,7 +256,7 @@ func (s *Server) libraryCover(ctx context.Context, a *subsonic.Album) (bool, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return false, errors.New("navidrome could not be asked for the cover")
+		return false, &subsonic.Unavailable{Err: fmt.Errorf("navidrome cover: HTTP %d", res.StatusCode)}
 	}
 	if !strings.HasPrefix(res.Header.Get("Content-Type"), "image/") {
 		return false, nil // "not found", sent as JSON

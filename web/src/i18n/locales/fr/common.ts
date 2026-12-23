@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome analyse sa bibliothèque',
     empty: 'Navidrome n’a aucun titre',
     navidromeLogin: 'Navidrome a refusé le compte de Liner ; vérifiez la connexion dans les réglages',
+    navidromeUnreachable: 'Navidrome est injoignable ; réessayez plus tard',
+    internal: 'Une erreur est survenue dans Liner ; les détails sont dans le journal',
     tagsOff: 'Aucun dossier musical n’est configuré, l’éditeur de tags est donc désactivé',
     musicDirMissing: 'Le dossier musical est introuvable',
     pathOutside: 'Ce chemin est en dehors du dossier musical',

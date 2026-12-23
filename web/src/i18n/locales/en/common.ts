@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome is scanning its library',
     empty: 'Navidrome has no songs',
     navidromeLogin: 'Navidrome refused Liner’s account; check the connection in the settings',
+    navidromeUnreachable: 'Navidrome cannot be reached; try again later',
+    internal: 'Something went wrong in Liner; the details are in its log',
     tagsOff: 'No music folder is set up, so the tag editor is off',
     musicDirMissing: 'The music folder was not found',
     pathOutside: 'This path is outside the music folder',

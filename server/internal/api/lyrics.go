@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"regexp"
 	"strings"
 	"sync"
@@ -565,7 +566,8 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 				continue
 			}
 			if _, err := s.saveLyric(so.ID, user, candidateInput(cand)); err != nil {
-				r.Status, r.Error = "error", err.Error()
+				log.Printf("save lyrics of song %s: %v", so.ID, err)
+				r.Status, r.Error = "error", "the lyrics could not be saved"
 				return r
 			}
 			r.Status, r.Source, r.Score = "saved", cand.Provider, cand.Score

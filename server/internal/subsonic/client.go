@@ -93,6 +93,13 @@ type Error struct {
 
 func (e *Error) Error() string { return fmt.Sprintf("subsonic error %d: %s", e.Code, e.Message) }
 
+// Unavailable is an error of reaching Navidrome, or of an answer that makes no
+// sense. It may name addresses in the server's network.
+type Unavailable struct{ Err error }
+
+func (e *Unavailable) Error() string { return e.Err.Error() }
+func (e *Unavailable) Unwrap() error { return e.Err }
+
 // Subsonic error codes that matter to callers.
 const (
 	ErrCodeWrongCreds = 40
@@ -146,30 +153,30 @@ func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("navidrome HTTP %d", res.StatusCode)
+		return &Unavailable{fmt.Errorf("navidrome HTTP %d", res.StatusCode)}
 	}
 	body, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
 	if err != nil {
-		return err
+		return &Unavailable{err}
 	}
 	var env struct {
 		R json.RawMessage `json:"subsonic-response"`
 	}
 	if err := json.Unmarshal(body, &env); err != nil {
-		return fmt.Errorf("navidrome: bad response: %w", err)
+		return &Unavailable{fmt.Errorf("navidrome: bad response: %w", err)}
 	}
 	var head struct {
 		Status string `json:"status"`
 		Error  *Error `json:"error"`
 	}
 	if err := json.Unmarshal(env.R, &head); err != nil {
-		return err
+		return &Unavailable{fmt.Errorf("navidrome: bad response: %w", err)}
 	}
 	if head.Status != "ok" {
 		if head.Error != nil {
 			return head.Error
 		}
-		return errors.New("navidrome: request failed")
+		return &Unavailable{errors.New("navidrome: request failed")}
 	}
 	if out != nil {
 		return json.Unmarshal(env.R, out)
@@ -213,5 +220,5 @@ func unreachable(err error) error {
 	if errors.As(err, &ue) {
 		err = ue.Err
 	}
-	return fmt.Errorf("navidrome unreachable: %w", err)
+	return &Unavailable{fmt.Errorf("navidrome unreachable: %w", err)}
 }

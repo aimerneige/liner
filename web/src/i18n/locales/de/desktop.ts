@@ -33,6 +33,7 @@ export const desktop = {
     common: {
       errors: {
         navidromeLogin: 'Liner kann die Musikbibliothek nicht lesen; bitte Liner neu starten',
+        navidromeUnreachable: 'Liner kann die Musikbibliothek nicht lesen; bitte Liner neu starten',
         navidromeMadeUpPaths: 'Die Musikdateien dieses Albums wurden nicht gefunden; bitte Liner neu starten und noch einmal versuchen',
       },
     },

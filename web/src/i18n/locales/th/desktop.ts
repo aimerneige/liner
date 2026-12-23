@@ -33,6 +33,7 @@ export const desktop = {
     common: {
       errors: {
         navidromeLogin: 'Liner อ่านคลังเพลงไม่ได้ โปรดเปิด Liner ใหม่',
+        navidromeUnreachable: 'Liner อ่านคลังเพลงไม่ได้ โปรดเปิด Liner ใหม่',
         navidromeMadeUpPaths: 'ไม่พบไฟล์เพลงของอัลบั้มนี้ โปรดเปิด Liner ใหม่แล้วลองอีกครั้ง',
       },
     },

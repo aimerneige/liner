@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome сканирует медиатеку',
     empty: 'В Navidrome нет треков',
     navidromeLogin: 'Navidrome отклонил учётную запись Liner; проверьте подключение в настройках',
+    navidromeUnreachable: 'Не удаётся подключиться к Navidrome; повторите попытку позже',
+    internal: 'В Liner произошла ошибка; подробности записаны в журнал',
     tagsOff: 'Музыкальная папка не настроена, поэтому редактор тегов выключен',
     musicDirMissing: 'Музыкальная папка не найдена',
     pathOutside: 'Этот путь находится вне музыкальной папки',

@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome sedang memindai pustakanya',
     empty: 'Navidrome tidak punya lagu',
     navidromeLogin: 'Navidrome menolak akun Liner; periksa koneksi di pengaturan',
+    navidromeUnreachable: 'Navidrome tidak dapat dihubungi; coba lagi nanti',
+    internal: 'Terjadi kesalahan di Liner; rinciannya ada di log',
     tagsOff: 'Folder musik belum diatur, jadi editor tag nonaktif',
     musicDirMissing: 'Folder musik tidak ditemukan',
     pathOutside: 'Jalur ini berada di luar folder musik',

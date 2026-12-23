@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome がライブラリをスキャン中です',
     empty: 'Navidrome に曲がありません',
     navidromeLogin: 'Navidrome が Liner のアカウントを拒否しました。設定で接続を確認してください',
+    navidromeUnreachable: 'Navidrome に接続できません。しばらくしてからもう一度お試しください',
+    internal: 'Liner の内部でエラーが発生しました。詳細はログに記録されています',
     tagsOff: '音楽フォルダが設定されていないため、タグエディタは無効です',
     musicDirMissing: '音楽フォルダが見つかりません',
     pathOutside: 'このパスは音楽フォルダの外にあります',

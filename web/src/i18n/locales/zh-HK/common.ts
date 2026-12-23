@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome 正在掃描曲庫',
     empty: 'Navidrome 內沒有歌曲',
     navidromeLogin: 'Navidrome 拒絕了 Liner 的帳戶，請在設定中檢查連線',
+    navidromeUnreachable: '連接不到 Navidrome，請稍後再試',
+    internal: 'Liner 內部發生錯誤，詳情已寫入記錄檔',
     tagsOff: '沒有設定音樂資料夾，標籤編輯器未開啟',
     musicDirMissing: '找不到音樂資料夾',
     pathOutside: '這個路徑不在音樂資料夾裡',

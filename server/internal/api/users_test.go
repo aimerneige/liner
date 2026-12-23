@@ -98,11 +98,19 @@ type multipartBody struct {
 	contentType string
 }
 
-func pngUpload() *multipartBody {
+func pngBytes(w, h int) []byte {
+	var b bytes.Buffer
+	_ = png.Encode(&b, image.NewGray(image.Rect(0, 0, w, h)))
+	return b.Bytes()
+}
+
+func pngUpload() *multipartBody { return upload(pngBytes(8, 8)) }
+
+func upload(picture []byte) *multipartBody {
 	b := &multipartBody{}
 	mw := multipart.NewWriter(&b.Buffer)
 	fw, _ := mw.CreateFormFile("file", "a.png")
-	_ = png.Encode(fw, image.NewRGBA(image.Rect(0, 0, 8, 8)))
+	_, _ = fw.Write(picture)
 	mw.Close()
 	b.contentType = mw.FormDataContentType()
 	return b
@@ -220,6 +228,9 @@ func TestAvatar(t *testing.T) {
 	}
 	bob.want(200, "GET", url, nil)
 	bob.want(400, "PUT", "/api/auth/me/avatar", gin.H{})
+	// few bytes, but many pixels
+	bob.want(200, "PUT", "/api/auth/me/avatar", upload(pngBytes(2048, 2048)))
+	bob.want(400, "PUT", "/api/auth/me/avatar", upload(pngBytes(2049, 2048)))
 	if me := bob.want(200, "DELETE", "/api/auth/me/avatar", nil); me["avatarUrl"] != "" || count() != 0 {
 		t.Fatalf("after delete: %v", me)
 	}

@@ -40,11 +40,16 @@ func UserKey(name string) string { return strings.ToLower(strings.TrimSpace(name
 // Admin reports whether the user has full access; anything else is read-only.
 func (u *User) Admin() bool { return u.Role == RoleAdmin }
 
+var (
+	ErrUserName = errors.New("the username must have 1 to 40 characters")
+	ErrPassword = errors.New("the password must have at least 8 characters and at most 72 bytes")
+)
+
 // CheckUserName returns the name to store.
 func CheckUserName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if n := utf8.RuneCountInString(name); n < 1 || n > 40 || !utf8.ValidString(name) || strings.ContainsFunc(name, unicode.IsControl) {
-		return "", errors.New("the username must have 1 to 40 characters")
+		return "", ErrUserName
 	}
 	return name, nil
 }
@@ -52,7 +57,7 @@ func CheckUserName(name string) (string, error) {
 // HashPassword checks and hashes a new password. bcrypt reads 72 bytes.
 func HashPassword(p string) (string, error) {
 	if utf8.RuneCountInString(p) < 8 || len(p) > 72 {
-		return "", errors.New("the password must have at least 8 characters and at most 72 bytes")
+		return "", ErrPassword
 	}
 	h, err := bcrypt.GenerateFromPassword([]byte(p), bcrypt.DefaultCost)
 	return string(h), err

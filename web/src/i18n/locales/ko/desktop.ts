@@ -33,6 +33,7 @@ export const desktop = {
     common: {
       errors: {
         navidromeLogin: 'Liner가 음악 라이브러리를 읽을 수 없습니다. Liner를 다시 시작하세요',
+        navidromeUnreachable: 'Liner가 음악 라이브러리를 읽을 수 없습니다. Liner를 다시 시작하세요',
         navidromeMadeUpPaths: '이 앨범의 음악 파일을 찾을 수 없습니다. Liner를 다시 시작한 뒤 시도하세요',
       },
     },

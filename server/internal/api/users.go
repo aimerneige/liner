@@ -137,7 +137,7 @@ func (s *Server) createUser(c *gin.Context) {
 	}
 	u, err := store.PutUser(s.db, body.Username, body.Password, body.Role)
 	if err != nil {
-		bad(c, err.Error())
+		failAccount(c, err)
 		return
 	}
 	s.users.drop(u.Key)
@@ -194,7 +194,7 @@ func (s *Server) updateUser(c *gin.Context) {
 	if body.Password != nil {
 		hash, err := store.HashPassword(*body.Password)
 		if err != nil {
-			bad(c, err.Error())
+			failAccount(c, err)
 			return
 		}
 		set["password_hash"], u.PasswordHash = hash, hash
@@ -269,7 +269,7 @@ func (s *Server) changePassword(c *gin.Context) {
 		bad(c, "current and new password are required")
 		return
 	}
-	if !s.beginAttempt(c) {
+	if !s.beginAttempt(c, session(c).Username) {
 		return
 	}
 	defer s.endAttempt()
@@ -281,7 +281,7 @@ func (s *Server) changePassword(c *gin.Context) {
 		return
 	}
 	ok := store.CheckPassword(u, body.Current)
-	if !s.limiter.settle(c.ClientIP(), ok) {
+	if !s.limiter.settle(c.ClientIP(), session(c).Username, ok) {
 		tooManyAttempts(c)
 		return
 	}
@@ -291,7 +291,7 @@ func (s *Server) changePassword(c *gin.Context) {
 	}
 	hash, err := store.HashPassword(body.Password)
 	if err != nil {
-		bad(c, err.Error())
+		failAccount(c, err)
 		return
 	}
 	if err := s.changeUser(u.Key, map[string]any{"password_hash": hash}, true, session(c).ID); err != nil {
@@ -301,7 +301,12 @@ func (s *Server) changePassword(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-const maxAvatarMB = 4 // the web client sends a 512 px crop
+// Pictures of people: the web client sends a 512 px crop. Everyone may upload
+// one, so the pixels are limited too: a small file can take a lot of memory.
+const (
+	maxAvatarMB     = 4
+	maxAvatarPixels = 2048 * 2048
+)
 
 // setAvatar replaces the session user's picture; a nil asset removes it.
 func (s *Server) setAvatar(sess *store.Session, a *store.Asset, data []byte) error {
@@ -339,6 +344,10 @@ func (s *Server) uploadAvatar(c *gin.Context) {
 	a, data, err := readImageMax(fh, maxAvatarMB)
 	if err != nil {
 		bad(c, err.Error())
+		return
+	}
+	if int64(a.Width)*int64(a.Height) > maxAvatarPixels {
+		bad(c, "the picture is too large (max 2048 x 2048 pixels)")
 		return
 	}
 	if err := s.setAvatar(session(c), a, data); err != nil {

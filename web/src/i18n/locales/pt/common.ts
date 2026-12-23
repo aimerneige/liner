@@ -112,6 +112,8 @@ export const common = {
     scanning: 'O Navidrome está escaneando a biblioteca',
     empty: 'O Navidrome não tem músicas',
     navidromeLogin: 'O Navidrome recusou a conta do Liner; verifique a conexão nas configurações',
+    navidromeUnreachable: 'Não foi possível conectar ao Navidrome; tente novamente mais tarde',
+    internal: 'Ocorreu um erro no Liner; os detalhes estão no log',
     tagsOff: 'Nenhuma pasta de música configurada, então o editor de tags está desligado',
     musicDirMissing: 'A pasta de música não foi encontrada',
     pathOutside: 'Este caminho está fora da pasta de música',

@@ -94,7 +94,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		fonts:      fonts.NewDir(cfg.FontDir),
 		sessions:   newSessionCache(),
 		users:      newUserCache(),
-		limiter:    newFailLimiter(10),
+		limiter:    newFailLimiter(10, 100),
 		hashing:    make(chan struct{}, runtime.GOMAXPROCS(0)),
 		library:    librarySync{wake: make(chan struct{}, 1)},
 		tags:       newTagEditor(cfg.MusicDir, cfg.DataDir),
@@ -313,7 +313,33 @@ func fail(c *gin.Context, err error) {
 		c.AbortWithStatusJSON(status, gin.H{"error": "Navidrome refused Liner's account; check the connection in the settings", "code": "navidromeLogin"})
 		return
 	}
-	c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
+	var answered *subsonic.Error
+	var unavailable *subsonic.Unavailable
+	switch {
+	case status == http.StatusNotFound:
+		c.AbortWithStatusJSON(status, gin.H{"error": "not found", "code": "notFound"})
+	case errors.As(err, &answered):
+		c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
+	default:
+		// Database errors and network addresses are for the log only
+		if c.Request.Context().Err() == nil {
+			log.Printf("%s %s: %v", c.Request.Method, c.Request.URL.Path, err)
+		}
+		if errors.As(err, &unavailable) {
+			c.AbortWithStatusJSON(status, gin.H{"error": "Navidrome cannot be reached", "code": "navidromeUnreachable"})
+			return
+		}
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "something went wrong in Liner; see its log", "code": "internal"})
+	}
+}
+
+// failAccount answers with what is wrong with a new name or password.
+func failAccount(c *gin.Context, err error) {
+	if errors.Is(err, store.ErrUserName) || errors.Is(err, store.ErrPassword) {
+		bad(c, err.Error())
+		return
+	}
+	fail(c, err)
 }
 
 func bad(c *gin.Context, msg string) {

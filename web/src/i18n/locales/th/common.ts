@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome กำลังสแกนคลังเพลง',
     empty: 'Navidrome ไม่มีเพลง',
     navidromeLogin: 'Navidrome ปฏิเสธบัญชีของ Liner โปรดตรวจสอบการเชื่อมต่อในการตั้งค่า',
+    navidromeUnreachable: 'เชื่อมต่อ Navidrome ไม่ได้ โปรดลองอีกครั้งภายหลัง',
+    internal: 'เกิดข้อผิดพลาดใน Liner ดูรายละเอียดได้ในบันทึก',
     tagsOff: 'ยังไม่ได้ตั้งค่าโฟลเดอร์เพลง ตัวแก้ไขแท็กจึงปิดอยู่',
     musicDirMissing: 'ไม่พบโฟลเดอร์เพลง',
     pathOutside: 'เส้นทางนี้อยู่นอกโฟลเดอร์เพลง',

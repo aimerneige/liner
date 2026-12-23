@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome đang quét thư viện',
     empty: 'Navidrome không có bài hát nào',
     navidromeLogin: 'Navidrome từ chối tài khoản của Liner; hãy kiểm tra kết nối trong cài đặt',
+    navidromeUnreachable: 'Không kết nối được với Navidrome; hãy thử lại sau',
+    internal: 'Đã xảy ra lỗi trong Liner; chi tiết có trong nhật ký',
     tagsOff: 'Chưa thiết lập thư mục nhạc nên trình sửa thẻ đang tắt',
     musicDirMissing: 'Không tìm thấy thư mục nhạc',
     pathOutside: 'Đường dẫn này nằm ngoài thư mục nhạc',

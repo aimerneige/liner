@@ -33,6 +33,7 @@ export const desktop = {
     common: {
       errors: {
         navidromeLogin: 'Liner tidak dapat membaca pustaka musik; mulai ulang Liner',
+        navidromeUnreachable: 'Liner tidak dapat membaca pustaka musik; mulai ulang Liner',
         navidromeMadeUpPaths: 'File musik album ini tidak ditemukan; mulai ulang Liner lalu coba lagi',
       },
     },

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -49,6 +50,25 @@ func TestLoginLimitSurvivesOwnLogins(t *testing.T) {
 	}
 	wantCode(t, send(h, "203.0.113.1:1", loginPath, right), 429)
 	wantCode(t, send(h, "203.0.113.2:1", loginPath, right), 200)
+	// others at the same address, as behind Docker, can still log in
+	wantCode(t, send(h, "203.0.113.1:1", loginPath, `{"username":"bob","password":"bob-pass"}`), 200)
+	// another spelling is the same account
+	wantCode(t, send(h, "203.0.113.1:1", loginPath, `{"username":" ROOT ","password":"root-pass"}`), 429)
+}
+
+func TestLoginLimitOfAnAddress(t *testing.T) {
+	l := newFailLimiter(2, 5)
+	for i := range 5 {
+		if name := fmt.Sprint("user", i); l.blocked("203.0.113.1", name) || !l.settle("203.0.113.1", name, false) {
+			t.Fatalf("blocked after %d", i)
+		}
+	}
+	if !l.blocked("203.0.113.1", "another") || l.settle("203.0.113.1", "another", true) {
+		t.Error("goes on through all the accounts")
+	}
+	if l.blocked("203.0.113.2", "another") {
+		t.Error("another address is blocked")
+	}
 }
 
 func TestLoginLimitHoldsForParallelAttempts(t *testing.T) {

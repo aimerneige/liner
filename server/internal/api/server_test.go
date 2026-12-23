@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"liner/internal/config"
+	"liner/internal/store"
 )
 
 func writeFile(t *testing.T, path, data string) {
@@ -108,5 +109,23 @@ func TestFontsAreForUsers(t *testing.T) {
 	}
 	if m := root.want(404, "GET", "/api/fonts/nope", nil); m["code"] != "notFound" {
 		t.Errorf("%v", m)
+	}
+}
+
+func TestInternalErrorsStayInTheLog(t *testing.T) {
+	gone := httptest.NewServer(nil)
+	gone.Close()
+	db := openTestDB(t)
+	_, _, root := newLiner(t, db, config.Config{NavidromeURL: gone.URL, NavidromeUser: "nd", NavidromePassword: "x"})
+	m := root.want(502, "GET", "/api/songs/s1", nil)
+	if m["code"] != "navidromeUnreachable" || strings.Contains(m["error"].(string), "127.0.0.1") {
+		t.Errorf("Navidrome: %v", m)
+	}
+	if err := db.Migrator().DropTable(&store.BookletPage{}); err != nil {
+		t.Fatal(err)
+	}
+	m = root.want(500, "DELETE", "/api/booklet/1", nil)
+	if m["code"] != "internal" || strings.Contains(m["error"].(string), "table") {
+		t.Errorf("database: %v", m)
 	}
 }

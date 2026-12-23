@@ -112,6 +112,8 @@ export const common = {
     scanning: 'Navidrome sta analizzando la libreria',
     empty: 'Navidrome non ha brani',
     navidromeLogin: 'Navidrome ha rifiutato l’account di Liner; controlla la connessione nelle impostazioni',
+    navidromeUnreachable: 'Impossibile raggiungere Navidrome; riprova più tardi',
+    internal: 'Si è verificato un errore in Liner; i dettagli sono nel log',
     tagsOff: 'Nessuna cartella musicale configurata, quindi l’editor dei tag è disattivato',
     musicDirMissing: 'Cartella musicale non trovata',
     pathOutside: 'Questo percorso è fuori dalla cartella musicale',

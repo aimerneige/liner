@@ -76,6 +76,8 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 备份时先停止 Liner，再复制数据库、`assets/` 和 `scans/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/` 和 `scans/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
 
+数据库里有 API 密钥和 Navidrome 的登录令牌。Liner 每次启动都会把 `liner.db`（及 `-wal`、`-shm`）的权限设为只有所有者可读写（`0600`），所以要用 `PUID` 对应的用户或 root 来备份。自己导出的备份文件不受此保护，请自行限制权限（`chmod 600`）。
+
 旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
 
 ### 字体
@@ -287,7 +289,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_FONT_DIR` | 数据目录下的 `fonts` | 服务器字体文件夹（Docker 镜像中为 `/fonts`），见「字体」 |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供。镜像里的脚本和样式已预先压缩（Brotli / gzip）；自行构建时在 `web/` 执行 `npm run build` 后再执行 `npm run compress` |
 | `LINER_COOKIE_SECURE` | `false` | 设为 `true` 时 cookie 只经 HTTPS 发送。反向代理传来 `X-Forwarded-Proto: https` 时会自动这样做 |
-| `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP。`true` 只信任本机和内网地址（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 及 IPv6 对应网段）的代理；代理在其他地址时，改填它的 IP 或网段，多个用逗号分隔。代理应传递原始的 `Host`（或 `X-Forwarded-Host`），否则通过 HTTP 访问时登录和修改会被当作跨站请求拒绝 |
+| `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则所有人都算作同一个 IP。同一 IP 在 15 分钟内对同一个用户名输错 10 次密码，就暂时不能再登录这个账号；对所有用户名合计输错 100 次，则暂时不能登录任何账号。`true` 只信任本机和内网地址（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 及 IPv6 对应网段）的代理；代理在其他地址时，改填它的 IP 或网段，多个用逗号分隔。代理应传递原始的 `Host`（或 `X-Forwarded-Host`），否则通过 HTTP 访问时登录和修改会被当作跨站请求拒绝 |
 | `LINER_SESSION_DAYS` | `30` | 登录有效天数，从登录时算起 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |

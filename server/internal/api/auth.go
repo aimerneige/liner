@@ -67,8 +67,8 @@ func tooManyAttempts(c *gin.Context) {
 
 // beginAttempt waits for a turn to check a password, a deliberately slow
 // operation, or answers the request and returns false. End it with endAttempt.
-func (s *Server) beginAttempt(c *gin.Context) bool {
-	if s.limiter.blocked(c.ClientIP()) {
+func (s *Server) beginAttempt(c *gin.Context, name string) bool {
+	if s.limiter.blocked(c.ClientIP(), name) {
 		tooManyAttempts(c)
 		return false
 	}
@@ -79,7 +79,7 @@ func (s *Server) beginAttempt(c *gin.Context) bool {
 		return false
 	}
 	// others may have failed while this one waited
-	if s.limiter.blocked(c.ClientIP()) {
+	if s.limiter.blocked(c.ClientIP(), name) {
 		s.endAttempt()
 		tooManyAttempts(c)
 		return false
@@ -104,7 +104,7 @@ func (s *Server) login(c *gin.Context) {
 		bad(c, "username and password are required")
 		return
 	}
-	if !s.beginAttempt(c) {
+	if !s.beginAttempt(c, body.Username) {
 		return
 	}
 	defer s.endAttempt()
@@ -116,7 +116,7 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 	ok := store.CheckPassword(u, body.Password)
-	if !s.limiter.settle(c.ClientIP(), ok) {
+	if !s.limiter.settle(c.ClientIP(), body.Username, ok) {
 		tooManyAttempts(c)
 		return
 	}
@@ -195,7 +195,7 @@ func (s *Server) setup(c *gin.Context) {
 	}
 	u, err := store.PutUser(s.db, body.Username, body.Password, store.RoleAdmin)
 	if err != nil {
-		bad(c, err.Error())
+		failAccount(c, err)
 		return
 	}
 	log.Printf("created administrator %s", u.Name)
@@ -348,17 +348,28 @@ func (sc *sessionCache) drop(id string) {
 
 const failWindow = 15 * time.Minute
 
-// failLimiter blocks an address after max wrong passwords within failWindow.
-// A right one does not clear the count: anyone with an account of their own
-// could otherwise go on guessing someone else's password.
+// failLimiter blocks an address from an account after max wrong passwords
+// within failWindow, and from all accounts after maxTotal. Everyone may have
+// the same address, behind Docker or a proxy: one person's mistakes should not
+// lock out the others. A right password does not clear the count: anyone with
+// an account of their own could otherwise go on guessing with no end.
 type failLimiter struct {
-	mu    sync.Mutex
-	max   int
-	m     map[string][]time.Time
-	swept time.Time
+	mu            sync.Mutex
+	max, maxTotal int
+	m             map[string][]time.Time
+	swept         time.Time
 }
 
-func newFailLimiter(max int) *failLimiter { return &failLimiter{max: max, m: map[string][]time.Time{}} }
+func newFailLimiter(max, maxTotal int) *failLimiter {
+	return &failLimiter{max: max, maxTotal: maxTotal, m: map[string][]time.Time{}}
+}
+
+// attemptKeys are what a failure counts against: the address, and the account
+// from there. Names longer than any account's are cut, to save memory.
+func attemptKeys(ip, name string) (addr, account string) {
+	addr, name = limiterKey(ip), store.UserKey(name)
+	return addr, addr + "\n" + name[:min(len(name), 200)]
+}
 
 // limiterKey counts an IPv6 network as one: each customer gets at least a /64.
 func limiterKey(ip string) string {
@@ -383,26 +394,32 @@ func (l *failLimiter) recent(key string) []time.Time {
 	return ts
 }
 
-func (l *failLimiter) blocked(ip string) bool {
+// full tells whether either limit is reached; the caller holds mu.
+func (l *failLimiter) full(addr, account string) bool {
+	return len(l.recent(addr)) >= l.maxTotal || len(l.recent(account)) >= l.max
+}
+
+func (l *failLimiter) blocked(ip, name string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return len(l.recent(limiterKey(ip))) >= l.max
+	return l.full(attemptKeys(ip, name))
 }
 
 // settle records how an attempt ended. False means that others, checked at
 // the same time, used up the limit: the result must then not be told.
-func (l *failLimiter) settle(ip string, ok bool) bool {
+func (l *failLimiter) settle(ip, name string, ok bool) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	key := limiterKey(ip)
-	ts := l.recent(key)
-	if len(ts) >= l.max {
+	addr, account := attemptKeys(ip, name)
+	if l.full(addr, account) {
 		return false
 	}
 	if ok {
 		return true
 	}
-	l.m[key] = append(ts, time.Now())
+	for _, key := range []string{addr, account} {
+		l.m[key] = append(l.recent(key), time.Now())
+	}
 	if time.Since(l.swept) > time.Minute { // forget old addresses
 		l.swept = time.Now()
 		for k := range l.m {

@@ -33,6 +33,7 @@ export const desktop = {
     common: {
       errors: {
         navidromeLogin: 'Liner 读不到音乐库，请重新启动 Liner',
+        navidromeUnreachable: 'Liner 读不到音乐库，请重新启动 Liner',
         navidromeMadeUpPaths: '找不到这张专辑的音乐文件，请重新启动 Liner 再试',
       },
     },

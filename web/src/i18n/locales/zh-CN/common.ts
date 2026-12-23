@@ -110,6 +110,8 @@ export const common = {
     scanning: 'Navidrome 正在扫描曲库',
     empty: 'Navidrome 里没有歌曲',
     navidromeLogin: 'Navidrome 拒绝了 Liner 的账号，请在设置中检查连接',
+    navidromeUnreachable: '连接不上 Navidrome，请稍后再试',
+    internal: 'Liner 内部出错，详情已写入日志',
     tagsOff: '没有配置音乐文件夹，标签编辑器未开启',
     musicDirMissing: '找不到音乐文件夹',
     pathOutside: '这个路径不在音乐文件夹里',
