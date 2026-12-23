@@ -304,6 +304,16 @@ export interface ShelfDivider {
   newShelf: boolean
 }
 
+/** A box set in the cabinet: the cases of several albums in one box. They stay albums of their own. */
+export interface ShelfBox {
+  id: string
+  name: string
+  /** the album in it whose cover is printed on the box; absent = the first */
+  cover?: string
+  /** in their order in the box; may name albums Navidrome does not have at the moment */
+  albums: string[]
+}
+
 /** One place in the cabinet, as saved. */
 export type ShelfItem = { album: string; flat?: boolean } | { divider: { label: string; newShelf: boolean } }
 
@@ -1226,8 +1236,9 @@ export const api = {
   deleteBookletPage: (pageId: number) => request<PagesReply>('DELETE', `/booklet/${pageId}`),
   savePackaging: (albumId: string, p: Packaging) =>
     request<{ packaging: Packaging | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/packaging`, p),
-  shelf: () => request<{ dividers: ShelfDivider[] }>('GET', '/shelf'),
-  saveShelf: (items: ShelfItem[]) => request<void>('PUT', '/shelf/order', { items }),
+  shelf: () => request<{ dividers: ShelfDivider[]; boxes: ShelfBox[] }>('GET', '/shelf'),
+  /** the albums of a box are items too, next to each other */
+  saveShelf: (items: ShelfItem[], boxes: ShelfBox[]) => request<void>('PUT', '/shelf/order', { items, boxes }),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
   addExtra: (albumId: string, x: Partial<Omit<Extra, 'id' | 'pages'>>) =>

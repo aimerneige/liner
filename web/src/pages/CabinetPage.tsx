@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeftRight, Check, ListChecks, Search, SeparatorVertical } from 'lucide-react'
+import { ArrowLeftRight, Check, ListChecks, Package, Search, SeparatorVertical } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, type Album, type ShelfDivider } from '../api/client'
+import { api, type Album } from '../api/client'
+import { BoxEditor } from '../components/BoxEditor'
+import { BoxViewer } from '../components/BoxViewer'
 import { DividerEditor } from '../components/DividerEditor'
 import {
-  albumEntry, dividerEntry, mergeLayout, moveEntry, ofFormat, selectAlbum, sortAlbums, toItems,
-  type ShelfEntry, type ShelfFormat, type ShelfSelection,
+  albumEntry, albumsOf, changeBox, dividerEntry, mergeLayout, moveEntry, ofFormat, packBox, selectAlbum, sortAlbums, toBoxes, toItems,
+  type BoxEntry, type ShelfEntry, type ShelfFormat, type ShelfSelection,
 } from '../lib/shelf'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
@@ -17,7 +19,7 @@ import { toast, useUI } from '../store/ui'
 import { Select } from '../components/Select'
 
 /** The whole cabinet, kept across navigations so returning is instant. */
-const memo: { entries: ShelfEntry[] | null } = { entries: null }
+const memo: { entries: ShelfEntry[] | null; partial: boolean } = { entries: null, partial: false }
 
 const FORMAT = 'liner.cabinetFormat'
 const savedFormat = (): ShelfFormat => {
@@ -26,20 +28,23 @@ const savedFormat = (): ShelfFormat => {
 }
 
 async function loadAll(): Promise<ShelfEntry[]> {
-  const shelf = api.shelf().then(
-    (r) => r.dividers ?? [],
-    (): ShelfDivider[] => [],
-  )
+  // without it the cabinet must not be saved again: that would drop its dividers and boxes
+  const shelf = api.shelf().catch((e) => {
+    toast((e as Error).message, 'error')
+    return null
+  })
   const all: Album[] = []
   for (let offset = 0; ; offset += 500) {
     const r = await api.albums('alphabeticalByName', 500, offset)
     all.push(...r.albums)
     if (!r.hasMore) break
   }
-  return mergeLayout(sortAlbums(all), await shelf)
+  const layout = await shelf
+  memo.partial = !layout
+  return mergeLayout(sortAlbums(all), layout?.dividers ?? [], layout?.boxes)
 }
 
-/** First spine or divider showing below the page header: where a new divider goes. */
+/** First spine, box or divider showing below the page header: where a new divider goes. */
 function firstInView(entries: ShelfEntry[]): number {
   const els = document.querySelectorAll<HTMLElement>('.shelf [data-spine], .shelf [data-divider]')
   for (const el of els) {
@@ -65,10 +70,12 @@ export default function CabinetPage() {
   const [selection, setSelection] = useState<ShelfSelection>()
   const [open, setOpen] = useState<{ album: Album; from: DOMRect } | null>(null)
   const openAlbum = useCallback((album: Album, el: HTMLElement) => setOpen({ album, from: el.getBoundingClientRect() }), [])
+  const [openBox, setOpenBox] = useState<{ box: BoxEntry; from: DOMRect; pull?: string } | null>(null)
+  const pullBox = useCallback((box: BoxEntry, el: HTMLElement) => setOpenBox({ box, from: el.getBoundingClientRect() }), [])
   const [editing, setEditing] = useState<{ id: string; from: DOMRect } | null>(null)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
   const saveTimer = useRef(0)
-  const albums = useMemo(() => entries.flatMap((e) => (e.kind === 'album' ? [e.album] : [])), [entries])
+  const albums = useMemo(() => albumsOf(entries), [entries])
   // cases slide along the boards to where a filter or a move puts them
   const shelf = useRef<HTMLDivElement>(null)
   const flip = useFlip(shelf, '.spine-slot', (el) => el.querySelector<HTMLElement>('[data-spine]')?.dataset.spine)
@@ -98,7 +105,7 @@ export default function CabinetPage() {
     }
   }, [])
 
-  // /cabinet?open=<id> (from the album page): find the spine, pull it out
+  // /cabinet?open=<id> (from the album page): find the spine, pull it out; out of its box if it is in one
   useEffect(() => {
     if (loading || !openId) return
     if (format && albums.some((a) => a.id === openId && !!a.digital !== (format === 'digital'))) {
@@ -107,13 +114,19 @@ export default function CabinetPage() {
       return
     }
     setParams({}, { replace: true })
-    const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(openId)}"]`)
+    const box = entries.find((e): e is BoxEntry => e.kind === 'box' && e.albums.some((a) => a.id === openId))
+    const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(box?.id ?? openId)}"]`)
     const album = albums.find((a) => a.id === openId)
     if (!el || !album) return
     el.scrollIntoView({ block: 'center', behavior: 'smooth' })
     // not cancelled on re-run: clearing the parameter re-runs this effect
-    window.setTimeout(() => el.isConnected && setOpen({ album, from: el.getBoundingClientRect() }), 650)
-  }, [loading, openId, albums, setParams, format])
+    window.setTimeout(() => {
+      if (!el.isConnected) return
+      const from = el.getBoundingClientRect()
+      if (box) setOpenBox({ box, from, pull: openId })
+      else setOpen({ album, from })
+    }, 650)
+  }, [loading, openId, entries, albums, setParams, format])
 
   const genres = useMemo(() => {
     const n = new Map<string, number>()
@@ -121,25 +134,28 @@ export default function CabinetPage() {
     return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)
   }, [albums])
 
-  // filtering shows the matching albums without the dividers
+  // filtering shows the matching albums without the dividers, and out of their boxes
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (arranging) return entries
     const kept = ofFormat(entries, format)
     if (!q && !genre) return kept
     return kept
-      .flatMap((e) => (e.kind === 'album' ? [e.album] : []))
-      .filter((a) => (!genre || a.genre === genre) && (!q || `${a.name} ${a.artist}`.toLowerCase().includes(q)))
+      .flatMap((e) => albumsOf([e]).filter((a) =>
+        (!format || !!a.digital === (format === 'digital')) &&
+        (!genre || a.genre === genre) &&
+        (!q || `${a.name} ${a.artist} ${e.kind === 'box' ? e.name : ''}`.toLowerCase().includes(q))))
       .map(albumEntry)
   }, [entries, format, query, genre, arranging])
 
   const save = (next: ShelfEntry[]) => {
     window.clearTimeout(saveTimer.current)
     const items = toItems(next)
+    const boxes = toBoxes(next)
     // saves run in order; only the last one matters
     saveQueue.current = saveQueue.current
       .catch(() => undefined)
-      .then(() => api.saveShelf(items))
+      .then(() => api.saveShelf(items, boxes))
       .catch((e) => toast(t('library.cabinet.saveOrderError', { error: (e as Error).message }), 'error'))
   }
   /** Shows the new layout and saves it: at once, or after typing pauses. */
@@ -159,8 +175,8 @@ export default function CabinetPage() {
   useEffect(() => () => pending.current?.(), [])
 
   const select = useCallback((id: string, shift: boolean) => {
-    setSelection((current) => selectAlbum(albums, current, id, shift))
-  }, [albums])
+    setSelection((current) => selectAlbum(entries.filter((e) => e.kind !== 'divider'), current, id, shift))
+  }, [entries])
   const move = (id: string, overId: string) => {
     const next = moveEntry(entries, id, overId, selection?.ids)
     if (next === entries) return
@@ -169,6 +185,19 @@ export default function CabinetPage() {
   }
   const toggleFlat = (id: string) =>
     commit(entries.map((e) => (e.kind === 'album' && e.id === id ? albumEntry({ ...e.album, shelfFlat: !e.album.shelfFlat }) : e)))
+  const pack = () => {
+    const packed = selection && packBox(entries, selection.ids)
+    if (!packed) return
+    commit(packed.entries)
+    setSelection(undefined)
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(packed.id)}"]`)
+      if (!el) return
+      el.scrollIntoView({ block: 'nearest' })
+      // the card closes when the page scrolls
+      requestAnimationFrame(() => setEditing({ id: packed.id, from: el.getBoundingClientRect() }))
+    })
+  }
   const addDivider = () => {
     const at = firstInView(entries)
     const d = dividerEntry()
@@ -194,6 +223,8 @@ export default function CabinetPage() {
     commit(entries.filter((e) => e.id !== editing.id))
     setEditing(null)
   }
+
+  const editingBox = entries.find((e): e is BoxEntry => e.id === editing?.id && e.kind === 'box')
 
   const slotRect = (id: string) =>
     document.querySelector(`[data-spine="${CSS.escape(id)}"]`)?.getBoundingClientRect()
@@ -253,6 +284,12 @@ export default function CabinetPage() {
               <ListChecks size={15} />
               {t('library.cabinet.batchMove')}
             </button>
+            {selection && (
+              <button className="btn" onClick={pack} disabled={selection.ids.size < 2} title={t('library.cabinet.boxPackHint')}>
+                <Package size={15} />
+                {t('library.cabinet.boxPack')}
+              </button>
+            )}
             <button className="btn" onClick={addDivider}>
               <SeparatorVertical size={15} />
               {t('library.cabinet.addDivider')}
@@ -267,7 +304,7 @@ export default function CabinetPage() {
               setSelection(undefined)
               setEditing(null)
             }}
-            disabled={loading}
+            disabled={loading || memo.partial}
           >
             {arranging ? <Check size={15} /> : <ArrowLeftRight size={15} />}
             {arranging ? t('library.cabinet.doneArranging') : t('library.cabinet.arrange')}
@@ -302,13 +339,14 @@ export default function CabinetPage() {
         <Shelf
           entries={shown}
           arranging={arranging}
-          pulledId={open?.album.id}
+          pulledId={openBox?.box.id ?? open?.album.id}
           onOpen={openAlbum}
+          onOpenBox={pullBox}
           selected={selection?.ids}
           onSelect={select}
           onMove={move}
           onToggleFlat={toggleFlat}
-          onEditDivider={(id, el) => setEditing({ id, from: el.getBoundingClientRect() })}
+          onEdit={(id, el) => setEditing({ id, from: el.getBoundingClientRect() })}
         />
         </div>
       )}
@@ -322,10 +360,31 @@ export default function CabinetPage() {
           onClose={() => setEditing(null)}
         />
       )}
-      {!loading && !shown.some((e) => e.kind === 'album') && (
+      {arranging && editing && editingBox && (
+        <BoxEditor
+          key={editing.id}
+          box={editingBox}
+          from={editing.from}
+          onChange={(patch) => commit(changeBox(entries, editing.id, patch), patch.name !== undefined)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {!loading && !shown.some((e) => e.kind !== 'divider') && (
         <div className="empty">{albums.length ? t('library.cabinet.emptyFiltered') : t('library.empty')}</div>
       )}
 
+      {openBox && (
+        <BoxViewer
+          key={openBox.box.id}
+          box={openBox.box}
+          from={openBox.from}
+          findSlot={() => slotRect(openBox.box.id)}
+          pull={openBox.pull}
+          taken={open?.album.id}
+          onTake={openAlbum}
+          onClosed={() => setOpenBox(null)}
+        />
+      )}
       {open && (
         <CaseViewer
           key={open.album.id}

@@ -2,54 +2,18 @@ import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { motion } from 'motion/react'
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { shelfCopy, type Album } from '../api/client'
+import { memo, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import type { Album } from '../api/client'
 import { useT } from '../i18n'
-import { hasCaseColor, sampleCaseColor } from '../lib/caseColor'
 import { springs } from '../lib/motion'
-import { usePrintStyle } from '../lib/printStyle'
-import { spineArt } from '../packaging/caseArt'
-import { caseColors, packAlbum } from '../packaging/liner'
-import { panelBackground } from '../packaging/sheets'
 import { usePlayer } from '../store/player'
-import { SpinePaper } from './SpinePaper'
+import { BoxPrint, boxShelfMm } from './BoxPrint'
 import { ShelfLens } from './CabinetControls'
-import { layoutShelves, type ShelfEntry } from '../lib/shelf'
-
-/** Lazily derive a spine colour from the cover the first time it scrolls into view. */
-function useSpineColor(album: Album, ref: React.RefObject<HTMLElement | null>) {
-  const [c, setC] = useState<{ color: string; ink: string }>(() => caseColors(album))
-  const styled = hasCaseColor(album)
-  useEffect(() => setC(caseColors(album)), [album])
-  useEffect(() => {
-    if (styled || !album.coverUrl || !ref.current) return
-    const io = new IntersectionObserver(async ([e]) => {
-      if (!e.isIntersecting) return
-      io.disconnect()
-      const sampled = await sampleCaseColor(album)
-      if (sampled) setC(sampled) // else keep the hash colour
-    })
-    io.observe(ref.current)
-    return () => io.disconnect()
-  }, [album, styled, ref])
-  return c
-}
-
-/** How much shelf a case takes, in mm: its thickness, with a paper outer case's walls. */
-export function caseThicknessMm(album: Album) {
-  const art = spineArt(packAlbum(album))
-  return art.thicknessMm + (art.slipcase ? art.slipcase.wallMm * 2 : 0)
-}
+import { albumsOf, layoutShelves, type BoxEntry, type ShelfEntry } from '../lib/shelf'
+import { caseThicknessMm, useSpine } from './useSpine'
 
 /** Where a dragged item would land next to this one. */
 type Marker = 'before' | 'after' | undefined
-
-/** The spine of an unfolded strip. Of a scan only that part is loaded, once it scrolls into view. */
-function SpineStrip({ url, from, to, className, style }: { url: string; from: number; to: number; className: string; style?: CSSProperties }) {
-  const copy = shelfCopy(url, from, to)
-  if (copy) return <img className={className} style={style} src={copy} loading="lazy" alt="" draggable={false} />
-  return <span className={className} style={{ ...style, ...panelBackground(url, from, to) }} />
-}
 
 interface SpineProps {
   album: Album
@@ -67,41 +31,12 @@ interface SpineProps {
 const Spine = memo(function Spine({ album, index, arranging, pulled, marker, batchSize, onSelect, onOpen, onToggleFlat }: SpineProps) {
   const t = useT()
   const ref = useRef<HTMLButtonElement | null>(null)
-  const colors = useSpineColor(album, ref)
+  const { thickMm, caseType, vars, face } = useSpine(album, ref)
   const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
   const selecting = batchSize !== undefined
   const draggable = arranging && batchSize !== 0
   const sortable = useSortable({ id: album.id, disabled: { draggable: !draggable, droppable: !arranging } })
   const flat = !!album.shelfFlat
-  // the left spine as on the case: the insert's spine fold (uploaded or generated)
-  // and, with an OBI, the strip's middle panel over it
-  const fallback = usePrintStyle((s) => s.style)
-  const art = useMemo(() => {
-    const pack = packAlbum({ ...album, ...colors })
-    return spineArt({ ...pack, artworkStyle: pack.artworkStyle ?? fallback })
-  }, [album, colors, fallback])
-  // a paper outer case hides the spine fold; an OBI goes around the outer case
-  const slip = art.slipcase
-  const obi = album.packaging?.obiEnabled ? art.obi : undefined
-  const obiMm = obi ? obi.backMm + obi.depthMm + obi.frontMm : 1
-  const paper = slip ? 1 : art.spinePaper
-  const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)
-  const face = (
-    <>
-      <SpinePaper art={art} className="spine-paper" shelf />
-      {slip?.url && <SpineStrip url={slip.url} from={slip.folds[0]} to={slip.folds[1]} className="spine-obi spine-slip" />}
-      {obi && (
-        <SpineStrip
-          url={obi.url}
-          from={obi.backMm / obiMm}
-          to={(obi.backMm + obi.depthMm) / obiMm}
-          className="spine-obi"
-          style={{ top: `${((125 - obi.heightMm) / 250) * 100}%`, height: `${(obi.heightMm / 125) * 100}%` }}
-        />
-      )}
-      <span className="spine-gloss" />
-    </>
-  )
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     // Space selects, Enter starts a keyboard drag. Keep Space away from the player.
     if (selecting && e.key === ' ' && !sortable.isSorting) {
@@ -119,7 +54,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
   return (
     <motion.div
       className={'spine-slot' + (flat ? ' flat' : '')}
-      data-case-type={art.caseType}
+      data-case-type={caseType}
       data-marker={marker}
       style={{ '--thick-mm': thickMm } as CSSProperties}
       initial={{ opacity: 0, y: 24 }}
@@ -135,7 +70,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
         onKeyDown={arranging ? onKeyDown : undefined}
         aria-pressed={selecting ? !!batchSize : sortable.attributes['aria-pressed']}
         data-spine={album.id}
-        data-case-type={art.caseType}
+        data-case-type={caseType}
         className={
           'spine' +
           (flat ? ' flat' : '') +
@@ -146,11 +81,7 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
         }
         style={
           {
-            '--thick-mm': thickMm,
-            '--sbg': colors.color,
-            '--sink': colors.ink,
-            '--paper': `${paper * 100}%`,
-            '--paper-f': paper,
+            ...vars,
             transform: CSS.Translate.toString(sortable.transform),
             transition: sortable.transition,
           } as CSSProperties
@@ -172,6 +103,77 @@ const Spine = memo(function Spine({ album, index, arranging, pulled, marker, bat
         {/* lying down, the spine as it stands turned a quarter to the left */}
         {flat ? <span className="spine-turn">{face}</span> : face}
         <span className="spine-hit" aria-hidden="true" />
+      </button>
+      {sortable.isDragging && batchSize !== undefined && batchSize > 1 && (
+        <span className="spine-batch-count" aria-hidden="true" style={{ transform: CSS.Translate.toString(sortable.transform) }}>
+          {batchSize}
+        </span>
+      )}
+    </motion.div>
+  )
+})
+
+interface BoxSpineProps {
+  box: BoxEntry
+  index: number
+  arranging: boolean
+  pulled: boolean
+  marker: Marker
+  /** as for a spine */
+  batchSize?: number
+  onSelect: (id: string, shift: boolean) => void
+  onOpen: (box: BoxEntry, el: HTMLElement) => void
+  onEdit: (id: string, el: HTMLElement) => void
+}
+
+/** A box set on the shelf, closed, as wide as what is in it. */
+const BoxSpine = memo(function BoxSpine({ box, index, arranging, pulled, marker, batchSize, onSelect, onOpen, onEdit }: BoxSpineProps) {
+  const t = useT()
+  const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
+  const selecting = batchSize !== undefined
+  const draggable = arranging && batchSize !== 0
+  const sortable = useSortable({ id: box.id, disabled: { draggable: !draggable, droppable: !arranging } })
+  const mm = useMemo(() => boxShelfMm(box.albums), [box.albums])
+  const name = box.name || t('library.cabinet.box')
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (selecting && e.key === ' ' && !sortable.isSorting) {
+      e.preventDefault()
+      if (!e.repeat) onSelect(box.id, e.shiftKey)
+      return
+    }
+    ;(sortable.listeners as { onKeyDown?: (e: KeyboardEvent) => void } | undefined)?.onKeyDown?.(e)
+  }
+  return (
+    <motion.div
+      className="spine-slot box"
+      data-marker={marker}
+      style={{ '--thick-mm': mm } as CSSProperties}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...springs.settle, delay: Math.min(index, 36) * 0.009 }}
+    >
+      <button
+        ref={sortable.setNodeRef}
+        {...(draggable ? { ...sortable.attributes, ...sortable.listeners } : {})}
+        onKeyDown={arranging ? onKeyDown : undefined}
+        aria-pressed={selecting ? !!batchSize : sortable.attributes['aria-pressed']}
+        data-spine={box.id}
+        className={
+          'spine box' +
+          (box.albums.some((a) => a.id === nowAlbum) ? ' playing' : '') +
+          (arranging ? ' arranging' : '') +
+          (sortable.isDragging ? ' dragging' : '') +
+          (pulled ? ' pulled' : '')
+        }
+        style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
+        onClick={(e) => {
+          if (!arranging) onOpen(box, e.currentTarget)
+          else if (selecting || e.ctrlKey || e.metaKey || e.shiftKey) onSelect(box.id, e.shiftKey)
+          else onEdit(box.id, e.currentTarget)
+        }}
+        aria-label={!arranging ? t('library.cabinet.boxOpen', { name }) : selecting ? name : t('library.cabinet.boxDrag', { name })}
+      >
+        <BoxPrint box={box} mm={mm} />
       </button>
       {sortable.isDragging && batchSize !== undefined && batchSize > 1 && (
         <span className="spine-batch-count" aria-hidden="true" style={{ transform: CSS.Translate.toString(sortable.transform) }}>
@@ -227,18 +229,20 @@ interface ShelfProps {
   arranging?: boolean
   selected?: ReadonlySet<string>
   onSelect: (id: string, shift: boolean) => void
-  /** album currently pulled out (its slot stays empty) */
+  /** album or box currently pulled out (its slot stays empty) */
   pulledId?: string | null
   onOpen: (album: Album, el: HTMLElement) => void
+  onOpenBox: (box: BoxEntry, el: HTMLElement) => void
   onMove?: (id: string, overId: string) => void
   onToggleFlat?: (id: string) => void
-  onEditDivider?: (id: string, el: HTMLElement) => void
+  /** a divider or a box was clicked while arranging */
+  onEdit?: (id: string, el: HTMLElement) => void
 }
 
 // the others stay put while dragging; a marker shows where the item would go
 const stayPut = () => null
 
-export function Shelf({ entries, arranging = false, selected, onSelect, pulledId, onOpen, onMove, onToggleFlat, onEditDivider }: ShelfProps) {
+export function Shelf({ entries, arranging = false, selected, onSelect, pulledId, onOpen, onOpenBox, onMove, onToggleFlat, onEdit }: ShelfProps) {
   const root = useRef<HTMLDivElement>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -246,13 +250,14 @@ export function Shelf({ entries, arranging = false, selected, onSelect, pulledId
   )
   const [over, setOver] = useState<{ id: string; marker: Marker }>()
   const ids = useMemo(() => entries.map((e) => e.id), [entries])
-  const albums = useMemo(() => entries.flatMap((e) => (e.kind === 'album' ? [e.album] : [])), [entries])
+  const albums = useMemo(() => albumsOf(entries), [entries])
+  const boxes = useMemo(() => entries.filter((e) => e.kind === 'box'), [entries])
   const shelves = useMemo(() => layoutShelves(entries, caseThicknessMm), [entries])
   // stable callbacks for the memoised spines
-  const cb = useRef({ onToggleFlat, onEditDivider })
-  cb.current = { onToggleFlat, onEditDivider }
+  const cb = useRef({ onToggleFlat, onEdit })
+  cb.current = { onToggleFlat, onEdit }
   const toggleFlat = useMemo(() => (id: string) => cb.current.onToggleFlat?.(id), [])
-  const editDivider = useMemo(() => (id: string, el: HTMLElement) => cb.current.onEditDivider?.(id, el), [])
+  const edit = useMemo(() => (id: string, el: HTMLElement) => cb.current.onEdit?.(id, el), [])
 
   const dragOver = (e: DragOverEvent) => {
     if (!e.over || e.over.id === e.active.id) return setOver(undefined)
@@ -269,14 +274,29 @@ export function Shelf({ entries, arranging = false, selected, onSelect, pulledId
   let index = 0
   return (
     <div ref={root} className={'shelf' + (arranging ? ' arranging' : '') + (selected ? ' selecting' : '')}>
-      {!arranging && !pulledId && <ShelfLens root={root} albums={albums} />}
+      {!arranging && !pulledId && <ShelfLens root={root} albums={albums} boxes={boxes} />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragOver={dragOver} onDragEnd={end} onDragCancel={() => setOver(undefined)}>
         <SortableContext items={ids} strategy={stayPut}>
           {shelves.map((blocks, si) => (
             <div className="shelf-row" key={si}>
               {blocks.map((b) => {
                 if (b.kind === 'divider')
-                  return <Divider key={b.entry.id} entry={b.entry} arranging={arranging} marker={markerOf(b.entry.id)} onEdit={editDivider} />
+                  return <Divider key={b.entry.id} entry={b.entry} arranging={arranging} marker={markerOf(b.entry.id)} onEdit={edit} />
+                if (b.kind === 'box')
+                  return (
+                    <BoxSpine
+                      key={b.entry.id}
+                      box={b.entry}
+                      index={index++}
+                      arranging={arranging}
+                      batchSize={selected && (selected.has(b.entry.id) ? selected.size : 0)}
+                      onSelect={onSelect}
+                      pulled={pulledId === b.entry.id}
+                      marker={markerOf(b.entry.id)}
+                      onOpen={onOpenBox}
+                      onEdit={edit}
+                    />
+                  )
                 const spine = (e: Extract<ShelfEntry, { kind: 'album' }>) => (
                   <Spine
                     key={e.id}

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { printedCover, sized, type Album } from '../api/client'
+import { useT } from '../i18n'
+import type { BoxEntry } from '../lib/shelf'
+import { boxArtist, boxCover } from './BoxPrint'
 import { DigitalMark } from './DigitalMark'
 import './cabinet-finish.css'
 
@@ -8,8 +11,10 @@ type Root = RefObject<HTMLDivElement | null>
 
 // One preview for the collection. Use the slot for hit testing so the movement
 // of the plastic case itself doesn't cause an enter/leave feedback loop.
-export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
-  const [peek, show] = useState<{ album: Album; left: number; top: number; thickness: string }>()
+// Without boxes it looks into one, where the names often differ only at the end.
+export function ShelfLens({ root, albums, boxes }: { root: Root; albums: Album[]; boxes?: BoxEntry[] }) {
+  const t = useT()
+  const [peek, show] = useState<{ album: Album; box?: BoxEntry; left: number; top: number; thickness: string }>()
   useEffect(() => {
     const shelf = root.current
     if (!shelf) return
@@ -34,14 +39,15 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
       active = slot
       slot.dataset.peek = ''
       timer = window.setTimeout(() => {
-        const album = albums.find(a => a.id === button.dataset.spine)
+        const box = boxes?.find(b => b.id === button.dataset.spine)
+        const album = box ? boxCover(box) : albums.find(a => a.id === button.dataset.spine)
         if (!album || !slot.isConnected) return
         const r = slot.getBoundingClientRect()
         const w = Math.min(252, window.innerWidth - 24)
         const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2))
         const top = r.top > 124 ? r.top - 112 : Math.min(window.innerHeight - 96, r.bottom + 12)
         const thickness = Number(slot.style.getPropertyValue('--thick-mm')).toFixed(1)
-        show({ album, left, top, thickness })
+        show({ album, box, left, top, thickness })
       }, delay)
     }
 
@@ -144,18 +150,22 @@ export function ShelfLens({ root, albums }: { root: Root; albums: Album[] }) {
       window.removeEventListener('scroll', hide, true)
       window.removeEventListener('resize', hide)
     }
-  }, [root, albums])
+  }, [root, albums, boxes])
   if (!peek) return null
-  const { album, left, top, thickness } = peek
+  const { album, box, left, top, thickness } = peek
   const src = sized(printedCover(album), 180)
   return createPortal(
-    <div className="cab-lens" aria-hidden="true" style={{ left, top }}>
+    <div className={'cab-lens' + (boxes ? '' : ' boxed')} aria-hidden="true" style={{ left, top }}>
       {src && <img key={src} src={src} alt="" />}
-      <div>
+      {box ? <div>
+        <strong>{box.name || t('library.cabinet.box')}</strong>
+        <span>{boxArtist(box)}</span>
+        {t('library.cabinet.count', { count: box.albums.length })}
+      </div> : <div>
         <strong>{album.name}</strong>
         <span>{album.artist}</span>
         {album.digital && <DigitalMark icon />}{album.year ? album.year + ' · ' : ''}{thickness} mm
-      </div>
+      </div>}
     </div>, document.body,
   )
 }

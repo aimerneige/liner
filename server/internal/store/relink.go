@@ -64,6 +64,8 @@ type linkUndo struct {
 	// albums: both rows as they were, and the songs that counted as its own
 	From, To    *AlbumMeta `json:",omitempty"`
 	Lost, Moved []string   `json:",omitempty"`
+	// Boxed: the target took the source's place in a box set
+	Boxed bool `json:",omitempty"`
 
 	// songs: the target's replaced rows, and what pointed at the source
 	Lyric         *Lyric             `json:",omitempty"`
@@ -210,6 +212,9 @@ func (st *linkState) moveAlbum(l *Relink, u *linkUndo) error {
 		return err
 	}
 	if err := st.setMeta(l.ToID, row); err != nil {
+		return err
+	}
+	if u.Boxed, err = renameInBoxes(st.tx, l.FromID, l.ToID); err != nil {
 		return err
 	}
 	if u.Took {
@@ -498,6 +503,11 @@ func (st *linkState) unlinkAlbum(l *Relink, u *linkUndo) error {
 	}
 	if err := st.setMeta(l.ToID, to); err != nil {
 		return err
+	}
+	if u.Boxed {
+		if _, err := renameInBoxes(st.tx, l.ToID, l.FromID); err != nil {
+			return err
+		}
 	}
 	if u.Took {
 		for _, model := range []any{&Asset{}, &BookletPage{}, &Extra{}} {

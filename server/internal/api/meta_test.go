@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -252,4 +253,73 @@ func TestShelfDividersAndFlatAlbums(t *testing.T) {
 			t.Errorf("%.40s: want 400, got %d", bad, w.Code)
 		}
 	}
+}
+
+func TestShelfBoxes(t *testing.T) {
+	s, r := testServer(t)
+	boxes := func() []store.ShelfBox {
+		t.Helper()
+		var got struct{ Boxes []store.ShelfBox }
+		if w := do(r, "GET", "/shelf", ""); w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &got) != nil || got.Boxes == nil {
+			t.Fatalf("shelf: %d %s", w.Code, w.Body)
+		}
+		return got.Boxes
+	}
+	put := func(body string) {
+		t.Helper()
+		if w := do(r, "PUT", "/shelf/order", body); w.Code != 200 {
+			t.Fatalf("shelf order: %d %s", w.Code, w.Body)
+		}
+	}
+	want := func(want ...store.ShelfBox) {
+		t.Helper()
+		if got := boxes(); len(got) != len(want) || len(want) > 0 && !reflect.DeepEqual(got, want) {
+			t.Fatalf("boxes %+v, want %+v", got, want)
+		}
+	}
+	want()
+	set := store.ShelfBox{ID: "x", Name: "Set", Cover: "b", Albums: []string{"b", "c"}}
+	put(`{"items":[{"album":"a"},{"album":"b"},{"album":"c"}],"boxes":[{"id":"x","name":" Set ","cover":"b","albums":["b","c"]}]}`)
+	want(set)
+	var c store.AlbumMeta
+	s.db.First(&c, "album_id = ?", "c")
+	if c.ShelfOrder == nil || *c.ShelfOrder != 2 {
+		t.Fatalf("an album in a box has its place too: %+v", c)
+	}
+
+	// a page from before there were boxes, or one that only sends the order
+	put(`{"items":[{"album":"c"},{"album":"b"},{"album":"a"}]}`)
+	put(`{"ids":["a","b","c"]}`)
+	want(set)
+
+	// c is gone from Navidrome for now: it stays in the box, and so does a box nobody sees
+	put(`{"items":[{"album":"a"},{"album":"b"}],"boxes":[{"id":"x","name":"Set","cover":"b","albums":["b"]}]}`)
+	want(set)
+	put(`{"items":[{"album":"a"}],"boxes":[]}`)
+	want(set)
+
+	// the cover's album taken out, then the box taken apart
+	put(`{"items":[{"album":"a"},{"album":"b"},{"album":"c"}],"boxes":[{"id":"x","name":"Set","cover":"b","albums":["c"]}]}`)
+	want(store.ShelfBox{ID: "x", Name: "Set", Albums: []string{"c"}})
+	put(`{"items":[{"album":"a"},{"album":"b"},{"album":"c"}],"boxes":[]}`)
+	want()
+
+	for _, bad := range []string{
+		`[{"id":"","albums":["a"]}]`,
+		`[{"id":"x","albums":[]}]`,
+		`[{"id":"x","albums":["a"]},{"id":"x","albums":["b"]}]`,
+		`[{"id":"x","albums":["a"]},{"id":"y","albums":["a"]}]`,
+		`[{"id":"x","albums":["elsewhere"]}]`,
+		`[{"id":"x","name":"` + strings.Repeat("长", maxBoxName+1) + `","albums":["a"]}]`,
+	} {
+		if w := do(r, "PUT", "/shelf/order", `{"items":[{"album":"b"},{"album":"a"}],"boxes":`+bad+`}`); w.Code != 400 {
+			t.Errorf("%.60s: want 400, got %d", bad, w.Code)
+		}
+	}
+	// a refused save changes nothing
+	var a store.AlbumMeta
+	if s.db.First(&a, "album_id = ?", "a"); *a.ShelfOrder != 0 {
+		t.Fatalf("a refused save moved a to %d", *a.ShelfOrder)
+	}
+	want()
 }

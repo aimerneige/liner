@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Album } from '../api/client'
-import { layoutShelves, mergeLayout, moveEntry, ofFormat, selectAlbum, sortAlbums, toItems, type ShelfEntry } from './shelf'
+import {
+  albumsOf, changeBox, commonName, layoutShelves, mergeLayout, moveEntry, ofFormat, packBox, selectAlbum, sortAlbums, toBoxes, toItems, type ShelfEntry,
+} from './shelf'
 
 const album = (id: string, shelfOrder?: number, shelfFlat?: boolean) =>
   ({ id, name: id, artist: '', shelfOrder, shelfFlat }) as Album
 
 const shape = (entries: ShelfEntry[]) =>
-  entries.map((e) => (e.kind === 'album' ? e.id + (e.album.shelfFlat ? '_' : '') : `|${e.label}`)).join(' ')
+  entries
+    .map((e) => (e.kind === 'album' ? e.id + (e.album.shelfFlat ? '_' : '') : e.kind === 'box' ? `(${e.albums.map((a) => a.id).join('')})` : `|${e.label}`))
+    .join(' ')
 
 describe('cabinet layout', () => {
   it('puts dividers back between the albums they stood between', () => {
@@ -84,5 +88,68 @@ describe('moving a selection', () => {
   it('does not save a drop on the selection or on an unknown target', () => {
     expect(moveEntry(entries, 'a', 'd', selected)).toBe(entries)
     expect(moveEntry(entries, 'a', 'unknown', selected)).toBe(entries)
+  })
+})
+
+describe('box sets', () => {
+  const divider = { id: 1, pos: 4, label: 'x', newShelf: false }
+  const albums = [album('a', 0), album('b', 1), album('c', 2), album('d', 3), album('e', 5)]
+  const box = { id: 'box', name: 'Set', cover: 'c', albums: ['c', 'gone', 'b', 'd'] }
+  const entries = mergeLayout(albums, [divider], [box])
+
+  it('stand where their first album does, with their albums in their own order', () => {
+    expect(shape(entries)).toBe('a (cbd) |x e')
+    expect(albumsOf(entries).map((a) => a.id).join('')).toBe('acbde')
+    expect(layoutShelves(entries, () => 10)[0].map((b) => b.kind)).toEqual(['album', 'box', 'divider', 'album'])
+    // none of its albums is there: nothing to show
+    expect(shape(mergeLayout([album('a', 0)], [], [{ id: 'z', name: '', albums: ['gone'] }]))).toBe('a')
+  })
+
+  it('come back as they were saved', () => {
+    const items = toItems(entries)
+    expect(items).toEqual([{ album: 'a' }, { album: 'c' }, { album: 'b' }, { album: 'd' }, { divider: { label: 'x', newShelf: false } }, { album: 'e' }])
+    expect(toBoxes(entries)).toEqual([{ ...box, albums: ['c', 'b', 'd'] }])
+    const saved = albums.map((a) => ({ ...a, shelfOrder: items.findIndex((i) => 'album' in i && i.album === a.id) }))
+    expect(shape(mergeLayout(sortAlbums(saved), [divider], toBoxes(entries)))).toBe(shape(entries))
+  })
+
+  it('are packed from a selection, standing up, and take in more', () => {
+    const loose = mergeLayout([album('a', 0), album('b', 1, true), album('c', 3), album('d', 4)], [{ ...divider, pos: 2 }])
+    const packed = packBox(loose, new Set(['d', 'b']))!
+    expect(shape(packed.entries)).toBe('a (bd) |x c')
+    expect(albumsOf(packed.entries).some((a) => a.shelfFlat)).toBe(false)
+    const more = packBox(changeBox(packed.entries, packed.id, { name: 'Mine' }), new Set(['a', packed.id]))!
+    expect(shape(more.entries)).toBe('(abd) |x c')
+    expect(more.id).toBe(packed.id)
+    expect(toBoxes(more.entries)[0].name).toBe('Mine')
+    expect(packBox(loose, new Set(['a']))).toBeNull()
+  })
+
+  it('lose albums to the shelf beside them, and disappear with the last', () => {
+    const at = entries[1] as Extract<ShelfEntry, { kind: 'box' }>
+    const less = changeBox(entries, 'box', { albums: at.albums.filter((a) => a.id !== 'c') })
+    expect(shape(less)).toBe('a (bd) c |x e')
+    expect(toBoxes(less)[0].cover).toBeUndefined() // it was c's
+    expect(shape(changeBox(entries, 'box', { albums: [] }))).toBe('a c b d |x e')
+  })
+
+  it('move as one, also in a selection, and are kept whole by the filter', () => {
+    expect(shape(moveEntry(entries, 'box', 'e'))).toBe('a |x e (cbd)')
+    expect(shape(moveEntry(entries, 'a', 'e', new Set(['a', 'box'])))).toBe('|x e a (cbd)')
+    const mixed = mergeLayout([{ ...album('a', 0), digital: true }, album('b', 1), album('c', 2)], [], [{ id: 'm', name: '', albums: ['a', 'b'] }])
+    expect(shape(ofFormat(mixed, 'digital'))).toBe('(ab)')
+    expect(shape(ofFormat(mixed, 'physical'))).toBe('(ab) c')
+  })
+
+  it('are named after what their albums have in common', () => {
+    const chapters = ['01', '02', '10'].map((n) => `μ's Complete BEST BOX Chapter.${n}`)
+    expect(commonName(chapters)).toBe("μ's Complete BEST BOX")
+    expect(commonName(["μ's BOX [Disk 01]", "μ's BOX [Disk 02]"])).toBe("μ's BOX")
+    expect(commonName(['Anthology 1', 'Anthology 2'])).toBe('Anthology')
+    expect(commonName(['春の歌 上', '春の歌 下'])).toBe('春の歌')
+    expect(commonName(['全集（一）', '全集（二）'])).toBe('全集')
+    expect(commonName(['Greatest Hits', 'Greatest Hits II'])).toBe('Greatest Hits')
+    expect(commonName(['Abbey Road', 'Help!'])).toBe('')
+    expect(commonName([])).toBe('')
   })
 })

@@ -165,26 +165,38 @@ type shelfItem struct {
 	} `json:"divider,omitempty"`
 }
 
-const maxShelfItems = 100000
+const (
+	maxShelfItems = 100000
+	maxBoxName    = 100
+)
 
-// getShelf returns the cabinet's dividers; album positions come with the albums.
+// getShelf returns the cabinet's dividers and box sets; album positions come
+// with the albums.
 func (s *Server) getShelf(c *gin.Context) {
 	dividers := []store.ShelfDivider{}
 	if err := s.db.Order("pos, id").Find(&dividers).Error; err != nil {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"dividers": dividers})
+	boxes, err := store.ShelfBoxes(s.db)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"dividers": dividers, "boxes": boxes})
 }
 
 // putShelfOrder arranges the cabinet: items in order get positions 0..n-1;
 // albums not listed keep their position. With items, the dividers are
 // replaced by the ones listed; the older {ids} form leaves them alone and
-// stands every listed album up.
+// stands every listed album up. The albums of a box set are items like any
+// other, next to each other; boxes says which ones share a box. Without boxes
+// the box sets stay as they are.
 func (s *Server) putShelfOrder(c *gin.Context) {
 	var body struct {
-		IDs   []string    `json:"ids"`
-		Items []shelfItem `json:"items"`
+		IDs   []string          `json:"ids"`
+		Items []shelfItem       `json:"items"`
+		Boxes *[]store.ShelfBox `json:"boxes"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		bad(c, err.Error())
@@ -218,6 +230,16 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 		}
 		seen[it.Album] = true
 	}
+	if body.Boxes != nil {
+		for i, b := range *body.Boxes {
+			name := strings.TrimSpace(b.Name)
+			if len([]rune(name)) > maxBoxName {
+				bad(c, fmt.Sprintf("a box has a name of at most %d characters", maxBoxName))
+				return
+			}
+			(*body.Boxes)[i].Name = name
+		}
+	}
 	user := session(c).Username
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		for i, it := range body.Items {
@@ -233,6 +255,11 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 				return err
 			}
 		}
+		if body.Boxes != nil {
+			if err := store.ReplaceShelfBoxes(tx, *body.Boxes, seen, user); err != nil {
+				return err
+			}
+		}
 		if !withDividers {
 			return nil
 		}
@@ -244,6 +271,10 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 		}
 		return tx.CreateInBatches(dividers, 200).Error
 	})
+	if errors.Is(err, store.ErrBoxes) {
+		bad(c, err.Error())
+		return
+	}
 	if err != nil {
 		fail(c, err)
 		return

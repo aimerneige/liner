@@ -63,6 +63,7 @@ func state(t *testing.T, db *gorm.DB) string {
 		"SELECT song_id || ' ' || lang || ' ' || content FROM lyric_translations ORDER BY 1",
 		"SELECT song_id || ' ' || lang || ' ' || title FROM song_names ORDER BY 1",
 		"SELECT song_id || ' ' || kind FROM song_marks ORDER BY 1",
+		"SELECT name || ' ' || value FROM settings ORDER BY 1",
 		"SELECT song_id || ' ' || accompaniment_song_id || ' ' || offset_ms FROM song_accompaniments ORDER BY 1",
 	} {
 		var rows []string
@@ -77,6 +78,7 @@ func state(t *testing.T, db *gorm.DB) string {
 func seed(db *gorm.DB) Library {
 	shelf := 3
 	db.Create(&AlbumMeta{AlbumID: "A", Notes: "mine", ShelfOrder: &shelf, ShelfFlat: true})
+	_ = saveShelfBoxes(db, []ShelfBox{{ID: "box", Name: "Set", Cover: "A", Albums: []string{"C", "A"}}}, "")
 	db.Create(&Asset{AlbumID: "A", Kind: KindCover})
 	db.Create(&Asset{ArtistID: "ar", Kind: KindArtist})
 	db.Create(&BookletPage{AlbumID: "A", SongID: "2"})
@@ -117,6 +119,9 @@ func TestRebuiltNavidrome(t *testing.T) {
 				t.Fatalf("%+v", res)
 			}
 			got := state(t, db)
+			if albums != strings.Contains(got, `"cover":"A'","albums":["C","A'"]`) {
+				t.Fatalf("the album is not in its box:\n%s", got)
+			}
 			for _, part := range []string{"1' la, 5' lo", "1' en la-en", "1' en One, 1' ja いち", "3' accompaniment", "1' 3' 40", " 2'\n", " mine 3 true\n"} {
 				if !strings.Contains(got, part) {
 					t.Fatalf("no %q in:\n%s", part, got)

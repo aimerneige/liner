@@ -1,0 +1,163 @@
+/* Box sets: the box on the shelf (Shelf), taken out and open (BoxViewer), and its card (BoxEditor). */
+
+/* the print on the side that faces out */
+.bx-print {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sbg);
+  color: var(--sink);
+  container-type: size;
+  text-align: start;
+}
+.bx-print > img { flex: 1; width: 100%; min-height: 0; object-fit: cover }
+.bx-title {
+  flex: none;
+  display: grid;
+  gap: .35em;
+  padding: 1em 1.1em;
+  font-family: var(--display);
+  font-size: clamp(9px, 5.6cqh, 24px);
+  line-height: 1.18;
+}
+.bx-title b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.bx-title i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .74em; font-style: normal; opacity: .78 }
+.bx-print:not(:has(img)) { justify-content: center }
+.bx-print[data-shape=narrow] .bx-title {
+  writing-mode: vertical-rl;
+  align-self: center;
+  align-content: center;
+  height: 100%;
+  padding: 1.4em 0;
+  font-size: clamp(8px, 30cqw, 17px);
+}
+.bx-print[data-shape=narrow] .bx-title b { display: block; white-space: nowrap; text-overflow: ellipsis }
+.bx-print[data-shape=wide] { flex-direction: row; align-items: stretch }
+.bx-print[data-shape=wide] > img { flex: none; width: auto; height: 100%; aspect-ratio: 1 }
+.bx-print[data-shape=wide] .bx-title { flex: 1; min-width: 0; align-content: end; font-size: clamp(10px, 7cqh, 30px) }
+.bx-print[data-shape=wide] .bx-title b { -webkit-line-clamp: 4 }
+
+/* on the shelf: a board box, a little taller than the cases beside it */
+.page .spine-slot.box {
+  --case-h: calc(224px * 131 / 125);
+  width: max(14px, calc(224px * var(--thick-mm) / 125));
+  max-width: 100%;
+  margin-inline: 1px;
+}
+.page .shelf .spine.box,
+.page .shelf:not(.arranging) .spine-slot .spine.box {
+  border-radius: 2px;
+  background: #1a1716;
+  box-shadow: inset 0 0 0 1px #ffffff26, 0 2px 3px #100703b8;
+}
+.page .shelf:not(.arranging) .spine-slot[data-peek] .spine.box {
+  translate: 0 -6px;
+  scale: 1.02;
+  box-shadow: 0 13px 12px -4px #100400dc, inset 0 0 0 1px #fff6;
+}
+.spine.box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ffffff2e, transparent 2.5% 96%, #00000059), linear-gradient(#ffffff24, transparent 2% 97%, #0006);
+}
+
+/* taken out */
+.bx { overflow: clip }
+.bx .bx-frame { align-items: end; padding-bottom: 3% }
+.bx-box {
+  position: relative;
+  width: calc(var(--mm) * var(--box-w));
+  height: calc(var(--mm) * var(--box-h));
+  perspective: 1500px;
+  perspective-origin: 50% 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+.bx-in {
+  position: absolute;
+  inset: 0;
+  border: calc(var(--mm) * var(--wall)) solid color-mix(in srgb, var(--sbg) 72%, #0b0908);
+  border-radius: 3px;
+  background: linear-gradient(#050404, #14100e 60%, #0a0807);
+  box-shadow: 0 34px 50px -22px #000d, inset 0 0 0 1px #0009;
+}
+.bx-row {
+  --case-h: calc(var(--mm) * 125);
+  --row: var(--case-h);
+  display: flex;
+  justify-content: center;
+  height: 100%;
+}
+.bx-row .spine-slot { flex: none; position: relative; width: calc(var(--mm) * var(--thick-mm)) }
+.bx-row .spine-paper { --spine-min: 7px }
+.shelf.bx-row:not(.arranging) .spine-slot[data-peek] .spine { translate: none; scale: 1.035 }
+.shelf.bx-row .spine:focus-visible { outline: 2px solid white; outline-offset: -2px }
+/* the names of a set often differ only at the end */
+.cab-lens.boxed { width: min(290px, 100vw - 24px) }
+.cab-lens.boxed strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25 }
+/* where a case was taken out */
+.bx-row .spine-slot:has(.pulled) { box-shadow: inset 4px 0 9px #000, inset -4px 0 9px #000 }
+.bx-lid {
+  position: absolute;
+  inset: 0;
+  transform-origin: top;
+  transform-style: preserve-3d;
+  transition: transform .62s cubic-bezier(.3, .1, .2, 1);
+  pointer-events: none;
+}
+.bx-box.open .bx-lid { transform: rotateX(104deg) }
+.bx.closing .bx-lid { transition-duration: .36s }
+.bx-lid > * { backface-visibility: hidden; border-radius: 3px; box-shadow: inset 0 0 0 1px #ffffff26 }
+.bx-lid-in {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg);
+  background: linear-gradient(#0000 40%, #0007), color-mix(in srgb, var(--sbg) 60%, #14110f);
+}
+.bx .bx-list li { padding: 0 }
+.bx-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bx-list img { flex: none; width: 36px; height: 36px; border-radius: 3px; object-fit: cover }
+.bx-list button > svg { flex: none; width: 36px; color: var(--text-3) }
+.bx-list span { min-width: 0 }
+.bx-list b, .bx-list i { display: block; overflow-wrap: anywhere; font-weight: 500; font-style: normal }
+.bx-list i { font-size: 12px; line-height: 17px; color: var(--text-3) }
+
+/* its card while arranging */
+.divider-editor.bx-editor { grid-template-rows: auto auto minmax(0, 1fr) auto; padding: 14px; overflow: hidden }
+.bx-editor p { margin: 0; font-size: 12px; line-height: 1.5 }
+.bx-editor ol { display: grid; gap: 2px; min-height: 0; margin: 0 -6px; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none }
+.bx-editor li { display: flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 8px }
+.bx-editor li:hover { background: rgb(var(--fg) / .05) }
+.bx-editor li > span { flex: 1; min-width: 0; margin-inline: 8px 4px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere }
+.bx-thumb { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 4px; background: var(--panel-2); color: var(--text-3); overflow: hidden; cursor: pointer }
+.bx-thumb img { width: 100%; height: 100%; object-fit: cover }
+.bx-thumb[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px }
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-lid { transition: none }
+}
