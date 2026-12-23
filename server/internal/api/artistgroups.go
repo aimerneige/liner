@@ -451,7 +451,7 @@ func (s *Server) putArtistNames(c *gin.Context) {
 		bad(c, msg)
 		return
 	}
-	g, err := s.findArtist(c, c.Param("id"))
+	g, err := s.findArtist(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -490,7 +490,7 @@ func (s *Server) putArtistNames(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	if g, err = s.findArtist(c, nameID(main)); err != nil {
+	if g, err = s.findArtist(work(c), nameID(main)); err != nil {
 		fail(c, err)
 		return
 	}

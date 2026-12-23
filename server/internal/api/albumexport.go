@@ -28,7 +28,7 @@ func (s *Server) exportAlbum(c *gin.Context) {
 	if s.tags.ready() {
 		locate = s.tags.lib.Locate
 	}
-	p, err := s.albumPackage(c, c.Param("id"), locate)
+	p, err := s.albumPackage(work(c), c.Param("id"), locate)
 	if err != nil {
 		fail(c, err)
 		return

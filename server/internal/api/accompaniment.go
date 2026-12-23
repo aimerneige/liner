@@ -46,7 +46,7 @@ func (s *Server) lookupSong(c *gin.Context, id string) *SongView {
 	if s.sub == nil || session(c) == nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(c, 8*time.Second)
+	ctx, cancel := context.WithTimeout(work(c), 8*time.Second)
 	defer cancel()
 	if so, err := s.sub.Song(ctx, s.creds(), id); err == nil && so != nil {
 		songs := []SongView{songView(*so)}

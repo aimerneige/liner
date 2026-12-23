@@ -151,7 +151,7 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 		return LyricsView{Found: false}
 	}
 	// Fall back to lyrics Navidrome knows about (embedded tags / .lrc sidecars).
-	ctx, cancel := context.WithTimeout(c, 8*time.Second)
+	ctx, cancel := context.WithTimeout(work(c), 8*time.Second)
 	defer cancel()
 	if list, err := s.sub.LyricsBySongID(ctx, s.creds(), id); err == nil && len(list) > 0 {
 		best := list[0]
@@ -509,7 +509,7 @@ func (s *Server) searchLyrics(c *gin.Context) {
 		bad(c, "title required")
 		return
 	}
-	c.JSON(200, s.lyrics.Search(c, q))
+	c.JSON(200, s.lyrics.Search(work(c), q))
 }
 
 // minAutoScore is the ranking score a candidate needs to be saved without a
@@ -585,12 +585,12 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 }
 
 func (s *Server) autoLyrics(c *gin.Context) {
-	so, err := s.sub.Song(c, s.creds(), c.Param("id"))
+	so, err := s.sub.Song(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	r := s.autoOne(c, *so, session(c).Username, c.Query("overwrite") == "true")
+	r := s.autoOne(work(c), *so, session(c).Username, c.Query("overwrite") == "true")
 	if r.Status == "saved" {
 		if v, err := s.storedLyrics(so.ID); err == nil {
 			c.JSON(200, gin.H{"result": r, "lyrics": v})
@@ -601,7 +601,7 @@ func (s *Server) autoLyrics(c *gin.Context) {
 }
 
 func (s *Server) autoAlbumLyrics(c *gin.Context) {
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -617,7 +617,7 @@ func (s *Server) autoAlbumLyrics(c *gin.Context) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[i] = s.autoOne(c, so, user, overwrite)
+			results[i] = s.autoOne(work(c), so, user, overwrite)
 		}()
 	}
 	wg.Wait()

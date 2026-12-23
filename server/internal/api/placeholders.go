@@ -62,14 +62,14 @@ const issueTitles = 3
 // libraryIssues lists the songs Navidrome could not file under an album or an
 // artist, by folder, so they can be fixed in the tag editor.
 func (s *Server) libraryIssues(c *gin.Context) {
-	_, _, issues, err := s.libraryAlbums(c)
+	_, _, issues, err := s.libraryAlbums(work(c))
 	if err != nil {
 		fail(c, err)
 		return
 	}
 	out := []libraryIssue{}
 	for _, a := range issues {
-		full, err := s.sub.Album(c, s.creds(), a.ID)
+		full, err := s.sub.Album(work(c), s.creds(), a.ID)
 		if err != nil {
 			continue // gone since the list was read
 		}

@@ -80,7 +80,7 @@ func (s *Server) uploadArtistImage(c *gin.Context) {
 // deleteArtistImage removes the pictures of every name of the artist, so that
 // none shows up in place of the one removed.
 func (s *Server) deleteArtistImage(c *gin.Context) {
-	owners := s.artistIDs(c, c.Param("id"))[0]
+	owners := s.artistIDs(work(c), c.Param("id"))[0]
 	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		var ids []uint
 		tx.Model(&store.Asset{}).Where("kind = ? AND artist_id IN ?", store.KindArtist, owners).Pluck("id", &ids)
@@ -99,7 +99,7 @@ func (s *Server) artistName(c *gin.Context) (string, bool) {
 		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings", "code": "artistLookupOff"})
 		return "", false
 	}
-	a, err := s.findArtist(c, c.Param("id"))
+	a, err := s.findArtist(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return "", false
@@ -112,7 +112,7 @@ func (s *Server) artistImageCandidates(c *gin.Context) {
 	if !ok {
 		return
 	}
-	cs, err := s.artistCandidates(c, name)
+	cs, err := s.artistCandidates(work(c), name)
 	if err != nil {
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -140,7 +140,7 @@ func (s *Server) fetchArtistImage(c *gin.Context) {
 	var err error
 	if pic == "" {
 		var cs []artistimg.Candidate
-		if cs, err = s.artistCandidates(c, name); err == nil {
+		if cs, err = s.artistCandidates(work(c), name); err == nil {
 			var best artistimg.Candidate
 			best, err = artistimg.Best(cs)
 			pic = best.Picture
@@ -148,7 +148,7 @@ func (s *Server) fetchArtistImage(c *gin.Context) {
 	}
 	var data []byte
 	if err == nil {
-		data, _, err = s.remotePicture(c, pic)
+		data, _, err = s.remotePicture(work(c), pic)
 	}
 	if errors.Is(err, artistimg.ErrNotFound) {
 		c.JSON(404, gin.H{"error": "no artist has exactly this name; pick a candidate or upload a picture", "code": "noExactArtist"})

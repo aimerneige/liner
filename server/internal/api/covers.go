@@ -96,7 +96,7 @@ func (s *Server) coverAlbum(c *gin.Context) (*subsonic.Album, coverart.Album, bo
 		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings", "code": "coverLookupOff"})
 		return nil, coverart.Album{}, false
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return nil, coverart.Album{}, false
@@ -122,7 +122,7 @@ func (s *Server) albumCoverCandidates(c *gin.Context) {
 	cs := []coverart.Candidate{}
 	if query != "" {
 		var err error
-		if cs, err = s.coverCandidates(c, al, query); err != nil {
+		if cs, err = s.coverCandidates(work(c), al, query); err != nil {
 			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 			return
 		}
@@ -138,7 +138,7 @@ func (s *Server) serveRemoteCover(c *gin.Context) {
 		c.JSON(http.StatusNotImplemented, gin.H{"error": "album cover lookup is turned off in the settings", "code": "coverLookupOff"})
 		return
 	}
-	data, mime, err := s.cachedPicture(c, c.Query("u"), s.covers.Download)
+	data, mime, err := s.cachedPicture(work(c), c.Query("u"), s.covers.Download)
 	writeRemotePicture(c, data, mime, err)
 }
 
@@ -164,7 +164,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 		has := len(own) > 0
 		if !has {
 			var err error
-			if has, err = s.libraryCover(c, a); err != nil {
+			if has, err = s.libraryCover(work(c), a); err != nil {
 				fail(c, err)
 				return
 			}
@@ -181,7 +181,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 	}
 	pic := body.URL
 	if pic == "" {
-		best, err := s.bestCover(c, al)
+		best, err := s.bestCover(work(c), al)
 		if err != nil {
 			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 			return
@@ -192,7 +192,7 @@ func (s *Server) fetchAlbumCover(c *gin.Context) {
 		}
 		pic = best.Picture
 	}
-	data, _, err := s.cachedPicture(c, pic, s.covers.Download)
+	data, _, err := s.cachedPicture(work(c), pic, s.covers.Download)
 	var as *store.Asset
 	if err == nil {
 		as, err = imageAsset(data)

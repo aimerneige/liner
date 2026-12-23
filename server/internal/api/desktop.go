@@ -46,7 +46,7 @@ func (s *Server) LocalSession() (string, error) {
 // scanProgress tells whether the music is being read, and how many songs
 // were found so far.
 func (s *Server) scanProgress(c *gin.Context) {
-	st, err := s.scanStatus(c, s.creds())
+	st, err := s.scanStatus(work(c), s.creds())
 	if err != nil {
 		fail(c, err)
 		return

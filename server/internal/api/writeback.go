@@ -88,7 +88,7 @@ func sha(data []byte) string {
 // planWriteback works out what the write-back of an album changes.
 func (s *Server) planWriteback(c *gin.Context, id string) (*wbPlan, error) {
 	lib := s.tags.lib
-	p, err := s.albumPackage(c, id, lib.Locate)
+	p, err := s.albumPackage(work(c), id, lib.Locate)
 	if err != nil {
 		return nil, err
 	}

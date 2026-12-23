@@ -77,7 +77,7 @@ func (s *Server) tagsStatus(c *gin.Context) {
 	}
 	if s.tags.ready() {
 		out["writable"] = writable(s.tags.lib.Root())
-		if p := s.navidromePaths(c); p != "" {
+		if p := s.navidromePaths(work(c)); p != "" {
 			out["paths"] = p
 		}
 	}
@@ -190,7 +190,7 @@ func (s *Server) tagsFolders(c *gin.Context) {
 // are matched by their tails. Discs in folders of their own give the folder
 // they share.
 func (s *Server) tagsAlbumFolder(c *gin.Context) {
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return

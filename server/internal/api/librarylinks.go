@@ -67,7 +67,7 @@ func (s *Server) getLibraryLinks(c *gin.Context) { s.writeLibraryLinks(c) }
 
 // checkLibrary reads Navidrome's library now instead of after its next scan.
 func (s *Server) checkLibrary(c *gin.Context) {
-	if !s.syncLibraryNow(c, true) {
+	if !s.syncLibraryNow(work(c), true) {
 		c.JSON(http.StatusConflict, gin.H{"error": "the library is being read already", "code": "busy"})
 		return
 	}
@@ -182,8 +182,8 @@ func (s *Server) previewDefaultNavidrome(c *gin.Context) {
 }
 
 func (s *Server) previewLibrary(c *gin.Context, cr subsonic.Creds) {
-	s.rememberLibrary(c)
-	ctx, cancel := context.WithTimeout(c, 2*time.Minute)
+	s.rememberLibrary(work(c))
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Minute)
 	defer cancel()
 	status, err := s.scanStatus(ctx, cr)
 	if err != nil {

@@ -66,7 +66,7 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 		bad(c, "search text too long")
 		return
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -75,12 +75,12 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 	// the answer depends on all of the album
 	key, _ := json.Marshal([]any{text, al})
 	var partial []musicbrainz.Candidate
-	cs, err := cachedSearch(c, s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
-		found, err = s.releases.Find(c, al, text)
+	cs, err := cachedSearch(work(c), s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
+		found, err = s.releases.Find(work(c), al, text)
 		partial = found
 		return found, err
 	})
-	if err != nil && len(partial) > 0 && !refetching(c) {
+	if err != nil && len(partial) > 0 && !refetching(work(c)) {
 		// good enough to pick from, but not to be kept
 		log.Printf("release search for %q: %v (showing the other results)", al.Title, err)
 		cs, err = partial, nil
@@ -119,7 +119,7 @@ func (s *Server) release(ctx context.Context, id string) (*musicbrainz.Release, 
 }
 
 func (s *Server) writeRelease(c *gin.Context, a *subsonic.Album, id string) {
-	r, err := s.release(c, id)
+	r, err := s.release(work(c), id)
 	if err != nil {
 		releaseFailed(c, err)
 		return
@@ -150,7 +150,7 @@ func (s *Server) releaseScans(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	images, err := cachedSearch(c, s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(c, id) })
+	images, err := cachedSearch(work(c), s, "caa", id, func() ([]musicbrainz.Image, error) { return s.releases.Images(work(c), id) })
 	if err != nil {
 		originals, kerr := store.KeptOriginals(s.db, id)
 		if kerr != nil || len(originals) == 0 {
@@ -182,7 +182,7 @@ func (s *Server) getAlbumRelease(c *gin.Context) {
 		c.JSON(200, gin.H{"release": nil})
 		return
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -202,14 +202,14 @@ func (s *Server) putAlbumRelease(c *gin.Context) {
 	if body.ID != "" && !s.releasesOn(c) {
 		return
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
 	if body.ID != "" {
 		// an id that does not exist must not be saved
-		if _, err := s.release(c, body.ID); err != nil {
+		if _, err := s.release(work(c), body.ID); err != nil {
 			releaseFailed(c, err)
 			return
 		}
@@ -250,10 +250,10 @@ func (s *Server) serveReleaseScan(c *gin.Context) {
 		log.Printf("kept scan %s/%s: %v", c.Param("release"), c.Param("file"), err)
 	}
 	if strings.Contains(c.Param("file"), "-") {
-		data, mime, err := s.cachedPicture(c, u, s.releases.Download)
+		data, mime, err := s.cachedPicture(work(c), u, s.releases.Download)
 		writeRemotePicture(c, data, mime, err)
 		return
 	}
-	data, err := s.releases.Download(c, u)
+	data, err := s.releases.Download(work(c), u)
 	writeRemotePicture(c, data, http.DetectContentType(data), err)
 }

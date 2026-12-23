@@ -33,7 +33,7 @@ func (s *Server) serveRemotePicture(c *gin.Context) {
 		c.JSON(http.StatusNotImplemented, gin.H{"error": "artist picture lookup is turned off in the settings", "code": "artistLookupOff"})
 		return
 	}
-	data, mime, err := s.remotePicture(c, c.Query("u"))
+	data, mime, err := s.remotePicture(work(c), c.Query("u"))
 	writeRemotePicture(c, data, mime, err)
 }
 

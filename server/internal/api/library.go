@@ -316,15 +316,15 @@ func (s *Server) listAlbums(c *gin.Context) {
 	var albums []subsonic.Album
 	var err error
 	if typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
-		albums, err = s.albumsByDate(c, typ, order, size, max(offset, 0))
+		albums, err = s.albumsByDate(work(c), typ, order, size, max(offset, 0))
 	} else if order == listOrder(typ) || typ == "random" {
-		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
+		albums, err = s.sub.AlbumList(work(c), s.creds(), typ, size, max(offset, 0), extra)
 	} else if typ == byYear {
 		// Navidrome turns the years around when the first is the later one
 		extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
-		albums, err = s.sub.AlbumList(c, s.creds(), typ, size, max(offset, 0), extra)
+		albums, err = s.sub.AlbumList(work(c), s.creds(), typ, size, max(offset, 0), extra)
 	} else {
-		albums, err = s.reversedAlbums(c, typ, size, max(offset, 0), extra)
+		albums, err = s.reversedAlbums(work(c), typ, size, max(offset, 0), extra)
 	}
 	if err != nil {
 		fail(c, err)
@@ -347,7 +347,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 
 func (s *Server) getAlbum(c *gin.Context) {
 	id := c.Param("id")
-	a, err := s.sub.Album(c, s.creds(), id)
+	a, err := s.sub.Album(work(c), s.creds(), id)
 	if err != nil {
 		fail(c, err)
 		return
@@ -523,7 +523,7 @@ func artistView(a subsonic.Artist) ArtistView {
 }
 
 func (s *Server) listArtists(c *gin.Context) {
-	as, err := s.artistGroups(c)
+	as, err := s.artistGroups(work(c))
 	if err != nil {
 		fail(c, err)
 		return
@@ -538,12 +538,12 @@ func (s *Server) listArtists(c *gin.Context) {
 }
 
 func (s *Server) getArtist(c *gin.Context) {
-	a, err := s.findArtist(c, c.Param("id"))
+	a, err := s.findArtist(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	list, err := s.artistAlbums(c, a)
+	list, err := s.artistAlbums(work(c), a)
 	if err != nil {
 		fail(c, err)
 		return
@@ -564,7 +564,7 @@ func (s *Server) getArtist(c *gin.Context) {
 	slices.SortStableFunc(albums, func(a, b AlbumView) int {
 		return compareYears(albumDates{a.Year, a.ReleaseDate}, albumDates{b.Year, b.ReleaseDate}, true)
 	})
-	songs, err := s.artistSongs(c, a, ids)
+	songs, err := s.artistSongs(work(c), a, ids)
 	if err != nil {
 		fail(c, err)
 		return
@@ -589,13 +589,13 @@ func (s *Server) search(c *gin.Context) {
 		return
 	}
 	const limit = 20
-	r, err := s.sub.Search(c, s.creds(), q, limit)
+	r, err := s.sub.Search(work(c), s.creds(), q, limit)
 	if err != nil {
 		fail(c, err)
 		return
 	}
 	r.Album, r.Song, r.Artist = knownAlbums(r.Album), knownSongs(r.Song), knownArtists(r.Artist)
-	artists, err := s.artistHits(c, q, r.Artist)
+	artists, err := s.artistHits(work(c), q, r.Artist)
 	if err != nil {
 		fail(c, err)
 		return
@@ -620,7 +620,7 @@ func (s *Server) search(c *gin.Context) {
 }
 
 func (s *Server) getSong(c *gin.Context) {
-	so, err := s.sub.Song(c, s.creds(), c.Param("id"))
+	so, err := s.sub.Song(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -639,7 +639,7 @@ func (s *Server) star(c *gin.Context) {
 		bad(c, "id required")
 		return
 	}
-	if err := s.sub.Star(c, s.creds(), body.ID, body.On); err != nil {
+	if err := s.sub.Star(work(c), s.creds(), body.ID, body.On); err != nil {
 		fail(c, err)
 		return
 	}
@@ -648,7 +648,7 @@ func (s *Server) star(c *gin.Context) {
 
 func (s *Server) scrobble(c *gin.Context) {
 	submission := c.DefaultQuery("submission", "true") == "true"
-	if err := s.sub.Scrobble(c, s.creds(), c.Param("id"), submission); err != nil {
+	if err := s.sub.Scrobble(work(c), s.creds(), c.Param("id"), submission); err != nil {
 		fail(c, err)
 		return
 	}

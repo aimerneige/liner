@@ -148,7 +148,7 @@ func (s *Server) putAlbumArtists(c *gin.Context) {
 		bad(c, msg)
 		return
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return

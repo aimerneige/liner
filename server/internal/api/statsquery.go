@@ -337,7 +337,7 @@ func (s *Server) getStats(c *gin.Context) {
 	if s.db.Where("user_key = ?", user).Order("started_at").Limit(1).Find(&first).RowsAffected > 0 {
 		firstPlay = &first.StartedAt
 	}
-	_, views, err := s.statsAlbums(c)
+	_, views, err := s.statsAlbums(work(c))
 	if err != nil {
 		views = nil // Navidrome away: the names stored with the plays will do
 	}
@@ -346,7 +346,7 @@ func (s *Server) getStats(c *gin.Context) {
 	if from.IsZero() && firstPlay != nil {
 		res.From = *firstPlay
 	}
-	s.artistPictures(c, res.Artists)
+	s.artistPictures(work(c), res.Artists)
 	c.JSON(200, res)
 }
 
@@ -734,7 +734,7 @@ func (s *Server) getDusty(c *gin.Context) {
 	user := session(c).Username
 	n, _ := strconv.Atoi(c.DefaultQuery("limit", "24"))
 	n = min(max(n, 1), 200)
-	list, _, err := s.statsAlbums(c)
+	list, _, err := s.statsAlbums(work(c))
 	if err != nil {
 		fail(c, err)
 		return

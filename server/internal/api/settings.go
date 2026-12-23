@@ -260,7 +260,7 @@ func newConnection(c *gin.Context) (cr subsonic.Creds, password string, ok bool)
 // pingConnection logs in to the server cr points at, answering the request
 // with why that failed when it does.
 func pingConnection(c *gin.Context, cr subsonic.Creds) bool {
-	ctx, cancel := context.WithTimeout(c, 10*time.Second)
+	ctx, cancel := context.WithTimeout(work(c), 10*time.Second)
 	defer cancel()
 	if err := subsonic.New(cr.Base, 1).Ping(ctx, cr); err != nil {
 		code := "unreachable"
@@ -293,7 +293,7 @@ func (s *Server) putNavidrome(c *gin.Context) {
 	if !ok {
 		return
 	}
-	s.rememberLibrary(c)
+	s.rememberLibrary(work(c))
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
 	token := cr.Token + ":" + cr.Salt
@@ -303,7 +303,7 @@ func (s *Server) putNavidrome(c *gin.Context) {
 	s.applyNavidrome()
 	s.wakeLibrary()
 	// now, while the password is known; without it only untagged discs are missed
-	ctx, cancel := context.WithTimeout(c, 10*time.Second)
+	ctx, cancel := context.WithTimeout(work(c), 10*time.Second)
 	defer cancel()
 	if err := s.sub.ReportRealPaths(ctx, cr.Base, cr.User, password); err != nil {
 		log.Printf("navidrome: real paths not enabled, discs without a disc number tag will not be told apart: %v", err)
@@ -322,7 +322,7 @@ func (s *Server) rememberLibrary(ctx context.Context) {
 
 // resetNavidrome returns to the environment's connection.
 func (s *Server) resetNavidrome(c *gin.Context) {
-	s.rememberLibrary(c)
+	s.rememberLibrary(work(c))
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
 	if !s.saveSettings(c, map[string]*string{setNavidromeURL: nil, setNavidromeUser: nil, setNavidromeToken: nil}) {

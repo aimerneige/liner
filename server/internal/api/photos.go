@@ -67,7 +67,7 @@ func (s *Server) listPhotos(c *gin.Context) {
 			}
 		}
 	}
-	for i, ids := range s.artistIDs(c, artists...) {
+	for i, ids := range s.artistIDs(work(c), artists...) {
 		if artists[i] == "" {
 			continue
 		}

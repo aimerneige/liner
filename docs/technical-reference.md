@@ -226,6 +226,7 @@ docker run -d --name liner-navidrome -p 127.0.0.1:4533:4533 \
 
 ```bash
 just test                          # go vet + go test + tsc + vitest
+just test-race                     # go test 加竞态检测，需要 C 编译器，要跑几分钟
 just e2e                           # 浏览器端到端测试
 just e2e settings cabinet          # 只跑其中几个
 

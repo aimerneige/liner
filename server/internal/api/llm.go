@@ -242,7 +242,7 @@ func (s *Server) testLLM(c *gin.Context) {
 	if !ok {
 		return
 	}
-	reply, err := s.llmClient.Chat(c, cfg, "Reply with the single word OK.")
+	reply, err := s.llmClient.Chat(c.Request.Context(), cfg, "Reply with the single word OK.")
 	if err != nil {
 		llmFailed(c, err)
 		return
@@ -314,7 +314,7 @@ func (s *Server) answerLines(c *gin.Context, in linesInput, prompt string) {
 		if !ok {
 			return
 		}
-		lines, err = s.llmClient.Lines(c, cfg, prompt, len(in.Lines))
+		lines, err = s.llmClient.Lines(c.Request.Context(), cfg, prompt, len(in.Lines))
 	}
 	if err != nil {
 		llmFailed(c, err)

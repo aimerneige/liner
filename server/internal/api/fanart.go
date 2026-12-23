@@ -88,7 +88,7 @@ func (s *Server) fanartArtists(c *gin.Context) {
 		bad(c, "artist required")
 		return
 	}
-	matches, err := cachedSearch(c, s, "mb-artist", q, func() ([]musicbrainz.ArtistMatch, error) { return s.releases.Artists(c, q) })
+	matches, err := cachedSearch(work(c), s, "mb-artist", q, func() ([]musicbrainz.ArtistMatch, error) { return s.releases.Artists(work(c), q) })
 	if err != nil {
 		releaseFailed(c, err)
 		return
@@ -107,7 +107,7 @@ func (s *Server) fanartImages(c *gin.Context) {
 		bad(c, "invalid MusicBrainz ID or type")
 		return
 	}
-	images, err := cachedSearch(c, s, "fanart-"+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(c, s.fanartKeys(), scope, id) })
+	images, err := cachedSearch(work(c), s, "fanart-"+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(work(c), s.fanartKeys(), scope, id) })
 	if err != nil {
 		status := http.StatusBadGateway
 		if errors.Is(err, fanart.ErrLimited) {
@@ -125,7 +125,7 @@ func (s *Server) fanartImages(c *gin.Context) {
 			continue
 		}
 		if c.Request.Method == "GET" {
-			data, mime, err := s.cachedPicture(c, im.Preview(), s.fanart.Download)
+			data, mime, err := s.cachedPicture(work(c), im.Preview(), s.fanart.Download)
 			writeRemotePicture(c, data, mime, err)
 		} else {
 			s.importFanart(c, im)
@@ -162,7 +162,7 @@ func (s *Server) importFanart(c *gin.Context, im fanart.Image) {
 			bad(c, "album is not linked")
 			return
 		}
-		r, err := s.release(c, m.ReleaseID)
+		r, err := s.release(work(c), m.ReleaseID)
 		if err != nil {
 			releaseFailed(c, err)
 			return
@@ -172,7 +172,7 @@ func (s *Server) importFanart(c *gin.Context, im fanart.Image) {
 			return
 		}
 	}
-	data, err := s.fanart.Download(c, im.URL)
+	data, err := s.fanart.Download(work(c), im.URL)
 	if err != nil {
 		c.JSON(502, gin.H{"error": err.Error()})
 		return

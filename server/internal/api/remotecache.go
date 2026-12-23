@@ -25,16 +25,16 @@ type cachedCandidates[T any] struct {
 }
 
 // refetchKey marks a request whose answer must not come from the cache.
-const refetchKey = "refetch"
+type refetchKey struct{}
 
 // allowRefetch lets editors ask with ?refetch=1 for what a catalogue says now.
 func (s *Server) allowRefetch(c *gin.Context) {
 	if c.Query("refetch") == "1" && s.canEdit(session(c)) {
-		c.Set(refetchKey, true)
+		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), refetchKey{}, true))
 	}
 }
 
-func refetching(ctx context.Context) bool { return ctx.Value(refetchKey) == true }
+func refetching(ctx context.Context) bool { return ctx.Value(refetchKey{}) == true }
 
 // cachedSearch runs a catalogue search through the cache. When the catalogue
 // cannot be reached, an expired answer is better than none, except to somebody

@@ -58,7 +58,7 @@ func (s *Server) titleDisc(c *gin.Context) (*subsonic.Album, []musicbrainz.Song,
 		bad(c, "no must be a disc number")
 		return nil, nil, false
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return nil, nil, false
@@ -87,7 +87,7 @@ func (s *Server) vgmdbDiscs(c *gin.Context) {
 		lengths[i] = so.Length
 		key += strconv.Itoa(int(so.Length)) + " "
 	}
-	found, err := cachedSearch(c, s, "vgmdb-find", key, func() ([]vgmdb.Match, error) { return s.vgmdb.Find(c, lengths) })
+	found, err := cachedSearch(work(c), s, "vgmdb-find", key, func() ([]vgmdb.Match, error) { return s.vgmdb.Find(work(c), lengths) })
 	if err != nil {
 		s.vgmdbFailed(c, err)
 		return
@@ -118,7 +118,7 @@ func (s *Server) vgmdbTitles(c *gin.Context) {
 	album, disc := c.Param("album"), c.Param("disc")
 	got := map[string][]string{}
 	for _, lang := range vgmdb.Langs {
-		titles, err := cachedSearch(c, s, "vgmdb-titles", album+" "+disc+" "+lang, func() ([]string, error) { return s.vgmdb.Titles(c, album, disc, lang) })
+		titles, err := cachedSearch(work(c), s, "vgmdb-titles", album+" "+disc+" "+lang, func() ([]string, error) { return s.vgmdb.Titles(work(c), album, disc, lang) })
 		if errors.Is(err, vgmdb.ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error(), "code": "notFound"})
 			return
@@ -213,12 +213,12 @@ func (s *Server) releaseTitles(c *gin.Context) {
 		c.JSON(http.StatusConflict, gin.H{"error": "the album has no MusicBrainz release", "code": "releaseNotLinked"})
 		return
 	}
-	a, err := s.sub.Album(c, s.creds(), c.Param("id"))
+	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	editions, err := cachedSearch(c, s, "mb-editions", m.ReleaseID, func() ([]musicbrainz.Release, error) { return s.releases.Editions(c, m.ReleaseID) })
+	editions, err := cachedSearch(work(c), s, "mb-editions", m.ReleaseID, func() ([]musicbrainz.Release, error) { return s.releases.Editions(work(c), m.ReleaseID) })
 	if err != nil {
 		releaseFailed(c, err)
 		return

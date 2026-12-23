@@ -27,6 +27,11 @@ test:
     cd server && go vet ./... && go test ./...
     cd web && npx tsc -b && npm test
 
+# go test with the race detector, which needs a C compiler; takes minutes
+[working-directory('server')]
+test-race:
+    CGO_ENABLED=1 go test -race ./...
+
 # run the desktop client from the working copy
 [working-directory('desktop')]
 desktop: _desktop-web
