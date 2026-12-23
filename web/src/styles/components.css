@@ -497,6 +497,36 @@
 .login-folder {
   width: min(400px, 88vw);
 }
+.login-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-top: 18px;
+  font-size: 13px;
+}
+.login-more button {
+  color: var(--text-2);
+}
+.login-more button:hover {
+  color: var(--text);
+}
+.server-form > div {
+  display: flex;
+  gap: 10px;
+}
+.server-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.server-form .set-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--danger-text);
+}
+.login-more + .server-form {
+  margin-top: 14px;
+}
 @media (max-width: 860px) {
   .login-disc {
     position: absolute;

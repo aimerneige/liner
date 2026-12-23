@@ -8,7 +8,7 @@
 import { _electron } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -141,7 +141,7 @@ try {
       assert.equal(await page.locator('.avatar, .side-foot, [href="/settings/account"]').count(), 0)
       await page.screenshot({ path: join(shots, `2-library-${w === width ? 'wide' : 'narrow'}.png`) })
     }
-    for (const section of ['server', 'files', 'about']) {
+    for (const section of ['server', 'files', 'playback', 'client', 'about']) {
       await page.evaluate((s) => (history.pushState({}, '', '/settings/' + s), dispatchEvent(new PopStateEvent('popstate'))), section)
       await page.waitForSelector('.settings-body .set-group')
       await page.waitForTimeout(800)
@@ -156,7 +156,7 @@ try {
       return [app.getVersion(), app.getPath('userData')]
     })
     assert.ok((await page.locator('.settings').innerText()).includes(`Liner ${version}`))
-    for (const button of await page.locator('.settings-body .btn').all()) await button.click()
+    for (const icon of await page.locator('.settings-body .btn .lucide-folder-open').all()) await icon.click()
     const opened = () => app.evaluate(() => globalThis.opened)
     await until('both were opened', async () => (await opened()).length === 2)
     assert.deepEqual(await opened(), [join(data, 'data'), join(data, 'logs')])
@@ -192,8 +192,113 @@ try {
     await page.evaluate(() => window.__engine.seek(12))
     await until('it goes on after seeking', async () => (await position(page)) > 13)
   })
+  await step('goes through the system proxy', async () => {
+    // Liner's server asks the client, which knows the system's settings
+    const { createServer } = await import('node:http')
+    const asked = []
+    const proxy = createServer((req, res) => (asked.push(req.url), res.writeHead(502).end())).on('connect', (req, socket) => (asked.push(req.url), socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')))
+    await new Promise((r) => proxy.listen(0, '127.0.0.1', r))
+    const set = (rules) => app.evaluate(({ session }, proxyRules) => session.defaultSession.setProxy(proxyRules ? { proxyRules } : { mode: 'system' }), rules)
+    await set(`127.0.0.1:${proxy.address().port}`)
+    await json(page, '/api/lyrics/search?title=Long&artist=Smoke')
+    await until('lyrics are looked for through it', () => asked.some((a) => a.includes('lrclib.net')))
+    await set()
+    proxy.close()
+  })
+  const client = (what, ...args) => page.evaluate(([what, args]) => window.linerDesktop[what](...args), [what, args])
+  const files = async () => {
+    await page.evaluate((id) => (history.pushState({}, '', `/album/${id}/edit`), dispatchEvent(new PopStateEvent('popstate'))), (await album(page, 'Noise')).id)
+    await page.waitForSelector('.ed-files')
+  }
+  await step('shows an album in the file manager', async () => {
+    await files()
+    await app.evaluate(() => void (globalThis.opened = []))
+    await page.locator('.ed-files .btn', { has: page.locator('.lucide-folder-open') }).click()
+    await until('its folder was opened', async () => (await app.evaluate(() => globalThis.opened)).length === 1)
+    assert.deepEqual(await app.evaluate(() => globalThis.opened), [join(music, 'Noise')])
+    for (const outside of ['..', '../..', profile]) assert.equal(await client('showAlbumFolder', outside), false, outside)
+    assert.equal(await client('showAlbumFolder', 'Noise/01 Long.flac'), false)
+  })
+  await step('exports an album and says so', async () => {
+    const target = join(work, 'Noise.zip')
+    await app.evaluate(({ session }, file) => void session.defaultSession.on('will-download', (_e, item) => item.setSavePath(file)), target)
+    await page.locator('.ed-files a[download]').click()
+    await page.waitForSelector('.toast.success', { timeout: 30_000 })
+    await page.screenshot({ path: join(shots, '5-exported.png') })
+    assert.equal(readFileSync(target).subarray(0, 2).toString(), 'PK')
+  })
+  await step('has a menu for the right mouse button', async () => {
+    await app.evaluate(({ Menu }) => {
+      globalThis.menus = []
+      Menu.prototype.popup = function () {
+        globalThis.menus.push(this.items.map((i) => i.role ?? i.label))
+      }
+    })
+    const menus = () => app.evaluate(() => globalThis.menus)
+    await page.locator('.albumedit input, .page input').first().click({ button: 'right' })
+    await until('the menu of a text field', async () => (await menus()).length === 1)
+    assert.ok((await menus())[0].includes('paste'))
+  })
+  await step('keeps the screen on while lyrics are shown', async () => {
+    assert.equal(await page.evaluate(async () => (await navigator.wakeLock.request('screen')).type), 'screen')
+  })
+  await step('shows the lyrics on the desktop', async () => {
+    const [track] = (await album(page, 'Noise')).discs[0].tracks
+    const saved = await page.evaluate(
+      async ([id, content]) => (await fetch(`/api/songs/${id}/lyrics`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, format: 'lrc', source: 'manual' }) })).status,
+      [track.id, '[00:00.00]First line of the song\n[00:30.00]Second line\n[01:00.00]Third line'],
+    )
+    assert.equal(saved, 200)
+    await play(page, track)
+    const opens = app.waitForEvent('window')
+    await client('change', { lyrics: { on: true } })
+    const lyrics = await opens
+    lyrics.on('pageerror', (e) => problems.push(`lyrics: ${e.message}`))
+    await lyrics.waitForFunction(() => document.querySelector('.dl-line')?.textContent === 'First line of the song')
+    assert.equal(await lyrics.locator('.dl-below').textContent(), 'Second line')
+    await page.evaluate(() => window.__engine.seek(31))
+    await lyrics.waitForFunction(() => document.querySelector('.dl-line')?.textContent === 'Second line')
+    await lyrics.locator('.dl').hover()
+    await lyrics.screenshot({ path: join(shots, '6-lyrics.png') })
+    // its buttons control the other window
+    await lyrics.locator('.dl-bar button').nth(1).click()
+    await until('it is paused', () => page.evaluate(() => window.__engine.audio.paused))
+    const height = () => app.evaluate(({ BrowserWindow }) => Math.min(...BrowserWindow.getAllWindows().map((w) => w.getBounds().height)))
+    const before = await height()
+    await lyrics.locator('.dl-bar button').nth(4).click()
+    await until('it is larger', async () => (await height()) > before)
+    await lyrics.locator('.dl-bar button').last().click()
+    await until('it is closed', () => app.windows().length === 1)
+    assert.equal((await client('settings')).lyrics.on, false)
+  })
+  await step('says when the music folder has gone, and goes on once it is back', async () => {
+    renameSync(music, music + ' away')
+    await page.evaluate(() => dispatchEvent(new Event('focus')))
+    await page.waitForSelector('.folder-gone')
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: join(shots, '7-folder-gone.png') })
+    renameSync(music + ' away', music)
+    await page.waitForSelector('.folder-gone', { state: 'detached', timeout: 30_000 })
+    await page.waitForSelector('.shell', { timeout: 60_000 })
+    assert.equal((await json(page, '/api/desktop/music-folder')).missing, false)
+  })
+  await step('comes back when its page crashes', async () => {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer())
+    await until('the page is back', () =>
+      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('!!document.querySelector(".shell")').catch(() => false)),
+    )
+  })
+  await step('plays on without its window when asked to', async () => {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('linerDesktop.change({ background: true })'))
+    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible())
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+    await until('the window is hidden', async () => (await visible()) === false)
+    assert.ok(processes().length >= 2)
+    await app.evaluate(({ app }) => app.emit('second-instance'))
+    await until('the window is back', visible)
+  })
   await step('ends with everything it started', async () => {
-    await page.evaluate(() => localStorage.setItem('liner.theme', 'light'))
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("localStorage.setItem('liner.theme', 'light')"))
     assert.ok(processes().length >= 2)
     await app.close()
     await until('no process is left', () => processes().length === 0)

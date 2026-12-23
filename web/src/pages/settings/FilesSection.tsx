@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tagsApi, type TagsStatus } from '../../api/client'
 import { useT } from '../../i18n'
-import { chooseMusicFolder, isDesktop } from '../../lib/desktop'
+import { chooseMusicFolder, desktopBridge, isDesktop } from '../../lib/desktop'
+import { toast } from '../../store/ui'
 import { PathsNote, TagsStatusNote } from '../tags/TagsStatusNote'
 import { Group, Row } from './parts'
 import '../tags/tags.css'
@@ -16,6 +17,11 @@ export function FilesSection() {
   useEffect(() => {
     tagsApi.status().then(setStatus, (e) => setError((e as Error).message))
   }, [])
+
+  const open = async () => {
+    const folder = await desktopBridge()?.openFolder('music')
+    if (folder) toast(t('desktop.about.openFailed', { folder }), 'error')
+  }
 
   return (
     <>
@@ -38,9 +44,14 @@ export function FilesSection() {
       <Group title={t('tags.section.folder')}>
         {isDesktop && (
           <Row label={status?.folder ?? ''} hint={t('desktop.folder.changeHint')}>
-            <button className="btn" onClick={() => void chooseMusicFolder()}>
-              <FolderOpen size={16} /> {t('desktop.folder.change')}
-            </button>
+            <div className="set-inline">
+              <button className="btn" onClick={() => void open()}>
+                <FolderOpen size={16} /> {t('desktop.folder.open')}
+              </button>
+              <button className="btn" onClick={() => void chooseMusicFolder()}>
+                {t('desktop.folder.change')}
+              </button>
+            </div>
           </Row>
         )}
         <div className="tg-status-card">

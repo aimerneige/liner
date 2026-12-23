@@ -17,3 +17,4 @@ await build({
   logLevel: 'warning',
 })
 cpSync('src/splash.html', 'out/splash.html')
+for (const icon of ['tray.png', 'trayTemplate.png', 'trayTemplate@2x.png']) cpSync(`build/${icon}`, `out/${icon}`)

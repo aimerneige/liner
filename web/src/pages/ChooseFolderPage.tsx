@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { Disc } from '../components/Disc'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useT } from '../i18n'
-import { chooseMusicFolder } from '../lib/desktop'
+import { ServerForm } from '../components/ServerForm'
+import { chooseMusicFolder, desktopBridge } from '../lib/desktop'
 
 /** The first page of a new desktop client. */
 export default function ChooseFolderPage() {
   const t = useT()
   const [busy, setBusy] = useState(false)
+  const [server, setServer] = useState(false)
   const choose = async () => {
     setBusy(true)
     // on true Liner starts over with the folder
@@ -35,6 +37,15 @@ export default function ChooseFolderPage() {
         <button className="btn primary" style={{ width: '100%', height: 44 }} autoFocus disabled={busy} onClick={() => void choose()}>
           {busy ? <span className="spinner" /> : <FolderOpen size={17} />} {t('desktop.folder.choose')}
         </button>
+        <div className="login-more">
+          <button onClick={() => void desktopBridge()?.restoreBackup()}>
+            {t('desktop.backup.restore')}
+          </button>
+          <button aria-expanded={server} onClick={() => setServer(!server)}>
+            {t('desktop.server.use')}
+          </button>
+        </div>
+        {server && <ServerForm />}
       </div>
     </motion.div>
   )

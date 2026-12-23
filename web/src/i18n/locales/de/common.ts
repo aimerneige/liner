@@ -71,6 +71,9 @@ export const common = {
     refetched: 'Auf dem neuesten Stand',
   },
   errors: {
+    importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',
+    diskFull: 'Die Festplatte ist voll',
+    backupFailed: 'Das Backup ist fehlgeschlagen; der Grund steht im Protokoll',
     notFound: 'Nicht gefunden',
     pictureUnreadable: 'Dieses Bild konnte nicht gelesen werden',
     originalInUse: 'Dieses Original wird verwendet. Entferne zuerst die daraus geschnittenen Bilder',

@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, session } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createWriteStream, mkdirSync, renameSync, type WriteStream } from 'node:fs'
 import { createServer } from 'node:net'
@@ -67,15 +67,25 @@ async function pickPort() {
   return next
 }
 
-/** The line that says where the server is, or null for any other. */
-function parseSession(line: string): Session | null {
+/** What a line from the server says: where it is, or the address of a request that may need a proxy. */
+function parse(line: string): { session?: Session; proxyFor?: string } {
   try {
-    const s = JSON.parse(line) as Session | null
-    return s?.url && s.cookie && s.token ? s : null
+    const m = JSON.parse(line) as (Partial<Session> & { proxyFor?: string }) | null
+    if (typeof m?.proxyFor === 'string') return { proxyFor: m.proxyFor }
+    return m?.url && m.cookie && m.token ? { session: m as Session } : {}
   } catch {
-    return null
+    return {}
   }
 }
+
+/** Go cannot see the system's proxy settings; Chromium can. */
+async function answerProxy(child: ChildProcess, proxyFor: string) {
+  const proxy = await session.defaultSession.resolveProxy(proxyFor).catch(() => 'DIRECT')
+  if (child.stdin?.writable) child.stdin.write(JSON.stringify({ proxyFor, proxy }) + '\n')
+}
+
+/** settings meant for a Liner server on this computer are not for this one */
+const environment = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^LINER_/i.test(k)))
 
 /** Liner's server, with Navidrome inside. One runs at a time. */
 export class Server {
@@ -89,9 +99,7 @@ export class Server {
     const { musicFolder } = readConfig()
     const args = ['-data', data, '-web', web, '-navidrome', program('navidrome'), '-ffmpeg', program('ffmpeg'), '-port', String(await pickPort())]
     if (musicFolder) args.push('-music', musicFolder)
-    // settings meant for a Liner server on this computer are not for this one
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^LINER_/i.test(k)))
-    const child = spawn(program('liner-desktop'), args, { cwd: data, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    const child = spawn(program('liner-desktop'), args, { cwd: data, env: environment(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     this.child = child
     child.stderr.pipe(openLog(), { end: false })
     child.stdin.on('error', () => {}) // it ended first
@@ -108,10 +116,27 @@ export class Server {
         else if (!expected) this.onCrash()
       })
       createInterface({ input: child.stdout }).on('line', (line) => {
-        const session = ready ? null : parseSession(line)
-        if (!session) return note(line)
+        const { session, proxyFor } = parse(line)
+        if (proxyFor) return void answerProxy(child, proxyFor)
+        if (!session || ready) return note(line)
         ready = true
         resolve(session)
+      })
+    })
+  }
+
+  /** Replaces the data with a backup's while nothing runs; says why if it cannot. */
+  restore(file: string): Promise<'notBackup' | 'newer' | 'failed' | undefined> {
+    return new Promise((resolve) => {
+      const child = spawn(program('liner-desktop'), ['-data', dataFolder(), '-restore', file], { env: environment(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+      let out = ''
+      child.stdout.on('data', (d: Buffer) => (out += d))
+      child.stderr.pipe(openLog(), { end: false })
+      child.once('error', () => resolve('failed'))
+      child.once('close', (code) => {
+        if (code === 0) return resolve(undefined)
+        const why = /"error":\s*"(notBackup|newer)"/.exec(out)?.[1]
+        resolve((why as 'notBackup' | 'newer' | undefined) ?? 'failed')
       })
     })
   }

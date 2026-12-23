@@ -71,6 +71,9 @@ export const common = {
     refetched: 'Données à jour',
   },
   errors: {
+    importGone: 'Cet import n’est plus disponible ; veuillez déposer les fichiers à nouveau',
+    diskFull: 'Le disque est plein',
+    backupFailed: 'La sauvegarde a échoué ; la raison figure dans le journal',
     notFound: 'Introuvable',
     pictureUnreadable: 'Impossible de lire cette image',
     originalInUse: 'Cet original est utilisé. Retirez d’abord les images qui en sont tirées',

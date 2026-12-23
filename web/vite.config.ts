@@ -36,6 +36,8 @@ const API = process.env.LINER_API ?? 'http://127.0.0.1:8080'
 export default defineConfig({
   plugins: [react(), woff2Only],
   css: { postcss: { plugins: [scopeLumina] } },
+  // the desktop client's lyrics window is a page of its own
+  build: { rollupOptions: { input: ['index.html', 'desktop-lyrics.html'] } },
   server: {
     proxy: { '/api': { target: API, changeOrigin: false } },
   },

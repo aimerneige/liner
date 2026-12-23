@@ -71,6 +71,9 @@ export const common = {
     refetched: '최신 정보를 가져왔습니다',
   },
   errors: {
+    importGone: '이 가져오기는 더 이상 사용할 수 없습니다. 파일을 다시 끌어다 놓으세요',
+    diskFull: '디스크 공간이 부족합니다',
+    backupFailed: '백업에 실패했습니다. 자세한 내용은 로그를 확인하세요',
     notFound: '찾을 수 없습니다',
     pictureUnreadable: '이 이미지를 읽을 수 없습니다',
     originalInUse: '사용 중인 원본입니다. 먼저 해당 부분의 이미지를 제거하세요',

@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, type Rectangle } from 'electron'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -10,6 +10,16 @@ export interface Config {
    */
   port?: number
   window?: { x?: number; y?: number; width: number; height: number; maximized?: boolean }
+  /** the interface's language, for what the main process says */
+  locale?: string
+  /** the address of a Liner server to use instead of the one inside */
+  server?: string
+  /** goes on playing without its window (always so on a Mac) */
+  background?: boolean
+  /** false: do not look for new versions */
+  updates?: boolean
+  update?: { at: number; version?: string; url?: string }
+  lyrics?: { on?: boolean; locked?: boolean; size?: number; place?: Rectangle }
 }
 
 const file = () => join(app.getPath('userData'), 'desktop.json')

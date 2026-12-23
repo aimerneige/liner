@@ -71,6 +71,9 @@ export const common = {
     refetched: '最新の情報を取得しました',
   },
   errors: {
+    importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',
+    diskFull: 'ディスクの空き容量が足りません',
+    backupFailed: 'バックアップに失敗しました。詳しくはログを確認してください',
     notFound: '見つかりませんでした',
     pictureUnreadable: 'この画像を読み込めません',
     originalInUse: 'この元画像は使用中です。先に使用している部分の画像を削除してください',

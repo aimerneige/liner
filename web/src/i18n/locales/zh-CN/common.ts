@@ -69,6 +69,9 @@ export const common = {
     refetched: '已获取最新数据',
   },
   errors: {
+    importGone: '这次导入已经失效，请重新拖入文件',
+    diskFull: '磁盘空间不足',
+    backupFailed: '备份失败，详情见日志',
     notFound: '找不到请求的内容',
     pictureUnreadable: '无法读取这张图片',
     originalInUse: '有部位正在使用这张原图，请先移除那些部位的图片',

@@ -137,6 +137,7 @@ class Engine {
     }
     try {
       const ctx = new AudioContext({ latencyHint: 'interactive' })
+      if (this.sink) void this.setSink(this.sink).catch((e) => console.warn('[engine] audio device', e))
       const src = ctx.createMediaElementSource(this.audio)
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 2048
@@ -199,6 +200,19 @@ class Engine {
   get latency() {
     if (!this.ctx || !this.compensateLatency) return 0
     return (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0)
+  }
+
+  /** the lyrics' time right now; `time` stands still while the page is hidden */
+  get lyricTime() {
+    return this.audio.currentTime + this.offset - (this.audio.paused ? 0 : this.latency)
+  }
+
+  /** the audio device to play on; '' is the system's */
+  private sink = ''
+
+  async setSink(id: string) {
+    this.sink = id
+    if (this.ctx) await (this.ctx as AudioContext & { setSinkId(id: string): Promise<void> }).setSinkId(id)
   }
 
   async play() {

@@ -1,19 +1,20 @@
 // liner-desktop is the server inside the desktop client: Liner for the one
 // person at this computer, with a Navidrome of its own.
 //
-// The client starts it and reads one line of JSON from its output, with the
-// address to open and the session to open it with. It runs until its input
-// is closed, which also happens when the client crashes.
+// The client starts it and reads lines of JSON from its output: one with the
+// address to open and the session to open it with, and questions about the
+// system's proxy, which it answers on the input. It runs until its input is
+// closed, which also happens when the client crashes.
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -41,11 +42,12 @@ func main() {
 	if *data == "" || *web == "" || *navidrome == "" || *ffmpeg == "" {
 		log.Fatal("-data, -web, -navidrome and -ffmpeg are required")
 	}
-	client := takeStdout()
+	client := desktop.NewClient(takeStdout())
+	http.DefaultTransport.(*http.Transport).Proxy = client.Proxy
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
-		_, _ = io.Copy(io.Discard, os.Stdin)
+		client.Listen(os.Stdin)
 		stop()
 	}()
 	if err := run(ctx, client, *data, *music, *web, *navidrome, *ffmpeg, *port); err != nil {
@@ -68,7 +70,7 @@ func takeStdout() *os.File {
 	return client
 }
 
-func run(ctx context.Context, client io.Writer, data, music, web, navidrome, ffmpeg string, port int) error {
+func run(ctx context.Context, client *desktop.Client, data, music, web, navidrome, ffmpeg string, port int) error {
 	// first of all: the client may want another port when this one is taken
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
@@ -112,7 +114,7 @@ func run(ctx context.Context, client io.Writer, data, music, web, navidrome, ffm
 	if err != nil {
 		return fmt.Errorf("session: %w", err)
 	}
-	err = json.NewEncoder(client).Encode(map[string]string{
+	err = client.Send(map[string]string{
 		"url": "http://" + ln.Addr().String(), "cookie": api.DesktopCookie, "token": token,
 	})
 	if err != nil {

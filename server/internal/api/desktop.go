@@ -1,6 +1,9 @@
 package api
 
 import (
+	"os"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -52,4 +55,38 @@ func (s *Server) scanProgress(c *gin.Context) {
 		return
 	}
 	c.JSON(200, gin.H{"scanning": st.Scanning, "songs": st.Count})
+}
+
+// folderCheck looks whether the music folder is there. An external drive may
+// be unplugged and a network folder out of reach; looking at the latter can
+// take a minute, so nobody waits for the end of it.
+type folderCheck struct {
+	looking sync.Mutex
+	gone    atomic.Bool
+}
+
+const folderPatience = 3 * time.Second
+
+func (f *folderCheck) missing(dir string) bool {
+	if f.looking.TryLock() {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer f.looking.Unlock()
+			st, err := os.Stat(dir)
+			f.gone.Store(err != nil || !st.IsDir())
+		}()
+		select {
+		case <-done:
+		case <-time.After(folderPatience):
+		}
+	}
+	return f.gone.Load()
+}
+
+// musicFolder tells the desktop client whether its music folder is there.
+// Navidrome goes on listing the albums of a folder that has gone.
+func (s *Server) musicFolder(c *gin.Context) {
+	dir := s.cfg.MusicDir
+	c.JSON(200, gin.H{"folder": dir, "missing": dir != "" && s.folder.missing(dir)})
 }

@@ -71,6 +71,9 @@ export const common = {
     refetched: '已取得最新資料',
   },
   errors: {
+    importGone: '這次匯入已經失效，請重新拖曳檔案',
+    diskFull: '磁碟空間不足',
+    backupFailed: '備份失敗，詳情見記錄檔',
     notFound: '找不到要求的內容',
     pictureUnreadable: '無法讀取這張圖片',
     originalInUse: '有部位正在使用這張原圖，請先移除那些部位的圖片',

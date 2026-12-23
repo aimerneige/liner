@@ -5,6 +5,7 @@ import { api, ApiError } from '../api/client'
 import { Disc } from '../components/Disc'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useT } from '../i18n'
+import { client } from '../lib/desktop'
 import { useUI } from '../store/ui'
 
 export default function LoginPage() {
@@ -96,6 +97,13 @@ export default function LoginPage() {
         <button className="btn primary" style={{ width: '100%', height: 44, marginTop: 18 }} disabled={busy || !username || !password}>
           {busy ? <span className="spinner" /> : <LogIn size={17} />} {setup ? t('common.login.setupSubmit') : t('common.login.submit')}
         </button>
+        {client && (
+          <div className="login-more">
+            <button type="button" onClick={() => client?.leaveServer()}>
+              {t('desktop.server.leave')}
+            </button>
+          </div>
+        )}
       </motion.form>
     </motion.div>
   )

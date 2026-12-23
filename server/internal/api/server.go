@@ -71,6 +71,7 @@ type Server struct {
 	tags *tagEditor
 	// musicFiles is used by the desktop client only
 	musicFiles fileGate
+	folder     folderCheck
 	// albumShelf: the library's albums for the statistics page
 	albumShelf albumShelf
 	wholeLists wholeLists
@@ -240,6 +241,8 @@ func (s *Server) Router() *gin.Engine {
 		adm.DELETE("/settings/navidrome", s.resetNavidrome)
 		adm.POST("/settings/navidrome/preview", s.previewNavidrome)
 		adm.POST("/settings/navidrome/default/preview", s.previewDefaultNavidrome)
+	} else {
+		adm.GET("/desktop/music-folder", s.musicFolder)
 	}
 	adm.GET("/settings/library", s.getLibraryLinks)
 	adm.POST("/settings/library/check", s.checkLibrary)

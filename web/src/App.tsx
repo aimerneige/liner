@@ -13,6 +13,8 @@ import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
+import { MusicFolderNotice } from './components/MusicFolderNotice'
+import { startClientLink } from './lib/clientLink'
 import { isDesktop } from './lib/desktop'
 import { confirmLeave } from './lib/leaveGuard'
 import { startHistory } from './lib/history'
@@ -134,6 +136,9 @@ function Shell() {
 
   // the listening history is sent while logged in
   useEffect(() => startHistory(), [])
+  const go = useRef(navigate)
+  useEffect(() => void (go.current = navigate))
+  useEffect(() => startClientLink(() => go.current('/settings')), [])
 
   // global keyboard shortcuts (ignored while typing)
   useEffect(() => {
@@ -201,6 +206,7 @@ function Shell() {
           )}
         </nav>}
         <main key={pageKey} className="main" id="main-scroll">
+          {isDesktop && <MusicFolderNotice />}
           {!me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (
             <NotConnected />
           ) : (

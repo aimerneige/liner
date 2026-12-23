@@ -630,6 +630,38 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
+/* the desktop client's music folder has gone */
+.folder-gone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 24px 44px -10px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.folder-gone > svg {
+  flex: none;
+  color: var(--warn);
+}
+.folder-gone > div {
+  flex: 1 1 320px;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.folder-gone span {
+  color: var(--text-2);
+}
+@media (max-width: 760px) {
+  .folder-gone {
+    margin: 16px 16px 0;
+  }
+}
+
 /* ---------- skeleton / spinners ---------- */
 .skel {
   background: linear-gradient(90deg, rgb(var(--fg) / 0.04), rgb(var(--fg) / 0.09), rgb(var(--fg) / 0.04));
@@ -691,6 +723,10 @@ img {
 }
 .toast-action:hover {
   background: rgb(var(--fg) / 0.1);
+}
+.toast-amount {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
 .toast.error {
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);

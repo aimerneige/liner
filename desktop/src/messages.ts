@@ -1,5 +1,6 @@
 import { app } from 'electron'
-import { normalizeLocale } from '../../web/src/i18n/locale'
+import { readConfig } from './config'
+import { isSupportedLocale, normalizeLocale } from '../../web/src/i18n/locale'
 import { desktop as de } from '../../web/src/i18n/locales/de/desktop'
 import { desktop as en } from '../../web/src/i18n/locales/en/desktop'
 import { desktop as es } from '../../web/src/i18n/locales/es/desktop'
@@ -17,17 +18,27 @@ import { desktop as zhHK } from '../../web/src/i18n/locales/zh-HK/desktop'
 import { desktop as zhTW } from '../../web/src/i18n/locales/zh-TW/desktop'
 import type { Locale } from '../../web/src/i18n/types'
 
-type Text = keyof (typeof zhCN)['start']
+type Texts = Omit<typeof zhCN, 'instead'>
+type Text = { [G in keyof Texts]: `${G}.${keyof Texts[G] & string}` }[keyof Texts]
 
-const MESSAGES: Record<Locale, { start: Record<Text, string> }> = {
+const MESSAGES: Record<Locale, { [G in keyof Texts]: Record<keyof Texts[G], string> }> = {
   'zh-CN': zhCN, 'zh-HK': zhHK, 'zh-TW': zhTW, ja, ko, th, vi, id, en, de, fr, it, es, pt, ru,
 }
 
-/** The main process speaks only when the web client cannot: in the system's language. */
-export function text(key: Text): string {
+/** The language chosen in Liner or, until it has said so, the system's. */
+function locale(): Locale {
+  const { locale: chosen } = readConfig()
+  if (isSupportedLocale(chosen)) return chosen
   for (const tag of app.getPreferredSystemLanguages()) {
-    const locale = normalizeLocale(tag)
-    if (locale) return MESSAGES[locale].start[key]
+    const found = normalizeLocale(tag)
+    if (found) return found
   }
-  return MESSAGES.en.start[key]
+  return 'en'
+}
+
+/** What the main process says itself, in dialogs and menus. */
+export function text(key: Text, params: Record<string, string> = {}): string {
+  const [group, name] = key.split('.') as [keyof Texts, string]
+  const template = (MESSAGES[locale()][group] as Record<string, string>)[name]
+  return template.replace(/\{(\w+)\}/g, (all, k: string) => params[k] ?? all)
 }

@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 import { useUI } from '../store/ui'
+import { Downloads } from './Downloads'
 
 export function Toasts() {
   const toasts = useUI((s) => s.toasts)
   const dismiss = useUI((s) => s.dismiss)
   return (
     <div className="toasts" aria-live="polite">
+      <Downloads />
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
           <motion.div

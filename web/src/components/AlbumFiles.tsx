@@ -1,9 +1,10 @@
 import { AnimatePresence } from 'motion/react'
-import { Download, FileAudio, FolderSync } from 'lucide-react'
+import { Download, FileAudio, FolderOpen, FolderSync } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, tagsApi, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
+import { desktopBridge, isDesktop } from '../lib/desktop'
 import { WritebackDialog } from '../pages/WritebackDialog'
 import { toast } from '../store/ui'
 
@@ -23,6 +24,15 @@ export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged
     }
   }
 
+  const showFiles = async () => {
+    try {
+      const { folder } = await tagsApi.albumFolder(album.id)
+      if (!(await desktopBridge()?.showAlbumFolder(folder))) toast(t('desktop.about.openFailed', { folder }), 'error')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+
   return (
     <div className="ed-files">
       <div>
@@ -31,6 +41,14 @@ export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged
         </a>
         <span className="faint">{t('library.album.exportHint')}</span>
       </div>
+      {isDesktop && (
+        <div>
+          <button className="btn sm" onClick={() => void showFiles()}>
+            <FolderOpen size={15} /> {t('desktop.folder.show')}
+          </button>
+          <span className="faint">{t('desktop.folder.showHint')}</span>
+        </div>
+      )}
       {album.canEditFiles && (
         <>
           <div>

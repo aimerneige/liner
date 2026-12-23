@@ -71,6 +71,9 @@ export const common = {
     refetched: 'Data sudah terbaru',
   },
   errors: {
+    importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
+    diskFull: 'Ruang disk penuh',
+    backupFailed: 'Pencadangan gagal; penyebabnya ada di log',
     notFound: 'Tidak ditemukan',
     pictureUnreadable: 'Gambar ini tidak dapat dibaca',
     originalInUse: 'Gambar asli ini sedang dipakai. Hapus dahulu gambar pada bagian tersebut',

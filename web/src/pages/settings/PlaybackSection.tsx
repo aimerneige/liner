@@ -2,6 +2,9 @@ import { useT } from '../../i18n'
 import { useStore } from '../../lumina/core/store'
 import { HOYO_GLYPHS_URL } from '../../lumina/core/fonts'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { Select } from '../../components/Select'
+import { chooseOutput, useAudioOutput } from '../../lib/audioOutput'
+import { client } from '../../lib/desktop'
 import { Choice, Group, Row, Switch } from './parts'
 
 /** Device-level options of Now Playing; its own drawer keeps only the lyric effects, which want a live preview. */
@@ -16,6 +19,7 @@ export function PlaybackSection() {
   }
   return (
     <>
+      {client && <OutputGroup />}
       <Group>
         <Row label={t('settings.playback.quality')} hint={t('settings.playback.qualityHint')}>
           <Choice
@@ -71,5 +75,29 @@ export function PlaybackSection() {
       </Group>
       <p className="set-note">{t('settings.thisBrowser')}</p>
     </>
+  )
+}
+
+/** The device Liner plays on, when it is not to be the system's. */
+function OutputGroup() {
+  const t = useT()
+  const { chosen, devices } = useAudioOutput()
+  const away = chosen && !devices.some((d) => d.id === chosen.id)
+  return (
+    <Group title={t('desktop.output.title')}>
+      <Row label={t('desktop.output.device')} hint={t('desktop.output.hint')}>
+        <Select
+          className="select"
+          aria-label={t('desktop.output.device')}
+          value={chosen?.id ?? ''}
+          onChange={(id) => void chooseOutput(id ? (devices.find((d) => d.id === id) ?? chosen) : null)}
+          options={[
+            { value: '', label: t('desktop.output.system') },
+            ...devices.map((d) => ({ value: d.id, label: d.name })),
+            ...(away ? [{ value: chosen.id, label: t('desktop.output.away', { name: chosen.name }) }] : []),
+          ]}
+        />
+      </Row>
+    </Group>
   )
 }

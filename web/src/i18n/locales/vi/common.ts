@@ -71,6 +71,9 @@ export const common = {
     refetched: 'Đã lấy dữ liệu mới nhất',
   },
   errors: {
+    importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',
+    diskFull: 'Ổ đĩa đã đầy',
+    backupFailed: 'Sao lưu thất bại; xem lý do trong nhật ký',
     notFound: 'Không tìm thấy',
     pictureUnreadable: 'Không đọc được hình ảnh này',
     originalInUse: 'Ảnh gốc này đang được dùng. Hãy gỡ ảnh ở các phần đó trước',

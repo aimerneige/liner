@@ -36,6 +36,9 @@ func (s *Server) mountWeb(r *gin.Engine) {
 					return
 				}
 			}
+			if strings.HasSuffix(p, ".html") {
+				c.Header("Cache-Control", "no-cache") // it names the scripts of its build
+			}
 			c.File(f)
 			return
 		}

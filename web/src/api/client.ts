@@ -1019,6 +1019,8 @@ export const api = {
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),
 
   /** whether the music is being read, and how many songs were found so far */
+  /** the desktop client's music folder, and whether it has gone */
+  musicFolder: () => request<{ folder: string; missing: boolean }>('GET', '/desktop/music-folder'),
   scan: (signal?: AbortSignal) => request<{ scanning: boolean; songs: number }>('GET', '/library/scan', undefined, signal),
   /** the fonts in the server's font folder */
   fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),

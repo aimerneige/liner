@@ -28,6 +28,7 @@ import { t as translate, useT } from '../i18n'
 import { BookletReader } from './BookletReader'
 import { LyricsPanel } from './LyricsPanel'
 import { useMobile } from '../lib/mobile'
+import { useWakeLock } from '../lib/wakeLock'
 import { MobileArtwork, MobileControls } from './MobileControls'
 import { MobileSheet } from './MobileSheet'
 import { QueuePanel } from './QueuePanel'
@@ -82,6 +83,7 @@ export function NowPlaying() {
     setCoverView(cover)
     localStorage.setItem('liner.mobileView', cover ? 'cover' : 'lyrics')
   }
+  useWakeLock(playing)
   const [idle, setIdle] = useState(false)
   const idleTimer = useRef(0)
   const [album, setAlbum] = useState<AlbumDetail | undefined>()
