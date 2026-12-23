@@ -30,6 +30,7 @@ export const lyrics = {
   translations: {
     add: 'Thêm ngôn ngữ',
     language: 'Ngôn ngữ bản dịch',
+    relabel: 'Sửa ngôn ngữ',
     remove: 'Xóa bản dịch {lang}',
     unknown: 'Ngôn ngữ không rõ',
     unknownHint: 'Chọn ngôn ngữ của bản dịch này để người nghe thấy bản dịch họ đọc được.',

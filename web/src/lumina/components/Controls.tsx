@@ -11,6 +11,7 @@ import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { sized } from '../../api/client'
 import { IBooklet, IExitFull, IFull, IList, ILyrics, INext, IPause, IPlay, IPrev, ISettings, ITrans, IVolume, StyleLogo } from './Icons'
+import { Select } from '../../components/Select'
 import { useTranslationChoice } from '../../lyrics/useTranslationChoice'
 
 export function toggleFullscreen() {
@@ -224,16 +225,22 @@ export function Controls({
           >
             <ITrans />
           </button>
-          {translations.list.length > 1 && settings.showTranslation && (
-            <button
+          {translations.options.length > 1 && settings.showTranslation && (
+            <Select
               className="ib tr-lang"
-              onClick={translations.next}
+              value={translations.value}
+              options={translations.options}
+              onChange={translations.choose}
+              releaseFocus
               title={t('lyrics.translations.switch', { lang: translations.name })}
               aria-label={t('lyrics.translations.switch', { lang: translations.name })}
-            >
-              {translations.shown?.lang}
-              {translations.shown?.ai && <Sparkles size={11} aria-hidden />}
-            </button>
+              display={
+                <>
+                  {translations.shown?.lang}
+                  {translations.shown?.ai && <Sparkles size={11} aria-hidden />}
+                </>
+              }
+            />
           )}
           <button
             className={'ib style-btn' + (panel === 'styles' ? ' on' : '')}

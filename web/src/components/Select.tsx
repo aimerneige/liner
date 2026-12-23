@@ -25,6 +25,8 @@ interface Props<V extends string> {
   display?: ReactNode
   /** hide the chevron, for triggers that draw their own face */
   bare?: boolean
+  /** after a pick by mouse or touch, let the page's shortcuts have the keyboard again */
+  releaseFocus?: boolean
 }
 
 const GAP = 6
@@ -46,6 +48,8 @@ export function Select<V extends string>(p: Props<V>) {
   const [active, setActive] = useState(-1)
   const [place, setPlace] = useState<Place | null>(null)
   const [dark, setDark] = useState(false)
+  // a modal <dialog> covers the page and makes it inert: its lists open inside it
+  const [host, setHost] = useState<Element>(document.body)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const typed = useRef({ text: '', at: 0 })
@@ -71,6 +75,7 @@ export function Select<V extends string>(p: Props<V>) {
   const show = () => {
     if (p.disabled) return
     setDark(!!trigger.current?.closest('.np, .bk, .ed-lightbox, .ui-dark'))
+    setHost(trigger.current?.closest('dialog[open]') ?? document.body)
     measure()
     setActive(chosen >= 0 ? chosen : p.options.findIndex((o) => !o.disabled))
     setOpen(true)
@@ -235,7 +240,10 @@ export function Select<V extends string>(p: Props<V>) {
                   aria-disabled={o.disabled || undefined}
                   className={'ui-option' + (i === active ? ' active' : '') + (i === chosen ? ' chosen' : '') + (o.disabled ? ' disabled' : '')}
                   onPointerMove={() => !o.disabled && active !== i && setActive(i)}
-                  onClick={() => pick(i)}
+                  onClick={() => {
+                    pick(i)
+                    if (p.releaseFocus && !o.disabled) trigger.current?.blur()
+                  }}
                 >
                   <span className="ui-option-label">{o.label}</span>
                   {i === chosen && <Check size={14} className="ui-option-check" />}
@@ -244,7 +252,7 @@ export function Select<V extends string>(p: Props<V>) {
             </motion.div>
           )}
         </AnimatePresence>,
-        document.body,
+        host,
       )}
     </>
   )

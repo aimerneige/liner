@@ -75,7 +75,7 @@ export async function start({ viewport = { width: 1440, height: 900 }, touch = f
  * browser only: the test library has none, and nothing is saved or searched
  * online.
  */
-export async function mockLyrics(page) {
+export async function mockLyrics(page, moreTranslations = []) {
   const time = (i) => `[${String(Math.floor((i * 4) / 60)).padStart(2, '0')}:${String((i * 4) % 60).padStart(2, '0')}.00]`
   const lines = (text) => Array.from({ length: 60 }, (_, i) => time(i) + text[i % text.length]).join('\n')
   await page.route(/\/api\/songs\/[^/]+\/lyrics$/, (route) =>
@@ -88,7 +88,7 @@ export async function mockLyrics(page) {
             source: 'manual',
             format: 'lrc',
             content: lines(['夜の街に光が落ちる', '静かな風が頬を撫でた', 'まだ見ぬ朝を待ちながら', '僕らは歩き続ける']),
-            translations: [{ lang: 'zh-CN', content: lines(['光落在夜晚的街道', '静静的风拂过脸颊', '等待着未曾见过的清晨', '我们继续前行']) }],
+            translations: [{ lang: 'zh-CN', content: lines(['光落在夜晚的街道', '静静的风拂过脸颊', '等待着未曾见过的清晨', '我们继续前行']) }, ...moreTranslations],
             romaji: lines(['yoru no machi ni hikari ga ochiru', 'shizuka na kaze ga hoo o nadeta', 'mada minu asa o machinagara', 'bokura wa arukitsuzukeru']),
             offsetMs: 0,
             instrumental: false,

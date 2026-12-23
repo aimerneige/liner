@@ -30,6 +30,7 @@ import { useStore } from '../lumina/core/store'
 import { usePlayer } from '../store/player'
 import { Cover } from './Cover'
 import { MobileSheet } from './MobileSheet'
+import { Select } from './Select'
 import { Progress, Volume } from './PlayerBar'
 import { SecondTitle } from './SecondTitle'
 
@@ -194,11 +195,20 @@ export function MobileControls({
             <Languages />
             {t('lyrics.lumina.settings.showTranslation')}
           </button>
-          {translations.list.length > 1 && showTranslation && (
-            <button className="sheet-action" onClick={translations.next}>
-              <Languages />
-              {t('lyrics.translations.switch', { lang: translations.name })}
-            </button>
+          {translations.options.length > 1 && showTranslation && (
+            <Select
+              className="sheet-action"
+              value={translations.value}
+              options={translations.options}
+              onChange={translations.choose}
+              aria-label={t('lyrics.translations.switch', { lang: translations.name })}
+              display={
+                <>
+                  <Languages />
+                  {t('lyrics.translations.switch', { lang: translations.name })}
+                </>
+              }
+            />
           )}
           <button className="sheet-action" onClick={() => open('settings')}>
             <Settings />

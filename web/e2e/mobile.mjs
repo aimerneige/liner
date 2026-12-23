@@ -1,9 +1,9 @@
 // Touch actions, including real touch cancellation/capture via Chromium's input API.
 import assert from 'node:assert/strict'
-import { login, mockLyrics, start } from './lib.mjs'
+import { choose, login, mockLyrics, start } from './lib.mjs'
 
 const { page, shot, finish } = await start({ viewport: { width: 390, height: 844 }, touch: true })
-await mockLyrics(page)
+await mockLyrics(page, [{ lang: 'en', content: '[00:00.00]Lights fall on the town at night' }])
 await login(page)
 page.setDefaultTimeout(12000)
 const cdp = await page.context().newCDPSession(page)
@@ -82,6 +82,16 @@ try {
   await snap('lyrics')
   await page.tap('.mobile-tools [aria-label="更多操作"]')
   await snap('tools')
+  // the list of languages opens on top of the sheet, not under it
+  const lang = page.locator('.sheet-action.ui-select')
+  assert.match(await lang.textContent(), /中文/)
+  await lang.tap()
+  await page.locator('.mobile-sheet .ui-select-pop').waitFor()
+  await snap('languages')
+  await page.keyboard.press('Escape')
+  await page.locator('.ui-select-pop').waitFor({ state: 'detached' })
+  await choose(lang, 'en')
+  assert.match(await lang.textContent(), /英语/)
   await page.locator('.sheet-action').filter({ hasText: '歌词' }).first().tap()
   await page.waitForSelector('.lp')
   await snap('edit-lyrics')

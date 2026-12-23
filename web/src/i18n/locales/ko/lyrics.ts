@@ -30,6 +30,7 @@ export const lyrics = {
   translations: {
     add: '언어 추가',
     language: '번역 언어',
+    relabel: '언어 변경',
     remove: '{lang} 번역 삭제',
     unknown: '알 수 없는 언어',
     unknownHint: '이 번역의 언어를 선택하면 청취자가 읽을 수 있는 번역을 볼 수 있습니다.',

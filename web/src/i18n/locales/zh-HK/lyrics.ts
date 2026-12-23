@@ -30,6 +30,7 @@ export const lyrics = {
   translations: {
     add: '新增語言',
     language: '譯文語言',
+    relabel: '更改語言',
     remove: '刪除{lang}譯文',
     unknown: '未知語言',
     unknownHint: '請選擇這份譯文的語言，聽眾才能看到自己看得懂的譯文。',

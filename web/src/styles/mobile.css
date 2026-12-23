@@ -292,6 +292,8 @@
   overflow-wrap: anywhere;
 }
 .sheet-action svg { width: 21px; flex: none }
+.sheet-action .ui-select-value { display: flex; align-items: center; gap: 16px; white-space: normal }
+.mobile-sheet .ui-option { min-height: 44px }
 .sheet-action:active { background: var(--panel-2) }
 .sheet-action[aria-pressed=true] { color: var(--accent-fg); font-weight: 650; background: var(--panel) }
 .sheet-content :is(.queue, .chain-panel) {

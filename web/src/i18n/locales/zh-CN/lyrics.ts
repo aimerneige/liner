@@ -28,6 +28,7 @@ export const lyrics = {
   translations: {
     add: '添加语言',
     language: '译文语言',
+    relabel: '更改语言',
     remove: '删除{lang}译文',
     unknown: '未知语言',
     unknownHint: '请选择这份译文的语言，听众才能看到自己读得懂的译文。',

@@ -30,6 +30,7 @@ export const lyrics = {
   translations: {
     add: '言語を追加',
     language: '訳詞の言語',
+    relabel: '言語を変更',
     remove: '{lang}の訳詞を削除',
     unknown: '不明な言語',
     unknownHint: '訳詞の言語を選ぶと、リスナーは自分の読める訳詞を表示できます。',

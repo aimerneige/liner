@@ -30,6 +30,7 @@ export const lyrics = {
   translations: {
     add: 'Aggiungi lingua',
     language: 'Lingua della traduzione',
+    relabel: 'Modifica la lingua',
     remove: 'Rimuovi traduzione ({lang})',
     unknown: 'Lingua sconosciuta',
     unknownHint: 'Scegli la lingua di questa traduzione, così chi ascolta vede quella che sa leggere.',

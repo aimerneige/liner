@@ -276,6 +276,11 @@ button.chip {
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
+.tr-lang .ui-select-value {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
 
 /* The title in another language, under the title of every style. */
 .alt-title {

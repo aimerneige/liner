@@ -103,7 +103,17 @@ try {
   await page.locator('.track').first().hover()
   await page.click(`.track [aria-label="编辑《${tracks[0].title}》的歌词"]`)
   await page.waitForSelector('.le-grid')
-  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', '罗马音', /English|英语/, /中文/, /中文.*AI 翻译/])
+  // one translation at a time, whichever the dropdown in its heading names
+  const lang = page.locator('.le-grid thead [aria-label="译文语言"]')
+  await expect(page.locator('.le-grid thead th')).toHaveCount(4)
+  await lang.click()
+  await expect(page.locator('.ui-select-pop [role=option]')).toHaveText([/英语 · AI 翻译/, /中文/, /中文.*AI 翻译/])
+  await shot('editor-languages')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.ui-select-pop')).toHaveCount(0)
+  await choose(lang, 'zh-CN')
+  await expect(page.locator('.le-cell[aria-label$=" 1"]').last()).toHaveValue('网易翻译')
+  await choose(lang, 'en/ai')
   const cell = page.locator('.le-cell[aria-label="英语 · AI 翻译 2"]')
   await expect(cell).toHaveValue('en:2')
   await cell.fill('Edited by hand')
@@ -112,6 +122,7 @@ try {
   await expect(page.locator('.le-cell[aria-label="日语 · AI 翻译 1"]')).toHaveValue('ja:1')
   // saved at once; the edit in the other column is still there, and still not saved
   await expect.poll(() => langs(0)).toBe('en* ja* zh-CN zh-CN*')
+  await choose(lang, 'en/ai')
   await expect(cell).toHaveValue('Edited by hand')
   const english = async () => (await get(lyricsPath(0))).translations.find((tr) => tr.lang === 'en').content
   assert.match(await english(), /en:2/)
@@ -191,20 +202,33 @@ try {
   await page.click('.le-tools .btn.primary')
   await expect.poll(() => langs(0)).toBe('en* ja* zh-CN zh-CN*')
 
+  // as text: the same dropdown, and the language chosen last
+  await page.click('.le-bar [role="tab"]:has-text("文本")')
+  const textLang = page.locator('.lp-tr-bar [aria-label="译文语言"]')
+  await choose(textLang, 'ja/ai')
+  await expect(page.locator('.lp-translations textarea')).toHaveValue(/ja:1/)
+  await shot('text-languages')
+  await page.click('.le-bar [role="tab"]:has-text("逐行对照")')
+  await expect(page.locator('.le-cell[aria-label="日语 · AI 翻译 1"]')).toHaveValue('ja:1')
+
   // --- Now Playing shows the chosen language and switches ---
   await page.click('.page-head button:has-text("播放")')
   await expect(page.locator('.le-back')).toHaveText(album.name)
   await page.click('.pb-art')
   await expect(page.locator('.lumina .stage')).toContainText('网易翻译')
   await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
-  const next = () => page.evaluate(() => document.querySelector('.ib.tr-lang').click())
+  const pick = async (key) => {
+    await page.mouse.move(300, 300) // the dock hides when nothing moves
+    await page.mouse.move(320, 320)
+    await choose(page.locator('.ib.tr-lang'), key)
+  }
   await expect(page.locator('.np-badge')).toHaveCount(0)
-  await next()
-  await expect(page.locator('.ib.tr-lang svg')).toHaveCount(1)
+  await pick('zh-CN/ai')
+  await expect(page.locator('.ib.tr-lang .ui-select-value svg')).toHaveCount(1)
   await expect(page.locator('.ib.tr-lang')).toHaveText('zh-CN')
   await expect(page.locator('.lumina .stage')).toContainText('zh-CN:1')
   await shot('ai-chinese')
-  await next()
+  await pick('en/ai')
   await expect(page.locator('.ib.tr-lang')).toHaveText('en')
   await expect(page.locator('.lumina .stage')).toContainText('Edited by hand')
   await expect(page.locator('.np-badge')).toHaveText('AI 翻译')

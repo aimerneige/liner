@@ -209,7 +209,11 @@ export function NowPlaying() {
     const wake = () => {
       setIdle(false)
       clearTimeout(idleTimer.current)
-      idleTimer.current = window.setTimeout(() => setIdle(true), 2800)
+      idleTimer.current = window.setTimeout(() => {
+        // a dropdown open on the dock keeps it there
+        if (document.querySelector('.np .ui-select.open')) wake()
+        else setIdle(true)
+      }, 2800)
     }
     wake()
     window.addEventListener('pointermove', wake)

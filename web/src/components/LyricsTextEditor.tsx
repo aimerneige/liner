@@ -1,8 +1,8 @@
-import { Check, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Check, FileUp, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type LyricsPayload, type Song } from '../api/client'
 import { useI18n } from '../i18n'
-import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../lyrics/langs'
+import { TRANSLATION_LANGS, langName, translationKey, translationName, translationOptions, UNKNOWN_LANG } from '../lyrics/langs'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
@@ -29,12 +29,17 @@ async function readText(file: File): Promise<string> {
 export function LyricsTextEditor({
   song,
   payload,
+  shown: first,
+  onShown,
   onSaved,
   onDirty,
   onDeleted,
 }: {
   song: Pick<Song, 'id' | 'duration'>
   payload?: LyricsPayload
+  /** the translation (its translationKey) to begin with; the one on screen if not given */
+  shown?: string
+  onShown?: (key: string) => void
   onSaved: (p: LyricsPayload) => void
   onDirty: (dirty: boolean) => void
   onDeleted?: () => void
@@ -45,9 +50,14 @@ export function LyricsTextEditor({
     (payload?.translations ?? []).map(({ lang, content, ai }) => ({ lang, content, ai: !!ai })))
   // the translation on screen, else the first
   const [shown, setShown] = useState(() => {
+    if (first) return first
     const tr = usePlayer.getState().lyricsTranslation ?? payload?.translations?.[0]
     return tr ? translationKey(tr) : ''
   })
+  const show = (key: string) => {
+    setShown(key)
+    onShown?.(key)
+  }
   const [romaji, setRomaji] = useState(payload?.romaji ?? '')
   const [instrumental, setInstrumental] = useState(payload?.instrumental ?? false)
   const [saving, setSaving] = useState(false)
@@ -147,40 +157,46 @@ export function LyricsTextEditor({
           {t('lyrics.panel.translation')}
           <span className="faint">{t('lyrics.panel.translationHint')}</span>
         </span>
-        <div className="lp-tr-tabs" role="tablist" aria-label={t('lyrics.panel.translation')}>
-          {translations.map((tr) => (
-            <button key={translationKey(tr)} role="tab" type="button" className="lp-tr-tab" aria-selected={tr === current} onClick={() => setShown(translationKey(tr))}>
-              {langName(tr.lang, locale)}
-              {tr.ai && <Sparkles size={12} aria-label={t('lyrics.ai.title')} />}
-            </button>
+        <div className="lp-tr-bar">
+          {current && (translations.length > 1 ? (
+            <Select<string>
+              className="btn sm"
+              value={translationKey(current)}
+              aria-label={t('lyrics.translations.language')}
+              options={translationOptions(translations, locale)}
+              onChange={show}
+            />
+          ) : (
+            <strong>{translationName(current, locale)}</strong>
           ))}
           <Select<string>
             className="btn sm ghost"
             value=""
+            bare
             aria-label={t('lyrics.translations.add')}
             display={<><Plus size={14} /> {t('lyrics.translations.add')}</>}
             options={langChoices(translations).map((l) => ({ value: l, label: langName(l, locale) }))}
             onChange={(lang) => {
               setTranslations((list) => [...list, { lang, content: '', ai: false }])
-              setShown(translationKey({ lang }))
+              show(translationKey({ lang }))
             }}
           />
-        </div>
-        {current && (
-          <>
-            <span className="lp-label">
+          <span className="spacer" />
+          {current && (
+            <>
               <Select<string>
-                className="btn sm"
+                className="btn sm ghost"
                 value={current.lang}
-                aria-label={t('lyrics.translations.language')}
+                bare
+                aria-label={t('lyrics.translations.relabel')}
+                title={t('lyrics.translations.relabel')}
+                display={<><Pencil size={14} />{current.lang === UNKNOWN_LANG && <> {t('lyrics.translations.relabel')}</>}</>}
                 options={langChoices(translations, current).map((l) => ({ value: l, label: langName(l, locale) }))}
                 onChange={(lang) => {
                   patchTr({ lang })
-                  setShown(translationKey({ lang, ai: current.ai }))
+                  show(translationKey({ lang, ai: current.ai }))
                 }}
               />
-              {current.ai && <span className="chip accent">{t('lyrics.ai.title')}</span>}
-              <span className="spacer" />
               <button className="btn sm ghost" onClick={() => importFile('translation')}>
                 <FileUp size={14} /> {t('common.actions.import')}
               </button>
@@ -190,12 +206,16 @@ export function LyricsTextEditor({
                 title={t('lyrics.translations.remove', { lang: translationName(current, locale) })}
                 onClick={() => {
                   setTranslations((list) => list.filter((tr) => tr !== current))
-                  setShown('')
+                  show('')
                 }}
               >
                 <Trash2 size={14} />
               </button>
-            </span>
+            </>
+          )}
+        </div>
+        {current && (
+          <>
             <textarea
               className="textarea"
               rows={5}

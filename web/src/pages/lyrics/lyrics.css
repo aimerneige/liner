@@ -236,6 +236,9 @@
   gap: 6px;
 }
 .le-dot {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
   width: 6px;
   height: 6px;
   border-radius: 50%;

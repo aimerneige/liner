@@ -13,7 +13,7 @@ import { markSongKind, songKindLabel } from '../../lib/songKind'
 import { canRomanize, canTranslateLyrics, lineAlignedLRC, romajiPrompt, romanizeLines, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
 import { explainConflict } from '../../lyrics/translate'
-import { TRANSLATION_LANGS, langName, translationKey, translationName } from '../../lyrics/langs'
+import { TRANSLATION_LANGS, langName, translationKey, translationName, translationOptions } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
 import { playAlbum } from '../../components/AlbumCard'
 import { usePlayer } from '../../store/player'
@@ -39,6 +39,11 @@ export default function LyricsEditorPage() {
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('lines')
   const [unsaved, setUnsaved] = useState<Unsaved>(false)
+  // the translation being edited, kept when an editor starts over
+  const [shown, setShown] = useState(() => {
+    const tr = usePlayer.getState().lyricsTranslation
+    return tr ? translationKey(tr) : ''
+  })
   const playing = usePlayer((s) => s.current()?.id === songId && s.playing)
 
   useEffect(() => {
@@ -132,10 +137,10 @@ export default function LyricsEditorPage() {
       {payload.kind ? (
         <div className="empty">{t('lyrics.editor.marked', { kind: songKindLabel(payload.kind) })}</div>
       ) : tab === 'lines' ? (
-        <LineEditor key={version} song={song} payload={payload} onSaved={saved} onUnsaved={setUnsaved} />
+        <LineEditor key={version} song={song} payload={payload} shown={shown} onShown={setShown} onSaved={saved} onUnsaved={setUnsaved} />
       ) : tab === 'text' ? (
         <div className="le-text">
-          <LyricsTextEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setUnsaved}
+          <LyricsTextEditor key={version} song={song} payload={payload} shown={shown} onShown={setShown} onSaved={saved} onDirty={setUnsaved}
             onDeleted={() => void api.lyrics(songId).then(setPayload)} />
         </div>
       ) : (
@@ -167,18 +172,22 @@ function columnsOf(payload: LyricsPayload, base: Lyrics, duration: number): Colu
 }
 
 /**
- * The lyric line by line, a column per translation. AI has its own column, beside people's:
- * what it returns is saved at once, after asking if that overwrites its earlier one.
+ * The lyric line by line beside one translation; a dropdown in its heading switches between them.
+ * AI's is a translation of its own, apart from people's: what it returns is saved at once, after asking if that overwrites its earlier one.
  */
-function LineEditor({ song, payload, onSaved, onUnsaved }: {
+function LineEditor({ song, payload, shown, onShown, onSaved, onUnsaved }: {
   song: Song
   payload: LyricsPayload
+  /** translationKey of the translation to edit; the first if there is none like it */
+  shown: string
+  onShown: (key: string) => void
   onSaved: (p: LyricsPayload, keep?: boolean) => void
   onUnsaved: (unsaved: Unsaved) => void
 }) {
   const { t, locale } = useI18n()
   const base = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
   const [cols, setCols] = useState<Column[]>(() => (base ? columnsOf(payload, base, song.duration) : []))
+  const col = cols.find((c) => translationKey(c) === shown) ?? cols[0]
   // the saved romanization, or an edited one; one inside the lyric file shows under its line
   const [roman, setRoman] = useState<{ cells: string[]; changed: boolean } | undefined>(() =>
     base && payload.romaji ? { cells: base.lines.map((l) => l.romanization ?? ''), changed: false } : undefined)
@@ -208,7 +217,8 @@ function LineEditor({ song, payload, onSaved, onUnsaved }: {
   const setCell = (col: Column, i: number, text: string) =>
     setCols((list) => list.map((c) => (translationKey(c) === translationKey(col) ? { ...c, changed: true, cells: c.cells.map((x, j) => (j === i ? text : x)) } : c)))
   /** a new or re-translated column; `content` is its text if it is saved already */
-  const fill = (lang: string, cells: string[], ai: boolean, content?: string) =>
+  const fill = (lang: string, cells: string[], ai: boolean, content?: string) => {
+    onShown(translationKey({ lang, ai }))
     setCols((list) => {
       const col = { lang, cells, ai, content, changed: content === undefined }
       if (list.some((c) => translationKey(c) === translationKey(col))) return list.map((c) => (translationKey(c) === translationKey(col) ? col : c))
@@ -216,6 +226,7 @@ function LineEditor({ song, payload, onSaved, onUnsaved }: {
       const at = list.findIndex((c) => c.lang === lang) + 1 || list.length
       return ai ? [...list.slice(0, at), col, ...list.slice(at)] : [...list, col]
     })
+  }
 
   /**
    * One question to AI, or a reply pasted back. `save` stores the answer; with an earlier one
@@ -394,21 +405,34 @@ function LineEditor({ song, payload, onSaved, onUnsaved }: {
                   </span>
                 </th>
               )}
-              {cols.map((c) => (
-                <th key={translationKey(c)}>
+              {col && (
+                <th>
                   <span className="le-col-head">
-                    {langName(c.lang, locale)}
-                    {c.ai && <span className="chip accent">{t('lyrics.ai.title')}</span>}
-                    {c.changed && <span className="le-dot" aria-label={t('lyrics.editor.unsaved')} />}
+                    {cols.length > 1 ? (
+                      <Select<string>
+                        className="btn sm"
+                        value={translationKey(col)}
+                        aria-label={t('lyrics.translations.language')}
+                        options={translationOptions(cols, locale).map((o, i) => ({
+                          ...o,
+                          text: o.label,
+                          label: <>{o.label}{cols[i].changed && <> <span className="le-dot" role="img" aria-label={t('lyrics.editor.unsaved')} /></>}</>,
+                        }))}
+                        display={translationName(col, locale)}
+                        onChange={onShown}
+                      />
+                    ) : translationName(col, locale)}
+                    {/* of any language: the dropdown tells which */}
+                    {cols.some((c) => c.changed) && <span className="le-dot" role="img" aria-label={t('lyrics.editor.unsaved')} />}
                     <span className="spacer" />
-                    <button className="icon-btn sm" aria-label={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
-                      title={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
-                      onClick={() => setCols((list) => list.filter((x) => x !== c))}>
+                    <button className="icon-btn sm" aria-label={t('lyrics.translations.remove', { lang: translationName(col, locale) })}
+                      title={t('lyrics.translations.remove', { lang: translationName(col, locale) })}
+                      onClick={() => setCols((list) => list.filter((x) => x !== col))}>
                       <Trash2 size={14} />
                     </button>
                   </span>
                 </th>
-              ))}
+              )}
             </tr>
           </thead>
           <tbody>
@@ -434,13 +458,13 @@ function LineEditor({ song, payload, onSaved, onUnsaved }: {
                       }} />
                   </td>
                 )}
-                {cols.map((c) => (
-                  <td key={translationKey(c)}>
-                    <input className="le-cell" value={c.cells[i]} spellCheck={false} lang={c.lang}
-                      aria-label={`${translationName(c, locale)} ${i + 1}`}
-                      onChange={(e) => setCell(c, i, e.target.value)} />
+                {col && (
+                  <td>
+                    <input className="le-cell" value={col.cells[i]} spellCheck={false} lang={col.lang}
+                      aria-label={`${translationName(col, locale)} ${i + 1}`}
+                      onChange={(e) => setCell(col, i, e.target.value)} />
                   </td>
-                ))}
+                )}
               </tr>
             ))}
           </tbody>

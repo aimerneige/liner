@@ -56,6 +56,10 @@ export const translationKey = (tr: TrId) => tr.lang + (tr.ai ? '/ai' : '')
 export const translationName = (tr: TrId, locale: string) =>
   langName(tr.lang, locale) + (tr.ai ? ` · ${t('lyrics.ai.title')}` : '')
 
+/** choices for a dropdown that switches between a song's translations */
+export const translationOptions = (list: readonly TrId[], locale: string) =>
+  list.map((tr) => ({ value: translationKey(tr), label: translationName(tr, locale) }))
+
 /** the preference that shows `tr`: AI is only named where people translated into the language too */
 export const translationPrefOf = (tr: TrId, list: readonly TrId[]) =>
   tr.ai && list.some((x) => x.lang === tr.lang && !x.ai) ? translationKey(tr) : tr.lang
