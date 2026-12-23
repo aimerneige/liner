@@ -1,8 +1,10 @@
 package store
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -99,5 +101,39 @@ func TestMigrateLyricTranslations(t *testing.T) {
 	}
 	if db.Migrator().HasColumn(&Lyric{}, "translation") || db.Migrator().HasColumn(&Lyric{}, "translation_ai") {
 		t.Fatal("old columns left")
+	}
+}
+
+func TestSQLiteIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no such permissions")
+	}
+	dir := filepath.Join(t.TempDir(), "data")
+	path := filepath.Join(dir, "liner.db")
+	for _, older := range []bool{false, true} {
+		if older { // as earlier versions left it
+			if err := os.Chmod(path, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		db, err := Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Create(&Setting{Name: fmt.Sprint(older), Value: "x"}).Error; err != nil {
+			t.Fatal(err)
+		}
+		files, _ := filepath.Glob(path + "*")
+		if len(files) < 2 {
+			t.Errorf("no -wal: %v", files)
+		}
+		for _, f := range append(files, dir) {
+			if st, err := os.Stat(f); err != nil || st.Mode().Perm()&0o077 != 0 {
+				t.Errorf("%s: %v %v", f, st.Mode(), err)
+			}
+		}
+		if sqlDB, err := db.DB(); err == nil {
+			sqlDB.Close()
+		}
 	}
 }

@@ -2,6 +2,10 @@ web/node_modules
 web/dist
 web/e2e
 dev
+liner-data
+navidrome-data
+music
+fonts
 server/data
 server/liner
 .git

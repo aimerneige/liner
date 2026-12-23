@@ -5,6 +5,7 @@ package store
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,7 +23,11 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	switch driver {
 	case "sqlite", "sqlite3", "":
 		if !strings.HasPrefix(dsn, "file:") && !strings.HasPrefix(dsn, ":memory:") {
-			if err := checkWritableDir(filepath.Dir(strings.SplitN(dsn, "?", 2)[0])); err != nil {
+			dir := filepath.Dir(strings.SplitN(dsn, "?", 2)[0])
+			if err := os.MkdirAll(dir, 0o700); err != nil {
+				return nil, fmt.Errorf("cannot create data directory %s: %w", dir, err)
+			}
+			if err := checkWritableDir(dir); err != nil {
 				return nil, err
 			}
 		}
@@ -52,6 +57,9 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+	if db.Name() == "sqlite" {
+		keepPrivate(dsn)
 	}
 	if sqlDB, err := db.DB(); err == nil {
 		if driver == "sqlite" || driver == "sqlite3" || driver == "" {
@@ -83,6 +91,26 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	return db, nil
+}
+
+// keepPrivate lets only the owner read the SQLite database, which holds the
+// API keys and Navidrome's token. SQLite gives the files it adds later the
+// permissions of the database. The folder is left alone, others may use it too.
+func keepPrivate(dsn string) {
+	path, _, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
+	if path == "" || strings.HasPrefix(path, ":memory:") {
+		return
+	}
+	for _, p := range []string{path, path + "-wal", path + "-shm"} {
+		st, err := os.Stat(p)
+		if err != nil || st.Mode().Perm()&0o077 == 0 {
+			continue
+		}
+		// not every file system has permissions
+		if err := os.Chmod(p, 0o600); err != nil {
+			log.Printf("%s can be read by other users of this computer: %v", p, err)
+		}
+	}
 }
 
 // checkWritableDir creates dir if needed and verifies we can create files in
