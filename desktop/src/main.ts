@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readConfig, saveConfig } from './config'
 import { text } from './messages'
-import { logFolder, Server, type Session } from './server'
+import { logFolder, note, Server, type Session } from './server'
 
 const mac = process.platform === 'darwin'
 
@@ -24,7 +24,12 @@ app.on('window-all-closed', () => app.quit())
 
 // the server gets to finish its writes before the client is gone
 let stopped = false
-app.on('before-quit', () => (quitting = true))
+// a question that is still open would keep it from quitting
+const asking = new AbortController()
+app.on('before-quit', () => {
+  quitting = true
+  asking.abort()
+})
 app.on('will-quit', (e) => {
   if (stopped) return
   e.preventDefault()
@@ -82,7 +87,7 @@ async function load(url: string) {
     try {
       return await within(20_000, win.loadURL(url))
     } catch (e) {
-      console.error(`loading the client, attempt ${attempt}:`, (e as Error).message)
+      note(`loading the client, attempt ${attempt}: ${(e as Error).message}`)
       if (!win || quitting) return
       // it went to another page of its own by itself
       if ((e as NodeJS.ErrnoException).code === 'ERR_ABORTED' && isOurs(win.webContents.getURL())) return
@@ -94,7 +99,7 @@ async function load(url: string) {
 
 async function failed(e: Error): Promise<void> {
   if (quitting) return
-  console.error(e)
+  note(`cannot start: ${e.message}`)
   await server.stop()
   const options = {
     type: 'error' as const,
@@ -104,6 +109,7 @@ async function failed(e: Error): Promise<void> {
     defaultId: 0,
     cancelId: 2,
     noLink: true,
+    signal: asking.signal,
   }
   for (;;) {
     const { response } = await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options))

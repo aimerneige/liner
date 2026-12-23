@@ -33,6 +33,16 @@ function openLog() {
   return (log = createWriteStream(file))
 }
 
+/** Adds a line to the log that people are asked to look at. */
+export function note(line: string) {
+  console.error(line)
+  try {
+    openLog().write(`${new Date().toISOString()} ${line}\n`)
+  } catch {
+    /* no log then, but what it is about goes on */
+  }
+}
+
 const isFree = (port: number) =>
   new Promise<boolean>((resolve) => {
     const s = createServer()
@@ -54,6 +64,16 @@ async function pickPort() {
   })
   saveConfig({ port: next })
   return next
+}
+
+/** The line that says where the server is, or null for any other. */
+function parseSession(line: string): Session | null {
+  try {
+    const s = JSON.parse(line) as Session | null
+    return s?.url && s.cookie && s.token ? s : null
+  } catch {
+    return null
+  }
 }
 
 /** Liner's server, with Navidrome inside. One runs at a time. */
@@ -86,14 +106,11 @@ export class Server {
         if (!ready) reject(new Error(`the server ended (${signal ?? code})`))
         else if (!expected) this.onCrash()
       })
-      createInterface({ input: child.stdout }).once('line', (line) => {
-        try {
-          const session = JSON.parse(line) as Session
-          ready = true
-          resolve(session)
-        } catch (e) {
-          reject(e as Error)
-        }
+      createInterface({ input: child.stdout }).on('line', (line) => {
+        const session = ready ? null : parseSession(line)
+        if (!session) return note(line)
+        ready = true
+        resolve(session)
       })
     })
   }

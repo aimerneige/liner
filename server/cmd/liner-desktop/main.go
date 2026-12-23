@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm/logger"
 
 	"liner/internal/api"
 	"liner/internal/app"
@@ -40,18 +41,34 @@ func main() {
 	if *data == "" || *web == "" || *navidrome == "" || *ffmpeg == "" {
 		log.Fatal("-data, -web, -navidrome and -ffmpeg are required")
 	}
+	client := takeStdout()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
 		_, _ = io.Copy(io.Discard, os.Stdin)
 		stop()
 	}()
-	if err := run(ctx, *data, *music, *web, *navidrome, *ffmpeg, *port); err != nil {
+	if err := run(ctx, client, *data, *music, *web, *navidrome, *ffmpeg, *port); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(ctx context.Context, data, music, web, navidrome, ffmpeg string, port int) error {
+// takeStdout returns the output that the client reads, and keeps everything
+// else out of it. The libraries write there by default: on a slow disk the
+// database's warnings came first, and the client took them for the session.
+func takeStdout() *os.File {
+	client := os.Stdout
+	os.Stdout = os.Stderr
+	// both kept the old one when the program started
+	logger.Default = logger.New(log.New(os.Stderr, "", log.LstdFlags), logger.Config{
+		SlowThreshold: time.Second,
+		LogLevel:      logger.Warn,
+	})
+	gin.DefaultWriter = io.Discard // a line for every request
+	return client
+}
+
+func run(ctx context.Context, client io.Writer, data, music, web, navidrome, ffmpeg string, port int) error {
 	// first of all: the client may want another port when this one is taken
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
@@ -95,7 +112,7 @@ func run(ctx context.Context, data, music, web, navidrome, ffmpeg string, port i
 	if err != nil {
 		return fmt.Errorf("session: %w", err)
 	}
-	err = json.NewEncoder(os.Stdout).Encode(map[string]string{
+	err = json.NewEncoder(client).Encode(map[string]string{
 		"url": "http://" + ln.Addr().String(), "cookie": api.DesktopCookie, "token": token,
 	})
 	if err != nil {

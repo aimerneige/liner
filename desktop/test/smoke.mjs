@@ -62,6 +62,9 @@ function processes() {
   const list = execFileSync('ps', ['-Ao', 'pid=,stat=,args='], { encoding: 'utf8' })
   return list.split('\n').filter((l) => l.includes(bin) && !/^\s*\d+\s+Z/.test(l))
 }
+/** Playwright waits forever for a program that does not answer. */
+const within = (seconds, work) =>
+  Promise.race([work, new Promise((_, reject) => setTimeout(() => reject(new Error(`not done after ${seconds} s`)), seconds * 1000).unref())])
 async function until(what, ok, seconds = 20) {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if (await ok()) return
   throw new Error(`never: ${what}`)
@@ -96,10 +99,11 @@ let app
 async function step(name, run) {
   const from = Date.now()
   try {
-    await run()
+    await within(180, run())
     console.log(`ok    ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`)
   } catch (e) {
     console.log(`FAIL  ${name}`)
+    // a dialog, as when Liner cannot start, is not in this picture
     await app?.windows()[0]?.screenshot({ path: join(shots, 'fail.png') }).catch(() => {})
     throw e
   }
@@ -203,7 +207,7 @@ try {
   const log = join(profile, 'logs/liner.log')
   if (existsSync(log)) console.error('--- liner.log\n' + readFileSync(log, 'utf8').split('\n').slice(-40).join('\n'))
 } finally {
-  await app?.close().catch(() => {})
+  await within(40, app?.close()).catch((e) => console.error(`closing: ${e.message}`))
   await until('the files are free', () => {
     rmSync(work, { recursive: true, force: true })
     return true
