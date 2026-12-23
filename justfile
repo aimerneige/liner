@@ -19,7 +19,7 @@ dev-web:
 
 # build web/dist and server/liner
 build:
-    cd web && npm ci && npm run build
+    cd web && npm ci && npm run build && npm run compress
     cd server && CGO_ENABLED=0 go build -o liner ./cmd/liner
 
 # go vet + go test + tsc + vitest

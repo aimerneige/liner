@@ -24,6 +24,10 @@ export const common = {
     language: 'Ngôn ngữ',
     settings: 'Cài đặt',
   },
+  update: {
+    available: 'Liner đã được cập nhật. Tải lại trang để tiếp tục.',
+    reload: 'Tải lại',
+  },
   login: {
     subtitle: 'Đăng nhập bằng tài khoản Liner',
     username: 'Tên đăng nhập',

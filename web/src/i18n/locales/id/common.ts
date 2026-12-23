@@ -24,6 +24,10 @@ export const common = {
     language: 'Bahasa',
     settings: 'Pengaturan',
   },
+  update: {
+    available: 'Liner telah diperbarui. Muat ulang halaman untuk melanjutkan.',
+    reload: 'Muat ulang',
+  },
   login: {
     subtitle: 'Masuk dengan akun Liner Anda',
     username: 'Nama pengguna',

@@ -24,6 +24,10 @@ export const common = {
     language: 'Langue',
     settings: 'Réglages',
   },
+  update: {
+    available: 'Liner a été mis à jour. Rechargez la page pour continuer.',
+    reload: 'Recharger',
+  },
   login: {
     subtitle: 'Connectez-vous avec votre compte Liner',
     username: 'Nom d’utilisateur',

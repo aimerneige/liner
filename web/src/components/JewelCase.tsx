@@ -1,5 +1,5 @@
 import { motion, useAnimate } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode, type ComponentProps, type ComponentType } from 'react'
 import { DISPLAY_COPY, shelfCopy, sized } from '../api/client'
 import { useT } from '../i18n'
 import {
@@ -17,8 +17,11 @@ import { CenterHub, HubSeat, TrayRim, WellWall } from './TrayMoulding'
 import { TraySpine } from './TraySpine'
 import './jewelcase.css'
 
-// Load Three.js only for cases with a moulded lid.
-const LidFlanges = lazy(() => import('./LidFlanges'))
+// Load Three.js only for cases with a moulded lid. A case without the flanges is
+// better than none, should they fail to load.
+const LidFlanges = lazy<ComponentType<ComponentProps<typeof import('./LidFlanges').default>>>(() =>
+  import('./LidFlanges').catch(() => ({ default: () => null })),
+)
 
 /** spine: edge-on on the shelf; front: closed and square to the viewer; free: 360° interactive orbit & zoom */
 export type CaseView = 'spine' | 'front' | 'closed' | 'open' | 'back' | 'free'

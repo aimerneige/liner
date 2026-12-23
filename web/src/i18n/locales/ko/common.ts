@@ -24,6 +24,10 @@ export const common = {
     language: '언어',
     settings: '설정',
   },
+  update: {
+    available: 'Liner가 업데이트되었습니다. 페이지를 새로고침하세요',
+    reload: '새로고침',
+  },
   login: {
     subtitle: 'Liner 계정으로 로그인',
     username: '사용자 이름',

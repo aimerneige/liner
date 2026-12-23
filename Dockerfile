@@ -5,7 +5,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-RUN npm run build
+RUN npm run build && npm run compress
 
 # --- server ---
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server

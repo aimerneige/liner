@@ -24,6 +24,10 @@ export const common = {
     language: '言語',
     settings: '設定',
   },
+  update: {
+    available: 'Liner が更新されました。ページを再読み込みしてください',
+    reload: '再読み込み',
+  },
   login: {
     subtitle: 'Liner アカウントでログイン',
     username: 'ユーザー名',

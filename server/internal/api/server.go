@@ -5,8 +5,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -279,35 +277,6 @@ func (s *Server) Router() *gin.Engine {
 
 	s.mountWeb(r)
 	return r
-}
-
-// mountWeb serves the built SPA (if present) with an index.html fallback.
-func (s *Server) mountWeb(r *gin.Engine) {
-	dir := s.cfg.WebDir
-	index := filepath.Join(dir, "index.html")
-	if _, err := os.Stat(index); err != nil {
-		log.Printf("web client not found at %s (API only; run the Vite dev server or build web/)", dir)
-		r.NoRoute(func(c *gin.Context) { c.JSON(404, gin.H{"error": "not found", "code": "notFound"}) })
-		return
-	}
-	abs, _ := filepath.Abs(dir)
-	r.NoRoute(func(c *gin.Context) {
-		p := c.Request.URL.Path
-		if strings.HasPrefix(p, "/api/") || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead) {
-			c.JSON(404, gin.H{"error": "not found", "code": "notFound"})
-			return
-		}
-		f := filepath.Join(abs, filepath.Clean("/"+p))
-		if st, err := os.Stat(f); err == nil && !st.IsDir() && strings.HasPrefix(f, abs) {
-			if strings.HasPrefix(p, "/assets/") {
-				c.Header("Cache-Control", "public, max-age=31536000, immutable")
-			}
-			c.File(f)
-			return
-		}
-		c.Header("Cache-Control", "no-cache")
-		c.File(index)
-	})
 }
 
 func requestLogger() gin.HandlerFunc {

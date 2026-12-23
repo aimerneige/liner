@@ -32,7 +32,7 @@ func TestWebClientIsServed(t *testing.T) {
 		return w
 	}
 	// pages are the client's; its page is looked for again each time
-	for _, p := range []string{"/", "/album/x", "/assets/gone.js", "/assets"} {
+	for _, p := range []string{"/", "/album/x", "/assets"} {
 		w := get("GET", p)
 		if w.Code != 200 || w.Body.String() != "<html>app" || w.Header().Get("Cache-Control") != "no-cache" {
 			t.Errorf("%s: %d %q %q", p, w.Code, w.Body, w.Header().Get("Cache-Control"))
@@ -46,9 +46,39 @@ func TestWebClientIsServed(t *testing.T) {
 	if w := get("GET", "/assets/app-1.js"); w.Body.String() != "js" || !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
 		t.Errorf("script: %q %v", w.Body, w.Header())
 	}
-	for _, x := range [][2]string{{"GET", "/api/nope"}, {"POST", "/album/x"}} {
+	// a script of an earlier build is gone, not the client's page
+	for _, x := range [][2]string{{"GET", "/api/nope"}, {"POST", "/album/x"}, {"GET", "/assets/gone.js"}} {
 		if w := get(x[0], x[1]); w.Code != 404 || !strings.Contains(w.Body.String(), `"notFound"`) {
 			t.Errorf("%s %s: %d %s", x[0], x[1], w.Code, w.Body)
+		}
+	}
+}
+
+func TestCompressedCopiesAreServed(t *testing.T) {
+	dir := t.TempDir()
+	for name, data := range map[string]string{"index.html": "<html>app", "assets/a.js": "plain", "assets/a.js.br": "br", "assets/a.js.gz": "gz", "assets/b.js": "plain"} {
+		writeFile(t, filepath.Join(dir, name), data)
+	}
+	h := New(config.Config{WebDir: dir}, openTestDB(t), testFiles(t)).Router()
+	for _, x := range []struct{ path, accept, rng, body, encoding, vary string }{
+		{"/assets/a.js", "gzip, deflate, br, zstd", "", "br", "br", "Accept-Encoding"},
+		{"/assets/a.js", "gzip, deflate", "", "gz", "gzip", "Accept-Encoding"},
+		{"/assets/a.js", "br;q=0, gzip;q=0.5", "", "gz", "gzip", "Accept-Encoding"},
+		{"/assets/a.js", "", "", "plain", "", "Accept-Encoding"},
+		{"/assets/a.js", "br", "bytes=0-1", "pl", "", "Accept-Encoding"},
+		{"/assets/b.js", "br", "", "plain", "", ""},
+	} {
+		r := httptest.NewRequest("GET", x.path, nil)
+		r.Header.Set("Accept-Encoding", x.accept)
+		if x.rng != "" {
+			r.Header.Set("Range", x.rng)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		hd := w.Header()
+		if w.Body.String() != x.body || hd.Get("Content-Encoding") != x.encoding || hd.Get("Vary") != x.vary ||
+			!strings.HasPrefix(hd.Get("Content-Type"), "text/javascript") || !strings.Contains(hd.Get("Cache-Control"), "immutable") {
+			t.Errorf("%+v: %d %q %v", x, w.Code, w.Body, hd)
 		}
 	}
 }

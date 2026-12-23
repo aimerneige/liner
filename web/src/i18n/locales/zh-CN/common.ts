@@ -22,6 +22,10 @@ export const common = {
     language: '语言',
     settings: '设置',
   },
+  update: {
+    available: 'Liner 已更新，刷新页面后继续使用',
+    reload: '刷新',
+  },
   login: {
     subtitle: '使用 Liner 账号登录',
     username: '用户名',

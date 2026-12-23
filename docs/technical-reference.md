@@ -285,7 +285,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
 | `LINER_DATA_DIR` | SQLite 文件所在目录，否则 `data` | 图片和图片缓存的目录（Docker 镜像中为 `/data`） |
 | `LINER_FONT_DIR` | 数据目录下的 `fonts` | 服务器字体文件夹（Docker 镜像中为 `/fonts`），见「字体」 |
-| `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供 |
+| `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供。镜像里的脚本和样式已预先压缩（Brotli / gzip）；自行构建时在 `web/` 执行 `npm run build` 后再执行 `npm run compress` |
 | `LINER_COOKIE_SECURE` | `false` | 设为 `true` 时 cookie 只经 HTTPS 发送。反向代理传来 `X-Forwarded-Proto: https` 时会自动这样做 |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则登录失败次数限制会把所有人算作同一个 IP。`true` 只信任本机和内网地址（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 及 IPv6 对应网段）的代理；代理在其他地址时，改填它的 IP 或网段，多个用逗号分隔。代理应传递原始的 `Host`（或 `X-Forwarded-Host`），否则通过 HTTP 访问时登录和修改会被当作跨站请求拒绝 |
 | `LINER_SESSION_DAYS` | `30` | 登录有效天数，从登录时算起 |
