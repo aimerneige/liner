@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'AI 翻譯',
     title: '語言模型',
-    endpoint: '介面位址（相容 OpenAI Chat Completions）',
+    endpoint: '介面位址（相容 OpenAI Chat Completions / Gemini）',
     model: '模型',
     key: 'API 金鑰',
     keyKept: '已儲存 · 留空則保持不變',

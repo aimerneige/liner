@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: 'Sesi Anda telah berakhir; silakan masuk lagi',
     noUser: 'Pengguna ini tidak ada',
     tagsAlreadySplit: 'Tag file sudah menyebut artis album ini',
+    llmRefused: 'AI menolak lirik ini (hak cipta atau aturan konten); coba model lain',
     llmTimeout: 'AI tidak menjawab tepat waktu; coba lagi nanti',
     llmKeyRequired: 'Endpoint ini memerlukan kunci API',
     llmNotConfigured: 'Terjemahan AI belum diatur',

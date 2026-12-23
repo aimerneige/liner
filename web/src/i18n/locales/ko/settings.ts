@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'AI 번역',
     title: '언어 모델',
-    endpoint: '엔드포인트 (OpenAI Chat Completions 호환)',
+    endpoint: '엔드포인트 (OpenAI Chat Completions / Gemini 호환)',
     model: '모델',
     key: 'API 키',
     keyKept: '저장됨 · 비워 두면 유지',

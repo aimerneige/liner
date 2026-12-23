@@ -119,6 +119,8 @@ func llmFailed(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, llm.ErrNotConfigured):
 		c.AbortWithStatusJSON(409, gin.H{"error": err.Error(), "code": "llmNotConfigured"})
+	case errors.Is(err, llm.ErrRefused):
+		c.AbortWithStatusJSON(422, gin.H{"error": err.Error(), "code": "llmRefused"})
 	case errors.As(err, &mis):
 		c.AbortWithStatusJSON(422, gin.H{"error": err.Error(), "code": "llmMisaligned", "count": mis.Want})
 	case errors.As(err, &e):

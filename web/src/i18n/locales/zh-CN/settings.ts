@@ -62,7 +62,7 @@ export const settings = {
   llm: {
     group: 'AI 翻译',
     title: '语言模型',
-    endpoint: '接口地址（兼容 OpenAI Chat Completions）',
+    endpoint: '接口地址（兼容 OpenAI Chat Completions / Gemini）',
     model: '模型',
     key: 'API 密钥',
     keyKept: '已保存 · 留空则保持不变',

@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: '登入已過期，請重新登入',
     noUser: '沒有這個用戶',
     tagsAlreadySplit: '檔案標籤已寫明這張專輯的藝人',
+    llmRefused: 'AI 拒絕處理這首歌詞（可能涉及版權或內容限制），請改用其他模型',
     llmTimeout: 'AI 未有及時回應，請稍後再試',
     llmKeyRequired: '這個介面需要 API 密鑰',
     llmNotConfigured: '尚未設定 AI 翻譯',

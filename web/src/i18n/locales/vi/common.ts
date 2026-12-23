@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: 'Phiên đăng nhập đã hết hạn; vui lòng đăng nhập lại',
     noUser: 'Không có người dùng này',
     tagsAlreadySplit: 'Thẻ của tệp đã ghi rõ nghệ sĩ của album này',
+    llmRefused: 'AI từ chối xử lý lời bài hát này (bản quyền hoặc quy định nội dung); hãy thử mô hình khác',
     llmTimeout: 'AI không phản hồi kịp; vui lòng thử lại sau',
     llmKeyRequired: 'Điểm cuối này cần khóa API',
     llmNotConfigured: 'Chưa cấu hình dịch bằng AI',

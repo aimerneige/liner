@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'AI translation',
     title: 'Language model',
-    endpoint: 'Endpoint (OpenAI Chat Completions compatible)',
+    endpoint: 'Endpoint (OpenAI Chat Completions / Gemini compatible)',
     model: 'Model',
     key: 'API key',
     keyKept: 'Saved · leave empty to keep',

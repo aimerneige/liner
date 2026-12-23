@@ -13,12 +13,17 @@ const llm = createServer((req, res) => {
   req.on('data', (c) => (body += c))
   req.on('end', () => {
     const json = JSON.parse(body)
+    res.setHeader('Content-Type', 'application/json')
+    if (req.url.endsWith(':generateContent')) {
+      calls.push({ url: req.url, key: req.headers['x-goog-api-key'], prompt: json.contents[0].parts[0].text })
+      res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'OK Gemini' }] }, finishReason: 'STOP' }] }))
+      return
+    }
     const prompt = json.messages[0].content
     calls.push({ auth: req.headers.authorization, model: json.model, prompt })
     const lang = prompt.match(/\(([A-Za-z-]+)\)|（([A-Za-z-]+)）/)?.slice(1).find(Boolean)
     const lines = prompt.split('\n').filter((l) => /^\[\d+\] /.test(l))
     const content = lang ? lines.map((_, i) => `[${i + 1}] ${lang}:${i + 1}`).join('\n') : 'OK'
-    res.setHeader('Content-Type', 'application/json')
     res.end(JSON.stringify({ choices: [{ message: { content } }] }))
   })
 })
@@ -47,6 +52,21 @@ try {
   // --- the administrator sets the model up once, on the server ---
   await page.goto(base + '/settings/server')
   const form = page.locator('.llm-form:has(input[type=url])')
+  // Google's Gemini API, told apart by its address
+  await form.locator('button:has-text("Gemini")').click()
+  await expect(form.locator('input[type=url]')).toHaveValue(/generativelanguage\.googleapis\.com\/v1beta\/models$/)
+  await expect(form.locator('.field:has-text("模型") input')).toHaveValue(/^gemini-/)
+  await form.locator('input[type=url]').fill(endpoint.replace('/v1/chat/completions', '/v1beta/models'))
+  await form.locator('.field:has-text("模型") input').fill('gemini-fake')
+  await form.locator('input[type=password]').fill(key)
+  await form.locator('.btn.primary').click()
+  await expect(form.locator('input[type=password]')).toHaveAttribute('placeholder', /已保存/)
+  await form.locator('button:has-text("测试")').click()
+  await expect(form.locator('.set-ok')).toContainText('OK Gemini')
+  assert.equal(calls.at(-1).url, '/v1beta/models/gemini-fake:generateContent')
+  assert.equal(calls.at(-1).key, key)
+
+  // a Chat Completions endpoint, used from here on
   await form.locator('input[type=url]').fill(endpoint)
   await form.locator('.field:has-text("模型") input').fill('fake-model')
   await form.locator('input[type=password]').fill(key)

@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: '로그인이 만료되었습니다. 다시 로그인하세요',
     noUser: '해당 사용자가 없습니다',
     tagsAlreadySplit: '파일 태그에 이미 이 앨범의 아티스트가 적혀 있습니다',
+    llmRefused: 'AI가 이 가사의 처리를 거부했습니다(저작권 또는 콘텐츠 제한). 다른 모델을 사용해 보세요',
     llmTimeout: 'AI가 제때 응답하지 않았습니다. 잠시 후 다시 시도하세요',
     llmKeyRequired: '이 엔드포인트에는 API 키가 필요합니다',
     llmNotConfigured: 'AI 번역이 아직 설정되지 않았습니다',

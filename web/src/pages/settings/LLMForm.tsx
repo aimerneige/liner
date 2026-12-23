@@ -7,6 +7,8 @@ import { Row } from './parts'
 export const LLM_PRESETS = [
   { name: 'OpenAI', endpoint: 'https://api.openai.com/v1/chat/completions', models: [] as string[] },
   { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/chat/completions', models: ['deepseek-flash', 'deepseek-v4-pro'] },
+  // Google's own API; the server adds the model to the address
+  { name: 'Gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models', models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'] },
 ]
 
 /** The LLM that translates lyrics. The key goes to the server and never comes back. */

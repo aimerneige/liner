@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'KI-Übersetzung',
     title: 'Sprachmodell',
-    endpoint: 'Endpunkt (kompatibel mit OpenAI Chat Completions)',
+    endpoint: 'Endpunkt (kompatibel mit OpenAI Chat Completions / Gemini)',
     model: 'Modell',
     key: 'API-Schlüssel',
     keyKept: 'Gespeichert · leer lassen zum Behalten',

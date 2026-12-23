@@ -1,5 +1,5 @@
 // Package llm translates and romanizes lyrics with an OpenAI Chat Completions compatible
-// model. Liner's server makes every call, with the one key an administrator
+// model, or Google's Gemini API. Liner's server makes every call, with the one key an administrator
 // saved; browsers never see the key.
 package llm
 
@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Config is the model in use. Key is the bearer token.
+// Config is the model in use. Key is its API key.
 type Config struct {
 	Endpoint string
 	Model    string
@@ -45,6 +45,9 @@ const (
 
 // ErrNotConfigured: no endpoint, model or key.
 var ErrNotConfigured = errors.New("no LLM is configured")
+
+// ErrRefused: the provider blocked the lyrics or its own answer.
+var ErrRefused = errors.New("the LLM refused this text")
 
 // Error is a failed call, safe to show: it never carries the provider's reply,
 // which may echo the key.
@@ -166,16 +169,28 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	body, _ := json.Marshal(map[string]any{
-		"model":    cfg.Model,
-		"messages": []map[string]string{{"role": "user", "content": message}},
-		"stream":   false,
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, cfg.Endpoint, bytes.NewReader(body))
+	endpoint, gemini := geminiURL(cfg.Endpoint, cfg.Model)
+	var payload any
+	if gemini {
+		payload = geminiBody(message)
+	} else {
+		endpoint = cfg.Endpoint
+		payload = map[string]any{
+			"model":    cfg.Model,
+			"messages": []map[string]string{{"role": "user", "content": message}},
+			"stream":   false,
+		}
+	}
+	body, _ := json.Marshal(payload)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", &Error{"invalid endpoint"}
 	}
-	req.Header.Set("Authorization", "Bearer "+cfg.Key)
+	if gemini {
+		req.Header.Set("x-goog-api-key", cfg.Key)
+	} else {
+		req.Header.Set("Authorization", "Bearer "+cfg.Key)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := c.http.Do(req)
 	if err != nil {
@@ -189,6 +204,22 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 	if res.StatusCode != http.StatusOK {
 		return "", &Error{fmt.Sprintf("LLM endpoint answered HTTP %d", res.StatusCode)}
 	}
+	parse := chatReply
+	if gemini {
+		parse = geminiReply
+	}
+	reply, err := parse(data)
+	if err != nil {
+		return "", err
+	}
+	if len(cfg.Key) >= 8 && strings.Contains(reply, cfg.Key) {
+		return "", &Error{"the LLM reply was rejected"}
+	}
+	return reply, nil
+}
+
+// chatReply is the text of a chat completion.
+func chatReply(data []byte) (string, error) {
 	var out struct {
 		Choices []struct {
 			Message struct {
@@ -199,9 +230,5 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 	if json.Unmarshal(data, &out) != nil || len(out.Choices) == 0 {
 		return "", &Error{"the LLM endpoint gave no chat completion"}
 	}
-	reply := out.Choices[0].Message.Content
-	if len(cfg.Key) >= 8 && strings.Contains(reply, cfg.Key) {
-		return "", &Error{"the LLM reply was rejected"}
-	}
-	return reply, nil
+	return out.Choices[0].Message.Content, nil
 }

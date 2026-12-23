@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'การแปลด้วย AI',
     title: 'โมเดลภาษา',
-    endpoint: 'ปลายทาง (รองรับ OpenAI Chat Completions)',
+    endpoint: 'ปลายทาง (รองรับ OpenAI Chat Completions / Gemini)',
     model: 'โมเดล',
     key: 'คีย์ API',
     keyKept: 'บันทึกแล้ว · เว้นว่างไว้เพื่อใช้ค่าเดิม',

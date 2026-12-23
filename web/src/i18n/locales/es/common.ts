@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: 'Tu sesión ha caducado; vuelve a iniciar sesión',
     noUser: 'Ese usuario no existe',
     tagsAlreadySplit: 'Las etiquetas del archivo ya indican los artistas de este álbum',
+    llmRefused: 'La IA rechazó esta letra (derechos de autor o normas de contenido); prueba otro modelo',
     llmTimeout: 'La IA no respondió a tiempo; inténtalo más tarde',
     llmKeyRequired: 'Este endpoint necesita una clave de API',
     llmNotConfigured: 'La traducción con IA aún no está configurada',

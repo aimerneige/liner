@@ -291,7 +291,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_SESSION_DAYS` | `30` | 登录有效天数，从登录时算起 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
-| `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions）※ |
+| `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions，或 Gemini 官方 API）※ |
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer） ※ |
 | `LINER_ALBUM_COVERS` | `true` | 允许管理员从 Deezer 和 iTunes 公开接口获取专辑封面（会把专辑名和艺术家名发给 Deezer 和 Apple），无需密钥 ※ |
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
@@ -376,8 +376,9 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 
 ### AI 歌词翻译
 
-管理员在「设置 → 服务器 → AI 翻译」填写兼容 OpenAI Chat Completions 的接口地址、模型和 API 密钥，可选 OpenAI 或 [DeepSeek](https://api-docs.deepseek.com/zh-cn/) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供默认值。「测试」会发一个很短的请求确认可用。
+管理员在「设置 → 服务器 → AI 翻译」填写接口地址、模型和 API 密钥，支持兼容 OpenAI Chat Completions 的接口和 Google Gemini 官方 API，可选 OpenAI、[DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或 [Gemini](https://aistudio.google.com/docs/models) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供默认值。「测试」会发一个很短的请求确认可用。
 
+- Gemini 的接口地址是 `https://generativelanguage.googleapis.com/v1beta/models`，模型名另填，密钥在 Google AI Studio 创建。Liner 按地址判断格式：谷歌的域名（`/openai/` 兼容路径除外）以及以 `/models` 结尾的代理地址使用 Gemini 格式，其余使用 Chat Completions。Gemini 可能因版权或安全规则拒绝处理个别歌词，此时会明确提示，可以换用其他模型或「手动」方式。
 - 密钥只保存在服务器，保存后不再返回给浏览器。修改接口地址时必须重新填写密钥，避免把旧密钥发到新地址。
 - 所有模型请求都由 Liner 服务器发出，只发送逐行原词和目标语言（注音时只有原词），不含时间戳、罗马音或作者信息。服务器同时最多发两个请求。
 - 没有配置模型时，单曲编辑页仍可用「手动」：复制提示词交给任意 AI，再把带 `[1]`、`[2]` 行号的回复粘贴回来。

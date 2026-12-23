@@ -64,7 +64,7 @@ export const settings = {
   llm: {
     group: 'Dịch bằng AI',
     title: 'Mô hình ngôn ngữ',
-    endpoint: 'Địa chỉ API (tương thích OpenAI Chat Completions)',
+    endpoint: 'Địa chỉ API (tương thích OpenAI Chat Completions / Gemini)',
     model: 'Mô hình',
     key: 'Khóa API',
     keyKept: 'Đã lưu · để trống để giữ nguyên',

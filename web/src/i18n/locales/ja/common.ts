@@ -97,6 +97,7 @@ export const common = {
     sessionExpired: 'ログインの有効期限が切れました。もう一度ログインしてください',
     noUser: 'このユーザーは存在しません',
     tagsAlreadySplit: 'ファイルのタグにこのアルバムのアーティストがすでに記載されています',
+    llmRefused: 'AI がこの歌詞の処理を拒否しました（著作権またはコンテンツの制限）。別のモデルをお試しください',
     llmTimeout: 'AI が時間内に応答しませんでした。後でもう一度お試しください',
     llmKeyRequired: 'このエンドポイントには API キーが必要です',
     llmNotConfigured: 'AI 翻訳がまだ設定されていません',

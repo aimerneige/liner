@@ -62,7 +62,7 @@ type Config struct {
 	EnableVGMdb bool
 	// TrustedProxies are the addresses whose X-Forwarded-For is believed.
 	TrustedProxies []string
-	// The LLM that translates lyrics (OpenAI Chat Completions compatible);
+	// The LLM that translates lyrics (OpenAI Chat Completions compatible, or Gemini);
 	// administrators can replace it in the settings.
 	LLMEndpoint string
 	LLMModel    string
