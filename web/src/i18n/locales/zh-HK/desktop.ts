@@ -13,6 +13,9 @@ export const desktop = {
     retry: '重試',
     openLogs: '開啟記錄檔資料夾',
     quit: '結束',
+    unsaved: '有修改尚未儲存，關閉後會遺失。',
+    discard: '放棄修改',
+    stay: '繼續編輯',
   },
   about: {
     title: '關於',

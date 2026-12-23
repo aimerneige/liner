@@ -13,6 +13,9 @@ export const desktop = {
     retry: '다시 시도',
     openLogs: '로그 폴더 열기',
     quit: '종료',
+    unsaved: '저장하지 않은 변경 사항이 있습니다. 닫으면 사라집니다.',
+    discard: '변경 사항 버리기',
+    stay: '계속 편집',
   },
   about: {
     title: '정보',

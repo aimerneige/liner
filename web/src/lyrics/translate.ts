@@ -29,15 +29,20 @@ export async function romanizeSong(id: string, source: LyricsPayload, lyrics: Ly
     api.addAIRomaji(id, source, lineAlignedLRC(lyrics, await romanizeLines(lyrics, undefined, signal))))
 }
 
+type Conflict = 'lyrics.ai.conflict' | 'lyrics.romaji.conflict'
+
+/** what the server refuses because someone else saved meanwhile, in words */
+export const explainConflict = <T>(saving: Promise<T>, conflict: Conflict): Promise<T> =>
+  saving.catch((e) => {
+    throw e instanceof ApiError && e.code === 'lyricsChanged' ? new Error(t(conflict)) : e
+  })
+
 /** one job per song at a time, for editors only */
-async function job(id: string, conflict: 'lyrics.ai.conflict' | 'lyrics.romaji.conflict', work: () => Promise<LyricsPayload>) {
+async function job(id: string, conflict: Conflict, work: () => Promise<LyricsPayload>) {
   if (!useUI.getState().me?.canEdit || useJobs.getState().pending.has(id)) return
   useJobs.setState((s) => ({ pending: new Set(s.pending).add(id) }))
   try {
-    return await work()
-  } catch (e) {
-    if (e instanceof ApiError && e.code === 'lyricsChanged') throw new Error(t(conflict))
-    throw e
+    return await explainConflict(work(), conflict)
   } finally {
     const pending = new Set(useJobs.getState().pending)
     pending.delete(id)

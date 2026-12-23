@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Tentar de novo',
     openLogs: 'Abrir a pasta de registros',
     quit: 'Sair',
+    unsaved: 'Há alterações não salvas que serão perdidas ao fechar.',
+    discard: 'Descartar alterações',
+    stay: 'Continuar editando',
   },
   about: {
     title: 'Sobre',

@@ -13,6 +13,9 @@ export const desktop = {
     retry: '再試行',
     openLogs: 'ログのフォルダーを開く',
     quit: '終了',
+    unsaved: '保存していない変更があります。閉じると失われます。',
+    discard: '変更を破棄',
+    stay: '編集を続ける',
   },
   about: {
     title: 'Liner について',

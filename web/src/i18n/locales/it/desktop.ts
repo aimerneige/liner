@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Riprova',
     openLogs: 'Apri la cartella dei registri',
     quit: 'Esci',
+    unsaved: 'Ci sono modifiche non salvate che andranno perse alla chiusura.',
+    discard: 'Scarta modifiche',
+    stay: 'Continua a modificare',
   },
   about: {
     title: 'Informazioni',

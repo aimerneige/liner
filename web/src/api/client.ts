@@ -1084,12 +1084,13 @@ export const api = {
     request<LyricsPayload>('GET', `/songs/${encodeURIComponent(songId)}/lyrics`, undefined, signal),
   saveLyrics: (songId: string, body: LyricsInput) =>
     request<LyricsPayload>('PUT', `/songs/${encodeURIComponent(songId)}/lyrics`, body),
-  addAITranslation: (songId: string, lang: string, source: LyricsPayload, translation: string) =>
+  /** `replaces` is the AI translation the user agreed to overwrite; without it one that exists is a conflict */
+  addAITranslation: (songId: string, lang: string, source: LyricsPayload, translation: string, replaces?: string) =>
     request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/translations/${encodeURIComponent(lang)}/ai`, {
-      content: source.content, stored: source.stored, translation,
+      content: source.content, stored: source.stored, translation, replaces,
     }),
-  addAIRomaji: (songId: string, source: LyricsPayload, romaji: string) =>
-    request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/romaji/ai`, { content: source.content, stored: source.stored, romaji }),
+  addAIRomaji: (songId: string, source: LyricsPayload, romaji: string, replaces?: string) =>
+    request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/romaji/ai`, { content: source.content, stored: source.stored, romaji, replaces }),
   deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),
   accompaniment: (songId: string, signal?: AbortSignal) =>
     request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),

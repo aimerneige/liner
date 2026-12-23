@@ -7,8 +7,10 @@ import { api, type LyricsCandidate, type LyricsInput, type LyricsPayload, type S
 import { engine } from '../audio/engine'
 import { useT, type TranslateFn } from '../i18n'
 import { fmtTime } from '../lib/format'
+import { useUnloadWarning } from '../lib/leaveGuard'
 import { lyricOffset } from '../lyrics/load'
 import { translationKey, UNKNOWN_LANG } from '../lyrics/langs'
+import { confirmDialog } from './ConfirmDialog'
 import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
 import { nativeTitle } from '../lib/songTitles'
@@ -46,31 +48,36 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   if (peek && !previewing) setPeek(null)
 
   useEffect(() => onDraft(!!draft), [draft, onDraft])
+  useUnloadWarning(!!draft)
   useEffect(() => () => onDraft(false), [onDraft])
 
   // leaving while previewing restores the saved lyrics
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.confirm-modal')) return
       // Escape while peeking brings the panel back; the capture phase runs
       // before NowPlaying, which would close it
       e.preventDefault()
       e.stopPropagation()
       if (peek) setPeek(null)
-      else close()
+      else void close()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   })
-  const close = () => {
+  const leave = async () =>
+    !draft || confirmDialog(t('lyrics.editor.leave'), { danger: true, confirmLabel: t('lyrics.editor.leaveConfirm') })
+  const close = async () => {
+    if (!(await leave())) return false
     exitPreview()
     onClose()
+    return true
   }
   const navigate = useNavigate()
   const location = useLocation()
   // the full editor is a page: Now Playing steps aside, like for the settings
-  const openEditor = () => {
-    close()
+  const openEditor = async () => {
+    if (!(await close())) return
     useLumina.getState().set({ panel: null })
     if (!location.state?.nowPlaying) usePlayer.getState().setNowPlaying(false)
     navigate('/lyrics/' + encodeURIComponent(song.id), { replace: !!location.state?.nowPlaying })
@@ -88,6 +95,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   }
 
   const mark = async (kind: SongKind) => {
+    if (!(await leave())) return
     if (usePlayer.getState().previewing) usePlayer.getState().setLyricsPayload(original.current)
     if (await markSongKind(song, kind)) onClose()
   }
@@ -95,7 +103,7 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
   return (
     <>
       <AnimatePresence>
-        {!peek && <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close} />}
+        {!peek && <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => void close()} />}
       </AnimatePresence>
       <AnimatePresence>
         {peek && (
@@ -142,10 +150,10 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
             {song.title} · {song.artist}
           </span>
           <span className="spacer" />
-          <button className="btn sm ghost" onClick={openEditor} title={t('lyrics.manager.openEditor')}>
+          <button className="btn sm ghost" onClick={() => void openEditor()} title={t('lyrics.manager.openEditor')}>
             <SquarePen size={14} /> {t('lyrics.manager.openEditor')}
           </button>
-          <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
+          <button className="icon-btn sm" onClick={() => void close()} aria-label={t('common.actions.close')}>
             <X size={18} />
           </button>
         </div>
@@ -158,7 +166,8 @@ export function LyricsPanel({ song: current, onClose, onDraft }: { song: Song; o
                 ['offset', t('lyrics.panel.tabOffset')],
               ] as [Tab, string][]
             ).map(([k, label]) => (
-              <button key={k} className={tab === k ? 'on' : ''} onClick={() => {
+              <button key={k} className={tab === k ? 'on' : ''} onClick={async () => {
+                if (k === tab || !(await leave())) return
                 setDraft(null)
                 setTab(k)
               }}>

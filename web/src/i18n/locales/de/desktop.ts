@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Erneut versuchen',
     openLogs: 'Protokollordner öffnen',
     quit: 'Beenden',
+    unsaved: 'Es gibt ungespeicherte Änderungen. Beim Schließen gehen sie verloren.',
+    discard: 'Änderungen verwerfen',
+    stay: 'Weiter bearbeiten',
   },
   about: {
     title: 'Über',

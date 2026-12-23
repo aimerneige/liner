@@ -55,6 +55,14 @@ func TestTranslationsByLanguage(t *testing.T) {
 	const en = `{"stored":true,"content":"[00:01.00]hello","translation":"[00:01.000]Hello"}`
 	check("POST", path+"/translations/en/ai", en, 200)
 	check("POST", path+"/translations/en/ai", en, 409) // already translated by AI
+	const again = `{"stored":true,"content":"[00:01.00]hello","translation":"[00:01.000]Hi","replaces":"`
+	check("POST", path+"/translations/en/ai", again+`something else"}`, 409)
+	check("POST", path+"/translations/fr/ai", again+`gone"}`, 409)
+	// agreed to by the user
+	v = check("POST", path+"/translations/en/ai", again+`[00:01.000]Hello"}`, 200)
+	if len(v.Translations) != 2 || v.Translations[0].Content != "[00:01.000]Hi" || !v.Translations[0].AI {
+		t.Fatalf("overwritten: %+v", v.Translations)
+	}
 	check("POST", path+"/translations/und/ai", en, 400)
 	check("POST", path+"/translations/en/ai", `{"stored":true,"content":"old","translation":"x"}`, 409)
 	v = check("GET", path, "", 200)
@@ -127,9 +135,16 @@ func TestAIRomaji(t *testing.T) {
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil || v.Romaji != "[00:01.000]ao" || v.SourceID != "7" || v.OffsetMs != 20 || len(v.Translations) != 1 {
 		t.Fatalf("save: %d %s", w.Code, w.Body)
 	}
-	// romanization that is there is never replaced
+	// romanization that is there is not replaced unasked
 	if w := do(r, "POST", path, body); w.Code != 409 || !strings.Contains(w.Body.String(), "lyricsChanged") {
 		t.Fatalf("again: %d %s", w.Code, w.Body)
+	}
+	const again = `{"stored":true,"content":"[00:01.00]青","romaji":"[00:01.000]AO","replaces":"`
+	if w := do(r, "POST", path, again+`old"}`); w.Code != 409 {
+		t.Fatalf("replace another: %d %s", w.Code, w.Body)
+	}
+	if w := do(r, "POST", path, again+`[00:01.000]ao"}`); w.Code != 200 || !strings.Contains(w.Body.String(), "AO") {
+		t.Fatalf("replace: %d %s", w.Code, w.Body)
 	}
 	for body, want := range map[string]int{
 		`{"lines":["青"]}`: 409, `{"lines":["青"],"promptOnly":true}`: 200, `{"lines":["青"],"reply":"[1] ao"}`: 200,

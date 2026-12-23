@@ -13,6 +13,9 @@ export const desktop = {
     retry: '重试',
     openLogs: '打开日志文件夹',
     quit: '退出',
+    unsaved: '有修改还没有保存，关闭后会丢失。',
+    discard: '放弃修改',
+    stay: '继续编辑',
   },
   about: {
     title: '关于',

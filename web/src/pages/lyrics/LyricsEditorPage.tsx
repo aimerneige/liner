@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ClipboardCopy, Pause, Play, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, type LyricsPayload, type Song, type SongKind } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
@@ -8,9 +8,11 @@ import { LyricsTextEditor } from '../../components/LyricsTextEditor'
 import { Select } from '../../components/Select'
 import { useI18n } from '../../i18n'
 import { fmtTime } from '../../lib/format'
+import { useLeaveGuard } from '../../lib/leaveGuard'
 import { markSongKind, songKindLabel } from '../../lib/songKind'
 import { canRomanize, canTranslateLyrics, lineAlignedLRC, romajiPrompt, romanizeLines, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
+import { explainConflict } from '../../lyrics/translate'
 import { TRANSLATION_LANGS, langName, translationKey, translationName } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
 import { playAlbum } from '../../components/AlbumCard'
@@ -19,6 +21,8 @@ import { toast } from '../../store/ui'
 import './lyrics.css'
 
 type Tab = 'lines' | 'text' | 'search'
+/** edits not saved yet, or only AI still working */
+type Unsaved = boolean | 'ai'
 
 /** One song's lyrics: line by line with its translations, as text, or found online. */
 export default function LyricsEditorPage() {
@@ -34,7 +38,7 @@ export default function LyricsEditorPage() {
   }
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('lines')
-  const [dirty, setDirty] = useState(false)
+  const [unsaved, setUnsaved] = useState<Unsaved>(false)
   const playing = usePlayer((s) => s.current()?.id === songId && s.playing)
 
   useEffect(() => {
@@ -50,30 +54,31 @@ export default function LyricsEditorPage() {
     return () => ctrl.abort()
   }, [songId])
 
-  // unsaved edits ask before the page goes away
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  const askLeave = async () =>
+    !unsaved || confirmDialog(t(unsaved === 'ai' ? 'lyrics.editor.leaveBusy' : 'lyrics.editor.leave'), { danger: true, confirmLabel: t('lyrics.editor.leaveConfirm') })
+  useLeaveGuard(!!unsaved, askLeave)
 
-  const saved = (p: LyricsPayload) => {
-    setPayload(p)
-    setDirty(false)
+  /** `keep` leaves the editor as it is, with whatever else is not saved yet */
+  const saved = (p: LyricsPayload, keep = false) => {
+    if (keep) showPayload(p)
+    else {
+      setPayload(p)
+      setUnsaved(false)
+    }
     const P = usePlayer.getState()
     if (P.current()?.id === songId && !P.previewing) P.setLyricsPayload(p)
     P.patchSong(songId, { hasLyrics: true })
   }
   const switchTab = async (next: Tab) => {
     if (next === tab) return
-    if (dirty && !(await confirmDialog(t('lyrics.editor.discard'), { danger: true }))) return
-    setDirty(false)
+    if (!(await askLeave())) return
+    setUnsaved(false)
     setTab(next)
   }
   const mark = async (kind: SongKind | '') => {
-    if (!song || !(await markSongKind(song, kind))) return
+    if (!song || !(await askLeave()) || !(await markSongKind(song, kind))) return
     setPayload(await api.lyrics(songId))
+    setUnsaved(false)
   }
   const play = () => {
     const P = usePlayer.getState()
@@ -127,10 +132,10 @@ export default function LyricsEditorPage() {
       {payload.kind ? (
         <div className="empty">{t('lyrics.editor.marked', { kind: songKindLabel(payload.kind) })}</div>
       ) : tab === 'lines' ? (
-        <LineEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setDirty} />
+        <LineEditor key={version} song={song} payload={payload} onSaved={saved} onUnsaved={setUnsaved} />
       ) : tab === 'text' ? (
         <div className="le-text">
-          <LyricsTextEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setDirty}
+          <LyricsTextEditor key={version} song={song} payload={payload} onSaved={saved} onDirty={setUnsaved}
             onDeleted={() => void api.lyrics(songId).then(setPayload)} />
         </div>
       ) : (
@@ -161,20 +166,22 @@ function columnsOf(payload: LyricsPayload, base: Lyrics, duration: number): Colu
   })
 }
 
-/** The lyric line by line, a column per translation; AI fills its own column, beside people's, to check before saving. */
-function LineEditor({ song, payload, onSaved, onDirty }: {
+/**
+ * The lyric line by line, a column per translation. AI has its own column, beside people's:
+ * what it returns is saved at once, after asking if that overwrites its earlier one.
+ */
+function LineEditor({ song, payload, onSaved, onUnsaved }: {
   song: Song
   payload: LyricsPayload
-  onSaved: (p: LyricsPayload) => void
-  onDirty: (dirty: boolean) => void
+  onSaved: (p: LyricsPayload, keep?: boolean) => void
+  onUnsaved: (unsaved: Unsaved) => void
 }) {
   const { t, locale } = useI18n()
   const base = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
   const [cols, setCols] = useState<Column[]>(() => (base ? columnsOf(payload, base, song.duration) : []))
-  // the saved romanization, or AI's to check; one inside the lyric file shows under its line
+  // the saved romanization, or an edited one; one inside the lyric file shows under its line
   const [roman, setRoman] = useState<{ cells: string[]; changed: boolean } | undefined>(() =>
     base && payload.romaji ? { cells: base.lines.map((l) => l.romanization ?? ''), changed: false } : undefined)
-  const [removed, setRemoved] = useState(false)
   const [target, setTarget] = useState(() => [locale, 'en', ...TRANSLATION_LANGS].find((l) => !payload.translations?.some((tr) => tr.ai && tr.lang === l)) ?? 'en')
   const [busy, setBusy] = useState<'ai' | 'romaji' | 'save' | null>(null)
   const [error, setError] = useState('')
@@ -183,56 +190,80 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   const [prompt, setPrompt] = useState('')
   const [reply, setReply] = useState('')
   const current = usePlayer((s) => s.current()?.id === song.id)
+  const has = (lang: string, ai: boolean) => cols.some((c) => c.lang === lang && c.ai === ai)
+  const removed = !!base && ((!roman && !!payload.romaji) || !!payload.translations?.some((tr) => !has(tr.lang, !!tr.ai)))
   const dirty = removed || !!roman?.changed || cols.some((c) => c.changed)
+  const unsaved = dirty || ((busy === 'ai' || busy === 'romaji') && 'ai')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onDirty(dirty), [dirty])
+  useEffect(() => onUnsaved(unsaved), [unsaved])
+  // leaving the editor gives up on what AI has not answered yet
+  const job = useRef<AbortController>(null)
+  useEffect(() => () => job.current?.abort(), [])
 
   if (!base) return <div className="empty">{t('lyrics.editor.noLines')}</div>
   const lyrics = base
   const offset = lyricOffset(payload, lyrics)
-  const has = (lang: string, ai: boolean) => cols.some((c) => c.lang === lang && c.ai === ai)
   const langs = TRANSLATION_LANGS.includes(target) ? TRANSLATION_LANGS : [target, ...TRANSLATION_LANGS]
 
   const setCell = (col: Column, i: number, text: string) =>
     setCols((list) => list.map((c) => (translationKey(c) === translationKey(col) ? { ...c, changed: true, cells: c.cells.map((x, j) => (j === i ? text : x)) } : c)))
-  /** a new or re-translated column, not saved yet */
-  const fill = (lang: string, cells: string[], ai: boolean) =>
+  /** a new or re-translated column; `content` is its text if it is saved already */
+  const fill = (lang: string, cells: string[], ai: boolean, content?: string) =>
     setCols((list) => {
-      const col = { lang, cells, ai, changed: true }
+      const col = { lang, cells, ai, content, changed: content === undefined }
       if (list.some((c) => translationKey(c) === translationKey(col))) return list.map((c) => (translationKey(c) === translationKey(col) ? col : c))
       // AI's goes right after people's in the same language
       const at = list.findIndex((c) => c.lang === lang) + 1 || list.length
       return ai ? [...list.slice(0, at), col, ...list.slice(at)] : [...list, col]
     })
 
-  const ask = async (text?: string) => {
-    if (has(target, true) && !(await confirmDialog(t('lyrics.editor.replaceColumn', { lang: translationName({ lang: target, ai: true }, locale) })))) return
-    setBusy('ai')
+  /**
+   * One question to AI, or a reply pasted back. `save` stores the answer; with an earlier one
+   * that takes the user's consent. An answer that could not be saved is kept as an unsaved column.
+   */
+  const run = async (kind: 'ai' | 'romaji', overwrite: string | false, work: (signal: AbortSignal) => Promise<string[]>,
+    save: (texts: string[]) => Promise<LyricsPayload>, show: (texts: string[], saved?: LyricsPayload) => void) => {
+    const { signal } = (job.current = new AbortController())
+    setBusy(kind)
     setError('')
     try {
-      fill(target, await translateLines(lyrics, target, text), true)
+      const texts = await work(signal)
+      if (signal.aborted) return
+      if (overwrite && !(await confirmDialog(overwrite, { confirmLabel: t('lyrics.editor.overwrite') }))) return
+      if (signal.aborted) return
+      try {
+        const p = await save(texts)
+        if (signal.aborted) return
+        show(texts, p)
+        onSaved(p, true)
+        toast(t('lyrics.panel.saved'), 'success')
+      } catch (e) {
+        show(texts)
+        throw e
+      }
       setReply('')
       setManual(null)
     } catch (e) {
-      setError((e as Error).message)
+      if (!signal.aborted) setError((e as Error).message)
     } finally {
       setBusy(null)
     }
   }
-  const askRomaji = async (text?: string) => {
-    if (roman && !(await confirmDialog(t('lyrics.romaji.replace')))) return
-    setBusy('romaji')
-    setError('')
-    try {
-      setRoman({ cells: await romanizeLines(lyrics, text), changed: true })
-      setReply('')
-      setManual(null)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(null)
-    }
+  const ask = (text?: string) => {
+    const mine = (p: LyricsPayload) => p.translations?.find((tr) => tr.ai && tr.lang === target)?.content
+    const before = mine(payload)
+    return run('ai',
+      (!!before || has(target, true)) && t('lyrics.editor.replaceColumn', { lang: translationName({ lang: target, ai: true }, locale) }),
+      (signal) => translateLines(lyrics, target, text, signal),
+      (texts) => explainConflict(api.addAITranslation(song.id, target, payload, lineAlignedLRC(lyrics, texts), before), 'lyrics.ai.conflict'),
+      (texts, p) => fill(target, texts, true, p && mine(p)))
   }
+  const askRomaji = (text?: string) =>
+    run('romaji',
+      (!!payload.romaji || !!roman) && t('lyrics.romaji.replace'),
+      (signal) => romanizeLines(lyrics, text, signal),
+      (texts) => explainConflict(api.addAIRomaji(song.id, payload, lineAlignedLRC(lyrics, texts), payload.romaji), 'lyrics.romaji.conflict'),
+      (cells, p) => setRoman({ cells, changed: !p }))
   const toggleManual = (kind: 'ai' | 'romaji') => {
     setManual(manual === kind ? null : kind)
     setPrompt('')
@@ -357,10 +388,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
                     {roman.changed && <span className="le-dot" aria-label={t('lyrics.editor.unsaved')} />}
                     <span className="spacer" />
                     <button className="icon-btn sm" aria-label={t('lyrics.romaji.remove')} title={t('lyrics.romaji.remove')}
-                      onClick={() => {
-                        setRoman(undefined)
-                        if (payload.romaji) setRemoved(true)
-                      }}>
+                      onClick={() => setRoman(undefined)}>
                       <Trash2 size={14} />
                     </button>
                   </span>
@@ -375,10 +403,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
                     <span className="spacer" />
                     <button className="icon-btn sm" aria-label={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
                       title={t('lyrics.translations.remove', { lang: translationName(c, locale) })}
-                      onClick={() => {
-                        setCols((list) => list.filter((x) => x !== c))
-                        if (c.content) setRemoved(true)
-                      }}>
+                      onClick={() => setCols((list) => list.filter((x) => x !== c))}>
                       <Trash2 size={14} />
                     </button>
                   </span>

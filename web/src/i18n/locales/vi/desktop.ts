@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Thử lại',
     openLogs: 'Mở thư mục nhật ký',
     quit: 'Thoát',
+    unsaved: 'Có thay đổi chưa lưu và sẽ mất khi đóng.',
+    discard: 'Hủy thay đổi',
+    stay: 'Tiếp tục chỉnh sửa',
   },
   about: {
     title: 'Giới thiệu',

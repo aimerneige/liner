@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Réessayer',
     openLogs: 'Ouvrir le dossier des journaux',
     quit: 'Quitter',
+    unsaved: 'Des modifications ne sont pas enregistrées et seront perdues à la fermeture.',
+    discard: 'Abandonner les modifications',
+    stay: 'Continuer l’édition',
   },
   about: {
     title: 'À propos',

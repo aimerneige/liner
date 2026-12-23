@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { expect } from '@playwright/test'
-import { base, choose, login, start } from './lib.mjs'
+import { base, choose, confirmYes, login, start } from './lib.mjs'
 
 // The fake model answers every numbered line with "<lang>:<n>"; the language
 // tag is read back from the prompt.
@@ -110,10 +110,62 @@ try {
   await choose(page.locator('.le-ai [aria-label="译为"]'), 'ja')
   await page.click('.le-ai button:has-text("翻译")')
   await expect(page.locator('.le-cell[aria-label="日语 · AI 翻译 1"]')).toHaveValue('ja:1')
-  assert.equal(await langs(0), 'en* zh-CN zh-CN*') // not saved yet
-  await shot('editor-preview')
+  // saved at once; the edit in the other column is still there, and still not saved
+  await expect.poll(() => langs(0)).toBe('en* ja* zh-CN zh-CN*')
+  await expect(cell).toHaveValue('Edited by hand')
+  const english = async () => (await get(lyricsPath(0))).translations.find((tr) => tr.lang === 'en').content
+  assert.match(await english(), /en:2/)
+  await shot('editor-saved')
+
+  // leaving with unsaved edits asks: by link, by going back, and before a tab is switched
+  const modal = page.locator('.confirm-modal')
+  const stay = async () => {
+    await expect(modal).toContainText('修改还没有保存')
+    await modal.locator('.btn').first().click()
+    await expect(modal).toHaveCount(0)
+    assert.match(page.url(), /\/lyrics\//)
+    await expect(cell).toHaveValue('Edited by hand')
+  }
+  await page.click('.le-back')
+  await stay()
+  await page.goBack()
+  await stay()
+  await page.click('.le-bar [role="tab"]:has-text("文本")')
+  await stay()
+
+  // AI's earlier translation is only overwritten when the user says so
+  await choose(page.locator('.le-ai [aria-label="译为"]'), 'en')
+  const again = page.locator('.le-ai button:has-text("翻译")').first()
+  await again.click()
+  await expect(modal).toContainText('已有译文')
+  await shot('overwrite')
+  await modal.locator('.btn').first().click()
+  await expect(cell).toHaveValue('Edited by hand')
   await page.click('.le-tools .btn.primary')
   await expect(page.locator('.le-tools .btn.primary')).toBeDisabled()
+  await expect.poll(english).toContain('Edited by hand')
+  await choose(page.locator('.le-ai [aria-label="译为"]'), 'en')
+  await again.click()
+  await confirmYes(page)
+  await expect(cell).toHaveValue('en:2')
+  await expect.poll(english).toContain('en:2')
+  await expect(page.locator('.le-tools .btn.primary')).toBeDisabled()
+  await cell.fill('Edited by hand')
+  await page.click('.le-tools .btn.primary')
+  await expect.poll(english).toContain('Edited by hand')
+
+  // with nothing unsaved it just goes
+  await page.click('.le-back')
+  await page.waitForSelector('.track')
+  await page.goBack()
+  await page.waitForSelector('.le-grid')
+  // and with something unsaved once agreed to
+  await cell.fill('Thrown away')
+  await page.goBack()
+  await confirmYes(page)
+  await page.waitForSelector('.track')
+  await page.goForward()
+  await expect(cell).toHaveValue('Edited by hand')
   assert.equal(await langs(0), 'en* ja* zh-CN zh-CN*')
   const saved = await get(lyricsPath(0))
   assert.equal(saved.translations.find((tr) => tr.lang === 'en').content, '[00:01.120]en:1\n[00:04.500]Edited by hand')
@@ -132,7 +184,6 @@ try {
   await page.click('.le-manual button:has-text("填入")')
   await expect(page.locator('.le-cell[aria-label="法语 · AI 翻译 2"]')).toHaveValue('Dernière ligne')
   assert.equal(calls.length, before) // the model was not asked
-  await page.click('.le-tools .btn.primary')
   await expect.poll(() => langs(0)).toBe('en* fr* ja* zh-CN zh-CN*')
 
   // a column taken away

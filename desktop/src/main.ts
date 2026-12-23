@@ -25,7 +25,7 @@ app.on('window-all-closed', () => app.quit())
 // the server gets to finish its writes before the client is gone
 let stopped = false
 // a question that is still open would keep it from quitting
-const asking = new AbortController()
+let asking = new AbortController()
 app.on('before-quit', () => {
   quitting = true
   asking.abort()
@@ -192,6 +192,22 @@ function createWindow() {
   })
   win.webContents.on('will-navigate', (e) => {
     if (!isOurs(e.url)) e.preventDefault()
+  })
+  // unsaved work in the page: Electron would otherwise just not close
+  win.webContents.on('will-prevent-unload', (e) => {
+    show()
+    const leave = dialog.showMessageBoxSync(win!, {
+      type: 'warning',
+      message: text('unsaved'),
+      buttons: [text('discard'), text('stay')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    }) === 0
+    if (leave) return e.preventDefault()
+    // it stays open after all
+    quitting = false
+    asking = new AbortController()
   })
   if (!mac) win.webContents.on('before-input-event', shortcuts)
 }

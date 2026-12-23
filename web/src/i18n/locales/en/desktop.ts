@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Try again',
     openLogs: 'Open log folder',
     quit: 'Quit',
+    unsaved: 'Some changes are not saved and will be lost if you close.',
+    discard: 'Discard changes',
+    stay: 'Keep editing',
   },
   about: {
     title: 'About',

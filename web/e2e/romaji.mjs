@@ -66,7 +66,8 @@ try {
   await confirmYes(page)
   await expect(cell(1)).toHaveValue('romaji 1')
   await shot('editor')
-  assert.match(await romaji(0), /yoru/) // not saved yet
+  await expect.poll(() => romaji(0)).toContain('romaji 1') // saved without a click
+  await expect(save).toBeDisabled()
   const group = page.locator('.le-ai[aria-label="罗马音"]')
   await group.locator('button:has-text("手动")').click()
   await page.click('.le-manual button:has-text("复制提示词")')
@@ -75,7 +76,6 @@ try {
   const reply = page.locator('.le-manual textarea:not([readonly])')
   await reply.fill('[1] too few')
   await page.click('.le-manual button:has-text("填入")')
-  await confirmYes(page)
   await expect(page.locator('.set-error')).toContainText('需要 3 行罗马音')
   // the browser logs that refused reply
   await expect.poll(() => errors.filter((e) => e.includes('422')).length).toBe(1)
@@ -85,7 +85,6 @@ try {
   await confirmYes(page)
   await expect(cell(3)).toHaveValue('shizuka na kaze ga hoo o nadeta')
   assert.equal(prompts.length, asked)
-  await save.click()
   await expect.poll(() => romaji(0)).toContain('shizuka')
 
   // --- KTV shows it under the line, unless switched off ---

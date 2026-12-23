@@ -14,6 +14,7 @@ import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
 import { useT } from './i18n'
 import { isDesktop } from './lib/desktop'
+import { confirmLeave } from './lib/leaveGuard'
 import { startHistory } from './lib/history'
 import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
@@ -193,7 +194,7 @@ function Shell() {
                 <Avatar name={me.username} url={me.avatarUrl} />
                 <span>{me.username}</span>
               </Link>
-              <button className="icon-btn sm" onClick={() => void logout()} aria-label={t('common.nav.logout')}>
+              <button className="icon-btn sm" onClick={() => void confirmLeave().then((ok) => (ok ? logout() : undefined))} aria-label={t('common.nav.logout')}>
                 <LogOut size={16} />
               </button>
             </div>

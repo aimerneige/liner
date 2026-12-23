@@ -331,12 +331,14 @@ func (s *Server) putLyrics(c *gin.Context) {
 
 // addAITranslation adds an AI translation in a language the song has none by AI
 // in; one people wrote stays beside it. A slow model must never replace edits
-// made while it was translating, nor an AI translation saved meanwhile.
+// made while it was translating, nor an AI translation saved meanwhile. One the
+// user agreed to overwrite is given in "replaces", and must still be there.
 func (s *Server) addAITranslation(c *gin.Context) {
 	var in struct {
 		Content     string `json:"content"`
 		Stored      bool   `json:"stored"`
 		Translation string `json:"translation"`
+		Replaces    string `json:"replaces"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || strings.TrimSpace(in.Content) == "" || strings.TrimSpace(in.Translation) == "" {
 		bad(c, "content and translation required")
@@ -360,18 +362,23 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		return
 	}
 	size := len(v.Content) + len(in.Translation) + len(v.Romaji)
+	existing := ""
 	for _, t := range v.Translations {
 		if t.AI && t.Lang == lang {
-			conflict()
-			return
+			existing = t.Content
+			continue
 		}
 		size += len(t.Content)
+	}
+	if existing != in.Replaces {
+		conflict()
+		return
 	}
 	if size > 4<<20 {
 		bad(c, "lyrics too large")
 		return
 	}
-	if len(v.Translations) >= maxTranslations {
+	if existing == "" && len(v.Translations) >= maxTranslations {
 		bad(c, errTranslations.Error())
 		return
 	}
@@ -397,9 +404,15 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		if res.RowsAffected == 0 {
 			return changed
 		}
-		res = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.LyricTranslation{
-			SongID: id, Lang: lang, Content: translation, AI: true, UpdatedBy: user,
-		})
+		if existing != "" {
+			res = tx.Model(&store.LyricTranslation{}).
+				Where("song_id = ? AND lang = ? AND ai = ? AND content = ?", id, lang, true, existing).
+				Updates(map[string]any{"content": translation, "updated_by": user})
+		} else {
+			res = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.LyricTranslation{
+				SongID: id, Lang: lang, Content: translation, AI: true, UpdatedBy: user,
+			})
+		}
 		if res.Error == nil && res.RowsAffected == 0 {
 			return changed
 		}
@@ -416,13 +429,15 @@ func (s *Server) addAITranslation(c *gin.Context) {
 	c.JSON(200, s.songLyrics(c, id))
 }
 
-// addAIRomaji adds romanization by AI to a lyric that has none. Like an AI
-// translation, it never replaces what was saved while the model worked.
+// addAIRomaji adds romanization by AI to a lyric that has none, or in place of
+// the one in "replaces". Like an AI translation, it never replaces what was
+// saved while the model worked.
 func (s *Server) addAIRomaji(c *gin.Context) {
 	var in struct {
-		Content string `json:"content"`
-		Stored  bool   `json:"stored"`
-		Romaji  string `json:"romaji"`
+		Content  string `json:"content"`
+		Stored   bool   `json:"stored"`
+		Romaji   string `json:"romaji"`
+		Replaces string `json:"replaces"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || strings.TrimSpace(in.Content) == "" || strings.TrimSpace(in.Romaji) == "" {
 		bad(c, "content and romaji required")
@@ -437,7 +452,7 @@ func (s *Server) addAIRomaji(c *gin.Context) {
 		return
 	}
 	v := s.songLyrics(c, id)
-	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Romaji != "" {
+	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Romaji != in.Replaces {
 		conflict()
 		return
 	}
@@ -454,7 +469,7 @@ func (s *Server) addAIRomaji(c *gin.Context) {
 	if v.Stored {
 		// the lyric must still be the one that was romanized
 		res = s.db.Model(&store.Lyric{}).
-			Where("song_id = ? AND content = ? AND instrumental = ? AND (romaji = '' OR romaji IS NULL)", id, v.Content, false).
+			Where("song_id = ? AND content = ? AND instrumental = ? AND COALESCE(romaji, '') = ?", id, v.Content, false, in.Replaces).
 			Updates(map[string]any{"romaji": romaji, "updated_by": user})
 	} else {
 		// save the embedded original too, unless someone just saved a lyric

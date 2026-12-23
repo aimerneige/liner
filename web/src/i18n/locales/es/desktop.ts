@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Reintentar',
     openLogs: 'Abrir la carpeta de registros',
     quit: 'Salir',
+    unsaved: 'Hay cambios sin guardar que se perderán al cerrar.',
+    discard: 'Descartar cambios',
+    stay: 'Seguir editando',
   },
   about: {
     title: 'Acerca de',

@@ -13,6 +13,9 @@ export const desktop = {
     retry: 'Coba lagi',
     openLogs: 'Buka folder log',
     quit: 'Keluar',
+    unsaved: 'Ada perubahan yang belum disimpan dan akan hilang jika ditutup.',
+    discard: 'Buang perubahan',
+    stay: 'Lanjut mengedit',
   },
   about: {
     title: 'Tentang',
