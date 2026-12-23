@@ -51,32 +51,45 @@ const langs = async (i) => ((await get(lyricsPath(i))).translations ?? []).map((
 try {
   // --- the administrator sets the model up once, on the server ---
   await page.goto(base + '/settings/server')
-  const form = page.locator('.llm-form:has(input[type=url])')
+  const llms = page.locator('.llm-form')
+  const form = llms.locator('.llm-edit')
+  const model = (name) => llms.locator(`.llm-model:has(strong:text-is("${name}"))`)
+  const fill = async (url, name, secret) => {
+    await form.locator('input[type=url]').fill(url)
+    await form.locator('.field:has-text("模型") input').fill(name)
+    if (secret) await form.locator('input[type=password]').fill(secret)
+    else await expect(form.locator('input[type=password]')).toHaveAttribute('placeholder', /已保存/)
+    await form.locator('.btn.primary').click()
+    await expect(form).toHaveCount(0)
+  }
   // Google's Gemini API, told apart by its address
   await form.locator('button:has-text("Gemini")').click()
   await expect(form.locator('input[type=url]')).toHaveValue(/generativelanguage\.googleapis\.com\/v1beta\/models$/)
   await expect(form.locator('.field:has-text("模型") input')).toHaveValue(/^gemini-/)
-  await form.locator('input[type=url]').fill(endpoint.replace('/v1/chat/completions', '/v1beta/models'))
-  await form.locator('.field:has-text("模型") input').fill('gemini-fake')
-  await form.locator('input[type=password]').fill(key)
-  await form.locator('.btn.primary').click()
-  await expect(form.locator('input[type=password]')).toHaveAttribute('placeholder', /已保存/)
-  await form.locator('button:has-text("测试")').click()
-  await expect(form.locator('.set-ok')).toContainText('OK Gemini')
+  await fill(endpoint.replace('/v1/chat/completions', '/v1beta/models'), 'gemini-fake', 'gemini-e2e-key')
+  await model('gemini-fake').locator('button:has-text("测试")').click()
+  await expect(llms.locator('.set-ok')).toContainText('OK Gemini')
   assert.equal(calls.at(-1).url, '/v1beta/models/gemini-fake:generateContent')
-  assert.equal(calls.at(-1).key, key)
+  assert.equal(calls.at(-1).key, 'gemini-e2e-key')
 
-  // a Chat Completions endpoint, used from here on
-  await form.locator('input[type=url]').fill(endpoint)
-  await form.locator('.field:has-text("模型") input').fill('fake-model')
-  await form.locator('input[type=password]').fill(key)
-  await form.locator('.btn.primary').click()
-  await expect(form.locator('input[type=password]')).toHaveAttribute('placeholder', /已保存/)
-  await form.locator('button:has-text("测试")').click()
-  await expect(form.locator('.set-ok')).toContainText('OK')
+  // more beside it: another endpoint with its key, and a second model there without typing it again
+  await llms.locator('button:has-text("添加模型")').click()
+  await fill(endpoint, 'fake-model', key)
+  await llms.locator('button:has-text("添加模型")').click()
+  await fill(endpoint, 'other-mode', '')
+  await llms.locator('[aria-label="编辑 other-mode"]').click()
+  await fill(endpoint, 'other-model', '')
+  await expect(model('gemini-fake').locator('input')).toBeChecked() // the first stays the default
+  await model('fake-model').locator('input').click()
+  await expect(model('fake-model').locator('.chip')).toHaveText('默认')
+  await model('fake-model').locator('button:has-text("测试")').click()
+  await expect(llms.locator('.set-ok')).toContainText('OK')
   await shot('settings')
   assert.equal(calls.at(-1).auth, 'Bearer ' + key)
   assert.equal(calls.at(-1).model, 'fake-model')
+  await llms.locator('[aria-label="移除 gemini-fake"]').click()
+  await confirmYes(page)
+  await expect(llms.locator('.llm-model')).toHaveCount(2)
   assert.doesNotMatch(JSON.stringify(await get('settings')), /sk-e2e/)
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('sk-e2e')), false)
 
@@ -94,6 +107,7 @@ try {
   await dialog.locator('.lm-actions button:has-text("翻译成")').click()
   await expect(dialog.locator('.lm-job')).toContainText('完成 3')
   await shot('album-lyrics-done')
+  assert.equal(calls.at(-1).model, 'fake-model')
   assert.equal(await langs(0), 'en* zh-CN')
   assert.equal(await langs(1), 'en*')
   assert.equal(await langs(2), 'en*')
@@ -138,8 +152,12 @@ try {
   await expect(cell).toHaveValue('en:2')
   await cell.fill('Edited by hand')
   await choose(page.locator('.le-ai [aria-label="译为"]'), 'ja')
+  // another model for now
+  const other = (await get('settings')).llm.models.find((m) => m.model === 'other-model').id
+  await choose(page.locator('.le-ai [aria-label="模型"]'), other)
   await page.click('.le-ai button:has-text("翻译")')
   await expect(page.locator('.le-cell[aria-label="日语 · AI 翻译 1"]')).toHaveValue('ja:1')
+  assert.equal(calls.at(-1).model, 'other-model')
   // saved at once; the edit in the other column is still there, and still not saved
   await expect.poll(() => langs(0)).toBe('en* ja* zh-CN zh-CN*')
   await choose(lang, 'en/ai')

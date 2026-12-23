@@ -106,6 +106,10 @@
   top: -20px;
   background: rgb(var(--surface) / 0.97);
 }
+.album-lyrics .pick-head .ui-select.select {
+  width: min(220px, 45%);
+  height: 30px;
+}
 .album-lyrics .lm-actions .ui-select.select {
   width: 150px;
   height: 30px;

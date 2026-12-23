@@ -10,8 +10,10 @@ import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
+import { useLLMs, useLoadLLMs } from '../../lyrics/models'
 import { romanizeSong, translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
+import { ModelSelect } from './ModelSelect'
 import './lyrics.css'
 import { springs } from '../../lib/motion'
 
@@ -49,14 +51,14 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
   const [error, setError] = useState('')
   const [lang, setLang] = useState<string>(locale)
   const [selected, setSelected] = useState<Set<string>>()
-  const [llmReady, setLlmReady] = useState<boolean>()
+  useLoadLLMs()
+  const llmReady = useLLMs((s) => s.llm?.ready)
   const [job, setJob] = useState<Job | null>(null)
   const stop = useRef(false)
 
   const load = () => api.lyricsLibrary(albumId).then(setLib, (e) => setError((e as Error).message))
   useEffect(() => {
     void load()
-    api.settings().then((s) => setLlmReady(s.llm.ready), () => setLlmReady(false))
     return () => void (stop.current = true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumId])
@@ -150,6 +152,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
             <div className="faint">{title}</div>
           </div>
           <span className="spacer" />
+          <ModelSelect disabled={busy} />
           <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
             <X size={18} />
           </button>

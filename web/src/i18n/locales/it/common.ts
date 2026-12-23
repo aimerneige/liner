@@ -98,6 +98,7 @@ export const common = {
     noUser: 'Questo utente non esiste',
     tagsAlreadySplit: 'I tag del file indicano già gli artisti di questo album',
     llmRefused: 'L’IA ha rifiutato questo testo (copyright o regole sui contenuti); prova un altro modello',
+    llmUnknown: 'Questo modello è stato rimosso; scegline un altro',
     llmTimeout: 'L’IA non ha risposto in tempo; riprova più tardi',
     llmKeyRequired: 'Questo endpoint richiede una chiave API',
     llmNotConfigured: 'La traduzione con IA non è ancora configurata',

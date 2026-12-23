@@ -243,7 +243,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `album-info` | 年份与发行日期的填写、显示与排序、网络专辑标记与唱片柜筛选、从曲库封面取色生成纸品 |
 | `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
-| `ai-translation` | 服务器端模型设置、专辑歌词对话框批量翻译、从曲目行进入单曲逐行编辑（AI 直接保存、覆盖前询问、未保存时离开的提示、手动粘贴、删除语言）、播放页语言切换。使用测试内启动的模拟 LLM 和临时歌词库 |
+| `ai-translation` | 服务器端多个模型的设置与切换、专辑歌词对话框批量翻译、从曲目行进入单曲逐行编辑（AI 直接保存、覆盖前询问、未保存时离开的提示、手动粘贴、删除语言）、播放页语言切换。使用测试内启动的模拟 LLM 和临时歌词库 |
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `mobile` | Chromium 触摸模拟，覆盖手机导航、唱片柜滑选、播放手势、曲目列表、歌词和横竖屏切换 |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
@@ -376,10 +376,12 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 
 ### AI 歌词翻译
 
-管理员在「设置 → 服务器 → AI 翻译」填写接口地址、模型和 API 密钥，支持兼容 OpenAI Chat Completions 的接口和 Google Gemini 官方 API，可选 OpenAI、[DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或 [Gemini](https://aistudio.google.com/docs/models) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供默认值。「测试」会发一个很短的请求确认可用。
+管理员在「设置 → 服务器 → AI 翻译」填写接口地址、模型和 API 密钥，支持兼容 OpenAI Chat Completions 的接口和 Google Gemini 官方 API，可选 OpenAI、[DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或 [Gemini](https://aistudio.google.com/docs/models) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供一个。「测试」会发一个很短的请求确认可用。
+
+可以保存多个模型，各有自己的地址和密钥，选中的那个是默认模型，翻译和注音都用它。环境变量里的模型也在列表中，不能在这里编辑；第一次保存自己的模型时，默认会改为新保存的这个。有多个模型时，单曲编辑页和专辑歌词对话框会多出「模型」下拉框，可以临时换用其他模型，刷新页面或更改默认模型后恢复。
 
 - Gemini 的接口地址是 `https://generativelanguage.googleapis.com/v1beta/models`，模型名另填，密钥在 Google AI Studio 创建。Liner 按地址判断格式：谷歌的域名（`/openai/` 兼容路径除外）以及以 `/models` 结尾的代理地址使用 Gemini 格式，其余使用 Chat Completions。Gemini 可能因版权或安全规则拒绝处理个别歌词，此时会明确提示，可以换用其他模型或「手动」方式。
-- 密钥只保存在服务器，保存后不再返回给浏览器。修改接口地址时必须重新填写密钥，避免把旧密钥发到新地址。
+- 密钥只保存在服务器，保存后不再返回给浏览器。同一接口地址的模型可以共用已保存的密钥，换成新地址时必须填写密钥，避免把旧密钥发到新地址。
 - 所有模型请求都由 Liner 服务器发出，只发送逐行原词和目标语言（注音时只有原词），不含时间戳、罗马音或作者信息。服务器同时最多发两个请求。
 - 没有配置模型时，单曲编辑页仍可用「手动」：复制提示词交给任意 AI，再把带 `[1]`、`[2]` 行号的回复粘贴回来。
 - 服务器核对行号，再按原歌词恢复时间戳。批量翻译在原词已变或该语言已有 AI 译文时跳过，普通译文和其他语言不受影响。要重新翻译，请在逐行对照里操作。保存的译文由所有听众共享，播放页会显示「AI 翻译」。
@@ -442,7 +444,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET / POST | `/api/settings/library` · `/api/settings/library/check` | 管理员 | 待关联的数据和关联记录；立即重新读取音乐库 |
 | GET | `/api/settings/library/targets?kind=&q=` | 管理员 | 搜索可关联的专辑 / 歌曲 / 艺术家（`album` / `song` / `artist`） |
 | POST / DELETE | `/api/settings/library/links` · `/api/settings/library/links/:group` | 管理员 | `{"kind","from","to","replace"}` 手动关联；撤销一组关联 |
-| PUT / DELETE · POST | `/api/settings/llm` · `/api/settings/llm/test` | 管理员 | 保存 / 恢复默认 AI 翻译模型（密钥只写不读）；测试调用 |
+| PUT · PUT | `/api/settings/llm` · `/api/settings/llm/default` | 管理员 | 添加或修改 AI 翻译模型（带 `id` 为修改，密钥只写不读）；选择默认模型 |
+| DELETE · POST | `/api/settings/llm/:id` · `/api/settings/llm/:id/test` | 管理员 | 移除模型；测试调用 |
 | PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`artistImages`；`value: null` 恢复默认 |
 | GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |
 

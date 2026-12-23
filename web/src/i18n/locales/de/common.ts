@@ -98,6 +98,7 @@ export const common = {
     noUser: 'Diesen Benutzer gibt es nicht',
     tagsAlreadySplit: 'Die Tags der Datei nennen die Künstler dieses Albums bereits',
     llmRefused: 'Die KI hat diesen Liedtext abgelehnt (Urheberrecht oder Inhaltsregeln); versuche ein anderes Modell',
+    llmUnknown: 'Dieses Modell wurde entfernt; wähle ein anderes',
     llmTimeout: 'Die KI hat nicht rechtzeitig geantwortet; versuche es später erneut',
     llmKeyRequired: 'Dieser Endpunkt benötigt einen API-Schlüssel',
     llmNotConfigured: 'KI-Übersetzung ist noch nicht eingerichtet',

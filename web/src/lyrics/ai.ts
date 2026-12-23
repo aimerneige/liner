@@ -3,6 +3,7 @@ import { LOCALE_LIST, t } from '../i18n'
 import type { Lyrics } from './types'
 import { lineTag } from './load'
 import { englishName, langName, normalizeLang, UNKNOWN_LANG } from './langs'
+import { currentLLM } from './models'
 
 // Liner's server makes every model call with the key an administrator saved
 // (Settings → Server → AI translation); the browser only sends lyric lines.
@@ -25,7 +26,7 @@ export const promptLanguageName = (lang: string) =>
   lang.startsWith('zh') ? LOCALE_LIST.find((l) => l.code === lang)?.label ?? langName(lang, 'zh-CN') : englishName(lang)
 
 const request = (lyrics: Lyrics, lang: string, extra: { reply?: string; promptOnly?: boolean } = {}, signal?: AbortSignal) =>
-  api.translateLines({ lines: lyrics.lines.map((l) => l.text), lang, languageName: promptLanguageName(lang), ...extra }, signal)
+  api.translateLines({ lines: lyrics.lines.map((l) => l.text), lang, languageName: promptLanguageName(lang), model: currentLLM(), ...extra }, signal)
     .catch((e) => {
       if (e instanceof ApiError && e.code === 'llmMisaligned') throw new Error(t('lyrics.ai.invalid', { count: lyrics.lines.length }))
       if (e instanceof ApiError && e.code === 'llmNotConfigured') throw new Error(t('lyrics.ai.notConfigured'))
@@ -50,7 +51,7 @@ export const canRomanize = (source?: LyricsPayload, lyrics?: Lyrics): lyrics is 
   canTranslateLyrics(source, lyrics) && lyrics.lines.some((l) => FOREIGN.test(l.text))
 
 const requestRomaji = (lyrics: Lyrics, extra: { reply?: string; promptOnly?: boolean } = {}, signal?: AbortSignal) =>
-  api.romanizeLines({ lines: lyrics.lines.map((l) => l.text), ...extra }, signal).catch((e) => {
+  api.romanizeLines({ lines: lyrics.lines.map((l) => l.text), model: currentLLM(), ...extra }, signal).catch((e) => {
     if (e instanceof ApiError && e.code === 'llmMisaligned') throw new Error(t('lyrics.romaji.invalid', { count: lyrics.lines.length }))
     if (e instanceof ApiError && e.code === 'llmNotConfigured') throw new Error(t('lyrics.ai.notConfigured'))
     throw e

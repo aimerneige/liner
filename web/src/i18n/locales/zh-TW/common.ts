@@ -98,6 +98,7 @@ export const common = {
     noUser: '沒有這個使用者',
     tagsAlreadySplit: '檔案標籤已寫明這張專輯的藝人',
     llmRefused: 'AI 拒絕處理這首歌詞（可能涉及版權或內容限制），請改用其他模型',
+    llmUnknown: '這個模型已被移除，請重新選擇',
     llmTimeout: 'AI 沒有及時回應，請稍後再試',
     llmKeyRequired: '這個端點需要 API 金鑰',
     llmNotConfigured: '尚未設定 AI 翻譯',

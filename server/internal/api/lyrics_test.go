@@ -159,7 +159,7 @@ func TestAIRomaji(t *testing.T) {
 func TestTranslateLinesAndLLMSettings(t *testing.T) {
 	s, r := testServer(t)
 	r.PUT("/settings/llm", s.putLLM)
-	r.DELETE("/settings/llm", s.deleteLLM)
+	r.DELETE("/settings/llm/:id", s.deleteLLM)
 	r.POST("/lyrics/translate", s.translateLines)
 	var got string
 	llmSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -182,11 +182,12 @@ func TestTranslateLinesAndLLMSettings(t *testing.T) {
 	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m"}`); w.Code != 400 {
 		t.Fatalf("no key: %d", w.Code)
 	}
-	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m","key":"sk-test-key"}`); w.Code != 200 || strings.Contains(w.Body.String(), "sk-test") || !strings.Contains(w.Body.String(), `"keySet":true`) {
+	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m","key":"sk-test-key"}`); w.Code != 200 || strings.Contains(w.Body.String(), "sk-test") || !strings.Contains(w.Body.String(), `"ready":true`) {
 		t.Fatalf("save: %d %s", w.Code, w.Body)
 	}
-	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m2"}`); w.Code != 200 || s.llmConfig().Key != "sk-test-key" || s.llmConfig().Model != "m2" {
-		t.Fatalf("keep key: %d %+v", w.Code, s.llmConfig())
+	id := s.defaultLLM().ID
+	if w := do(r, "PUT", "/settings/llm", `{"id":"`+id+`","endpoint":"`+llmSrv.URL+`","model":"m2"}`); w.Code != 200 || s.defaultLLM().Key != "sk-test-key" || s.defaultLLM().Model != "m2" {
+		t.Fatalf("keep key: %d %+v", w.Code, s.defaultLLM())
 	}
 	w := do(r, "POST", "/lyrics/translate", `{`+lines+`}`)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `["Hi","Bye"]`) || got != "Bearer sk-test-key" {
@@ -195,8 +196,8 @@ func TestTranslateLinesAndLLMSettings(t *testing.T) {
 	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"https://other.invalid/v1","model":"m"}`); w.Code != 400 {
 		t.Fatalf("key followed a new endpoint: %d", w.Code)
 	}
-	do(r, "DELETE", "/settings/llm", "")
-	if s.llmConfig().Ready() {
+	do(r, "DELETE", "/settings/llm/"+id, "")
+	if s.defaultLLM().config().Ready() {
 		t.Fatal("not cleared")
 	}
 }
@@ -236,7 +237,7 @@ func TestLyricsLibrary(t *testing.T) {
 
 func TestTheLLMCanBeTried(t *testing.T) {
 	s, r := testServer(t)
-	r.POST("/settings/llm/test", s.testLLM)
+	r.POST("/settings/llm/test", s.testLLM) // the default one
 	status, content := 200, "OK "+strings.Repeat("x", 100)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(status)

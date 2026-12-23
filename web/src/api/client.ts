@@ -86,17 +86,19 @@ export interface ServerSettings {
   llm: LLMSettings
 }
 
-/** The LLM that translates lyrics. The key stays on the server: only whether there is one. */
+/** The LLMs that translate lyrics. Every one has a key, which stays on the server. */
 export interface LLMSettings {
+  ready: boolean
+  /** id of the one used unless another is chosen; empty when there is none */
+  default: string
+  models: LLMModel[]
+}
+export interface LLMModel {
+  id: string
   endpoint: string
   model: string
-  keySet: boolean
-  ready: boolean
-  /** saved in the database, not from the environment */
-  saved: boolean
-  defaultEndpoint: string
-  defaultModel: string
-  defaultKeySet: boolean
+  /** from the environment: cannot be changed here */
+  env: boolean
 }
 
 /** a song's lyric status in the lyrics manager; no lyric text */
@@ -1013,10 +1015,11 @@ export const api = {
   fanartArtists: (name: string, refetch?: Refetch) => request<ArtistMatch[]>('GET', '/fanart/artists' + q({ q: name, refetch })),
   fanartImages: (path: string, refetch?: Refetch) => request<FanartImage[]>('GET', '/fanart/' + path + q({ refetch })),
   importFanart: (path: string, owner: string, disc?: number) => request<Asset>('POST', '/fanart/' + path, { owner, disc }),
-  /** an empty key keeps the saved one, for the same endpoint only */
-  saveLLM: (c: { endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
-  clearLLM: () => request<ServerSettings>('DELETE', '/settings/llm'),
-  testLLM: () => request<{ ok: boolean; reply: string }>('POST', '/settings/llm/test'),
+  /** adds one without an id; an empty key takes the one saved for the same endpoint */
+  saveLLM: (c: { id?: string; endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
+  setDefaultLLM: (id: string) => request<ServerSettings>('PUT', '/settings/llm/default', { id }),
+  removeLLM: (id: string) => request<ServerSettings>('DELETE', '/settings/llm/' + encodeURIComponent(id)),
+  testLLM: (id: string) => request<{ ok: boolean; reply: string }>('POST', `/settings/llm/${encodeURIComponent(id)}/test`),
   saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
@@ -1121,11 +1124,12 @@ export const api = {
   /**
    * Lyric lines in another language, by the server's LLM, or read from a
    * reply pasted back (`reply`); `promptOnly` gives the prompt to paste. Saves nothing.
+   * `model` is the id of the LLM to ask, the default one if left out.
    */
-  translateLines: (body: { lines: string[]; lang: string; languageName: string; reply?: string; promptOnly?: boolean }, signal?: AbortSignal) =>
+  translateLines: (body: { lines: string[]; lang: string; languageName: string; reply?: string; promptOnly?: boolean; model?: string }, signal?: AbortSignal) =>
     request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/translate', body, signal),
   /** lyric lines in Latin letters; otherwise like translateLines */
-  romanizeLines: (body: { lines: string[]; reply?: string; promptOnly?: boolean }, signal?: AbortSignal) =>
+  romanizeLines: (body: { lines: string[]; reply?: string; promptOnly?: boolean; model?: string }, signal?: AbortSignal) =>
     request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/romanize', body, signal),
   autoLyrics: (songId: string, overwrite = false) =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>(

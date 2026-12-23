@@ -12,12 +12,14 @@ import { useLeaveGuard } from '../../lib/leaveGuard'
 import { markSongKind, songKindLabel } from '../../lib/songKind'
 import { canRomanize, canTranslateLyrics, lineAlignedLRC, romajiPrompt, romanizeLines, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
+import { useLLMs, useLoadLLMs } from '../../lyrics/models'
 import { explainConflict } from '../../lyrics/translate'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, translationOptions } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
 import { playAlbum } from '../../components/AlbumCard'
 import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
+import { ModelSelect } from './ModelSelect'
 import './lyrics.css'
 
 type Tab = 'lines' | 'text' | 'search'
@@ -27,6 +29,7 @@ type Unsaved = boolean | 'ai'
 /** One song's lyrics: line by line with its translations, as text, or found online. */
 export default function LyricsEditorPage() {
   const { songId = '' } = useParams()
+  useLoadLLMs()
   const { t } = useI18n()
   const [song, setSong] = useState<Song>()
   const [payload, showPayload] = useState<LyricsPayload>()
@@ -199,6 +202,7 @@ function LineEditor({ song, payload, shown, onShown, onSaved, onUnsaved }: {
   const [prompt, setPrompt] = useState('')
   const [reply, setReply] = useState('')
   const current = usePlayer((s) => s.current()?.id === song.id)
+  const severalLLMs = useLLMs((s) => (s.llm?.models.length ?? 0) > 1)
   const has = (lang: string, ai: boolean) => cols.some((c) => c.lang === lang && c.ai === ai)
   const removed = !!base && ((!roman && !!payload.romaji) || !!payload.translations?.some((tr) => !has(tr.lang, !!tr.ai)))
   const dirty = removed || !!roman?.changed || cols.some((c) => c.changed)
@@ -336,6 +340,12 @@ function LineEditor({ song, payload, shown, onShown, onSaved, onUnsaved }: {
           options={TRANSLATION_LANGS.filter((l) => !has(l, false)).map((l) => ({ value: l, label: langName(l, locale) }))}
           onChange={(lang) => fill(lang, lyrics.lines.map(() => ''), false)}
         />
+        {canAI && severalLLMs && (
+          <div className="le-ai">
+            <span>{t('settings.llm.model')}</span>
+            <ModelSelect disabled={!!busy} />
+          </div>
+        )}
         {canAI && (
           <div className="le-ai">
             <Sparkles size={15} />

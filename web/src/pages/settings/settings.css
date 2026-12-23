@@ -364,6 +364,45 @@ ul.set-note {
   font-size: 13px;
   color: var(--text-2);
 }
+.llm-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.llm-model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+}
+.llm-model + .llm-model {
+  border-top: 1px solid var(--line);
+}
+.llm-model label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+.llm-model input {
+  flex: none;
+  accent-color: var(--accent);
+}
+.llm-model label > span:not(.chip) {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.llm-model .chip {
+  flex: none;
+}
+.llm-edit {
+  display: grid;
+  gap: 12px;
+}
 .llm-form .btn[aria-pressed='true'] {
   border-color: var(--accent);
   color: var(--accent);

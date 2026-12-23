@@ -98,6 +98,7 @@ export const common = {
     noUser: 'Không có người dùng này',
     tagsAlreadySplit: 'Thẻ của tệp đã ghi rõ nghệ sĩ của album này',
     llmRefused: 'AI từ chối xử lý lời bài hát này (bản quyền hoặc quy định nội dung); hãy thử mô hình khác',
+    llmUnknown: 'Mô hình này đã bị xóa; hãy chọn mô hình khác',
     llmTimeout: 'AI không phản hồi kịp; vui lòng thử lại sau',
     llmKeyRequired: 'Điểm cuối này cần khóa API',
     llmNotConfigured: 'Chưa cấu hình dịch bằng AI',

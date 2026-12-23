@@ -1,7 +1,11 @@
 package api
 
 import (
+	"crypto/rand"
+	"encoding/json"
 	"errors"
+	"log"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -11,49 +15,132 @@ import (
 	"liner/internal/llm"
 )
 
-// The LLM is saved as a whole, like the Navidrome connection.
+// Any number of LLMs can be saved, one of them the default. The environment's
+// is one more, which cannot be edited here.
 const (
+	setLLMs       = "llmModels"  // JSON of []savedLLM, keys included
+	setLLMDefault = "llmDefault" // an id
+
+	// the only LLM, as earlier versions saved it; the first save here replaces it
 	setLLMEndpoint = "llmEndpoint"
 	setLLMModel    = "llmModel"
 	setLLMKey      = "llmKey"
 )
 
-// llmConfig is the LLM in effect: saved, else the environment's.
-func (s *Server) llmConfig() llm.Config {
+const (
+	envLLM  = "env"
+	oldLLM  = "saved"
+	maxLLMs = 20
+)
+
+type savedLLM struct {
+	ID       string `json:"id"`
+	Endpoint string `json:"endpoint"`
+	Model    string `json:"model"`
+	Key      string `json:"key"`
+}
+
+func (m savedLLM) config() llm.Config {
+	return llm.Config{Endpoint: m.Endpoint, Model: m.Model, Key: m.Key}
+}
+
+// savedLLMs are the LLMs saved in the settings.
+func (s *Server) savedLLMs() []savedLLM {
+	var list []savedLLM
+	if v, ok := s.saved.get(setLLMs); ok {
+		if err := json.Unmarshal([]byte(v), &list); err != nil {
+			log.Printf("read the saved LLMs: %v", err)
+		}
+		return list
+	}
 	if ep, ok := s.saved.get(setLLMEndpoint); ok {
 		model, _ := s.saved.get(setLLMModel)
 		key, _ := s.saved.get(setLLMKey)
-		return llm.Config{Endpoint: ep, Model: model, Key: key}
+		list = append(list, savedLLM{oldLLM, ep, model, key})
 	}
-	return llm.Config{Endpoint: s.cfg.LLMEndpoint, Model: s.cfg.LLMModel, Key: s.cfg.LLMKey}
+	return list
 }
 
-// llmView never includes the key, only whether there is one.
+// llms are the LLMs to choose from: the saved ones, then the environment's.
+func (s *Server) llms() []savedLLM {
+	list := s.savedLLMs()
+	env := savedLLM{envLLM, s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey}
+	if env.config().Ready() {
+		list = append(list, env)
+	}
+	return list
+}
+
+func findLLM(list []savedLLM, id string) int {
+	return slices.IndexFunc(list, func(m savedLLM) bool { return m.ID == id })
+}
+
+// defaultLLM is the chosen one, else the first. It has no id when there is none.
+func (s *Server) defaultLLM() savedLLM {
+	list := s.llms()
+	id, _ := s.saved.get(setLLMDefault)
+	if i := findLLM(list, id); i >= 0 {
+		return list[i]
+	}
+	if len(list) > 0 {
+		return list[0]
+	}
+	return savedLLM{}
+}
+
+// llmConfig is the LLM with this id, or the default without one. It answers
+// the request itself when the id is unknown.
+func (s *Server) llmConfig(c *gin.Context, id string) (llm.Config, bool) {
+	if id == "" {
+		return s.defaultLLM().config(), true
+	}
+	list := s.llms()
+	i := findLLM(list, id)
+	if i < 0 {
+		c.AbortWithStatusJSON(404, gin.H{"error": "this LLM is no longer there", "code": "llmUnknown"})
+		return llm.Config{}, false
+	}
+	return list[i].config(), true
+}
+
+// llmView never includes the keys. Every LLM listed has one.
 type llmView struct {
+	Ready   bool           `json:"ready"`
+	Default string         `json:"default"`
+	Models  []llmModelView `json:"models"`
+}
+
+type llmModelView struct {
+	ID       string `json:"id"`
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model"`
-	KeySet   bool   `json:"keySet"`
-	Ready    bool   `json:"ready"`
-	Saved    bool   `json:"saved"`
-	// the environment's, which clearing returns to
-	DefaultEndpoint string `json:"defaultEndpoint"`
-	DefaultModel    string `json:"defaultModel"`
-	DefaultKeySet   bool   `json:"defaultKeySet"`
+	Env      bool   `json:"env"` // from the environment
 }
 
 func (s *Server) llmView() llmView {
-	cfg := s.llmConfig()
-	_, saved := s.saved.get(setLLMEndpoint)
-	return llmView{
-		Endpoint: cfg.Endpoint, Model: cfg.Model, KeySet: cfg.Key != "", Ready: cfg.Ready(), Saved: saved,
-		DefaultEndpoint: s.cfg.LLMEndpoint, DefaultModel: s.cfg.LLMModel, DefaultKeySet: s.cfg.LLMKey != "",
+	def := s.defaultLLM()
+	v := llmView{Ready: def.config().Ready(), Default: def.ID, Models: []llmModelView{}}
+	for _, m := range s.llms() {
+		v.Models = append(v.Models, llmModelView{ID: m.ID, Endpoint: m.Endpoint, Model: m.Model, Env: m.ID == envLLM})
 	}
+	return v
 }
 
-// putLLM saves endpoint, model and key. An empty key keeps the current one,
-// unless the endpoint changes: a key is never sent to another host unasked.
+func (s *Server) saveLLMs(c *gin.Context, list []savedLLM, def *string) bool {
+	data, _ := json.Marshal(list)
+	v := string(data)
+	return s.saveSettings(c, map[string]*string{
+		setLLMs: &v, setLLMDefault: def,
+		setLLMEndpoint: nil, setLLMModel: nil, setLLMKey: nil,
+	})
+}
+
+// putLLM changes the LLM with the given id, or adds one without an id. An
+// empty key takes the one saved for the same endpoint: a key is never sent to
+// another host unasked.
 func (s *Server) putLLM(c *gin.Context) {
 	var in struct {
+		ID       string `json:"id"`
 		Endpoint string `json:"endpoint"`
 		Model    string `json:"model"`
 		Key      string `json:"key"`
@@ -74,34 +161,88 @@ func (s *Server) putLLM(c *gin.Context) {
 	}
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
+	def := s.defaultLLM().ID
+	list := s.savedLLMs()
+	at := findLLM(list, in.ID)
+	if in.ID != "" && at < 0 {
+		c.AbortWithStatusJSON(404, gin.H{"error": "this LLM is no longer there", "code": "llmUnknown"})
+		return
+	}
+	if key == "" && at >= 0 && list[at].Endpoint == endpoint {
+		key = list[at].Key
+	}
 	if key == "" {
-		if cur := s.llmConfig(); cur.Endpoint == endpoint {
-			key = cur.Key
+		all := s.llms()
+		if i := slices.IndexFunc(all, func(m savedLLM) bool { return m.Endpoint == endpoint }); i >= 0 {
+			key = all[i].Key
 		}
 	}
 	if key == "" {
 		c.AbortWithStatusJSON(400, gin.H{"error": "an API key is required for this endpoint", "code": "llmKeyRequired"})
 		return
 	}
-	if !s.saveSettings(c, map[string]*string{setLLMEndpoint: &endpoint, setLLMModel: &model, setLLMKey: &key}) {
-		return
+	if at < 0 {
+		if len(list) >= maxLLMs {
+			bad(c, "too many LLMs")
+			return
+		}
+		m := savedLLM{ID: rand.Text(), Endpoint: endpoint, Model: model, Key: key}
+		list = append(list, m)
+		// the first one saved replaces the environment's
+		if len(list) == 1 {
+			def = m.ID
+		}
+	} else {
+		list[at] = savedLLM{list[at].ID, endpoint, model, key}
 	}
-	c.JSON(200, s.settingsBody())
+	if s.saveLLMs(c, list, &def) {
+		c.JSON(200, s.settingsBody())
+	}
 }
 
-// deleteLLM returns to the environment's LLM, if any.
+// deleteLLM removes a saved LLM; the first one left takes over as the default.
 func (s *Server) deleteLLM(c *gin.Context) {
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
-	if !s.saveSettings(c, map[string]*string{setLLMEndpoint: nil, setLLMModel: nil, setLLMKey: nil}) {
-		return
+	list := s.savedLLMs()
+	if i := findLLM(list, c.Param("id")); i >= 0 {
+		var def *string
+		if id := s.defaultLLM().ID; id != list[i].ID {
+			def = &id
+		}
+		if !s.saveLLMs(c, slices.Delete(list, i, i+1), def) {
+			return
+		}
 	}
 	c.JSON(200, s.settingsBody())
 }
 
-// testLLM makes a tiny call with the LLM in effect.
+// putDefaultLLM chooses the LLM used unless a request names another.
+func (s *Server) putDefaultLLM(c *gin.Context) {
+	var in struct {
+		ID string `json:"id" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		bad(c, "id required")
+		return
+	}
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	if _, ok := s.llmConfig(c, in.ID); !ok {
+		return
+	}
+	if s.saveSettings(c, map[string]*string{setLLMDefault: &in.ID}) {
+		c.JSON(200, s.settingsBody())
+	}
+}
+
+// testLLM makes a tiny call with one LLM.
 func (s *Server) testLLM(c *gin.Context) {
-	reply, err := s.llmClient.Chat(c, s.llmConfig(), "Reply with the single word OK.")
+	cfg, ok := s.llmConfig(c, c.Param("id"))
+	if !ok {
+		return
+	}
+	reply, err := s.llmClient.Chat(c, cfg, "Reply with the single word OK.")
 	if err != nil {
 		llmFailed(c, err)
 		return
@@ -132,11 +273,12 @@ func llmFailed(c *gin.Context, err error) {
 
 // linesInput is lyric lines for the LLM. With promptOnly the answer is the
 // prompt, to send to an AI by hand; with reply it is read from a reply pasted
-// back. Otherwise the server asks the configured LLM.
+// back. Otherwise the server asks the LLM with id Model, or the default one.
 type linesInput struct {
 	Lines      []string `json:"lines"`
 	PromptOnly bool     `json:"promptOnly"`
 	Reply      *string  `json:"reply"`
+	Model      string   `json:"model"`
 }
 
 // check answers the request itself when the lines cannot be sent.
@@ -168,7 +310,11 @@ func (s *Server) answerLines(c *gin.Context, in linesInput, prompt string) {
 	if in.Reply != nil {
 		lines, err = llm.ParseReply(*in.Reply, len(in.Lines))
 	} else {
-		lines, err = s.llmClient.Lines(c, s.llmConfig(), prompt, len(in.Lines))
+		cfg, ok := s.llmConfig(c, in.Model)
+		if !ok {
+			return
+		}
+		lines, err = s.llmClient.Lines(c, cfg, prompt, len(in.Lines))
 	}
 	if err != nil {
 		llmFailed(c, err)

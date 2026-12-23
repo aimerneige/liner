@@ -96,6 +96,7 @@ export const common = {
     noUser: '没有这个用户',
     tagsAlreadySplit: '文件标签已经写明了这张专辑的艺术家',
     llmRefused: 'AI 拒绝处理这首歌词（可能涉及版权或内容限制），请换用其他模型',
+    llmUnknown: '这个模型已被移除，请重新选择',
     llmTimeout: 'AI 没有及时回应，请稍后再试',
     llmKeyRequired: '这个接口需要 API 密钥',
     llmNotConfigured: '还没有配置 AI 翻译',

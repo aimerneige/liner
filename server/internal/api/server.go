@@ -248,8 +248,9 @@ func (s *Server) Router() *gin.Engine {
 	adm.PUT("/settings/switch/:key", s.putSwitch)
 	adm.POST("/settings/scan-archive", s.archiveLibrary)
 	adm.PUT("/settings/llm", s.putLLM)
-	adm.DELETE("/settings/llm", s.deleteLLM)
-	adm.POST("/settings/llm/test", s.testLLM)
+	adm.PUT("/settings/llm/default", s.putDefaultLLM)
+	adm.DELETE("/settings/llm/:id", s.deleteLLM)
+	adm.POST("/settings/llm/:id/test", s.testLLM)
 	if !s.cfg.Desktop {
 		adm.GET("/users", s.listUsers)
 		adm.POST("/users", s.createUser)
