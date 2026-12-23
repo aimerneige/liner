@@ -77,3 +77,30 @@ func TestOriginalStreamIsRelayedDirectly(t *testing.T) {
 		t.Fatalf("want one 206 request, got %d after %d requests", w.Code, n.Load())
 	}
 }
+
+// Navidrome guesses a cover's type from bytes that come from the music files.
+func TestCoversAreNoPages(t *testing.T) {
+	s, r := testServer(t)
+	r.GET("/cover/:id", s.coverArt)
+	for sent, want := range map[string]string{
+		"image/jpeg":               "image/jpeg",
+		"image/webp":               "image/webp",
+		"text/html; charset=utf-8": "application/octet-stream",
+		"image/svg+xml":            "application/octet-stream",
+		"IMAGE/SVG+XML; a=b":       "application/octet-stream",
+		"application/xhtml+xml":    "application/octet-stream",
+		"":                         "application/octet-stream",
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header()["Content-Type"] = []string{sent}
+			_, _ = w.Write([]byte("<html><script>alert(1)</script>"))
+		}))
+		s.sub = subsonic.New(srv.URL, 0)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", "/cover/a", nil))
+		if got := w.Header().Get("Content-Type"); w.Code != 200 || got != want {
+			t.Errorf("%q: %d %q, want %q", sent, w.Code, got, want)
+		}
+		srv.Close()
+	}
+}

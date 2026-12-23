@@ -228,12 +228,14 @@ func (s *Server) tagsImage(c *gin.Context) {
 		tagFail(c, err)
 		return
 	}
-	if len(b) == 0 {
+	mime := http.DetectContentType(b)
+	// what is in the file may be anything, such as a web page
+	if !strings.HasPrefix(mime, "image/") {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "no embedded picture", "code": "notFound"})
 		return
 	}
 	c.Header("Cache-Control", "private, max-age=60")
-	c.Data(200, http.DetectContentType(b), b)
+	c.Data(200, mime, b)
 }
 
 func (s *Server) tagsEncoding(c *gin.Context) {

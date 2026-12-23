@@ -2,6 +2,7 @@ package api
 
 import (
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -10,6 +11,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// mediaType is the type to relay a cover or song with. Navidrome guesses a
+// cover's from its bytes, which come from the music files: a page or an SVG
+// among them must not run as part of Liner when its address is opened.
+func mediaType(ct string) string {
+	t, _, err := mime.ParseMediaType(ct)
+	if err == nil && t != "image/svg+xml" {
+		if kind, _, _ := strings.Cut(t, "/"); kind == "image" || kind == "audio" || kind == "video" || t == "application/ogg" {
+			return ct
+		}
+	}
+	return "application/octet-stream"
+}
 
 // proxy relays a Navidrome binary endpoint, forwarding conditional and range
 // request headers and copying the relevant response headers back.
@@ -44,10 +58,14 @@ func (s *Server) proxy(c *gin.Context, endpoint string, params url.Values, cache
 	}
 
 	h := c.Writer.Header()
-	for _, k := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified", "Content-Disposition"} {
+	for _, k := range []string{"Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified", "Content-Disposition"} {
 		if v := res.Header.Get(k); v != "" {
 			h.Set(k, v)
 		}
+	}
+	// a 304 has no body, and its headers would replace those the browser kept
+	if res.StatusCode != http.StatusNotModified {
+		h.Set("Content-Type", mediaType(ct))
 	}
 	if cacheControl != "" {
 		h.Set("Cache-Control", cacheControl)

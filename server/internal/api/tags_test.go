@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/config"
+	"liner/internal/tagfile"
 )
 
 // tagLiner is a Liner with a music folder holding Album/01.flac, connected to
@@ -232,4 +233,23 @@ func equalTags(a, b any) bool {
 		}
 	}
 	return true
+}
+
+func TestTagImageIsAPicture(t *testing.T) {
+	_, root, music, _ := tagLiner(t)
+	lib, err := tagfile.New(music)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "/api/tags/image?path=Album/01.flac"
+	if _, err := lib.SetImage("Album/01.flac", pngBytes(8, 8)); err != nil {
+		t.Fatal(err)
+	}
+	if w := root.do("GET", path, nil); w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("picture: %d %v", w.Code, w.Header())
+	}
+	if _, err := lib.SetImage("Album/01.flac", []byte("<html><script>alert(1)</script>")); err != nil {
+		t.Fatal(err)
+	}
+	root.want(404, "GET", path, nil)
 }
