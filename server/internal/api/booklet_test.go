@@ -64,6 +64,19 @@ func TestBookletPages(t *testing.T) {
 		t.Errorf("left behind: %v", left)
 	}
 
+	// an id is a number, never SQL
+	for _, id := range []string{"1=1", "1%20OR%201=1", "1=1;DELETE%20FROM%20booklet_pages;--", "x"} {
+		for _, method := range []string{"PATCH", "DELETE"} {
+			if w := doForm(r, method, "/booklet/"+id, map[string]string{"text": "x"}); w.Code != 400 {
+				t.Errorf("%s %s: %d %s", method, id, w.Code, w.Body)
+			}
+		}
+	}
+	pages(do(r, "DELETE", "/booklet/9999", ""), 404)
+	if got := s.bookletViews("a"); len(got) != 4 {
+		t.Fatalf("left: %+v", got)
+	}
+
 	// deleting a page deletes its picture
 	ps = pages(postImage(r, "/albums/a/booklet", 40, 20), 201)
 	ps = pages(do(r, "DELETE", fmt.Sprintf("/booklet/%d", ps[4].ID), ""), 200)

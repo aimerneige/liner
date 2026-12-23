@@ -444,10 +444,24 @@ func (s *Server) createPage(c *gin.Context, albumID string, extraID uint) {
 	c.JSON(201, s.pagesOf(albumID, extraID))
 }
 
-func (s *Server) updateBookletPage(c *gin.Context) {
-	var page store.BookletPage
-	if err := s.db.First(&page, c.Param("pageId")).Error; err != nil {
+// bookletPage finds the page the request names, or answers it. The id is parsed
+// first: GORM takes a condition that is no number for SQL.
+func (s *Server) bookletPage(c *gin.Context) (page store.BookletPage, ok bool) {
+	id, err := strconv.ParseUint(c.Param("pageId"), 10, 64)
+	if err != nil {
+		bad(c, "bad id")
+		return page, false
+	}
+	if err := s.db.First(&page, "id = ?", id).Error; err != nil {
 		fail(c, err)
+		return page, false
+	}
+	return page, true
+}
+
+func (s *Server) updateBookletPage(c *gin.Context) {
+	page, ok := s.bookletPage(c)
+	if !ok {
 		return
 	}
 	if v, ok := c.GetPostForm("title"); ok {
@@ -490,9 +504,8 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 }
 
 func (s *Server) deleteBookletPage(c *gin.Context) {
-	var page store.BookletPage
-	if err := s.db.First(&page, c.Param("pageId")).Error; err != nil {
-		fail(c, err)
+	page, ok := s.bookletPage(c)
+	if !ok {
 		return
 	}
 	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
