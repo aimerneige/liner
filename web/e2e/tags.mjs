@@ -257,8 +257,8 @@ await step('edit page entry', async () => {
   const album = albums.find((a) => a.name === '范特西')
   assert.ok(album, '范特西 is in the library')
   await desk.goto(base + '/album/' + encodeURIComponent(album.id))
-  // the album's own page keeps only the way to the edit page
-  await expect(desk.locator('.album-tools button')).toHaveCount(2)
+  // the album's own page leads to the edit page and has nothing on music files itself
+  await expect(desk.locator('.album-tools button')).toHaveText(['歌词', '纸品管理', '编辑'])
   await expect(desk.locator('.album-tools a')).toHaveCount(0)
   await shot('album-page', desk)
   await desk.locator('.album-tools button', { hasText: '编辑' }).click()
