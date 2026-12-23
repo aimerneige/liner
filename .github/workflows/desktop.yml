@@ -130,4 +130,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" files/* --draft --generate-notes
+        # v1.2.3-alpha.1 is a pre-release
+        run: gh release create "$TAG" files/* --draft --generate-notes ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
