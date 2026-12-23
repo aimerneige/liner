@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
@@ -111,6 +112,41 @@ func (s *Server) applySongTitles(songs []SongView, ids []string) {
 			}
 		}
 	}
+}
+
+func hasCJK(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool {
+		return unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Han)
+	})
+}
+
+// lyricTitles are the titles to look a song's lyrics up by, best first. Lyric
+// databases mostly list songs under their native title, so one given in Liner
+// goes before a file title in Latin letters. The choice is that of nativeTitle
+// in web/src/lib/songTitles.ts.
+func (s *Server) lyricTitles(ctx context.Context, so subsonic.Song) []string {
+	if hasCJK(so.Title) {
+		return []string{so.Title}
+	}
+	var rows []store.SongName
+	s.db.WithContext(ctx).Select("lang", "title").Where("song_id = ?", so.ID).Order("lang").Find(&rows)
+	native, best := "", 3
+	for _, n := range rows {
+		rank := 2
+		switch n.Lang {
+		case "ja":
+			rank = 0
+		case "ko":
+			rank = 1
+		}
+		if rank < best && hasCJK(n.Title) {
+			native, best = n.Title, rank
+		}
+	}
+	if native == "" {
+		return []string{so.Title}
+	}
+	return []string{native, so.Title}
 }
 
 // Navidrome can only search original tags. Include matching local titles, in

@@ -477,25 +477,33 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 			return r
 		}
 	}
-	res := s.lyrics.Search(ctx, lyrics.Query{Title: so.Title, Artist: so.Artist, Album: so.Album, Duration: float64(so.Duration)})
-	for _, cand := range res.Candidates {
-		if cand.Score < minAutoScore {
-			break
+	errs := map[string]string{}
+	found := false
+	for _, title := range s.lyricTitles(ctx, so) {
+		res := s.lyrics.Search(ctx, lyrics.Query{Title: title, Artist: so.Artist, Album: so.Album, Duration: float64(so.Duration)})
+		found = found || len(res.Candidates) > 0
+		for k, v := range res.Errors {
+			errs[k] = v
 		}
-		if cand.Synced == "" && cand.Plain == "" && !cand.Instrumental {
-			continue
-		}
-		if _, err := s.saveLyric(so.ID, user, candidateInput(cand)); err != nil {
-			r.Status, r.Error = "error", err.Error()
+		for _, cand := range res.Candidates {
+			if cand.Score < minAutoScore {
+				break
+			}
+			if cand.Synced == "" && cand.Plain == "" && !cand.Instrumental {
+				continue
+			}
+			if _, err := s.saveLyric(so.ID, user, candidateInput(cand)); err != nil {
+				r.Status, r.Error = "error", err.Error()
+				return r
+			}
+			r.Status, r.Source, r.Score = "saved", cand.Provider, cand.Score
 			return r
 		}
-		r.Status, r.Source, r.Score = "saved", cand.Provider, cand.Score
-		return r
 	}
 	r.Status = "nomatch"
-	if len(res.Candidates) == 0 && len(res.Errors) > 0 {
+	if !found && len(errs) > 0 {
 		r.Status = "error"
-		for k, v := range res.Errors {
+		for k, v := range errs {
 			r.Error = k + ": " + v
 		}
 	}

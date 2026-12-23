@@ -106,3 +106,49 @@ func TestSearchAndAutoAlbumAnnotations(t *testing.T) {
 	s.db.Create(&store.SongMark{SongID: "karaoke", Kind: store.SongKindAccompaniment})
 	auto("/songs/karaoke/auto?overwrite=true", "skipped")
 }
+
+func TestAutoLyricsUsesNativeTitle(t *testing.T) {
+	s, r := testServer(t)
+	s.lyrics.SetNetEase(false)
+	r.POST("/songs/:id/auto", s.autoLyrics)
+	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"`+id+`","title":"Hana no Tou","artist":"Artist","duration":180}}}`)
+	}))
+	defer nd.Close()
+	s.sub = subsonic.New(nd.URL, 0)
+	transport := http.DefaultTransport
+	defer func() { http.DefaultTransport = transport }()
+	listed := ""
+	var asked []string
+	http.DefaultTransport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Path != "/api/search" {
+			return transport.RoundTrip(req)
+		}
+		data := `[]`
+		if title := req.URL.Query().Get("track_name"); title != "" {
+			asked = append(asked, title)
+			if title == listed {
+				data = `[{"id":1,"trackName":"` + title + `","artistName":"Artist","duration":180,"syncedLyrics":"[00:01.00]one"}]`
+			}
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
+	})
+	for _, id := range []string{"native", "file"} {
+		s.db.Create(&[]store.SongName{
+			{SongID: id, Lang: "en", Title: "Tower of Flower", Main: true},
+			{SongID: id, Lang: "ja", Title: "花の塔 " + id},
+			{SongID: id, Lang: "zh-CN", Title: "花之塔"},
+		})
+	}
+	for _, c := range []struct{ id, listed, asked string }{
+		{"native", "花の塔 native", "花の塔 native"},
+		{"file", "Hana no Tou", "花の塔 file|Hana no Tou"}, // falls back to the file's
+	} {
+		listed, asked = c.listed, nil
+		w := do(r, "POST", "/songs/"+c.id+"/auto", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"status":"saved"`) || strings.Join(asked, "|") != c.asked {
+			t.Errorf("%s: %d %s, asked for %q", c.id, w.Code, w.Body, asked)
+		}
+	}
+}

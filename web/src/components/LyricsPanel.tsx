@@ -11,6 +11,7 @@ import { lyricOffset } from '../lyrics/load'
 import { translationKey, UNKNOWN_LANG } from '../lyrics/langs'
 import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
+import { nativeTitle } from '../lib/songTitles'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import './lyricspanel.css'
@@ -245,7 +246,7 @@ function candidatePayload(c: LyricsCandidate): LyricsInput & Pick<LyricsPayload,
 /** Lyrics found online; onPeek previews one on the stage, for the playing song only. */
 export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: LyricsPayload) => void; onPeek?: (p: Peek) => void }) {
   const t = useT()
-  const [q, setQ] = useState({ title: song.originalTitle ?? song.title, artist: song.artist, album: song.album })
+  const [q, setQ] = useState({ title: nativeTitle(song), artist: song.artist, album: song.album })
   const [results, setResults] = useState<LyricsCandidate[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>()
   const [loading, setLoading] = useState(false)
