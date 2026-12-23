@@ -80,12 +80,12 @@
   height: 92%;
   transition: transform 0.6s var(--spring);
 }
-.acard-art:hover .acard-disc,
-.acard-art:focus-visible .acard-disc {
+.acard .acard-art:hover .acard-disc,
+.acard .acard-art:focus-visible .acard-disc {
   transform: translateX(22%) rotate(70deg);
 }
-.acard-art:hover .acard-cover,
-.acard-art:focus-visible .acard-cover {
+.acard .acard-art:hover .acard-cover,
+.acard .acard-art:focus-visible .acard-cover {
   transform: translateX(-6%) translateY(-3px);
   box-shadow: 0 24px 40px -16px rgb(var(--shadow) / 0.9);
 }
