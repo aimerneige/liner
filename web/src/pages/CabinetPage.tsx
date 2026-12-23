@@ -2,9 +2,11 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeftRight, Check, ListChecks, Package, Search, SeparatorVertical } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, type Album } from '../api/client'
+import { api, DISPLAY_COPY, sized, type Album } from '../api/client'
 import { BoxEditor } from '../components/BoxEditor'
+import { BOX_HEIGHT_MM, boxWidthMm } from '../components/BoxPrint'
 import { BoxViewer } from '../components/BoxViewer'
+import { confirmDialog } from '../components/ConfirmDialog'
 import { DividerEditor } from '../components/DividerEditor'
 import {
   albumEntry, albumsOf, changeBox, dividerEntry, mergeLayout, moveEntry, ofFormat, packBox, selectAlbum, sortAlbums, toBoxes, toItems,
@@ -12,9 +14,11 @@ import {
 } from '../lib/shelf'
 import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
+import { useCropper } from '../components/useCropper'
 import { useT } from '../i18n'
 import { useKeepScroll } from '../lib/keepScroll'
 import { useFlip } from '../lib/motion'
+import { readArtwork } from '../packaging/readArtwork'
 import { toast, useUI } from '../store/ui'
 import { Select } from '../components/Select'
 
@@ -174,6 +178,42 @@ export default function CabinetPage() {
   }
   useEffect(() => () => pending.current?.(), [])
 
+  /** As commit, but asks first when a box goes that has a picture of its own: the picture goes with it. */
+  const commitBoxes = async (next: ShelfEntry[], later = false) => {
+    const gone = entries.find((e): e is BoxEntry => e.kind === 'box' && !!e.image && !next.some((n) => n.id === e.id))
+    if (gone && !await confirmDialog(t('library.cabinet.boxPictureLost', { name: gone.name || t('library.cabinet.box') }), { danger: true })) return false
+    commit(next, later)
+    return true
+  }
+  const [crop, cropper] = useCropper()
+  const [printing, setPrinting] = useState(false)
+  const changePicture = async (box: BoxEntry, from: File | boolean) => {
+    setPrinting(true)
+    try {
+      let printed: { image?: string; original?: string } = {}
+      if (from) {
+        const file = from === true ? undefined : from
+        const chosen = await crop({
+          source: file ? await readArtwork(file) : sized(box.original, DISPLAY_COPY)!,
+          name: file?.name ?? box.name,
+          aspect: boxWidthMm(box.albums) / BOX_HEIGHT_MM,
+        })
+        if (!chosen) return
+        // the server has to know the box first
+        pending.current?.()
+        await saveQueue.current
+        printed = await api.setBoxPicture(box.id, chosen.cut, file)
+      } else await api.deleteBoxPicture(box.id)
+      const next = (memo.entries ?? []).map((e) => (e.kind === 'box' && e.id === box.id ? { ...e, image: printed.image, original: printed.original } : e))
+      memo.entries = next
+      setEntries(next)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setPrinting(false)
+    }
+  }
+
   const select = useCallback((id: string, shift: boolean) => {
     setSelection((current) => selectAlbum(entries.filter((e) => e.kind !== 'divider'), current, id, shift))
   }, [entries])
@@ -185,10 +225,9 @@ export default function CabinetPage() {
   }
   const toggleFlat = (id: string) =>
     commit(entries.map((e) => (e.kind === 'album' && e.id === id ? albumEntry({ ...e.album, shelfFlat: !e.album.shelfFlat }) : e)))
-  const pack = () => {
+  const pack = async () => {
     const packed = selection && packBox(entries, selection.ids)
-    if (!packed) return
-    commit(packed.entries)
+    if (!packed || !await commitBoxes(packed.entries)) return
     setSelection(undefined)
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(packed.id)}"]`)
@@ -285,7 +324,7 @@ export default function CabinetPage() {
               {t('library.cabinet.batchMove')}
             </button>
             {selection && (
-              <button className="btn" onClick={pack} disabled={selection.ids.size < 2} title={t('library.cabinet.boxPackHint')}>
+              <button className="btn" onClick={() => void pack()} disabled={selection.ids.size < 2} title={t('library.cabinet.boxPackHint')}>
                 <Package size={15} />
                 {t('library.cabinet.boxPack')}
               </button>
@@ -365,10 +404,13 @@ export default function CabinetPage() {
           key={editing.id}
           box={editingBox}
           from={editing.from}
-          onChange={(patch) => commit(changeBox(entries, editing.id, patch), patch.name !== undefined)}
+          onChange={(patch) => void commitBoxes(changeBox(entries, editing.id, patch), patch.name !== undefined)}
+          onPicture={(from) => void changePicture(editingBox, from)}
+          busy={printing}
           onClose={() => setEditing(null)}
         />
       )}
+      {cropper}
       {!loading && !shown.some((e) => e.kind !== 'divider') && (
         <div className="empty">{albums.length ? t('library.cabinet.emptyFiltered') : t('library.empty')}</div>
       )}

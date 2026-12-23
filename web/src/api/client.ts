@@ -310,6 +310,10 @@ export interface ShelfBox {
   name: string
   /** the album in it whose cover is printed on the box; absent = the first */
   cover?: string
+  /** a picture of its own, printed on the box instead of a cover; not saved with the shelf */
+  image?: string
+  /** the scan `image` is cut from */
+  original?: string
   /** in their order in the box; may name albums Navidrome does not have at the moment */
   albums: string[]
 }
@@ -1239,6 +1243,14 @@ export const api = {
   shelf: () => request<{ dividers: ShelfDivider[]; boxes: ShelfBox[] }>('GET', '/shelf'),
   /** the albums of a box are items too, next to each other */
   saveShelf: (items: ShelfItem[], boxes: ShelfBox[]) => request<void>('PUT', '/shelf/order', { items, boxes }),
+  /** prints a part of a scan on a box set; without a file, another part of the one it has */
+  setBoxPicture: (id: string, cut: PictureCut, file?: File) => {
+    const f = new FormData()
+    f.set('cut', JSON.stringify(cut))
+    if (file) f.set('file', file)
+    return request<{ image: string; original: string }>('PUT', `/shelf/boxes/${encodeURIComponent(id)}/picture`, f)
+  },
+  deleteBoxPicture: (id: string) => request<void>('DELETE', `/shelf/boxes/${encodeURIComponent(id)}/picture`),
   reorderBooklet: (albumId: string, ids: number[]) =>
     request<{ booklet: BookletPage[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/booklet/order`, { ids }),
   addExtra: (albumId: string, x: Partial<Omit<Extra, 'id' | 'pages'>>) =>

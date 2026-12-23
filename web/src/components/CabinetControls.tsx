@@ -153,7 +153,7 @@ export function ShelfLens({ root, albums, boxes }: { root: Root; albums: Album[]
   }, [root, albums, boxes])
   if (!peek) return null
   const { album, box, left, top, thickness } = peek
-  const src = sized(printedCover(album), 180)
+  const src = sized(box?.image ?? printedCover(album), 180)
   return createPortal(
     <div className={'cab-lens' + (boxes ? '' : ' boxed')} aria-hidden="true" style={{ left, top }}>
       {src && <img key={src} src={src} alt="" />}

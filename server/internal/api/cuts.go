@@ -12,6 +12,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"math"
+	"mime/multipart"
 	"net/http"
 	"strconv"
 
@@ -337,6 +338,28 @@ func (s *Server) listOriginals(c *gin.Context) {
 	c.JSON(200, gin.H{"originals": list})
 }
 
+// readOriginal is the scan a form brings, as an original. False when it is
+// answered already.
+func (s *Server) readOriginal(c *gin.Context, fh *multipart.FileHeader) (a *store.Asset, data []byte, ok bool) {
+	a, data, err := s.readImage(fh)
+	if err != nil {
+		bad(c, err.Error())
+		return nil, nil, false
+	}
+	if int64(a.Width)*int64(a.Height) > maxPicturePixels {
+		c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"error": errTooLarge.Error(), "code": "pictureTooLarge"})
+		return nil, nil, false
+	}
+	a.Kind, a.Name = store.KindOriginal, c.PostForm("name")
+	if a.Name == "" {
+		a.Name = fh.Filename
+	}
+	if name := []rune(a.Name); len(name) > 200 {
+		a.Name = string(name[:200])
+	}
+	return a, data, true
+}
+
 // uploadOriginal keeps a scan as it is. The same picture uploaded again is the
 // one that is there already.
 func (s *Server) uploadOriginal(c *gin.Context) {
@@ -345,22 +368,11 @@ func (s *Server) uploadOriginal(c *gin.Context) {
 		bad(c, "file required")
 		return
 	}
-	a, data, err := s.readImage(fh)
-	if err != nil {
-		bad(c, err.Error())
+	a, data, ok := s.readOriginal(c, fh)
+	if !ok {
 		return
 	}
-	if int64(a.Width)*int64(a.Height) > maxPicturePixels {
-		c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, gin.H{"error": errTooLarge.Error(), "code": "pictureTooLarge"})
-		return
-	}
-	a.AlbumID, a.Kind, a.Name = c.Param("id"), store.KindOriginal, c.PostForm("name")
-	if a.Name == "" {
-		a.Name = fh.Filename
-	}
-	if name := []rune(a.Name); len(name) > 200 {
-		a.Name = string(name[:200])
-	}
+	a.AlbumID = c.Param("id")
 	err = s.assetTransaction(a, data, func(tx *assetTx) error {
 		var same store.Asset
 		q := tx.Where("album_id = ? AND kind = ? AND sha256 = ?", a.AlbumID, store.KindOriginal, a.SHA256).Limit(1).Find(&same)

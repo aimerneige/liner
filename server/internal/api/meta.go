@@ -183,7 +183,12 @@ func (s *Server) getShelf(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"dividers": dividers, "boxes": boxes})
+	views, err := s.boxViews(boxes)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"dividers": dividers, "boxes": views})
 }
 
 // putShelfOrder arranges the cabinet: items in order get positions 0..n-1;
@@ -241,7 +246,7 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 		}
 	}
 	user := session(c).Username
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.assetTransaction(nil, nil, func(tx *assetTx) error {
 		for i, it := range body.Items {
 			if it.Album == "" {
 				continue
@@ -256,7 +261,11 @@ func (s *Server) putShelfOrder(c *gin.Context) {
 			}
 		}
 		if body.Boxes != nil {
-			if err := store.ReplaceShelfBoxes(tx, *body.Boxes, seen, user); err != nil {
+			gone, err := store.ReplaceShelfBoxes(tx.DB, *body.Boxes, seen, user)
+			if err != nil {
+				return err
+			}
+			if err := tx.deleteBoxPictures(gone...); err != nil {
 				return err
 			}
 		}

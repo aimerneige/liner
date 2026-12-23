@@ -148,7 +148,9 @@
 .bx-list i { font-size: 12px; line-height: 17px; color: var(--text-3) }
 
 /* its card while arranging */
-.divider-editor.bx-editor { grid-template-rows: auto auto minmax(0, 1fr) auto; padding: 14px; overflow: hidden }
+.divider-editor.bx-editor { grid-template-rows: auto auto auto minmax(0, 1fr) auto; padding: 14px; overflow: hidden }
+.bx-picture { display: flex; align-items: center; gap: 6px }
+.bx-picture img { flex: none; max-width: 84px; height: 56px; margin-inline-end: 4px; border-radius: 3px; object-fit: contain }
 .bx-editor p { margin: 0; font-size: 12px; line-height: 1.5 }
 .bx-editor ol { display: grid; gap: 2px; min-height: 0; margin: 0 -6px; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none }
 .bx-editor li { display: flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: 8px }
@@ -156,6 +158,7 @@
 .bx-editor li > span { flex: 1; min-width: 0; margin-inline: 8px 4px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere }
 .bx-thumb { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 4px; background: var(--panel-2); color: var(--text-3); overflow: hidden; cursor: pointer }
 .bx-thumb img { width: 100%; height: 100%; object-fit: cover }
+.bx-thumb:disabled { cursor: default }
 .bx-thumb[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px }
 
 @media (prefers-reduced-motion: reduce) {

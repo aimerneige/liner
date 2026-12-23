@@ -7,12 +7,17 @@ export const hasCaseColor = (album: Album) => !!(album.color || album.packaging?
 
 /** Reads the case colour and its ink from the cover, and remembers them; null without a readable cover. */
 export async function sampleCaseColor(album: Album): Promise<{ color: string; ink: string } | null> {
-  if (!album.coverUrl) return null
+  const c = await samplePicture(album.coverUrl)
+  if (c) setSpineColor(album.id, [c.color, c.ink])
+  return c
+}
+
+/** A colour that goes with a picture, and an ink for it; null when it cannot be read. */
+export async function samplePicture(url: string | undefined): Promise<{ color: string; ink: string } | null> {
+  if (!url) return null
   try {
-    const p = await extractPalette(sized(album.coverUrl, 64)!)
-    const pair: [string, string] = [mix(p.dominant, '#000000', 0.12), p.isDark ? mix(p.light, '#ffffff', 0.4) : '#15131a']
-    setSpineColor(album.id, pair)
-    return { color: pair[0], ink: pair[1] }
+    const p = await extractPalette(sized(url, 64)!)
+    return { color: mix(p.dominant, '#000000', 0.12), ink: p.isDark ? mix(p.light, '#ffffff', 0.4) : '#15131a' }
   } catch {
     return null
   }

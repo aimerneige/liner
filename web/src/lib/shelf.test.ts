@@ -92,6 +92,15 @@ describe('moving a selection', () => {
 })
 
 describe('box sets', () => {
+  it('keeps the picture of a box, and leaves saving it to the server', () => {
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => album(id))
+    const printed = { id: '§x', name: 'X', image: '/api/assets/2', original: '/api/assets/1', albums: ['c', 'd'] }
+    const entries = mergeLayout([a, b, c, d], [], [{ id: '§y', name: 'Y', albums: ['a', 'b'] }, printed])
+    expect(entries[1]).toMatchObject({ id: '§x', image: '/api/assets/2', original: '/api/assets/1' })
+    expect(toBoxes(entries)[1]).toEqual({ id: '§x', name: 'X', cover: undefined, albums: ['c', 'd'] })
+    // of two boxes put into one, the one with a picture stays
+    expect(packBox(entries, new Set(['§y', '§x']))!.entries).toMatchObject([{ id: '§x', image: '/api/assets/2', albums: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] }])
+  })
   const divider = { id: 1, pos: 4, label: 'x', newShelf: false }
   const albums = [album('a', 0), album('b', 1), album('c', 2), album('d', 3), album('e', 5)]
   const box = { id: 'box', name: 'Set', cover: 'c', albums: ['c', 'gone', 'b', 'd'] }

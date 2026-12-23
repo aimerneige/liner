@@ -1,9 +1,9 @@
 // Box sets in the cabinet: packing albums into one, its card, the box after a
-// reload, taking a case out of it and playing it, moving, filtering and taking
-// the box apart. Leaves the cabinet arranged but without a box.
+// reload, taking a case out of it and playing it, printing a picture on it,
+// moving, filtering and taking the box apart. Leaves the cabinet arranged but without a box.
 //   LINER_PASS=... node e2e/boxset.mjs out/   (see lib.mjs)
 import { strict as assert } from 'node:assert'
-import { base, login, start } from './lib.mjs'
+import { base, confirmYes, login, start } from './lib.mjs'
 
 const { page, shot, step, finish } = await start()
 await login(page)
@@ -78,6 +78,69 @@ await step('open', async () => {
   await page.keyboard.press('Escape')
   await page.waitForSelector('.bx', { state: 'detached' })
 })
+await step('picture', async () => {
+  // gold stars on navy, twice as wide as what fits on the box
+  const print = Buffer.from(await page.evaluate(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 1600, height: 1200 })
+    const g = c.getContext('2d')
+    g.fillStyle = '#14224d'
+    g.fillRect(0, 0, 1600, 1200)
+    g.strokeStyle = g.fillStyle = '#e4b95a'
+    g.lineWidth = 10
+    g.textAlign = 'center'
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 7; y++) {
+      g.font = `${(x + y) % 2 ? 60 : 110}px serif`
+      g.fillText('★', 80 + x * 180, 130 + y * 180)
+    }
+    g.strokeRect(20, 20, 1560, 1160)
+    return c.toDataURL('image/png').split(',')[1]
+  }), 'base64')
+  const stored = async () => (await get('/api/shelf')).boxes[0]
+  const [w, h] = await page.$eval(`[data-spine="${box.id}"]`, (e) => [e.offsetWidth, e.offsetHeight])
+  await arrange(async () => {
+    await page.click(`[data-spine="${box.id}"]`)
+    await page.locator('.bx-picture input').setInputFiles({ name: 'box.png', mimeType: 'image/png', buffer: print })
+    await page.waitForSelector('.crop-apply:enabled')
+    await page.waitForTimeout(400)
+    await shot('05-crop')
+    const frame = await page.locator('.reactEasyCrop_CropArea').boundingBox()
+    assert.ok(Math.abs(frame.width / frame.height - w / h) < 0.03, `the frame has the shape of the box: ${frame.width}x${frame.height} for ${w}x${h}`)
+    await page.click('.crop-apply')
+    await page.waitForSelector('.bx-picture img')
+    await page.waitForTimeout(600)
+    await shot('06-picture')
+    const first = await stored()
+    assert.ok(first.image && first.original)
+    assert.ok(await page.locator('.bx-thumb').first().isDisabled(), 'no cover to choose while it has a picture')
+    // another part of the same scan
+    await page.click('.bx-picture button[aria-label="重新裁切图案"]')
+    await page.waitForSelector('.crop-apply:enabled')
+    await page.waitForTimeout(400)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.cropper', { state: 'detached' })
+    assert.equal(await page.locator('.bx-editor').count(), 1, 'the card is still there')
+    await page.click('.bx-picture button[aria-label="重新裁切图案"]')
+    await page.waitForSelector('.crop-apply:enabled')
+    await page.waitForTimeout(400)
+    await page.click('.crop-apply')
+    await page.waitForFunction((url) => !document.querySelector('.bx-picture img').src.includes(url + '?'), first.image)
+    const again = await stored()
+    assert.equal(again.original, first.original)
+    await page.keyboard.press('Escape')
+  })
+  await cabinet()
+  box = await stored()
+  assert.ok((await page.getAttribute(`[data-spine="${box.id}"] img`, 'src')).startsWith(box.image + '?size='))
+  await shot('07-shelf')
+  await page.click(`[data-spine="${box.id}"]`)
+  await page.waitForTimeout(380)
+  await shot('08-lid')
+  await page.waitForSelector('.bx-box.open')
+  await page.waitForTimeout(1000)
+  await shot('09-open')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.bx', { state: 'detached' })
+})
 await step('album-page', async () => {
   await cabinet('?open=' + encodeURIComponent(book))
   await page.waitForSelector(case_ + ' .cv-tracks .cv-name')
@@ -90,7 +153,7 @@ await step('album-page', async () => {
   await page.click('.pb-art')
   await page.waitForFunction(() => !document.querySelector('.cv'))
   await page.waitForTimeout(600)
-  await shot('05-lyrics')
+  await shot('10-lyrics')
   await page.keyboard.press('Escape')
 })
 await step('move-and-filter', async () => {
@@ -123,13 +186,23 @@ await step('unpack', async () => {
   const before = await spines()
   await arrange(async () => {
     await page.click(`[data-spine="${box.id}"]`)
+    // its picture goes with it, so that is asked first
     await page.click('.bx-editor button:has-text("拆掉套装盒")')
+    await page.waitForSelector('.confirm-modal')
+    await page.waitForTimeout(400)
+    await shot('11-ask')
+    await page.click('.confirm-actions .btn >> nth=0')
+    await page.waitForSelector('.confirm-modal', { state: 'detached' })
+    assert.equal((await get('/api/shelf')).boxes.length, 1, 'not taken apart after all')
+    await page.click('.bx-editor button:has-text("拆掉套装盒")')
+    await confirmYes(page)
     await page.waitForSelector('.bx-editor', { state: 'detached' })
     await page.waitForTimeout(500)
   })
   const at = before.indexOf(box.id)
   assert.deepEqual(await spines(), [...before.slice(0, at), ...box.albums, ...before.slice(at + 1)])
   assert.deepEqual((await get('/api/shelf')).boxes, [])
-  await shot('06-unpacked')
+  assert.equal((await page.request.get(base + box.image + '?size=256')).status(), 404, 'its picture is gone too')
+  await shot('12-unpacked')
 })
 await finish()

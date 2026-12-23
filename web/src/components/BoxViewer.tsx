@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from 'react-dom'
 import { printedCover, sized, type Album } from '../api/client'
 import { useT } from '../i18n'
+import { samplePicture } from '../lib/caseColor'
 import { fmtLong } from '../lib/format'
 import { reducedMotion } from '../lib/motion'
 import type { BoxEntry } from '../lib/shelf'
@@ -60,7 +61,15 @@ export function BoxViewer({ box, from, findSlot, pull, taken, onTake, onClosed }
   const [closing, setClosing] = useState(false)
   const nowAlbum = usePlayer((s) => s.queue[s.index]?.albumId)
   const artist = boxArtist(box)
-  const color = caseColors(boxCover(box)).color
+  // the board goes with what is printed on it
+  const [color, setColor] = useState(() => caseColors(boxCover(box)).color)
+  useEffect(() => {
+    let alive = true
+    void samplePicture(box.image).then((c) => alive && c && setColor(c.color))
+    return () => {
+      alive = false
+    }
+  }, [box.image])
 
   useLayoutEffect(() => {
     const prior = document.activeElement

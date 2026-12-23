@@ -3,6 +3,7 @@ package store
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 
 	"gorm.io/gorm"
@@ -18,8 +19,11 @@ type ShelfBox struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	// Cover is the album in it whose cover is printed on the box; empty = the first.
-	Cover  string   `json:"cover,omitempty"`
-	Albums []string `json:"albums"`
+	Cover string `json:"cover,omitempty"`
+	// Picture is the box's own print, an Asset of kind KindBox, shown instead of
+	// a cover; 0 = none. Only SetBoxPicture changes it.
+	Picture uint     `json:"picture,omitempty"`
+	Albums  []string `json:"albums"`
 }
 
 // ShelfBoxes returns the box sets, in no particular order.
@@ -48,28 +52,30 @@ var ErrBoxes = errors.New("a box needs an id of its own and albums on the shelf 
 
 // ReplaceShelfBoxes saves the box sets of a cabinet that holds the albums in
 // placed. Navidrome may have lost some albums for now, so whoever arranges the
-// cabinet does not see them: those stay in their box.
-func ReplaceShelfBoxes(tx *gorm.DB, boxes []ShelfBox, placed map[string]bool, by string) error {
+// cabinet does not see them: those stay in their box. A box keeps its picture;
+// returned are those of boxes that are gone, for the caller to delete.
+func ReplaceShelfBoxes(tx *gorm.DB, boxes []ShelfBox, placed map[string]bool, by string) ([]uint, error) {
 	next := make([]ShelfBox, 0, len(boxes))
 	at, boxed := map[string]int{}, map[string]bool{}
 	for _, b := range boxes {
 		if _, twice := at[b.ID]; twice || b.ID == "" || len(b.ID) > 64 || len(b.Albums) == 0 {
-			return ErrBoxes
+			return nil, ErrBoxes
 		}
 		for _, id := range b.Albums {
 			if !placed[id] || boxed[id] {
-				return ErrBoxes
+				return nil, ErrBoxes
 			}
 			boxed[id] = true
 		}
 		at[b.ID] = len(next)
-		b.Albums = slices.Clone(b.Albums)
+		b.Albums, b.Picture = slices.Clone(b.Albums), 0
 		next = append(next, b)
 	}
 	old, err := ShelfBoxes(tx)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var dropped []uint
 	for _, b := range old {
 		var lost []string
 		for _, id := range b.Albums {
@@ -78,9 +84,11 @@ func ReplaceShelfBoxes(tx *gorm.DB, boxes []ShelfBox, placed map[string]bool, by
 			}
 		}
 		if i, ok := at[b.ID]; ok {
-			next[i].Albums = append(next[i].Albums, lost...)
+			next[i].Albums, next[i].Picture = append(next[i].Albums, lost...), b.Picture
 		} else if len(lost) > 0 && len(lost) == len(b.Albums) {
 			next = append(next, b) // none of it was to be seen, so nobody took it apart
+		} else if b.Picture != 0 {
+			dropped = append(dropped, b.Picture)
 		}
 	}
 	for i, b := range next {
@@ -88,7 +96,21 @@ func ReplaceShelfBoxes(tx *gorm.DB, boxes []ShelfBox, placed map[string]bool, by
 			next[i].Cover = ""
 		}
 	}
-	return saveShelfBoxes(tx, next, by)
+	return dropped, saveShelfBoxes(tx, next, by)
+}
+
+// SetBoxPicture gives a box its own print (0 = none) and returns the one it had.
+func SetBoxPicture(tx *gorm.DB, id string, picture uint, by string) (old uint, err error) {
+	boxes, err := ShelfBoxes(tx)
+	if err != nil {
+		return 0, err
+	}
+	i := slices.IndexFunc(boxes, func(b ShelfBox) bool { return b.ID == id })
+	if i < 0 {
+		return 0, fmt.Errorf("box set: %w", gorm.ErrRecordNotFound)
+	}
+	old, boxes[i].Picture = boxes[i].Picture, picture
+	return old, saveShelfBoxes(tx, boxes, by)
 }
 
 // renameInBoxes puts an album that has a new id back into its box and says

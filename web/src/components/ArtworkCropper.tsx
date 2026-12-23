@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import Cropper, { type Area, type Size } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { useT } from '../i18n'
-import { cropArtwork, getRotatedSize } from '../packaging/cropArtwork'
+import { cropArtwork, getRotatedSize, reduceRatio } from '../packaging/cropArtwork'
 import { LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from '../packaging/disc'
 import type { PictureCut } from '../packaging/pictureCut'
 import { PreciseRange } from './PreciseRange'
@@ -15,6 +15,8 @@ export interface CropRequest {
   name: string
   /** a disc label: shows the disc's rim and centre hole */
   round?: boolean
+  /** width by height of what it is printed on; a square without */
+  aspect?: number
 }
 
 export interface SquareCrop {
@@ -27,8 +29,8 @@ export interface SquareCrop {
 const MAX_ZOOM = 12
 const SQUARE = { width: 1, height: 1 }
 
-/** Square pictures (disc labels, avatars, artists): move and zoom. Printed sheets go to SheetCutter. */
-export function ArtworkCropper({ source, name, round = false, onComplete }: CropRequest & { onComplete: (crop: SquareCrop | null) => void }) {
+/** Pictures of a fixed shape (disc labels, avatars, artists, box sets): move and zoom. Printed sheets go to SheetCutter. */
+export function ArtworkCropper({ source, name, round = false, aspect = 1, onComplete }: CropRequest & { onComplete: (crop: SquareCrop | null) => void }) {
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<HTMLImageElement | null>(null)
@@ -58,7 +60,7 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
     const box = getRotatedSize(img.naturalWidth, img.naturalHeight, rotation)
     onComplete({
       cut: { rotation, x: a.x / box.width, y: a.y / box.height, w: a.width / box.width, h: a.height / box.height },
-      picture: () => cropArtwork(img, a, SQUARE, rotation),
+      picture: () => cropArtwork(img, a, aspect === 1 ? SQUARE : reduceRatio(a.width, a.height), rotation),
     })
   }
 
@@ -91,7 +93,7 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
             crop={crop}
             zoom={zoom}
             rotation={rotation}
-            aspect={1}
+            aspect={aspect}
             minZoom={1}
             maxZoom={MAX_ZOOM}
             cropShape={round ? 'round' : 'rect'}

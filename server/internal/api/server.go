@@ -203,6 +203,8 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/extras/:extraId/pages", s.createExtraPage)
 	e.PUT("/extras/:extraId/pages/order", s.reorderExtraPages)
 	e.PUT("/shelf/order", s.putShelfOrder)
+	e.PUT("/shelf/boxes/:id/picture", s.putBoxPicture)
+	e.DELETE("/shelf/boxes/:id/picture", s.deleteBoxPicture)
 	e.PUT("/albums/:id/packaging", s.putPackaging)
 	e.POST("/albums/:id/photos", s.uploadAlbumPhoto)
 	e.PUT("/artists/:id/names", s.putArtistNames)

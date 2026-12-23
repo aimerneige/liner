@@ -101,6 +101,10 @@ func TestParseCut(t *testing.T) {
 }
 
 func postForm(r http.Handler, path string, file []byte, fields map[string]string) *httptest.ResponseRecorder {
+	return sendForm(r, "POST", path, file, fields)
+}
+
+func sendForm(r http.Handler, method, path string, file []byte, fields map[string]string) *httptest.ResponseRecorder {
 	var body bytes.Buffer
 	m := multipart.NewWriter(&body)
 	for k, v := range fields {
@@ -111,7 +115,7 @@ func postForm(r http.Handler, path string, file []byte, fields map[string]string
 		_, _ = w.Write(file)
 	}
 	m.Close()
-	req := httptest.NewRequest("POST", path, &body)
+	req := httptest.NewRequest(method, path, &body)
 	req.Header.Set("Content-Type", m.FormDataContentType())
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)

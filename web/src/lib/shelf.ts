@@ -3,7 +3,7 @@ import type { Album, ShelfBox, ShelfDivider, ShelfItem } from '../api/client'
 /** One place in the cabinet: an album (standing, or flat when album.shelfFlat), a box set or a divider. */
 export type ShelfEntry =
   | { kind: 'album'; id: string; album: Album }
-  | { kind: 'box'; id: string; name: string; cover?: string; albums: Album[] }
+  | { kind: 'box'; id: string; name: string; cover?: string; image?: string; original?: string; albums: Album[] }
   | { kind: 'divider'; id: string; label: string; newShelf: boolean }
 
 export type BoxEntry = Extract<ShelfEntry, { kind: 'box' }>
@@ -67,7 +67,7 @@ export function mergeLayout(albums: Album[], dividers: ShelfDivider[], boxes: Sh
     if (!box) out.push(albumEntry(a))
     else if (!placed.has(box)) {
       placed.add(box)
-      out.push({ kind: 'box', id: box.id, name: box.name, cover: box.cover, albums: box.albums.flatMap((id) => known.get(id) ?? []) })
+      out.push({ kind: 'box', id: box.id, name: box.name, cover: box.cover, image: box.image, original: box.original, albums: box.albums.flatMap((id) => known.get(id) ?? []) })
     }
   }
   for (; d < ds.length; d++) out.push(dividerEntry(ds[d].label, ds[d].newShelf))
@@ -195,13 +195,15 @@ export function commonName(names: string[]): string {
 
 /**
  * Puts the selected albums into one box, in shelf order, where the first of
- * them stands. A box among them takes in the others, and keeps its name.
+ * them stands. A box among them takes in the others, and keeps its name; of
+ * several, one with a picture of its own.
  */
 export function packBox(entries: ShelfEntry[], ids: ReadonlySet<string>): { entries: ShelfEntry[]; id: string } | null {
   const chosen = entries.filter((e) => e.kind !== 'divider' && ids.has(e.id))
   if (chosen.length < 2) return null
   const albums = albumsOf(chosen).map((a) => (a.shelfFlat ? { ...a, shelfFlat: false } : a))
-  const old = chosen.find((e) => e.kind === 'box')
+  const boxes = chosen.filter((e) => e.kind === 'box')
+  const old = boxes.find((e) => e.image) ?? boxes[0]
   const box: BoxEntry = old ? { ...old, albums } : { kind: 'box', id: newBoxId(), name: commonName(albums.map((a) => a.name)), albums }
   return { entries: entries.flatMap((e) => (e === chosen[0] ? [box] : chosen.includes(e) ? [] : [e])), id: box.id }
 }

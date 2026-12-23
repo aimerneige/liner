@@ -3,7 +3,7 @@ import type { SheetCut } from '../packaging/sheets'
 import { ArtworkCropper, type CropRequest, type SquareCrop } from './ArtworkCropper'
 import { SheetCutter, type CutRequest } from './SheetCutter'
 
-/** Ask for a square crop; resolves to the crop, or null when cancelled. */
+/** Ask for a crop of a fixed shape, usually square; resolves to the crop, or null when cancelled. */
 export function useCropper() {
   const [req, setReq] = useState<(CropRequest & { resolve: (r: SquareCrop | null) => void }) | null>(null)
   const crop = useCallback((r: CropRequest) => new Promise<SquareCrop | null>((resolve) => setReq({ ...r, resolve })), [])

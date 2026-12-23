@@ -94,6 +94,7 @@ const (
 	KindArtist     = "artist" // artist picture; uses ArtistID, not AlbumID
 	KindAvatar     = "avatar" // a user's picture, referenced by User
 	KindPhoto      = "photo"  // shown behind the lyrics; AlbumID or ArtistID, many each
+	KindBox        = "box"    // print of a box set, referenced by ShelfBox; its original has no AlbumID either
 )
 
 var AlbumAssetKinds = map[string]bool{

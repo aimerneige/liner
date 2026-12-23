@@ -21,7 +21,10 @@ export const boxCover = (box: BoxEntry) => box.albums.find((a) => a.id === box.c
 /** Who the box is by, if all of it is by the same. */
 export const boxArtist = (box: BoxEntry) => (box.albums.every((a) => a.artist === box.albums[0].artist) ? box.albums[0].artist : '')
 
-/** What is printed on the side of the box that faces out: one of its covers and the title, or on a narrow box the title alone. */
+/**
+ * What is printed on the side of the box that faces out: a picture of its own,
+ * or else one of its covers and the title, on a narrow box the title alone.
+ */
 export function BoxPrint({ box, mm }: { box: BoxEntry; mm: number }) {
   const t = useT()
   const ref = useRef<HTMLSpanElement>(null)
@@ -29,6 +32,12 @@ export function BoxPrint({ box, mm }: { box: BoxEntry; mm: number }) {
   const colors = useSpineColor(cover, ref)
   const shape = mm < 70 ? 'narrow' : mm > BOX_HEIGHT_MM * 1.45 ? 'wide' : 'square'
   const artist = boxArtist(box)
+  if (box.image)
+    return (
+      <span ref={ref} className="bx-print" data-shape="picture" style={{ '--sbg': colors.color } as CSSProperties}>
+        <img key={box.image} src={sized(box.image, 800)} loading="lazy" alt="" draggable={false} />
+      </span>
+    )
   const src = shape === 'narrow' ? undefined : sized(printedCover(cover), 800)
   return (
     <span ref={ref} className="bx-print" data-shape={shape} style={{ '--sbg': colors.color, '--sink': colors.ink } as CSSProperties}>
