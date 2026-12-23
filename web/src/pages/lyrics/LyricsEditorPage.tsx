@@ -20,13 +20,14 @@ import { playAlbum } from '../../components/AlbumCard'
 import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
 import { ModelSelect } from './ModelSelect'
+import { TimingEditor } from './TimingEditor'
 import './lyrics.css'
 
-type Tab = 'lines' | 'text' | 'search'
+type Tab = 'lines' | 'timing' | 'text' | 'search'
 /** edits not saved yet, or only AI still working */
 type Unsaved = boolean | 'ai'
 
-/** One song's lyrics: line by line with its translations, as text, or found online. */
+/** One song's lyrics: line by line with its translations, timed to the song, as text, or found online. */
 export default function LyricsEditorPage() {
   const { songId = '' } = useParams()
   useLoadLLMs()
@@ -108,14 +109,17 @@ export default function LyricsEditorPage() {
           <h1 className="page-title">{song.title}</h1>
         </div>
         <span className="spacer" />
-        <button className="btn" onClick={play}>
-          {playing ? <Pause size={16} /> : <Play size={16} />} {t(playing ? 'lyrics.editor.pause' : 'lyrics.editor.play')}
-        </button>
+        {/* the timing tab has its own, next to the waveform */}
+        {(tab !== 'timing' || payload.kind) && (
+          <button className="btn" onClick={play}>
+            {playing ? <Pause size={16} /> : <Play size={16} />} {t(playing ? 'lyrics.editor.pause' : 'lyrics.editor.play')}
+          </button>
+        )}
       </div>
 
       <div className="le-bar">
         <div className="seg" role="tablist">
-          {(['lines', 'text', 'search'] as const).map((k) => (
+          {(['lines', 'timing', 'text', 'search'] as const).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => void switchTab(k)}>
               {tab === k && <span className="seg-pill" />}
               {t(`lyrics.editor.tabs.${k}`)}
@@ -141,6 +145,8 @@ export default function LyricsEditorPage() {
         <div className="empty">{t('lyrics.editor.marked', { kind: songKindLabel(payload.kind) })}</div>
       ) : tab === 'lines' ? (
         <LineEditor key={version} song={song} payload={payload} shown={shown} onShown={setShown} onSaved={saved} onUnsaved={setUnsaved} />
+      ) : tab === 'timing' ? (
+        <TimingEditor key={version} song={song} payload={payload} onSaved={saved} onUnsaved={setUnsaved} />
       ) : tab === 'text' ? (
         <div className="le-text">
           <LyricsTextEditor key={version} song={song} payload={payload} shown={shown} onShown={setShown} onSaved={saved} onDirty={setUnsaved}

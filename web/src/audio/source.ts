@@ -12,7 +12,8 @@ const TRANSCODE = 'format=flac'
 const undecodable = new Set<string>()
 
 export const isTranscoded = (url: string) => url.includes(TRANSCODE)
-const transcoded = (url: string) => `${url}${url.includes('?') ? '&' : '?'}${TRANSCODE}`
+/** the same song as lossless FLAC, which every browser decodes */
+export const transcoded = (url: string) => `${url}${url.includes('?') ? '&' : '?'}${TRANSCODE}`
 const original = (url: string) => url.replace(new RegExp(`[?&]${TRANSCODE}`), '')
 
 let alac: boolean | undefined

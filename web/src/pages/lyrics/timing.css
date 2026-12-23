@@ -1,0 +1,199 @@
+/* the timing tab of a song's lyrics editor */
+
+.tm {
+  display: grid;
+  gap: 10px;
+}
+.tm-panel {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.tm-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.tm-tools .seg {
+  isolation: isolate;
+}
+.tm-tools .icon-btn.on {
+  color: var(--accent-fg);
+  background: var(--panel-2);
+}
+.tm-clock {
+  min-width: 70px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.tm-tap {
+  touch-action: manipulation;
+}
+.tm kbd {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.tm-nudge {
+  display: flex;
+}
+.tm-nudge .btn {
+  gap: 2px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tm-view {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.tm-line {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.tm-line[data-hit='start'],
+.tm-line[data-hit='end'] {
+  cursor: ew-resize;
+}
+.tm-line[data-hit='body'] {
+  cursor: grab;
+}
+.tm-wave {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12.5px;
+  pointer-events: none;
+}
+.tm-help {
+  font-size: 12.5px;
+}
+.tm-help summary {
+  cursor: pointer;
+}
+.tm-help dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 16px;
+  margin: 10px 0 0;
+}
+.tm-help dl > div {
+  display: flex;
+  gap: 8px;
+}
+.tm-help dt {
+  min-width: 70px;
+}
+.tm-help dd {
+  margin: 0;
+}
+.tm-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tm-row {
+  display: grid;
+  grid-template-columns: 30px 92px 92px minmax(0, 1fr) 30px 30px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  scroll-margin: calc(var(--tm-panel, 300px) + 50px) 0 90px;
+}
+.tm-row.on {
+  background: var(--panel-2);
+}
+.tm-row.singing .tm-text {
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.tm-row .le-cell {
+  min-width: 0;
+}
+.tm-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px !important;
+  color: var(--text-2) !important;
+}
+.tm-time::placeholder {
+  color: var(--text-3);
+  opacity: 0.7;
+}
+.tm-row.late .tm-time:first-of-type {
+  color: var(--warn) !important;
+}
+.tm-words {
+  grid-column: 4 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 8px 6px;
+}
+.tm-words button {
+  min-width: 26px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  white-space: pre;
+}
+.tm-words button.done {
+  color: var(--text-3);
+}
+.tm-words button.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.tm-bg {
+  grid-column: 4 / -1;
+  padding: 0 8px 4px;
+}
+@media (max-width: 760px) {
+  .tm-row {
+    grid-template-columns: 30px 84px 84px minmax(0, 1fr) 30px 30px;
+  }
+  .tm-row .tm-text {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .tm-row > .icon-btn:nth-last-of-type(2) {
+    grid-column: 5;
+  }
+  .tm-words,
+  .tm-bg {
+    grid-column: 1 / -1;
+  }
+  /* large, in a row of their own right above the waveform */
+  .tm-tools .tm-tap {
+    order: 1;
+    flex: 1 1 40%;
+    height: 44px;
+  }
+  .tm-tap kbd,
+  .tm-tools .spacer,
+  .tm-nudge svg {
+    display: none;
+  }
+  .tm-nudge .btn {
+    padding: 0 6px;
+  }
+}

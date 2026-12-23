@@ -68,5 +68,5 @@ export async function romanizeLines(lyrics: Lyrics, reply?: string, signal?: Abo
 }
 
 /** a translation or romanization saved line for line: each line's own time, so simultaneous voices and plain lyrics keep their place */
-export const lineAlignedLRC = (lyrics: Lyrics, texts: readonly string[]) =>
+export const lineAlignedLRC = (lyrics: { lines: readonly { start: number }[] }, texts: readonly string[]) =>
   lyrics.lines.map((l, i) => lineTag(l.start) + (texts[i] ?? '').replace(/\s+/g, ' ').trim()).join('\n')
