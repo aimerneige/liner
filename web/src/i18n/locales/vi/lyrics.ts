@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'Chưa thiết lập mô hình ngôn ngữ cho dịch bằng AI.',
   },
 
+  romaji: {
+    run: 'Phiên âm bằng AI',
+    batch: 'Romaji bằng AI',
+    busy: 'Đang thêm romaji',
+    remove: 'Xóa romaji',
+    replace: 'Thay cột này bằng romaji mới? Chưa có gì được lưu cho đến khi bạn bấm Lưu.',
+    invalid: 'Cần {count} dòng. Đánh số từng dòng theo thứ tự từ [1] và không để dòng nào trống.',
+    conflict: 'Lời bài hát đã thay đổi hoặc đã có romaji. Hãy tải lại lời bài hát.',
+  },
+
   translations: {
     add: 'Thêm ngôn ngữ',
     language: 'Ngôn ngữ bản dịch',

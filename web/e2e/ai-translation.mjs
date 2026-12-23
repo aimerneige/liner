@@ -103,7 +103,7 @@ try {
   await page.locator('.track').first().hover()
   await page.click(`.track [aria-label="编辑《${tracks[0].title}》的歌词"]`)
   await page.waitForSelector('.le-grid')
-  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', /English|英语/, /中文/, /中文.*AI 翻译/])
+  await expect(page.locator('.le-grid thead th')).toHaveText(['', '歌词', '罗马音', /English|英语/, /中文/, /中文.*AI 翻译/])
   const cell = page.locator('.le-cell[aria-label="英语 · AI 翻译 2"]')
   await expect(cell).toHaveValue('en:2')
   await cell.fill('Edited by hand')

@@ -10,13 +10,13 @@ import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
-import { translateSong } from '../../lyrics/translate'
+import { romanizeSong, translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
 import './lyrics.css'
 import { springs } from '../../lib/motion'
 
 interface Job {
-  kind: 'match' | 'translate'
+  kind: 'match' | 'translate' | 'romanize'
   done: number
   total: number
   ok: number
@@ -25,15 +25,18 @@ interface Job {
   running: boolean
 }
 
+const JOB_LABEL = { match: 'lyrics.manager.matching', translate: 'lyrics.manager.translating', romanize: 'lyrics.romaji.busy' } as const
+
 const hasLang = (s: LibraryLyricSong, lang: string) => !!s.translations?.some((tr) => tr.lang === lang)
 const translatable = (s: LibraryLyricSong) => !!s.lyrics && !s.kind && !s.lyrics.instrumental
 /** AI can still translate it into `lang`, whether or not people did */
 const aiOpen = (s: LibraryLyricSong, lang: string) => translatable(s) && !s.translations?.some((tr) => tr.ai && tr.lang === lang)
+const romajiOpen = (s: LibraryLyricSong) => translatable(s) && !s.lyrics?.romaji
 const matchable = (s: LibraryLyricSong) => !s.lyrics && !s.kind
 
 /**
  * One album's lyrics: what each song has, and work on several at once —
- * matching missing lyrics and AI translation into one language.
+ * matching missing lyrics, AI translation into one language and AI romanization.
  */
 export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
   albumId: string
@@ -114,6 +117,13 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
       return (await translateSong(s.id, payload, lyrics, lang)) ? 'ok' : 'skip'
     })
 
+  const romanize = () =>
+    void run('romanize', picked.filter(romajiOpen), async (s) => {
+      const payload = await api.lyrics(s.id)
+      const lyrics = buildLyrics(payload, s.duration)
+      return lyrics && (await romanizeSong(s.id, payload, lyrics)) ? 'ok' : 'skip'
+    })
+
   const langs = TRANSLATION_LANGS.includes(lang) ? TRANSLATION_LANGS : [lang, ...TRANSLATION_LANGS]
   const all = songs.length > 0 && songs.every((s) => pickedIds.has(s.id))
   const busy = !!job?.running
@@ -160,6 +170,9 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
               <button className="btn sm" disabled={busy || !picked.some(matchable)} onClick={match}>
                 <Search size={15} /> {t('lyrics.manager.match')}
               </button>
+              <button className="btn sm" disabled={busy || !llmReady || !picked.some(romajiOpen)} onClick={romanize}>
+                <Sparkles size={15} /> {t('lyrics.romaji.batch')}
+              </button>
               <Select<string>
                 value={lang}
                 aria-label={t('lyrics.ai.target')}
@@ -185,7 +198,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
             {job && (
               <div className="lm-job" role="status">
                 <div className="lm-job-head">
-                  {job.running && <strong>{t(job.kind === 'match' ? 'lyrics.manager.matching' : 'lyrics.manager.translating')}</strong>}
+                  {job.running && <strong>{t(JOB_LABEL[job.kind])}</strong>}
                   <span className="faint">
                     {t('lyrics.manager.progress', { done: job.done, total: job.total, ok: job.ok, skipped: job.skipped, failed: job.failed.length })}
                   </span>

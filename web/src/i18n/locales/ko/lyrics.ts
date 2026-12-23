@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'AI 번역에 쓸 언어 모델이 아직 설정되지 않았습니다.',
   },
 
+  romaji: {
+    run: 'AI로 로마자 표기',
+    batch: 'AI 로마자 표기',
+    busy: '로마자 표기 추가 중',
+    remove: '로마자 표기 삭제',
+    replace: '이 열을 새 로마자 표기로 바꿀까요? 저장하기 전에는 기록되지 않습니다.',
+    invalid: '{count}줄이 필요합니다. [1]부터 순서대로 번호를 매기고 빈 줄이 없게 하세요.',
+    conflict: '가사가 바뀌었거나 이미 로마자 표기가 있습니다. 가사를 다시 불러오세요.',
+  },
+
   translations: {
     add: '언어 추가',
     language: '번역 언어',

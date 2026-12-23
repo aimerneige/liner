@@ -46,7 +46,7 @@ const base: StyleOptions = {
 
 export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
   apple: { ...base, accent: false, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], spectrum: true },
-  ktv: { ...base, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], roman: false },
+  ktv: { ...base, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']] },
   spotify: { ...base, motion: 'toggle', bgDim: false, spectrum: true, roman: false },
   space: { ...base, pangu: false, bgDim: false, roman: false },
   cinema: { ...base, accent: false, bg: [['photo', 'auto'], ['cover', 'solid'], ['palette']], roman: false },

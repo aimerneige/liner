@@ -20,7 +20,7 @@ export function lineTag(start: number) {
 export function mergeSecondary(base: Lyrics, src: string, field: 'translation' | 'romanization'): Lyrics {
   const rows = src.split(/\r?\n/)
   if (rows.length === base.lines.length && rows.every((row, i) =>
-    base.format === 'text' && field === 'translation' ? /^\[\d+:\d+\.\d+\]/.test(row) : row.startsWith(lineTag(base.lines[i].start)),
+    base.format === 'text' ? /^\[\d+:\d+\.\d+\]/.test(row) : row.startsWith(lineTag(base.lines[i].start)),
   )) {
     const lines = base.lines.map((l, i) => ({ ...l, [field]: l[field] || rows[i].slice(rows[i].indexOf(']') + 1).trim() || undefined }))
     return { ...base, lines, hasTranslation: lines.some((l) => l.translation) }
@@ -45,7 +45,7 @@ export function mergeSecondary(base: Lyrics, src: string, field: 'translation' |
 
 /**
  * The lyric to show, with `translation` (one of p.translations) on its lines.
- * A saved translation takes the place of any the lyric file carries itself.
+ * A saved translation or romanization takes the place of any the lyric file carries itself.
  */
 export function buildLyrics(p: LyricsPayload | undefined, duration = 0, translation?: LyricTranslation): Lyrics | undefined {
   if (!p?.found || !p.content?.trim()) return undefined
@@ -60,7 +60,10 @@ export function buildLyrics(p: LyricsPayload | undefined, duration = 0, translat
     ly = { ...ly, lines: ly.lines.map((l) => ({ ...l, translation: undefined })), hasTranslation: false }
     ly = mergeSecondary(ly, translation.content, 'translation')
   }
-  if (p.romaji) ly = mergeSecondary(ly, p.romaji, 'romanization')
+  if (p.romaji?.trim()) {
+    ly = { ...ly, lines: ly.lines.map((l) => ({ ...l, romanization: undefined })) }
+    ly = mergeSecondary(ly, p.romaji, 'romanization')
+  }
   return ly.lines.length ? ly : undefined
 }
 

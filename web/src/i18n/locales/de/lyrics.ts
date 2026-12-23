@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'Für die KI-Übersetzung ist noch kein Sprachmodell eingerichtet.',
   },
 
+  romaji: {
+    run: 'Mit KI umschreiben',
+    batch: 'KI-Romaji',
+    busy: 'Romaji wird ergänzt',
+    remove: 'Romaji entfernen',
+    replace: 'Diese Spalte durch neues Romaji ersetzen? Gespeichert wird erst beim Speichern.',
+    invalid: '{count} Zeilen erwartet. Nummeriere jede Zeile der Reihe nach ab [1] und lass keine leer.',
+    conflict: 'Der Liedtext hat sich geändert oder hat schon Romaji. Lade den Liedtext neu.',
+  },
+
   translations: {
     add: 'Sprache hinzufügen',
     language: 'Sprache der Übersetzung',

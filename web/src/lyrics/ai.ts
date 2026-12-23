@@ -42,6 +42,30 @@ export async function translateLines(lyrics: Lyrics, lang: string, reply?: strin
   return res.lines
 }
 
-/** a translation saved line for line: each line's own time, so simultaneous voices and plain lyrics keep their place */
+// a letter of another script than Latin
+const FOREIGN = /[^\P{L}\p{Script=Latin}]/u
+
+/** whether romanization would add anything to the lyric; English lyrics need none */
+export const canRomanize = (source?: LyricsPayload, lyrics?: Lyrics): lyrics is Lyrics =>
+  canTranslateLyrics(source, lyrics) && lyrics.lines.some((l) => FOREIGN.test(l.text))
+
+const requestRomaji = (lyrics: Lyrics, extra: { reply?: string; promptOnly?: boolean } = {}, signal?: AbortSignal) =>
+  api.romanizeLines({ lines: lyrics.lines.map((l) => l.text), ...extra }, signal).catch((e) => {
+    if (e instanceof ApiError && e.code === 'llmMisaligned') throw new Error(t('lyrics.romaji.invalid', { count: lyrics.lines.length }))
+    if (e instanceof ApiError && e.code === 'llmNotConfigured') throw new Error(t('lyrics.ai.notConfigured'))
+    throw e
+  })
+
+/** the romanization prompt to send to an AI by hand */
+export const romajiPrompt = async (lyrics: Lyrics) => (await requestRomaji(lyrics, { promptOnly: true })).prompt ?? ''
+
+/** romanization per lyric line, like translateLines; empty where the line is in Latin letters already */
+export async function romanizeLines(lyrics: Lyrics, reply?: string, signal?: AbortSignal): Promise<string[]> {
+  const { lines } = await requestRomaji(lyrics, reply === undefined ? {} : { reply }, signal)
+  if (lines?.length !== lyrics.lines.length) throw new Error(t('lyrics.romaji.invalid', { count: lyrics.lines.length }))
+  return lines.map((text, i) => (FOREIGN.test(lyrics.lines[i].text) ? text : ''))
+}
+
+/** a translation or romanization saved line for line: each line's own time, so simultaneous voices and plain lyrics keep their place */
 export const lineAlignedLRC = (lyrics: Lyrics, texts: readonly string[]) =>
   lyrics.lines.map((l, i) => lineTag(l.start) + (texts[i] ?? '').replace(/\s+/g, ' ').trim()).join('\n')

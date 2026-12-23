@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'Belum ada LLM yang diatur untuk terjemahan AI.',
   },
 
+  romaji: {
+    run: 'Romanisasi dengan AI',
+    batch: 'Romaji AI',
+    busy: 'Menambahkan romaji',
+    remove: 'Hapus romaji',
+    replace: 'Ganti kolom ini dengan romaji baru? Tidak ada yang disimpan sampai Anda menyimpannya.',
+    invalid: 'Diharapkan {count} baris. Beri nomor setiap baris berurutan mulai [1] dan jangan ada yang kosong.',
+    conflict: 'Liriknya berubah atau sudah punya romaji. Muat ulang liriknya.',
+  },
+
   translations: {
     add: 'Tambah bahasa',
     language: 'Bahasa terjemahan',

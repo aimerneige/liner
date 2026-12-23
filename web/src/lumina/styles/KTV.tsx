@@ -27,6 +27,7 @@ function KtvRow({
   side,
   color,
   showTr,
+  showRoman,
   pangu,
 }: {
   line?: LyricLine
@@ -34,6 +35,7 @@ function KtvRow({
   side: 'a' | 'b'
   color: string
   showTr: boolean
+  showRoman: boolean
   pangu: boolean
 }) {
   const t = useT()
@@ -136,6 +138,7 @@ function KtvRow({
           {line.wordTimed && <span className="ktv-comet" aria-hidden />}
         </div>
       </div>
+      {showRoman && line.romanization && <div className="ktv-roman">{line.romanization}</div>}
       {showTr && line.translation && <Tr className="ktv-tr">{line.translation}</Tr>}
     </div>
   )
@@ -635,6 +638,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
             side="a"
             color={colorOf(rowA)}
             showTr={settings.showTranslation}
+            showRoman={settings.showRoman}
             pangu={settings.pangu}
           />
           <KtvRow
@@ -644,6 +648,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
             side="b"
             color={colorOf(rowB)}
             showTr={settings.showTranslation}
+            showRoman={settings.showRoman}
             pangu={settings.pangu}
           />
         </div>

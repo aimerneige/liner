@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'Aún no hay un modelo de lenguaje configurado para la traducción con IA.',
   },
 
+  romaji: {
+    run: 'Romanizar con IA',
+    batch: 'Romaji con IA',
+    busy: 'Añadiendo romaji',
+    remove: 'Quitar romaji',
+    replace: '¿Sustituir esta columna por un romaji nuevo? No se guarda nada hasta que guardes.',
+    invalid: 'Se esperaban {count} líneas. Numera cada línea en orden desde [1] y no dejes ninguna vacía.',
+    conflict: 'La letra cambió o ya tiene romaji. Vuelve a cargar la letra.',
+  },
+
   translations: {
     add: 'Añadir idioma',
     language: 'Idioma de la traducción',

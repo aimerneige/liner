@@ -2,10 +2,10 @@ import { create } from 'zustand'
 import { api, ApiError, type LyricsPayload } from '../api/client'
 import { t } from '../i18n'
 import { useUI } from '../store/ui'
-import { canTranslate, lineAlignedLRC, translateLines } from './ai'
+import { canRomanize, canTranslate, lineAlignedLRC, romanizeLines, translateLines } from './ai'
 import type { Lyrics } from './types'
 
-// Songs being translated, shared by the lyrics manager and editor.
+// Songs AI is working on, shared by the lyrics manager and editor.
 const useJobs = create<{ pending: Set<string> }>(() => ({ pending: new Set() }))
 export const useTranslating = (id?: string) => useJobs((s) => !!id && s.pending.has(id))
 
@@ -15,13 +15,28 @@ export const useTranslating = (id?: string) => useJobs((s) => !!id && s.pending.
  * or AI's translation into the language was saved meanwhile.
  */
 export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, target: string, signal?: AbortSignal) {
-  if (!useUI.getState().me?.canEdit || !canTranslate(source, lyrics, target) || useJobs.getState().pending.has(id)) return
+  if (!canTranslate(source, lyrics, target)) return
+  return job(id, 'lyrics.ai.conflict', async () => {
+    const texts = await translateLines(lyrics, target, undefined, signal)
+    return api.addAITranslation(id, target, source, lineAlignedLRC(lyrics, texts))
+  })
+}
+
+/** Romanize a lyric that has no romanization yet, and save it the same way. */
+export async function romanizeSong(id: string, source: LyricsPayload, lyrics: Lyrics, signal?: AbortSignal) {
+  if (lyrics.lines.some((l) => l.romanization) || !canRomanize(source, lyrics)) return
+  return job(id, 'lyrics.romaji.conflict', async () =>
+    api.addAIRomaji(id, source, lineAlignedLRC(lyrics, await romanizeLines(lyrics, undefined, signal))))
+}
+
+/** one job per song at a time, for editors only */
+async function job(id: string, conflict: 'lyrics.ai.conflict' | 'lyrics.romaji.conflict', work: () => Promise<LyricsPayload>) {
+  if (!useUI.getState().me?.canEdit || useJobs.getState().pending.has(id)) return
   useJobs.setState((s) => ({ pending: new Set(s.pending).add(id) }))
   try {
-    const texts = await translateLines(lyrics, target, undefined, signal)
-    return await api.addAITranslation(id, target, source, lineAlignedLRC(lyrics, texts))
+    return await work()
   } catch (e) {
-    if (e instanceof ApiError && e.code === 'lyricsChanged') throw new Error(t('lyrics.ai.conflict'))
+    if (e instanceof ApiError && e.code === 'lyricsChanged') throw new Error(t(conflict))
     throw e
   } finally {
     const pending = new Set(useJobs.getState().pending)

@@ -128,17 +128,59 @@ func llmFailed(c *gin.Context, err error) {
 	}
 }
 
-// translateLines turns lyric lines into another language. With promptOnly it
-// returns the prompt, to send to an AI by hand; with reply it reads a reply
-// pasted back. Otherwise the server asks the configured LLM. Nothing is saved:
-// the client saves the result with its timing.
+// linesInput is lyric lines for the LLM. With promptOnly the answer is the
+// prompt, to send to an AI by hand; with reply it is read from a reply pasted
+// back. Otherwise the server asks the configured LLM.
+type linesInput struct {
+	Lines      []string `json:"lines"`
+	PromptOnly bool     `json:"promptOnly"`
+	Reply      *string  `json:"reply"`
+}
+
+// check answers the request itself when the lines cannot be sent.
+func (in linesInput) check(c *gin.Context) bool {
+	size := 0
+	for _, l := range in.Lines {
+		if strings.TrimSpace(l) == "" {
+			bad(c, "every line needs text")
+			return false
+		}
+		size += len(l)
+	}
+	if len(in.Lines) == 0 || len(in.Lines) > llm.MaxLines || size > llm.MaxChars {
+		bad(c, "lines missing or too long")
+		return false
+	}
+	return true
+}
+
+// answerLines answers with one text per lyric line. Nothing is saved: the
+// client saves the result with its timing.
+func (s *Server) answerLines(c *gin.Context, in linesInput, prompt string) {
+	if in.PromptOnly {
+		c.JSON(200, gin.H{"prompt": prompt})
+		return
+	}
+	var lines []string
+	var err error
+	if in.Reply != nil {
+		lines, err = llm.ParseReply(*in.Reply, len(in.Lines))
+	} else {
+		lines, err = s.llmClient.Lines(c, s.llmConfig(), prompt, len(in.Lines))
+	}
+	if err != nil {
+		llmFailed(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"lines": lines})
+}
+
+// translateLines turns lyric lines into another language.
 func (s *Server) translateLines(c *gin.Context) {
 	var in struct {
-		Lines        []string `json:"lines"`
-		Lang         string   `json:"lang"`
-		LanguageName string   `json:"languageName"`
-		PromptOnly   bool     `json:"promptOnly"`
-		Reply        *string  `json:"reply"`
+		linesInput
+		Lang         string `json:"lang"`
+		LanguageName string `json:"languageName"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
 		bad(c, err.Error())
@@ -149,16 +191,7 @@ func (s *Server) translateLines(c *gin.Context) {
 		bad(c, "language tag required")
 		return
 	}
-	size := 0
-	for _, l := range in.Lines {
-		if strings.TrimSpace(l) == "" {
-			bad(c, "every line needs text")
-			return
-		}
-		size += len(l)
-	}
-	if len(in.Lines) == 0 || len(in.Lines) > llm.MaxLines || size > llm.MaxChars {
-		bad(c, "lines missing or too long")
+	if !in.check(c) {
 		return
 	}
 	name := strings.Map(func(r rune) rune {
@@ -170,22 +203,17 @@ func (s *Server) translateLines(c *gin.Context) {
 	if name == "" || len([]rune(name)) > 60 {
 		name = lang
 	}
-	switch {
-	case in.PromptOnly:
-		c.JSON(200, gin.H{"prompt": llm.Prompt(in.Lines, lang, name)})
-	case in.Reply != nil:
-		lines, err := llm.ParseReply(*in.Reply, len(in.Lines))
-		if err != nil {
-			llmFailed(c, err)
-			return
-		}
-		c.JSON(200, gin.H{"lines": lines})
-	default:
-		lines, err := s.llmClient.Translate(c, s.llmConfig(), in.Lines, lang, name)
-		if err != nil {
-			llmFailed(c, err)
-			return
-		}
-		c.JSON(200, gin.H{"lines": lines})
+	s.answerLines(c, in.linesInput, llm.Prompt(in.Lines, lang, name))
+}
+
+// romanizeLines gives lyric lines in Latin letters, as they are sung.
+func (s *Server) romanizeLines(c *gin.Context) {
+	var in linesInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		bad(c, err.Error())
+		return
+	}
+	if in.check(c) {
+		s.answerLines(c, in, llm.RomanizePrompt(in.Lines))
 	}
 }

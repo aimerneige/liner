@@ -111,6 +111,36 @@ func TestAddAITranslationToEmbeddedLyrics(t *testing.T) {
 	}
 }
 
+func TestAIRomaji(t *testing.T) {
+	s, r := testServer(t)
+	r.POST("/songs/:id/lyrics/romaji/ai", s.addAIRomaji)
+	r.POST("/lyrics/romanize", s.romanizeLines)
+	const path = "/songs/s/lyrics/romaji/ai"
+	s.db.Create(&store.Lyric{SongID: "s", Format: "lrc", Content: "[00:01.00]青", Source: "lrclib", SourceID: "7", OffsetMs: 20})
+	s.db.Create(&store.LyricTranslation{SongID: "s", Lang: "en", Content: "[00:01.00]blue"})
+	if w := do(r, "POST", path, `{"stored":true,"content":"[00:01.00]赤","romaji":"[00:01.000]aka"}`); w.Code != 409 {
+		t.Fatalf("changed lyric: %d %s", w.Code, w.Body)
+	}
+	const body = `{"stored":true,"content":"[00:01.00]青","romaji":"[00:01.000]ao"}`
+	w := do(r, "POST", path, body)
+	var v LyricsView
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil || v.Romaji != "[00:01.000]ao" || v.SourceID != "7" || v.OffsetMs != 20 || len(v.Translations) != 1 {
+		t.Fatalf("save: %d %s", w.Code, w.Body)
+	}
+	// romanization that is there is never replaced
+	if w := do(r, "POST", path, body); w.Code != 409 || !strings.Contains(w.Body.String(), "lyricsChanged") {
+		t.Fatalf("again: %d %s", w.Code, w.Body)
+	}
+	for body, want := range map[string]int{
+		`{"lines":["青"]}`: 409, `{"lines":["青"],"promptOnly":true}`: 200, `{"lines":["青"],"reply":"[1] ao"}`: 200,
+		`{"lines":["青"],"reply":"ao"}`: 422, `{"lines":[" "]}`: 400, `{"lines":[]}`: 400,
+	} {
+		if w := do(r, "POST", "/lyrics/romanize", body); w.Code != want {
+			t.Errorf("%s: %d %s", body, w.Code, w.Body)
+		}
+	}
+}
+
 func TestTranslateLinesAndLLMSettings(t *testing.T) {
 	s, r := testServer(t)
 	r.PUT("/settings/llm", s.putLLM)

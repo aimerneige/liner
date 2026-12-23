@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: '仲未設定用於 AI 翻譯的語言模型。',
   },
 
+  romaji: {
+    run: 'AI 注音',
+    batch: 'AI 注羅馬音',
+    busy: '正在注音',
+    remove: '刪除羅馬音',
+    replace: '用新的羅馬音取代這一欄？按儲存前不會寫入。',
+    invalid: '需要 {count} 行羅馬音。請從 [1] 開始依序編號，每行都要有內容。',
+    conflict: '歌詞已變更，或已有羅馬音。請重新載入歌詞。',
+  },
+
   translations: {
     add: '新增語言',
     language: '譯文語言',

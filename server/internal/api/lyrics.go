@@ -416,6 +416,63 @@ func (s *Server) addAITranslation(c *gin.Context) {
 	c.JSON(200, s.songLyrics(c, id))
 }
 
+// addAIRomaji adds romanization by AI to a lyric that has none. Like an AI
+// translation, it never replaces what was saved while the model worked.
+func (s *Server) addAIRomaji(c *gin.Context) {
+	var in struct {
+		Content string `json:"content"`
+		Stored  bool   `json:"stored"`
+		Romaji  string `json:"romaji"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || strings.TrimSpace(in.Content) == "" || strings.TrimSpace(in.Romaji) == "" {
+		bad(c, "content and romaji required")
+		return
+	}
+	conflict := func() {
+		c.AbortWithStatusJSON(409, gin.H{"error": "lyrics changed or already romanized", "code": "lyricsChanged"})
+	}
+	id := c.Param("id")
+	if s.songKind(id) != "" {
+		conflict()
+		return
+	}
+	v := s.songLyrics(c, id)
+	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Romaji != "" {
+		conflict()
+		return
+	}
+	size := len(v.Content) + len(in.Romaji)
+	for _, t := range v.Translations {
+		size += len(t.Content)
+	}
+	if size > 4<<20 {
+		bad(c, "lyrics too large")
+		return
+	}
+	user, romaji := session(c).Username, strings.TrimSpace(in.Romaji)
+	var res *gorm.DB
+	if v.Stored {
+		// the lyric must still be the one that was romanized
+		res = s.db.Model(&store.Lyric{}).
+			Where("song_id = ? AND content = ? AND instrumental = ? AND (romaji = '' OR romaji IS NULL)", id, v.Content, false).
+			Updates(map[string]any{"romaji": romaji, "updated_by": user})
+	} else {
+		// save the embedded original too, unless someone just saved a lyric
+		res = s.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&store.Lyric{
+			SongID: id, Format: v.Format, Content: v.Content, Romaji: romaji, Source: v.Source, OffsetMs: v.OffsetMs, UpdatedBy: user,
+		})
+	}
+	if res.Error != nil {
+		fail(c, res.Error)
+		return
+	}
+	if res.RowsAffected == 0 {
+		conflict()
+		return
+	}
+	c.JSON(200, s.songLyrics(c, id))
+}
+
 func (s *Server) deleteLyrics(c *gin.Context) {
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Delete(&store.LyricTranslation{}, "song_id = ?", c.Param("id")).Error; err != nil {

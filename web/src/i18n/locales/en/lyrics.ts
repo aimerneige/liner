@@ -17,6 +17,16 @@ export const lyrics = {
     notConfigured: 'No LLM is set up for AI translation yet.',
   },
 
+  romaji: {
+    run: 'Romanize with AI',
+    batch: 'AI romaji',
+    busy: 'Adding romaji',
+    remove: 'Remove romaji',
+    replace: 'Replace this column with new romaji? Nothing is saved until you save.',
+    invalid: 'Expected {count} lines. Number each line in order from [1] and leave none empty.',
+    conflict: 'Lyrics changed or already have romaji. Reload the lyrics.',
+  },
+
   translations: {
     add: 'Add language',
     language: 'Translation language',

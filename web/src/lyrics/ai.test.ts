@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '../api/client'
-import { canTranslate, lineAlignedLRC, promptLanguageName, translateLines } from './ai'
+import { canRomanize, canTranslate, lineAlignedLRC, promptLanguageName, romanizeLines, translateLines } from './ai'
 import { buildLyrics } from './load'
 
 const source = {
@@ -48,6 +48,21 @@ describe('AI lyric translation', () => {
     expect(saved.lines[0].romanization).toBe('roman')
     expect(saved.lines[0].words).toEqual(lyrics.lines[0].words)
     expect(saved.lines.map((l) => l.translation)).toEqual(['你好，世界', '再次', '再次'])
+  })
+
+  it('romanizes only lines in another script, over what the file carries', async () => {
+    const song = { ...source, romaji: undefined, format: 'text', content: '青い空\nHello, café' }
+    const base = buildLyrics(song, 90)!
+    expect(canRomanize(song, base)).toBe(true)
+    expect(canRomanize(source, lyrics)).toBe(false)
+    vi.spyOn(api, 'romanizeLines').mockResolvedValue({ lines: ['aoi sora', 'Hello, café'] })
+    const cells = await romanizeLines(base)
+    expect(cells).toEqual(['aoi sora', ''])
+    // plain lyrics keep their place when the estimated times change
+    const saved = buildLyrics({ ...song, romaji: lineAlignedLRC(base, cells) }, 200)!
+    expect(saved.lines.map((l) => l.romanization)).toEqual(['aoi sora', undefined])
+    const own = { ...source, romaji: '[00:01.000]new', content: '[00:01]青\n[00:01]blue\n[00:01]old' }
+    expect(buildLyrics(own)!.lines[0].romanization).toBe('new')
   })
 
   it.each(['one\ntwo', '<tt><p begin="2s">one</p><p begin="2s">two</p></tt>'])('aligns plain and simultaneous lines %s', (content) => {

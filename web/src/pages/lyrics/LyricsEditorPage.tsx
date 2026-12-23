@@ -9,7 +9,7 @@ import { Select } from '../../components/Select'
 import { useI18n } from '../../i18n'
 import { fmtTime } from '../../lib/format'
 import { markSongKind, songKindLabel } from '../../lib/songKind'
-import { canTranslateLyrics, lineAlignedLRC, translateLines, translationPrompt } from '../../lyrics/ai'
+import { canRomanize, canTranslateLyrics, lineAlignedLRC, romajiPrompt, romanizeLines, translateLines, translationPrompt } from '../../lyrics/ai'
 import { buildLyrics, lyricOffset } from '../../lyrics/load'
 import { TRANSLATION_LANGS, langName, translationKey, translationName } from '../../lyrics/langs'
 import type { Lyrics } from '../../lyrics/types'
@@ -171,15 +171,19 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
   const { t, locale } = useI18n()
   const base = useMemo(() => buildLyrics(payload, song.duration), [payload, song.duration])
   const [cols, setCols] = useState<Column[]>(() => (base ? columnsOf(payload, base, song.duration) : []))
+  // the saved romanization, or AI's to check; one inside the lyric file shows under its line
+  const [roman, setRoman] = useState<{ cells: string[]; changed: boolean } | undefined>(() =>
+    base && payload.romaji ? { cells: base.lines.map((l) => l.romanization ?? ''), changed: false } : undefined)
   const [removed, setRemoved] = useState(false)
   const [target, setTarget] = useState(() => [locale, 'en', ...TRANSLATION_LANGS].find((l) => !payload.translations?.some((tr) => tr.ai && tr.lang === l)) ?? 'en')
-  const [busy, setBusy] = useState<'ai' | 'save' | null>(null)
+  const [busy, setBusy] = useState<'ai' | 'romaji' | 'save' | null>(null)
   const [error, setError] = useState('')
-  const [manual, setManual] = useState(false)
+  // what a prompt is copied and a reply pasted for
+  const [manual, setManual] = useState<'ai' | 'romaji' | null>(null)
   const [prompt, setPrompt] = useState('')
   const [reply, setReply] = useState('')
   const current = usePlayer((s) => s.current()?.id === song.id)
-  const dirty = removed || cols.some((c) => c.changed)
+  const dirty = removed || !!roman?.changed || cols.some((c) => c.changed)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onDirty(dirty), [dirty])
 
@@ -208,17 +212,36 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
     try {
       fill(target, await translateLines(lyrics, target, text), true)
       setReply('')
-      setManual(false)
+      setManual(null)
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setBusy(null)
     }
   }
+  const askRomaji = async (text?: string) => {
+    if (roman && !(await confirmDialog(t('lyrics.romaji.replace')))) return
+    setBusy('romaji')
+    setError('')
+    try {
+      setRoman({ cells: await romanizeLines(lyrics, text), changed: true })
+      setReply('')
+      setManual(null)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const toggleManual = (kind: 'ai' | 'romaji') => {
+    setManual(manual === kind ? null : kind)
+    setPrompt('')
+    setReply('')
+  }
   const copyPrompt = async () => {
     let p: string
     try {
-      p = await translationPrompt(lyrics, target)
+      p = await (manual === 'romaji' ? romajiPrompt(lyrics) : translationPrompt(lyrics, target))
     } catch (e) {
       return setError((e as Error).message)
     }
@@ -242,7 +265,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
         content: payload.content,
         format: payload.format,
         translations,
-        romaji: payload.romaji,
+        romaji: roman?.changed ? (roman.cells.some((x) => x.trim()) ? lineAlignedLRC(lyrics, roman.cells) : '') : roman && payload.romaji,
         instrumental: payload.instrumental,
         offsetMs: payload.offsetMs,
         source: payload.stored ? payload.source : payload.source === 'navidrome' ? 'navidrome' : 'manual',
@@ -283,7 +306,18 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
             <button className="btn sm" disabled={!!busy} onClick={() => void ask()}>
               {busy === 'ai' ? <span className="spinner" /> : <Sparkles size={14} />} {t('lyrics.ai.run')}
             </button>
-            <button className="btn sm ghost" aria-expanded={manual} disabled={!!busy} onClick={() => setManual(!manual)}>
+            <button className="btn sm ghost" aria-expanded={manual === 'ai'} disabled={!!busy} onClick={() => toggleManual('ai')}>
+              {t('lyrics.ai.manual')}
+            </button>
+          </div>
+        )}
+        {canRomanize(payload, lyrics) && (
+          <div className="le-ai" role="group" aria-label={t('lyrics.panel.romaji')}>
+            <span>{t('lyrics.panel.romaji')}</span>
+            <button className="btn sm" disabled={!!busy} onClick={() => void askRomaji()}>
+              {busy === 'romaji' ? <span className="spinner" /> : <Sparkles size={14} />} {t('lyrics.romaji.run')}
+            </button>
+            <button className="btn sm ghost" aria-expanded={manual === 'romaji'} disabled={!!busy} onClick={() => toggleManual('romaji')}>
               {t('lyrics.ai.manual')}
             </button>
           </div>
@@ -302,7 +336,7 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
           </div>
           {prompt && <textarea className="textarea" readOnly rows={4} aria-label={t('lyrics.ai.fallback')} value={prompt} onFocus={(e) => e.target.select()} />}
           <textarea className="textarea" rows={5} aria-label={t('lyrics.ai.paste')} value={reply} spellCheck={false} onChange={(e) => setReply(e.target.value)} />
-          <button className="btn sm primary" disabled={!reply.trim() || !!busy} onClick={() => void ask(reply)}>
+          <button className="btn sm primary" disabled={!reply.trim() || !!busy} onClick={() => void (manual === 'romaji' ? askRomaji(reply) : ask(reply))}>
             <Check size={14} /> {t('lyrics.ai.apply')}
           </button>
         </div>
@@ -316,6 +350,22 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
             <tr>
               <th className="le-time" />
               <th>{t('lyrics.panel.lyricsLabel')}</th>
+              {roman && (
+                <th>
+                  <span className="le-col-head">
+                    {t('lyrics.panel.romaji')}
+                    {roman.changed && <span className="le-dot" aria-label={t('lyrics.editor.unsaved')} />}
+                    <span className="spacer" />
+                    <button className="icon-btn sm" aria-label={t('lyrics.romaji.remove')} title={t('lyrics.romaji.remove')}
+                      onClick={() => {
+                        setRoman(undefined)
+                        if (payload.romaji) setRemoved(true)
+                      }}>
+                      <Trash2 size={14} />
+                    </button>
+                  </span>
+                </th>
+              )}
               {cols.map((c) => (
                 <th key={translationKey(c)}>
                   <span className="le-col-head">
@@ -347,8 +397,18 @@ function LineEditor({ song, payload, onSaved, onDirty }: {
                 </td>
                 <td className="le-orig">
                   {l.text}
-                  {l.romanization && <small>{l.romanization}</small>}
+                  {!roman && !payload.romaji && l.romanization && <small>{l.romanization}</small>}
                 </td>
+                {roman && (
+                  <td>
+                    <input className="le-cell" value={roman.cells[i]} spellCheck={false}
+                      aria-label={`${t('lyrics.panel.romaji')} ${i + 1}`}
+                      onChange={(e) => {
+                        const text = e.target.value
+                        setRoman((r) => r && { changed: true, cells: r.cells.map((x, j) => (j === i ? text : x)) })
+                      }} />
+                  </td>
+                )}
                 {cols.map((c) => (
                   <td key={translationKey(c)}>
                     <input className="le-cell" value={c.cells[i]} spellCheck={false} lang={c.lang}

@@ -1051,6 +1051,8 @@ export const api = {
     request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/translations/${encodeURIComponent(lang)}/ai`, {
       content: source.content, stored: source.stored, translation,
     }),
+  addAIRomaji: (songId: string, source: LyricsPayload, romaji: string) =>
+    request<LyricsPayload>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/romaji/ai`, { content: source.content, stored: source.stored, romaji }),
   deleteLyrics: (songId: string) => request<void>('DELETE', `/songs/${encodeURIComponent(songId)}/lyrics`),
   accompaniment: (songId: string, signal?: AbortSignal) =>
     request<AccompanimentPayload>('GET', `/songs/${encodeURIComponent(songId)}/accompaniment`, undefined, signal),
@@ -1084,6 +1086,9 @@ export const api = {
    */
   translateLines: (body: { lines: string[]; lang: string; languageName: string; reply?: string; promptOnly?: boolean }, signal?: AbortSignal) =>
     request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/translate', body, signal),
+  /** lyric lines in Latin letters; otherwise like translateLines */
+  romanizeLines: (body: { lines: string[]; reply?: string; promptOnly?: boolean }, signal?: AbortSignal) =>
+    request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/romanize', body, signal),
   autoLyrics: (songId: string, overwrite = false) =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>(
       'POST',

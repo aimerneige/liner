@@ -3,7 +3,7 @@ import { api, ApiError, type LyricsPayload } from '../api/client'
 import { t } from '../i18n'
 import { useUI } from '../store/ui'
 import { buildLyrics } from './load'
-import { translateSong } from './translate'
+import { romanizeSong, translateSong } from './translate'
 
 const source = { found: true, stored: true, instrumental: false, content: '[00:01.00]Hello\n[00:02.00]Again' } as LyricsPayload
 const lyrics = buildLyrics(source)!
@@ -27,6 +27,18 @@ it('saves the translation line for line, and works on a song once at a time', as
   user(false)
   expect(await translate()).toBeUndefined()
   expect(ask).toHaveBeenCalledTimes(1)
+})
+
+it('romanizes a song that has no romanization', async () => {
+  const song = { ...source, content: '[00:01.00]青\n[00:02.00]Again' }
+  vi.spyOn(api, 'romanizeLines').mockResolvedValue({ lines: ['ao', 'Again'] })
+  const save = vi.spyOn(api, 'addAIRomaji').mockResolvedValue(song)
+  expect(await romanizeSong('s', song, buildLyrics(song)!)).toBe(song)
+  expect(save).toHaveBeenCalledWith('s', song, '[00:01.000]ao\n[00:02.000]')
+  const done = { ...song, romaji: '[00:01.000]ao' }
+  expect(await romanizeSong('s', done, buildLyrics(done)!)).toBeUndefined()
+  expect(await romanizeSong('s', source, lyrics)).toBeUndefined()
+  expect(save).toHaveBeenCalledTimes(1)
 })
 
 it('explains a conflict and can be tried again after an error', async () => {
