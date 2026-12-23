@@ -110,7 +110,7 @@ for t in "${TESTS[@]}"; do
   url=$ND
   [ "$t" != artist-names ] || url=http://127.0.0.1:$ND3_PORT
   case $t in
-    *-fixture) ;; # brings its own server
+    *-fixture) ;; # brings its own server; LINER_API below keeps it off a real Liner on this machine
     *)
       (cd "$WORK" && exec env "${PRESET[@]}" LINER_ADDR="127.0.0.1:$LINER_PORT" LINER_NAVIDROME_URL="$url" \
         LINER_DB_DRIVER=sqlite LINER_DB_DSN="$WORK/$t.db" LINER_FONT_DIR="$WORK/fonts" LINER_WEB_DIR="$ROOT/web/dist" ./liner) >"$OUT/$t/liner.log" 2>&1 &
@@ -121,7 +121,7 @@ for t in "${TESTS[@]}"; do
   esac
   if timeout -k 10 400 docker run --rm --name "$TAG-pw" --network host "${USER_ARG[@]}" -e HOME=/tmp \
     -e LINER_URL="http://127.0.0.1:$LINER_PORT" -e LINER_USER=admin -e LINER_PASS="$PASS" -e THEME="${THEME:-dark}" \
-    -e ND_URL="$ND" -e ND2_URL="http://127.0.0.1:$ND2_PORT" -e ND_USER=admin -e ND_PASS="$PASS" \
+    -e LINER_API="http://127.0.0.1:$LINER_PORT" -e ND_URL="$ND" -e ND2_URL="http://127.0.0.1:$ND2_PORT" -e ND_USER=admin -e ND_PASS="$PASS" \
     -v "$ROOT/web:/w:z" -v "$OUT/$t:/out:z" -w /w "$IMAGE" node "e2e/$t.mjs" /out >"$OUT/$t/test.log" 2>&1; then
     echo "ok"
   else
