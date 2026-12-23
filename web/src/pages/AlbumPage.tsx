@@ -18,7 +18,7 @@ import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
 import { DigitalMark } from '../components/DigitalMark'
-import { discTag, recordableLabel } from '../packaging/liner'
+import { discTag, recordableLabel, shownDiscNo } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shownExtras } from '../lib/extras'
@@ -38,7 +38,7 @@ export default function AlbumPage() {
   const [summary] = useState<Album | undefined>(() => albumCache.get(id))
   const [album, setAlbum] = useState<AlbumDetail>()
   const [error, setError] = useState('')
-  const [discNo, setDiscNo] = useState(1)
+  const [pickedDisc, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [extrasOpen, setExtrasOpen] = useState(false)
   const [inspect, setInspect] = useState(false)
@@ -68,6 +68,8 @@ export default function AlbumPage() {
   }, [id])
 
   const base = album ?? summary
+  const discNo = shownDiscNo(album?.discs, pickedDisc)
+  const discIndex = Math.max(0, album?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const extras = shownExtras(album)
   const cover = sized(base?.coverUrl, 900)
 
@@ -174,7 +176,7 @@ export default function AlbumPage() {
                   {/* the next disc: this one goes back into the sleeve first */}
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
-                      key={discNo}
+                      key={discIndex}
                       className="album-disc"
                       initial={{ x: '-34%' }}
                       animate={{ x: 0, transition: springs.settle }}

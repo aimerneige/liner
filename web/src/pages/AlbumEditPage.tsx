@@ -11,7 +11,7 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { cacheEditedAlbum } from '../lib/discArt'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag, individualPackaging } from '../packaging/liner'
+import { discTag, individualPackaging, shownDiscNo } from '../packaging/liner'
 import type { CutRequestState } from './PrintsPage'
 import './albumedit.css'
 
@@ -40,7 +40,7 @@ export default function AlbumEditPage() {
   const [autoRotate, setAutoRotate] = useState(false)
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [inspector, setInspector] = useState(false)
-  const [discNo, setDiscNo] = useState(1)
+  const [pickedDisc, setDiscNo] = useState(1)
   const [section, setSection] = useState(EDITOR_SECTIONS[0].id)
 
   useEffect(() => {
@@ -89,6 +89,7 @@ export default function AlbumEditPage() {
     setView(next)
   }
 
+  const discNo = shownDiscNo(album?.discs, pickedDisc)
   const discIndex = Math.max(0, album?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const art = useCaseArt(album, discIndex)
   const isOpen = view === 'open' || (view === 'free' && freeOpen)

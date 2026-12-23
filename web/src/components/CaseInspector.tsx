@@ -8,7 +8,7 @@ import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { shownExtras } from '../lib/extras'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag, isSilentDisc } from '../packaging/liner'
+import { discTag, isSilentDisc, shownDiscNo } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
@@ -59,7 +59,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
   const [obiOff, setObiOff] = useState(false)
   const [slipcaseOff, setSlipcaseOff] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
-  const [discNo, setDiscNo] = useState(initialDiscNo)
+  const [pickedDisc, setDiscNo] = useState(initialDiscNo)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [extras, setExtras] = useState(false)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
@@ -106,6 +106,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
   }, [initial])
 
   const base = detail ?? initial
+  const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const closeUp = useCloseUp(orbit.zoom)
   const art = useCaseArt(base, discIndex, closeUp)

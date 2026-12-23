@@ -53,6 +53,13 @@ export function discTag(a: Album, d: Disc): string {
   return f && f !== 'cd' ? `DISC ${d.no} · ${f.toUpperCase()}` : `DISC ${d.no}`
 }
 
+/**
+ * The number of the disc to show: the one picked, or else the album's first.
+ * One volume of a box set tagged as its own album may hold only disc 4.
+ */
+export const shownDiscNo = (discs: Disc[] | undefined, picked: number) =>
+  !discs?.length || discs.some((d) => d.no === picked) ? picked : discs[0].no
+
 /** a disc with no audio in Navidrome: it can be looked at but not played */
 export const isSilentDisc = (d: Disc | undefined) => !!d && d.tracks.length === 0
 

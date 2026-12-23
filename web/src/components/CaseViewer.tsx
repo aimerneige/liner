@@ -31,7 +31,7 @@ import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
 import { recordLook } from '../lib/history'
 import { getCaseTypeLabel } from '../packaging/labels'
-import { discTag, isSilentDisc } from '../packaging/liner'
+import { discTag, isSilentDisc, shownDiscNo } from '../packaging/liner'
 import { setNowPlayingGate, usePlayer } from '../store/player'
 import { toast } from '../store/ui'
 import { BookletReader } from './BookletReader'
@@ -76,7 +76,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [inspector, setInspector] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [discNo, setDiscNo] = useState(1)
+  const [pickedDisc, setDiscNo] = useState(1)
   const [booklet, setBooklet] = useState<number | null>(null)
   const [extras, setExtras] = useState(false)
   const [flight, setFlight] = useState<ActiveFlight | null>(null)
@@ -89,6 +89,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const ready = H > 0
 
   const base = detail ?? album
+  const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
   const closeUp = useCloseUp(orbit.zoom)
   const art = useCaseArt(base, discIndex, closeUp)
