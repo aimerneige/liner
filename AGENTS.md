@@ -8,11 +8,20 @@
 - **桌面版**（`desktop/` Electron 外壳 + `server/cmd/liner-desktop`）：面向不懂服务器的用户，下载安装、选好音乐文件夹就能用；网页版始终优先，两者共用同一份 `web/` 和服务端。
   - 只有一个管理员，没有登录、用户和 Navidrome 设置；SQLite；Navidrome 随包附带，只监听 `127.0.0.1`。**不要因此去掉会话认证**，本机其他程序和网页都能访问本地端口。
   - 界面上不出现 Navidrome、Docker、环境变量等字样。与网页版不同的措辞写在各 locale 的 `desktop.ts`（`instead` 覆盖同名 key），界面差异用 `isDesktop` 判断。
+  - 主窗口可以改为显示另一台 Liner 服务器：那里的页面只拿得到 `linerClient`，涉及本机文件、备份和切换的 `linerDesktop` 只给本机页面。新增桥接方法时先想清楚属于哪一个。
+  - 需要访问外网的服务端请求走 `http.DefaultTransport`，由 Electron 告知系统代理；不要另建不带代理的 Transport。
+  - 桌面歌词是独立窗口和独立页面（`web/desktop-lyrics.html`），只接收主窗口广播的内容，自己不播放、不请求接口。
+  - 新版本只提示、不自动下载安装（安装包未签名）；还原备份前先完整校验，原数据保留在 `data.before-restore`。
   - 进程管理放在 Go 一侧，Electron 只管窗口和系统对话框；任何退出方式（含崩溃）都不得留下后台进程。
   - 修改音乐文件的新接口必须经过 `changesFiles`（`internal/api/filegate.go`），否则在 Windows 上会因文件正在播放而失败。
   - Windows、macOS、Linux（deb / rpm）由同一份 `electron-builder.yml` 和 GitHub Actions 流程产出，暂不做证书签名。
 - **独立账号体系**：Liner 维护自己的用户与角色系统（`admin` 可读写、`readonly` 只读且隐藏编辑入口），**绝不将 Liner 登录或权限绑定到 Navidrome 账号**。Navidrome 仅是管理员在设置页配置的后端服务；数据库内保存的配置优先于环境变量 / Compose 默认值。
 - **音乐文件标签编辑**：位于 `/tags`（仅管理员可见），默认关闭，仅在配置 `LINER_MUSIC_DIR` 时启用。该功能会直接修改源音频文件，变更历史记录在 `<LINER_DATA_DIR>/tag-history`。交互规则见下文「标签编辑器」。
+- **导入音乐**（`server/internal/api/import.go`）：管理员拖入或选择文件夹、音乐文件、zip，网页版和桌面版相同，需启用标签编辑。
+  - 先传到 `<LINER_DATA_DIR>/import` 暂存，列出专辑和存放位置，确认后才复制进音乐文件夹；**绝不覆盖或改动已有文件**，已存在的跳过。只新增文件，所以不经过 `changesFiles`。
+  - 文件名保持原样（CUE、歌词靠它对应），只替换系统不允许的字符；可选按 `艺人/专辑 (年份)` 建文件夹。
+  - 专辑按标签和文件夹归组：曲目重复的相邻文件夹是两份拷贝，分开导入；不重复的是同一专辑的多张碟。
+  - 整理和复制在后台进行，客户端轮询进度，不要改成一个长请求。
 - **专辑导出与写回**（`server/internal/api/albumpack.go`）：两者共用同一份「专辑包」。
   - 导出（编辑者）：生成 zip，内含带标签的音频副本、`.lrc` 歌词、`Scans/` 图片和 `liner.json`，源文件不动。
   - 写回（管理员，需启用标签编辑）：先预览再执行，整步记入标签历史，可撤销。只写入 Liner 设置过的值，绝不清空文件里已有的标签：`year` 写入 `ORIGINALDATE`，`release date` 写入 `RELEASEDATE` 和 `DATE`；联合艺人拆分写成多值 `ARTISTS`/`ALBUMARTISTS`。

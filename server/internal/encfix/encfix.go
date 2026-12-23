@@ -152,6 +152,7 @@ type Result struct {
 	Gain    float64  `json:"gain"`    // Score minus the mean score of the originals
 	Texts   []string `json:"texts"`   // decoded strings, the original where not decodable
 	Lossy   bool     `json:"lossy"`   // decoded text has "?" next to non-ASCII: characters lost before the tag was written
+	common  float64  // how much of it are everyday characters
 }
 
 // Analysis ranks the encodings for a set of strings (e.g. every tag of an
@@ -188,6 +189,7 @@ func Analyze(texts []string) Analysis {
 				r.Texts[i] = out
 				r.Valid++
 				sum += Score(out)
+				r.common += commonShare(s, e.ID)
 				if lossy(out) {
 					r.Lossy = true
 				}
@@ -197,6 +199,12 @@ func Analyze(texts []string) Analysis {
 		}
 		if r.Valid > 0 {
 			r.Score = sum / float64(r.Valid)
+			r.common /= float64(r.Valid)
+			// kanji alone are more likely Chinese or Korean in an encoding of
+			// the same layout: Japanese has kana somewhere on an album
+			if e.ID == "euc-jp" && !strings.ContainsFunc(strings.Join(r.Texts, ""), isKana) {
+				r.common = 0
+			}
 		}
 		r.Gain = r.Score - orig
 		a.Results = append(a.Results, r)
@@ -219,7 +227,50 @@ func rank(r Result) float64 {
 	if r.ID == "utf8" && r.Valid > 0 {
 		return r.Score + 2
 	}
-	return r.Score
+	return r.Score + r.common
+}
+
+// everyday is where the East Asian encodings keep the characters in daily use:
+// the ranges of the first byte. The rare ones come after them, and that is
+// where text of another encoding ends up: "周杰伦" in GBK is as valid in Big5,
+// but made of characters nobody writes.
+var everyday = map[string][][2]byte{
+	"cp949":     {{0xA1, 0xA3}, {0xAA, 0xAB}, {0xB0, 0xC8}},
+	"shift_jis": {{0x81, 0x83}, {0x88, 0x97}},
+	"euc-jp":    {{0xA1, 0xA5}, {0xB0, 0xCF}},
+	"gbk":       {{0xA1, 0xA3}, {0xB0, 0xD7}},
+	"big5":      {{0xA1, 0xA1}, {0xA4, 0xC6}},
+}
+
+func isKana(r rune) bool { return r >= 0x3041 && r <= 0x30FA }
+
+// commonShare is how many of a string's two-byte characters are everyday ones, 0 to 1.
+func commonShare(s, id string) float64 {
+	zones := everyday[id]
+	b, ok := Bytes(s)
+	if zones == nil || !ok {
+		return 0
+	}
+	common, all := 0, 0
+	for i := 0; i < len(b); i++ {
+		if b[i] < 0x80 || i+1 == len(b) || (id == "shift_jis" && b[i] >= 0xA1 && b[i] <= 0xDF) {
+			continue
+		}
+		all++
+		// GBK and CP949 put what they added later at second bytes below A1
+		if id == "big5" || id == "shift_jis" || b[i+1] >= 0xA1 {
+			for _, z := range zones {
+				if b[i] >= z[0] && b[i] <= z[1] {
+					common++
+				}
+			}
+		}
+		i++
+	}
+	if all == 0 {
+		return 0
+	}
+	return float64(common) / float64(all)
 }
 
 // lossy reports a "?" touching a non-ASCII character: the tagging program

@@ -459,6 +459,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST | `/api/songs/:id/lyrics/auto` · `/api/albums/:id/lyrics/auto` | 管理员 | 自动匹配歌词 |
 | PUT / PATCH / DELETE | `/api/songs/:id/accompaniment` · PUT / DELETE `/api/songs/:id/vocal` | 管理员 | 关联伴奏 |
 | PUT | `/api/songs/:id/kind` | 管理员 | 标记伴奏 / 纯音乐 |
+| POST · PUT | `/api/import` · `/api/import/:id/file?path=` | 管理员 | 开始一次导入；上传一个文件，请求体就是文件内容。需要 `LINER_MUSIC_DIR` |
+| POST · POST · GET | `/api/import/:id/plan` · `/api/import/:id/apply` · `/api/import/:id` | 管理员 | 解开 zip 并列出专辑；把选中的专辑复制进音乐文件夹（`{"tidy", "albums"}`）。超过一秒未完成时返回 `{"running": true, "done", "total"}`，用 GET 继续询问 |
+| DELETE | `/api/import/:id` | 管理员 | 放弃导入并清除已上传的文件 |
+| GET | `/api/backup` | 管理员 | 备份成 zip，只在桌面版提供 |
 | GET | `/api/settings` | 管理员 | 服务器设置 |
 | PUT / DELETE | `/api/settings/navidrome` | 管理员 | 连接 Navidrome / 恢复默认 |
 | POST | `/api/settings/navidrome/preview` | 管理员 | 预览换成另一台 Navidrome 后数据能否对应，不做更改 |

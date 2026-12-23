@@ -1,6 +1,11 @@
 package encfix
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"golang.org/x/text/encoding"
+)
 
 // Real tags from an album tagged on Korean Windows and read as Latin-1.
 var album = []string{
@@ -65,5 +70,39 @@ func TestNotMojibake(t *testing.T) {
 	}
 	if _, ok := Bytes("plain"); ok {
 		t.Error("ASCII has nothing to repair")
+	}
+}
+
+// Bytes of one East Asian encoding are mostly valid in the others too.
+func TestTellsEastAsianEncodingsApart(t *testing.T) {
+	encs := map[string]encoding.Encoding{}
+	for _, e := range Encodings {
+		encs[e.ID] = e.enc
+	}
+	for text, id := range map[string]string{
+		"周杰伦精选集":     "gbk",
+		"林俊杰 一千年以后":  "gbk",
+		"01 晴天的记忆":   "gbk",
+		"张学友":        "gbk",
+		"周杰倫 范特西":    "big5",
+		"張學友 吻別":     "big5",
+		"五月天 後青春期的詩": "big5",
+		"残酷な天使のテーゼ":  "shift_jis",
+		"宇多田光 初恋":    "shift_jis",
+		"中島みゆき 時代":   "euc-jp",
+		"아이유 좋은 날":   "cp949",
+		"방탄소년단 봄날":   "cp949",
+	} {
+		b, err := encs[id].NewEncoder().Bytes([]byte(text))
+		if err != nil {
+			t.Fatal(text, err)
+		}
+		var read strings.Builder
+		for _, c := range b {
+			read.WriteRune(rune(c))
+		}
+		if best := Analyze([]string{read.String()}).Results[0]; best.Texts[0] != text {
+			t.Errorf("%s in %s: got %s %q", text, id, best.ID, best.Texts[0])
+		}
 	}
 }
