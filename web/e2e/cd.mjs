@@ -95,38 +95,27 @@ await step('alignment', async () => {
   assert.ok((await centerX('.hf-vfd')) > (await centerX('.hf-rack')))
 })
 
-// The case opens the 360° inspector over Now Playing, which keeps its keys
-// away from the lyrics behind it, and closes back to the deck.
-await step('inspect', async () => {
+// Clicking the case turns it around on the stand, square to the viewer on
+// either side; playback goes on and nothing opens over the deck.
+await step('turn', async () => {
+  const facing = (part) =>
+    page.waitForFunction((sel) => {
+      const el = document.querySelector('.hf-case [data-mesh="jewelCase"]')
+      const m = new DOMMatrix(getComputedStyle(el).transform)
+      return Math.abs(m.m11 - sel) < 0.001 && Math.abs(m.m13) < 0.01
+    }, part)
+  await facing(1)
   await page.click('.hf-case')
-  await page.waitForSelector('.ci.over-np [data-mesh="jewelCase"]')
-  await shot('inspect')
-  const translated = await page.locator('.hf-translation').count()
-  await page.keyboard.press('t')
-  assert.equal(await page.locator('.hf-translation').count(), translated)
-  // Put the disc back: it flies from the deck into the case, and the song
-  // stays loaded, stopped at the start, with the deck's tray empty.
-  await page.keyboard.press('o')
-  await page.locator('.ci .jc-tray-return').click()
-  await page.waitForSelector('.cv-flying-disc')
-  await page.waitForTimeout(250)
-  await shot('return-flight')
-  await page.waitForSelector('.cv-flying-disc', { state: 'detached' })
-  await paused(true)
-  assert.ok((await time()) < 0.5)
-  await page.waitForSelector('.ci .jc-disc[role=button]')
-  assert.equal(await page.locator('.hf-tray .cd').count(), 0)
-  assert.equal(await page.locator('.np-empty').count(), 0)
-  await page.waitForSelector('.hf-vfd h2:has-text("夜に駆ける")', { state: 'attached' })
-  await shot('returned')
-  // and back into the deck, playing again
-  await page.locator('.ci .jc-disc[role=button]').first().click()
-  await page.waitForSelector('.cv-flying-disc')
+  await facing(-1)
+  await page.waitForTimeout(900)
+  await checkCase()
+  await shot('back')
+  assert.equal(await page.locator('.ci').count(), 0)
   await paused(false)
-  await page.waitForSelector('.hf-tray .cd', { state: 'attached' })
-  await page.keyboard.press('Escape')
-  await page.waitForSelector('.ci', { state: 'detached' })
-  await page.waitForSelector('.hf-transport')
+  await page.click('.hf-case')
+  await facing(1)
+  await page.waitForTimeout(900)
+  await checkCase()
 })
 
 await step('transport', async () => {

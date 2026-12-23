@@ -16,15 +16,6 @@ export interface DiscFlight {
 }
 
 export function findPlayerDiscRect(): DOMRect {
-  // Now Playing's CD deck: the disc goes in and out through the tray slot
-  const slot = document.querySelector<HTMLElement>('.np .hf-slot')
-  if (slot) {
-    const r = slot.getBoundingClientRect()
-    if (r.width > 0 && r.height > 0) {
-      const size = r.height * 1.6
-      return new DOMRect(r.left + r.width / 2 - size / 2, r.top + r.height / 2 - size / 2, size, size)
-    }
-  }
   const existing = document.querySelector<HTMLElement>('.playerbar .pb-disc')
   if (existing) {
     const r = existing.getBoundingClientRect()

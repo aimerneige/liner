@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { printedCover, sized, type AlbumDetail } from '../../api/client'
 import { Cover } from '../../components/Cover'
 import { Disc } from '../../components/Disc'
-import { CaseInspector } from '../../components/CaseInspector'
 import { JewelCase } from '../../components/JewelCase'
 import { useCaseArt } from '../../components/useCaseArt'
 import { recordableLabel } from '../../packaging/liner'
@@ -292,8 +291,6 @@ function CDUnit({ number, art }: { number: string; art?: DiscArtwork }) {
   const playing = usePlayer((s) => s.playing)
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
-  // the disc was put back in its case: the tray is empty until play
-  const ejected = usePlayer((s) => s.ejected)
   const player = usePlayer.getState()
   const [open, setOpen] = useState(false)
   const eject = open ? t('lyrics.lumina.cd.close') : t('lyrics.lumina.cd.open')
@@ -325,7 +322,7 @@ function CDUnit({ number, art }: { number: string; art?: DiscArtwork }) {
         <div className="hf-tray-cam">
           <div className="hf-tray-carriage">
             <div className="hf-tray">
-              {!ejected && <Disc size="88%" art={art} />}
+              <Disc size="88%" art={art} />
             </div>
             <div className="hf-tray-side" aria-hidden="true" />
             <div className="hf-drawer-top" aria-hidden="true" />
@@ -398,13 +395,13 @@ function CDUnit({ number, art }: { number: string; art?: DiscArtwork }) {
 
 // The album's own case, closed and square to the viewer on the stand above
 // the deck: its real format, printed cover, spine, OBI and slipcase. Clicking
-// it opens the 360° inspector over Now Playing. Until the album has loaded, a
-// plain cover stands in.
+// it turns the case around to its back, and again to the front. Until the album
+// has loaded, a plain cover stands in.
 function DeckCase({ album, cover, title, discNo }: { album?: AlbumDetail; cover?: string; title: string; discNo: number }) {
   const t = useT()
   const top = useRef<HTMLButtonElement>(null)
   const [height, setHeight] = useState(0)
-  const [inspect, setInspect] = useState(false)
+  const [back, setBack] = useState(false)
   const discIndex = Math.max(0, album?.discs.findIndex((disc) => disc.no === discNo) ?? 0)
   const prints = useCaseArt(album, discIndex)
   const art = useMemo(() => prints && album && { ...prints, frontCover: prints.frontCover && sized(printedCover(album), 600) || prints.frontCover }, [album, prints])
@@ -424,27 +421,24 @@ function DeckCase({ album, cover, title, discNo }: { album?: AlbumDetail; cover?
 
   const H = Math.round(height)
   const real = art && H > 0
-  const label = t('packaging.caseActions.openFullscreenInspect')
+  const label = back ? t('packaging.views.front') : t('packaging.views.back')
   return (
-    <>
-      <button
-        ref={top}
-        type="button"
-        className={'hf-case' + (real ? ' hf-case-real' : '')}
-        title={label}
-        aria-label={`${label} · ${album?.name ?? title}`}
-        disabled={!album}
-        onClick={() => setInspect(true)}
-        style={real ? { width: (H * art.widthMm) / art.heightMm } : undefined}
-      >
-        {real ? (
-          <JewelCase height={H} view="front" art={art} title={album!.name} discIndex={discIndex} playing={false} hiddenDisc={discIndex} />
-        ) : (
-          <Cover src={cover} alt={title} fallback={title} />
-        )}
-      </button>
-      {inspect && album && <CaseInspector album={album} initialDiscNo={discNo} overNowPlaying lookFrom="nowplaying" onClose={() => setInspect(false)} />}
-    </>
+    <button
+      ref={top}
+      type="button"
+      className={'hf-case' + (real ? ' hf-case-real' : '')}
+      title={label}
+      aria-label={`${label} · ${album?.name ?? title}`}
+      disabled={!real}
+      onClick={() => setBack(!back)}
+      style={real ? { width: (H * art.widthMm) / art.heightMm } : undefined}
+    >
+      {real ? (
+        <JewelCase height={H} view={back ? 'rear' : 'front'} art={art} title={album!.name} discIndex={discIndex} playing={false} hiddenDisc={discIndex} />
+      ) : (
+        <Cover src={cover} alt={title} fallback={title} />
+      )}
+    </button>
   )
 }
 
@@ -495,6 +489,7 @@ export default function CDStyle(props: StyleProps) {
         <div className="hf-rack">
           <div className="hf-top">
             <DeckCase
+              key={song?.albumId}
               album={album?.id === song?.albumId ? album : undefined}
               cover={track.cover}
               title={track.album || track.title}

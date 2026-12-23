@@ -153,15 +153,6 @@ describe('play queue', () => {
     expect(P().current()).toMatchObject({ title: 'New', artist: 'A' })
     expect(engine.play).not.toHaveBeenCalled()
   })
-
-  it('puts an ejected disc back when playback goes on', () => {
-    P().playList(songs('ab'))
-    engine.audio.currentTime = 50
-    P().eject()
-    expect([P().ejected, P().playing, now(), engine.audio.currentTime]).toEqual([true, false, 'a', 0])
-    P().toggle()
-    expect([P().ejected, P().playing]).toEqual([false, true])
-  })
 })
 
 describe('albums in a row', () => {

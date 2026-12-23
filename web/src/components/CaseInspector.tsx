@@ -25,8 +25,6 @@ type ActiveFlight = DiscFlight & { landed?: boolean }
 interface Props {
   album: Album | AlbumDetail
   initialDiscNo?: number
-  /** opened from inside Now Playing: stand above it and take its keys */
-  overNowPlaying?: boolean
   /** where it was opened, for the listening history; none: not recorded */
   lookFrom?: LookFrom
   onClose: () => void
@@ -52,7 +50,7 @@ function nearestAngle(current: number, targetMod: number): number {
  * edges, scroll to zoom, open/close lid, flip multi-disc trays, remove/attach
  * the OBI sash, or turn on the showcase turntable.
  */
-export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlaying = false, lookFrom, onClose }: Props) {
+export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onClose }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AlbumDetail | undefined>(() => ('discs' in initial ? initial : undefined))
@@ -117,9 +115,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Now Playing (lyrics) can be pulled up over the inspector: its keys win,
-      // unless the inspector was opened from it and stands on top.
-      if (booklet !== null || extras || (!overNowPlaying && usePlayer.getState().nowPlayingOpen)) return
+      // Now Playing (lyrics) can be pulled up over the inspector: its keys win.
+      if (booklet !== null || extras || usePlayer.getState().nowPlayingOpen) return
       if (e.key === 'Escape') {
         e.preventDefault()
         onClose()
@@ -159,7 +156,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [booklet, extras, onClose, overNowPlaying, toggleLid])
+  }, [booklet, extras, onClose, toggleLid])
 
   // an OBI around the outer case is off whenever that is
   const obiGone = !!art.slipcase && slipcaseOff
@@ -167,14 +164,12 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
   const current = usePlayer((s) => s.queue[s.index])
   const isPlaying = usePlayer((s) => s.playing)
-  // put back from the CD deck: still loaded, but its disc lies in the case
-  const ejected = usePlayer((s) => s.ejected)
   const playingHere = current?.albumId === base.id
   const discPlaying = playingHere && isPlaying && current?.discNumber === discNo
   const P = usePlayer.getState()
 
   const loadedDiscIndex =
-    playingHere && current && !ejected
+    playingHere && current
       ? detail
         ? detail.discs.findIndex((d) => d.no === current.discNumber)
         : current.discNumber === 1
@@ -208,7 +203,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
       return
     }
     if (!songs.length) return
-    if (playingHere && !ejected && current?.discNumber === no) {
+    if (playingHere && current?.discNumber === no) {
       P.toggle()
       return
     }
@@ -248,10 +243,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
     if (flight) return
     const fromRect = findPlayerDiscRect()
     const toRect = trayEl.getBoundingClientRect()
-    // Over Now Playing the song stays loaded, stopped, so the deck behind
-    // keeps its place; elsewhere the player is emptied.
-    if (overNowPlaying) P.eject()
-    else P.clear()
+    P.clear()
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       !fromRect.width ||
@@ -275,7 +267,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
   }
 
   const handlePlayAction = () => {
-    if (playingHere && !ejected && current?.discNumber === discNo) return P.toggle()
+    if (playingHere && current?.discNumber === discNo) return P.toggle()
     if (lidOpen && !hiddenDiscs.includes(discIndex)) {
       const discEl = stageRef.current?.querySelector<HTMLDivElement>(`.jc-disc[data-disc-index="${discIndex}"]`)
       if (discEl) {
@@ -298,7 +290,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, overNowPlayin
 
   return createPortal(
     <motion.div
-      className={'ci' + (overNowPlaying ? ' over-np' : '')}
+      className="ci"
       style={{ '--ci-bg': art.color } as CSSProperties}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

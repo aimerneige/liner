@@ -155,6 +155,3 @@
     display: none;
   }
 }
-
-/* Opened from Now Playing (z-index 60): stand above it. */
-.ci.over-np { z-index: 70; inset: 0; }

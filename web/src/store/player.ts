@@ -41,11 +41,6 @@ interface PlayerState {
   repeat: Repeat
   volume: number
   nowPlayingOpen: boolean
-  /**
-   * The current song's disc was put back in its case from the CD deck: the
-   * song stays loaded, stopped, and the deck is empty until playback resumes.
-   */
-  ejected: boolean
   palette: Palette
   lyrics?: Lyrics
   lyricsPayload?: LyricsPayload
@@ -74,8 +69,6 @@ interface PlayerState {
   toggleShuffle: () => void
   cycleRepeat: () => void
   clear: () => void
-  /** stop at the start and take the disc out of the deck, keeping the queue */
-  eject: () => void
   setNowPlaying: (open: boolean) => void
   setLyricsPayload: (p: LyricsPayload | undefined, preview?: boolean) => void
   reloadLyrics: () => Promise<void>
@@ -292,7 +285,6 @@ export const usePlayer = create<PlayerState>((set, get) => {
     repeat: init.repeat ?? 'off',
     volume: init.volume ?? 1,
     nowPlayingOpen: false,
-    ejected: false,
     palette: DEFAULT_PALETTE,
     lyricsStatus: 'idle',
     previewing: false,
@@ -392,13 +384,6 @@ export const usePlayer = create<PlayerState>((set, get) => {
       engine.pause()
       set({ queue: [], albums: null, unshuffled: null, index: -1 })
       load(false)
-    },
-    eject() {
-      takeTurn()
-      endPlay('stopped')
-      engine.pause()
-      engine.seek(0)
-      set({ ejected: true })
     },
     setNowPlaying(open) {
       const gate = nowPlayingGate
@@ -529,8 +514,6 @@ usePlayer.subscribe((s, prev) => {
     document.documentElement.style.setProperty('--accent-dark', s.palette.dark)
   }
   if (s.index !== prev.index || s.queue[s.index]?.id !== prev.queue[prev.index]?.id) localStorage.setItem('liner.pos', '0')
-  // playing again, or another song, puts a disc back in the deck
-  if (s.ejected && ((s.playing && !prev.playing) || s.index !== prev.index || s.queue !== prev.queue)) usePlayer.setState({ ejected: false })
 })
 
 /* ---- OS media controls ------------------------------------------------- */
