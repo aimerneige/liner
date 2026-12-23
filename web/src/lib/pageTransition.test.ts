@@ -11,6 +11,7 @@ describe('page transitions', () => {
   it('goes deeper, back, or across', () => {
     expect(directionOf('/', '/album/1', 1)).toBe('in')
     expect(directionOf('/album/1', '/album/1/edit', 1)).toBe('in')
+    expect(directionOf('/album/1/edit', '/album/1/prints', 1)).toBe('in')
     expect(directionOf('/album/1', '/artist/2', 1)).toBe('in')
     expect(directionOf('/album/1', '/', -1)).toBe('out')
     expect(directionOf('/album/1', '/artist/2', -1)).toBe('out')

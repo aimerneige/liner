@@ -2,7 +2,7 @@ import { Scissors, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
-import { getRotatedSize, turnPicture } from '../packaging/cropArtwork'
+import { getRotatedSize } from '../packaging/cropArtwork'
 import { OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { cutSheet, estimateLines, guessLayout, initialLines, measurePanels, moveLine, stackedPanel, type PanelId, type Sheet, type SheetCut } from '../packaging/sheets'
 import { TurnButtons } from './ArtworkCropper'
@@ -15,11 +15,21 @@ export interface CutRequest {
   sheet: Sheet
   /** a stackable sheet probably has its panels one above the other (the booklet opens upward) */
   stacked?: boolean
-  /** where the lines were last time, when an uploaded sheet is cut again */
-  initial?: { layout: number; lines: number[] }
+  /** how it was cut last time */
+  initial?: InitialCut
   /** position in a batch (booklet pages) */
   current?: number
   total?: number
+}
+
+/** the lines, as fractions of the picture turned by `rotation` (and lying on its side when stacked) */
+export interface InitialCut {
+  layout: number
+  lines: number[]
+  top?: number
+  bottom?: number
+  rotation?: number
+  stacked?: boolean
 }
 
 type Box = { width: number; height: number }
@@ -45,20 +55,20 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const image = useRef<HTMLImageElement>(null)
+  const startRotation = (initial?.rotation ?? 0) + (initial?.stacked ? 90 : 0)
   const [natural, setNatural] = useState<Box | null>(null)
   const [room, setRoom] = useState<Box | null>(null)
-  const [turn, setTurn] = useState(0)
-  const [tilt, setTilt] = useState(0)
+  const [turn, setTurn] = useState(() => (Math.round(startRotation / 90) * 90 + 360) % 360)
+  const [tilt, setTilt] = useState(() => startRotation - Math.round(startRotation / 90) * 90)
   const [layoutIndex, setLayoutIndex] = useState(initial?.layout ?? 0)
   const [lines, setLines] = useState<number[]>(initial?.lines ?? [0, 1])
-  const [edges, setEdges] = useState({ top: 0, bottom: 1 })
+  const [edges, setEdges] = useState({ top: initial?.top ?? 0, bottom: initial?.bottom ?? 1 })
   /** folds placed by hand stay put; until then they follow the paper's edges */
   const [placed, setPlaced] = useState(!!initial)
   const [heightMm, setHeightMm] = useState(sheet.heightMm)
   const [drag, setDrag] = useState<{ handle: Handle; x: number; y: number } | null>(null)
   const [error, setError] = useState('')
-  const [stack, setStack] = useState(false)
+  const [stack, setStack] = useState(!!initial?.stacked)
 
   const base = stack ? -90 : 0
   const rotation = base + turn + tilt
@@ -133,19 +143,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
       ? { width: natural.width * scale * zoom, height: natural.height * scale * zoom, transform: `translate(-50%, -50%) rotate(${rotation}deg)` }
       : { opacity: 0 }
 
-  async function apply() {
-    if (!image.current || !bounds) return
-    try {
-      const res = cutSheet(image.current, bounds, { lines, ...edges, rotation }, sheet, layout, heightMm)
-      if (!stack) return onComplete(res)
-      // stand the pieces up again
-      const parts = await Promise.all(res.parts.map((part) => turnPicture(part, 90)))
-      const whole = res.whole && (await turnPicture(res.whole, 90))
-      onComplete({ ...res, parts, whole, stacked: true })
-    } catch {
-      setError(t('packaging.cropper.errorFailed'))
-    }
-  }
+  const apply = () => bounds && onComplete(cutSheet(bounds, { lines, ...edges, rotation }, sheet, layout, heightMm, stack))
 
   const handle = (id: Handle, at: number, label: string) => {
     const across = typeof id === 'number'
@@ -283,7 +281,6 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
       <div ref={stage} className="crop-stage cut-stage">
         <div className={'cut-view' + (stack ? ' stacked' : '')} data-stacked={stack || undefined} style={view ?? undefined}>
           <img
-            ref={image}
             src={source}
             alt={t('packaging.cropper.imageAlt')}
             draggable={false}
@@ -416,7 +413,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
           <button type="button" className="btn" onClick={() => onComplete(null)}>
             {total > 1 ? t('packaging.cropper.skipImage') : t('packaging.cropper.cancelUpload')}
           </button>
-          <button type="button" className="btn primary crop-apply" disabled={!natural} onClick={() => void apply()}>
+          <button type="button" className="btn primary crop-apply" disabled={!natural} onClick={apply}>
             <Scissors size={14} /> {t('packaging.cutter.apply')}
           </button>
         </div>

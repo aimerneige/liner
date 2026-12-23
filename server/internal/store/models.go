@@ -85,6 +85,10 @@ const (
 	KindSlipcaseTop    = "slipcase_top"
 	KindSlipcaseBottom = "slipcase_bottom"
 
+	// KindOriginal is a scan as it was uploaded, many per album. The parts
+	// above are cut from one, see Asset.Cut.
+	KindOriginal = "original"
+
 	KindLogo       = "logo"
 	KindBackground = "background"
 	KindArtist     = "artist" // artist picture; uses ArtistID, not AlbumID
@@ -115,6 +119,13 @@ type Asset struct {
 	Width      int
 	Height     int
 	SHA256     string `gorm:"size:64;index"`
+	// Name is what an original's file was called.
+	Name string `gorm:"size:512"`
+	// OriginalID and Cut: a part of an original (api.pictureCut as JSON), whose
+	// file it shares. Size is 0, and Mime what it is exported as. 0 and "" for a
+	// picture of its own.
+	OriginalID uint   `gorm:"not null;default:0;index"`
+	Cut        string `gorm:"type:text"`
 	CreatedAt  time.Time
 }
 

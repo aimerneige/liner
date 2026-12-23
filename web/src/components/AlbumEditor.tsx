@@ -1,6 +1,7 @@
-import { AudioLines, Check, Disc3, Plus, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
-import { useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
-import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type ExtraDisc, type Packaging, type SongKind } from '../api/client'
+import { AudioLines, Check, Disc3, Images, Plus, Scissors, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
+import { Link } from 'react-router-dom'
+import { api, COVER_SOURCES, nextDiscNo, sized, type AlbumDetail, type Asset, type ExtraDisc, exactCopy, type Original, type Packaging, type SongKind } from '../api/client'
 import { DiscLabel } from './DiscLabel'
 import { useT } from '../i18n'
 import {
@@ -41,7 +42,8 @@ import {
 } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
-import { readArtwork } from '../packaging/readArtwork'
+import { cutOut, layDown, linesOf, type PictureCut } from '../packaging/pictureCut'
+import { withOriginal } from '../lib/originals'
 import {
   composePanels,
   getSheet,
@@ -70,9 +72,11 @@ import { AlbumFiles } from './AlbumFiles'
 import { CoverFinder } from './CoverFinder'
 import { ExtrasEditor } from './ExtrasEditor'
 import { FoldHint, OpeningSelect, PagesEditor, type PagesHandle } from './PagesEditor'
+import { PickOriginalButton, useOriginalPicker } from './OriginalPicker'
 import { PhotoManager } from './PhotoManager'
 import { ReleaseTools, type ImportScan, type MetaPatch } from './ReleaseTools'
-import { targetDisc } from '../lib/release'
+import { targetDisc, type ScanTarget } from '../lib/release'
+import type { InitialCut } from './SheetCutter'
 import './editor.css'
 import { Select } from './Select'
 import { TitlesEditor } from './TitlesEditor'
@@ -120,7 +124,12 @@ interface Props {
 }
 
 /** every editable part of an album, as sections of the edit page */
-export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCase?: (view: 'open') => void }) {
+export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested }: Props & {
+  onShowCase?: (view: 'open') => void
+  /** an original to cut at once, chosen on the page of the originals */
+  request?: { original: Original; target: ScanTarget }
+  onRequested?: () => void
+}) {
   const t = useT()
   const applyAlbum = (fresh: AlbumDetail) => {
     usePlayer.getState().syncSongDetails(fresh.discs.flatMap((d) => d.tracks))
@@ -154,6 +163,14 @@ export function AlbumEditor({ album, onChanged, onShowCase }: Props & { onShowCa
     if (turnOn && !saved) await art.current!.toggle(optional, false)
     return saved
   }
+  const asked = useRef<object>(undefined)
+  useEffect(() => {
+    if (!request || asked.current === request) return
+    asked.current = request
+    onRequested?.()
+    document.getElementById(request.target === 'page' ? 'ed-booklet' : 'ed-art')?.scrollIntoView({ block: 'start' })
+    void importScan(request.target, request.original)
+  })
   const applyDetails = async (meta: MetaPatch, titles: Record<string, string>, lang: string) => {
     const o = album.original
     const own = { title: o.name, artist: o.artist, year: String(o.year || ''), releaseDate: o.releaseDate ?? '' }
@@ -375,6 +392,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
   const [busy, setBusy] = useState<string | null>(null)
   const [crop, cropper] = useCropper()
   const [cut, cutter] = useSheetCutter()
+  const [pickOriginals, picker] = useOriginalPicker(album.id)
   const pack = useMemo(() => packAlbum(album), [album])
   const art = useCaseArt(album)
   /** what new pictures are made from; `art` is only shown */
@@ -415,10 +433,13 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
    * One panel of an OBI or outer case scanned alone takes its place in the
    * unfolded strip; the other panels stay as they are (uploaded or generated).
    */
-  const replacePanel = async (kind: 'obi' | 'slipcase', res: SheetCut): Promise<{ whole: string; patch: Packaging }> => {
+  const replacePanel = async (kind: 'obi' | 'slipcase', res: SheetCut, source: string): Promise<{ whole: string; patch: Packaging }> => {
     const full = getSheet(kind, pack).layouts[0]
     const at = full.findIndex((p) => p.id === res.layout[0].id)
-    const part = { url: res.whole!, from: 0, to: 1 }
+    const image = new Image()
+    image.src = source
+    await image.decode()
+    const part = { url: cutOut(image, res.whole!, 4096), from: 0, to: 1 }
     if (kind === 'obi') {
       const obi = originals.obi!
       const mm = [obi.backMm, obi.depthMm, obi.frontMm]
@@ -427,7 +448,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       const keys = ['backWidthMm', 'spineWidthMm', 'frontWidthMm'] as const
       const limits = OBI_DIMENSION_LIMITS[keys[at]]
       mm[at] = Math.round(Math.max(limits.min, Math.min(limits.max, res.widthsMm[0])) * 10) / 10
-      const sources = mm.map((_, i) => (i === at ? part : { url: obi.url, from: lines[i], to: lines[i + 1] }))
+      const sources = mm.map((_, i) => (i === at ? part : { url: exactCopy(obi.url), from: lines[i], to: lines[i + 1] }))
       const dims = getObiDimensions(pack)
       return {
         whole: await composePanels(sources, mm, obi.heightMm),
@@ -441,14 +462,14 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     // without a scan the outer case repeats the back, spine and front of the case
     const slipSpineScan = art.hasPlasticShell ? originals.rightSpineInlay : originals.spineInlay
     const same = [originals.backInlay, slipSpineScan, originals.frontCover]
-    const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: slip.url, from, to } : { url: same[i], from: 0, to: 1 }))
+    const sources = spans.map(([from, to], i) => (i === at ? part : slip.url ? { url: exactCopy(slip.url), from, to } : { url: exactCopy(same[i]), from: 0, to: 1 }))
     return {
       whole: await composePanels(sources, spans.map(([from, to]) => (to - from) * totalMm), getSheet('slipcase', pack).heightMm),
       patch: { slipcaseFolds: [a, b] },
     }
   }
 
-  const saveCut = async (kind: SheetKind, res: SheetCut) => {
+  const saveCut = async (kind: SheetKind, res: SheetCut, original: number, source: string) => {
     let patch = sheetPackaging(kind, res, pack)
     // Back above front: the booklet folds over its top, so in the lid, upright
     // in the case, its back shows upside down.
@@ -457,14 +478,12 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       onShowCase?.('open')
     }
     if (res.whole && res.layout.length === 1 && (kind === 'obi' || kind === 'slipcase')) {
-      const replaced = await replacePanel(kind, res)
-      res = { ...res, whole: replaced.whole }
+      // put together from several pictures: the one kind that is stored itself
+      const replaced = await replacePanel(kind, res, source)
+      await api.uploadAsset(album.id, kind, await dataBlob(replaced.whole))
       patch = replaced.patch
-    }
-    if (res.whole) await api.uploadAsset(album.id, kind as 'obi' | 'slipcase', await dataBlob(res.whole))
-    for (const [i, part] of res.parts.entries()) {
-      await api.uploadAsset(album.id, res.layout[i].id as SlicedPanel, await dataBlob(part))
-    }
+    } else if (res.whole) await api.cutAsset(album.id, kind as 'obi' | 'slipcase', { original, cut: res.whole })
+    for (const [i, c] of res.cuts.entries()) await api.cutAsset(album.id, res.layout[i].id as SlicedPanel, { original, cut: c })
     const remaining = art.blankPanels.filter(id => !res.layout.some(panel => panel.id === id))
     if (remaining.length !== art.blankPanels.length) patch.blankPanels = remaining.length ? remaining : undefined
     if (Object.keys(patch).length) await savePack(patch)
@@ -487,53 +506,92 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       await onChanged()
     })
 
-  const uploadCover = (file: File) =>
-    run('cover', async () => {
-      const res = await crop({ source: await readArtwork(file), name: file.name })
-      if (!res) return false
-      await api.uploadAsset(album.id, 'cover', await dataBlob(res))
-      await coverChanged(res)
-    })
+  // a new scan, or an original that is there already
+  const uploadCover = (from: File | Original) =>
+    run('cover', () =>
+      withOriginal(album.id, from, async (original, source) => {
+        const res = await crop({ source, name: from.name })
+        if (!res) return false
+        await api.cutAsset(album.id, 'cover', { original: original.id, cut: res.cut })
+        await coverChanged(res.picture())
+      }),
+    )
 
-  const uploadDisc = (no: number, file: File) =>
-    run('disc' + no, async () => {
-      const res = await crop({ source: await readArtwork(file), name: file.name, round: true })
-      if (!res) return false
-      await api.uploadAsset(album.id, 'disc', await dataBlob(res), no)
-      if (album.packaging?.discCoverFill?.[String(no)] || pack.blankDiscs?.includes(no)) await setDiscCoverFill(no, false)
-      await onChanged()
-    })
+  const uploadDisc = (no: number, from: File | Original) =>
+    run('disc' + no, () =>
+      withOriginal(album.id, from, async (original, source) => {
+        const res = await crop({ source, name: from.name, round: true })
+        if (!res) return false
+        await api.cutAsset(album.id, 'disc', { original: original.id, cut: res.cut }, no)
+        if (album.packaging?.discCoverFill?.[String(no)] || pack.blankDiscs?.includes(no)) await setDiscCoverFill(no, false)
+        await onChanged()
+      }),
+    )
 
-  const upload = (kind: SheetKind, file: File) =>
-    run(kind, async () => {
-      const source = await readArtwork(file)
-      const sheet = getSheet(kind, pack)
-      const stacked = kind === 'booklet' && album.packaging?.bookletOpens === 'top' && album.packaging.bookletFormat !== 'sheet'
-      const res = await cut({ source, name: file.name, sheet, stacked })
-      if (!res) return false
-      await saveCut(kind, res)
-    })
+  const upload = (kind: SheetKind, from: File | Original) =>
+    run(kind, () =>
+      withOriginal(album.id, from, async (original, source) => {
+        const sheet = getSheet(kind, pack)
+        const stacked = kind === 'booklet' && album.packaging?.bookletOpens === 'top' && album.packaging.bookletFormat !== 'sheet'
+        const res = await cut({ source, name: from.name, sheet, stacked })
+        if (!res) return false
+        await saveCut(kind, res, original.id, source)
+      }),
+    )
+  const pickFor = (use: (o: Original) => Promise<boolean>) => void pickOriginals().then((list) => list && use(list[0]))
 
-  /** a sheet can be cut again when all panels of one of its layouts were uploaded */
-  const uploadedLayout = (sheet: Sheet) =>
-    sheet.whole ? (find(sheet.kind as 'obi' | 'slipcase') ? 0 : -1) : sheet.layouts.findIndex((l) => l.every((p) => find(p.id as SlicedPanel)))
+  /**
+   * How a sheet was cut, to do it again: from the original its panels share, or
+   * for pictures stored without one, those pictures side by side.
+   */
+  const lastCut = (sheet: Sheet): { initial: InitialCut; original?: number; join?: string[] } | null => {
+    if (sheet.whole) {
+      const asset = find(sheet.kind as 'obi' | 'slipcase')
+      if (!asset) return null
+      let folds = art.slipcase?.folds ?? [0.45, 0.55]
+      if (sheet.kind === 'obi') {
+        if (!art.obi) return null
+        const { backMm, depthMm, frontMm } = art.obi
+        const total = backMm + depthMm + frontMm
+        folds = [backMm / total, (backMm + depthMm) / total]
+      }
+      const lines = [0, ...folds, 1]
+      if (!asset.original || !asset.cut) return { initial: { layout: 0, lines }, join: [asset.url] }
+      const { x, y, w, h, rotation } = asset.cut
+      return { initial: { layout: 0, lines: lines.map((v) => x + v * w), top: y, bottom: y + h, rotation }, original: asset.original }
+    }
+    for (const layout of sheet.layouts.keys()) {
+      const parts = sheet.layouts[layout].map((p) => find(p.id as SlicedPanel))
+      if (!parts.every((a) => !!a)) continue
+      if (parts.every((a) => !a.original)) return { initial: { layout, lines: [] }, join: parts.map((a) => a.url) }
+      const original = parts[0].original
+      if (!original || !parts.every((a) => a.original === original && a.cut)) continue
+      const across = linesOf(parts.map((a) => a.cut!))
+      if (across) return { initial: { layout, ...across }, original }
+      const below = sheet.stackedLayouts?.[layout].map((p) => layDown(find(p.id as SlicedPanel)!.cut as PictureCut))
+      const stacked = below && linesOf(below)
+      if (stacked) return { initial: { layout, ...stacked, stacked: true }, original }
+    }
+    return null
+  }
 
   const recut = (sheet: Sheet) =>
     run(sheet.kind, async () => {
-      const layout = uploadedLayout(sheet)
-      let initial: { source: string; lines: number[] }
-      if (sheet.kind === 'obi' && art.obi) {
-        const { backMm, depthMm, frontMm } = art.obi
-        const total = backMm + depthMm + frontMm
-        initial = { source: find('obi')!.url, lines: [0, backMm / total, (backMm + depthMm) / total, 1] }
-      } else if (sheet.kind === 'slipcase' && art.slipcase) {
-        initial = { source: find('slipcase')!.url, lines: [0, ...art.slipcase.folds, 1] }
-      } else {
-        initial = await joinPanels(sheet.layouts[layout].map((p) => find(p.id as SlicedPanel)!.url))
-      }
+      const last = lastCut(sheet)
+      if (!last) return false
       const name = t('packaging.editor.art.recutName', { label: t(`packaging.sheets.names.${sheet.kind}`) })
-      const res = await cut({ source: initial.source, name, sheet, initial: { layout, lines: initial.lines } })
-      if (res) await saveCut(sheet.kind, res)
+      if (last.original) {
+        const original = (await api.originals(album.id)).find((o) => o.id === last.original)
+        if (!original) throw new Error(t('common.errors.notFound'))
+        const res = await cut({ source: original.url, name: original.name, sheet, initial: last.initial })
+        if (res) await saveCut(sheet.kind, res, original.id, original.url)
+        return
+      }
+      // the best there is becomes the original
+      const joined = await joinPanels(last.join!)
+      const lines = last.initial.lines.length ? last.initial.lines : joined.lines
+      const res = await cut({ source: joined.source, name, sheet, initial: { ...last.initial, lines } })
+      if (res) await saveCut(sheet.kind, res, (await api.uploadOriginal(album.id, await dataBlob(joined.source), name)).id, joined.source)
     })
 
   const removeAsset = (key: string, asset: Asset) =>
@@ -549,10 +607,10 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
     })
 
   useImperativeHandle(handle, () => ({
-    add: (target, file) => {
+    add: (target, from) => {
       const no = targetDisc(target)
-      if (no !== undefined) return uploadDisc(no, file)
-      return target === 'cover' ? uploadCover(file) : upload(target as SheetKind, file)
+      if (no !== undefined) return uploadDisc(no, from)
+      return target === 'cover' ? uploadCover(from) : upload(target as SheetKind, from)
     },
     toggle,
     fanart: async (asset) => {
@@ -591,6 +649,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
               busy={busy === kind}
               disabled={busy !== null}
               onFile={(f) => void upload(kind, f)}
+              onPick={() => pickFor((o) => upload(kind, o))}
               onRemove={asset ? () => void removeAsset(kind, asset) : undefined}
             />
           )
@@ -655,9 +714,10 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         hidden={hidden}
         onToggle={switchable ? (on) => void toggle(kind, on) : undefined}
         onFile={(f) => void upload(kind, f)}
+        onPick={() => pickFor((o) => upload(kind, o))}
         removed={removed}
         onDelete={switchable ? () => void toggle(kind, false) : () => changePanels(ids, !removed)}
-        onRecut={!removed && uploadedLayout(sheet) >= 0 ? () => void recut(sheet) : undefined}
+        onRecut={!removed && lastCut(sheet) ? () => void recut(sheet) : undefined}
       >
         {switchable ? (
           <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
@@ -713,6 +773,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         disabled={busy !== null}
         hidden={false}
         onFile={(f) => void uploadCover(f)}
+        onPick={() => pickFor(uploadCover)}
       >
         <PanelState
           label={t('packaging.sheets.panels.cover')}
@@ -729,6 +790,9 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
   return (
     <>
       <p className="faint ed-hint">{t('packaging.editor.art.hint')}</p>
+      <Link className="btn ghost sm" to={`/album/${encodeURIComponent(album.id)}/prints`}>
+        <Images size={14} /> {t('packaging.prints.title')}
+      </Link>
       <div className="ed-sheets">
         {renderCover()}
         {(art.hasPlasticShell ? PLASTIC_SHEETS : PAPER_SHEETS).map((kind) => renderSheet(kind))}
@@ -762,6 +826,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
               coverFill={coverFill}
               busy={busy === key}
               onFile={(file) => void uploadDisc(no, file)}
+              onPick={() => pickFor((o) => uploadDisc(no, o))}
               onUseCover={
                 album.coverUrl && (!coverFill || blank)
                   ? () =>
@@ -788,6 +853,7 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       </div>
       {cropper}
       {cutter}
+      {picker}
     </>
   )
 }
@@ -810,6 +876,7 @@ function SheetCard(p: {
   hidden: boolean
   onToggle?: (on: boolean) => void
   onFile: (f: File) => void
+  onPick: () => void
   removed?: boolean
   onDelete?: () => void
   onRecut?: () => void
@@ -845,6 +912,7 @@ function SheetCard(p: {
                 <Scissors size={14} /> {t('packaging.editor.art.recut')}
               </button>
             )}
+            <PickOriginalButton disabled={p.disabled} onClick={p.onPick} />
             <button type="button" className="btn sm" disabled={p.disabled} onClick={() => input.current?.click()}>
               {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t(p.kind === 'cover' ? 'packaging.editor.art.uploadCover' : 'packaging.editor.art.uploadSheet')}
             </button>
@@ -903,6 +971,7 @@ function SideStrip(p: {
   busy: boolean
   disabled: boolean
   onFile: (f: File) => void
+  onPick: () => void
   onRemove?: () => void
 }) {
   const t = useT()
@@ -913,6 +982,7 @@ function SideStrip(p: {
     <div className="ed-slip-side" data-side={p.kind}>
       <div className="ed-slip-side-head">
         <PanelState label={t(`packaging.sheets.panels.${p.kind === 'slipcaseTop' ? 'slipcase_top' : 'slipcase_bottom'}`)} uploaded={!!p.url} source="color" onRemove={p.onRemove} />
+        <PickOriginalButton disabled={p.disabled} onClick={p.onPick} />
         <button type="button" className="btn ghost sm" disabled={p.disabled} onClick={pick}>
           {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t('packaging.editor.art.uploadSheet')}
         </button>
@@ -1016,6 +1086,7 @@ function DiscSlot(p: {
   coverFill: boolean
   busy: boolean
   onFile: (f: File) => void
+  onPick: () => void
   onUseCover?: () => void
   onRemove?: () => void
 }) {
@@ -1065,6 +1136,7 @@ function DiscSlot(p: {
           </button>
         )}
       </div>
+      <PickOriginalButton disabled={p.busy} onClick={p.onPick} />
       {p.onUseCover && (
         <button
           type="button"
@@ -1485,6 +1557,7 @@ function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefO
       <FoldHint format={format} top={top} />
       {preview && <BookletReader album={album} onClose={() => setPreview(false)} />}
       <PagesEditor
+        albumId={album.id}
         handle={handle}
         initial={album.booklet}
         sheet={getSheet('page', pack)}

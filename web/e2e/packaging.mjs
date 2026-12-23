@@ -36,7 +36,7 @@ const scan = (p, panels, height, margin = 0) =>
 const sample = (url) =>
   page.evaluate(async (url) => {
     const i = new Image()
-    i.src = url
+    i.src = url + '?exact=1' // the copies that are shown are compressed
     await i.decode()
     const c = document.createElement('canvas')
     c.width = i.naturalWidth
@@ -120,7 +120,8 @@ await step('recut', async () => {
   await page.waitForSelector('.cutter .cut-line')
   await page.waitForTimeout(400)
   const at = await page.locator('.cut-line[data-line="1"]').evaluate((e) => parseFloat(e.style.left))
-  assert.ok(Math.abs(at - (8 / 154) * 100) < 0.6, 'fold where it was, got ' + at)
+  // the whole scan is back, with its white margin
+  assert.ok(Math.abs(at - (18 / 174) * 100) < 0.6, 'fold where it was, got ' + at)
   await shot('3-recut')
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cutter', { state: 'detached' })

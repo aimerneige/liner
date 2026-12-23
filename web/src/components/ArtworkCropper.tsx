@@ -4,8 +4,9 @@ import { createPortal } from 'react-dom'
 import Cropper, { type Area, type Size } from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { useT } from '../i18n'
-import { cropArtwork } from '../packaging/cropArtwork'
+import { cropArtwork, getRotatedSize } from '../packaging/cropArtwork'
 import { LABEL_INNER_RATIO, LABEL_OUTER_RATIO } from '../packaging/disc'
+import type { PictureCut } from '../packaging/pictureCut'
 import { PreciseRange } from './PreciseRange'
 import './cropper.css'
 
@@ -16,11 +17,18 @@ export interface CropRequest {
   round?: boolean
 }
 
+export interface SquareCrop {
+  /** which part of the picture it is */
+  cut: PictureCut
+  /** the part as a picture of its own, a PNG data URL */
+  picture: () => string
+}
+
 const MAX_ZOOM = 12
 const SQUARE = { width: 1, height: 1 }
 
 /** Square pictures (disc labels, avatars, artists): move and zoom. Printed sheets go to SheetCutter. */
-export function ArtworkCropper({ source, name, round = false, onComplete }: CropRequest & { onComplete: (source: string | null) => void }) {
+export function ArtworkCropper({ source, name, round = false, onComplete }: CropRequest & { onComplete: (crop: SquareCrop | null) => void }) {
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<HTMLImageElement | null>(null)
@@ -45,12 +53,13 @@ export function ArtworkCropper({ source, name, round = false, onComplete }: Crop
   const rotate = (value: number) => setRotation(((((Math.round(value) + 180) % 360) + 360) % 360) - 180)
 
   function apply() {
-    if (!image.current || !area.current) return
-    try {
-      onComplete(cropArtwork(image.current, area.current, SQUARE, rotation))
-    } catch {
-      setError(t('packaging.cropper.errorFailed'))
-    }
+    const [img, a] = [image.current, area.current]
+    if (!img || !a) return
+    const box = getRotatedSize(img.naturalWidth, img.naturalHeight, rotation)
+    onComplete({
+      cut: { rotation, x: a.x / box.width, y: a.y / box.height, w: a.width / box.width, h: a.height / box.height },
+      picture: () => cropArtwork(img, a, SQUARE, rotation),
+    })
   }
 
   return createPortal(

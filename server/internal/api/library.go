@@ -107,10 +107,13 @@ type AssetView struct {
 	Height int    `json:"height"`
 	// Source: "" for uploads, else the catalogue it was fetched from
 	Source string `json:"source,omitempty"`
+	// Original it is cut from, and how; 0 for a picture of its own
+	Original uint            `json:"original,omitempty"`
+	Cut      json.RawMessage `json:"cut,omitempty"`
 }
 
 func assetView(a store.Asset) AssetView {
-	return AssetView{ID: a.ID, Kind: a.Kind, DiscNo: a.DiscNo, URL: assetURL(a.ID), Width: a.Width, Height: a.Height, Source: a.Source}
+	return AssetView{Original: a.OriginalID, Cut: json.RawMessage(a.Cut), ID: a.ID, Kind: a.Kind, DiscNo: a.DiscNo, URL: assetURL(a.ID), Width: a.Width, Height: a.Height, Source: a.Source}
 }
 
 type BookletPageView struct {
@@ -371,7 +374,7 @@ func (s *Server) albumDetail(id string, a *subsonic.Album) AlbumDetail {
 	}
 
 	var assets []store.Asset
-	s.db.Where("album_id = ? AND kind NOT IN ?", id, []string{store.KindBooklet, store.KindPhoto}).Order("kind, disc_no").Find(&assets)
+	s.db.Where("album_id = ? AND kind NOT IN ?", id, []string{store.KindBooklet, store.KindPhoto, store.KindOriginal}).Order("kind, disc_no").Find(&assets)
 	discArt := map[int]string{}
 	d.Assets = make([]AssetView, 0, len(assets))
 	for _, as := range assets {

@@ -11,7 +11,7 @@ export interface ArtworkCrop {
   height: number
 }
 
-/** longest side of a stored picture, in pixels */
+/** longest side of a picture stored on its own (artists, avatars), in pixels */
 export const MAX_ARTWORK_PX = 2048
 
 export function reduceRatio(width: number, height: number): ArtworkCrop {
@@ -58,21 +58,5 @@ export function cropArtwork(image: HTMLImageElement, area: Area, profile: Artwor
     context.rotate((rotation * Math.PI) / 180)
     context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
   }
-  return canvas.toDataURL('image/png')
-}
-
-/** The picture turned a quarter clockwise (90) or anticlockwise (-90), as a PNG data URL. */
-export async function turnPicture(source: string, by: 90 | -90): Promise<string> {
-  const image = new Image()
-  image.src = source
-  await image.decode()
-  const canvas = document.createElement('canvas')
-  canvas.width = image.naturalHeight
-  canvas.height = image.naturalWidth
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Canvas is unavailable.')
-  context.translate(canvas.width / 2, canvas.height / 2)
-  context.rotate((by * Math.PI) / 180)
-  context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
   return canvas.toDataURL('image/png')
 }

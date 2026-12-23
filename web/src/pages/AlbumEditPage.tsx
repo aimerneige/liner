@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, ArrowLeft, Box, ExternalLink, FlipHorizontal2, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
+import { Archive, ArrowLeft, Box, ExternalLink, FlipHorizontal2, Images, Maximize2, Orbit, Package, PackageOpen, RefreshCcw, Rotate3d, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, printedCover, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
 import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
@@ -12,6 +12,7 @@ import { albumCache } from '../lib/cache'
 import { cacheEditedAlbum } from '../lib/discArt'
 import { getCaseTypeLabel } from '../packaging/labels'
 import { discTag, individualPackaging } from '../packaging/liner'
+import type { CutRequestState } from './PrintsPage'
 import './albumedit.css'
 
 const VIEWS = [
@@ -29,6 +30,8 @@ export default function AlbumEditPage() {
   const t = useT()
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const request = (location.state as CutRequestState | null)?.cut
   const [album, setAlbum] = useState<AlbumDetail>()
   const [error, setError] = useState('')
   const [view, setView] = useState<CaseView>('closed')
@@ -127,6 +130,9 @@ export default function AlbumEditPage() {
             <Rotate3d size={15} /> {t('library.album.inspectFullscreen')}
           </button>
         )}
+        <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/prints`)}>
+          <Images size={15} /> {t('packaging.prints.title')}
+        </button>
         <button className="btn ghost sm" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
           <Archive size={15} /> {t('library.album.viewInCabinet')}
         </button>
@@ -262,7 +268,7 @@ export default function AlbumEditPage() {
 
         <div className="edit-main">
           {album ? (
-            <AlbumEditor album={album} onChanged={changed} onShowCase={showOpen} />
+            <AlbumEditor album={album} onChanged={changed} onShowCase={showOpen} request={request} onRequested={() => navigate(location.pathname, { replace: true, state: null })} />
           ) : (
             Array.from({ length: 3 }, (_, i) => <div key={i} className="skel" style={{ height: 220, borderRadius: 16, marginBottom: 18 }} />)
           )}

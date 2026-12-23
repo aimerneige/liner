@@ -157,7 +157,7 @@ func (s *Server) planWriteback(c *gin.Context, id string) (*wbPlan, error) {
 	}
 
 	if p.Cover.ID != 0 {
-		if pl.cover, err = s.files.Assets.Read(p.Cover.SHA256); err != nil {
+		if pl.cover, err = s.pictureFile(p.Cover.SHA256, p.Cover.Cut, maxCoverPx); err != nil {
 			log.Printf("write-back %s: cover: %v", id, err)
 			pl.cover = nil
 		}
@@ -249,7 +249,7 @@ func (s *Server) planWriteback(c *gin.Context, id string) (*wbPlan, error) {
 	}
 	if !shared { // never into a folder other albums share
 		for _, im := range p.Images {
-			if have[im.SHA256] {
+			if im.Cut == "" && have[im.SHA256] {
 				continue
 			}
 			data, err := s.imageData(im)
@@ -257,7 +257,13 @@ func (s *Server) planWriteback(c *gin.Context, id string) (*wbPlan, error) {
 				log.Printf("write-back %s: picture %s: %v", id, im.Name, err)
 				continue
 			}
-			have[im.SHA256] = true
+			sum := im.SHA256
+			if im.Cut != "" { // the hash is the original's
+				if sum = sha(data); have[sum] {
+					continue
+				}
+			}
+			have[sum] = true
 			to := path.Join(moved(scansDir), uniqueName(names, im.Name))
 			pl.scans[to] = data
 			pl.Scans = append(pl.Scans, to)

@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react'
 import type { SheetCut } from '../packaging/sheets'
-import { ArtworkCropper, type CropRequest } from './ArtworkCropper'
+import { ArtworkCropper, type CropRequest, type SquareCrop } from './ArtworkCropper'
 import { SheetCutter, type CutRequest } from './SheetCutter'
 
-/** Ask for a square crop; resolves to the picture, or null when cancelled. */
+/** Ask for a square crop; resolves to the crop, or null when cancelled. */
 export function useCropper() {
-  const [req, setReq] = useState<(CropRequest & { resolve: (r: string | null) => void }) | null>(null)
-  const crop = useCallback((r: CropRequest) => new Promise<string | null>((resolve) => setReq({ ...r, resolve })), [])
+  const [req, setReq] = useState<(CropRequest & { resolve: (r: SquareCrop | null) => void }) | null>(null)
+  const crop = useCallback((r: CropRequest) => new Promise<SquareCrop | null>((resolve) => setReq({ ...r, resolve })), [])
   const el = req && (
     <ArtworkCropper
       {...req}

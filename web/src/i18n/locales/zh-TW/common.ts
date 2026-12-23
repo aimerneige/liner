@@ -69,6 +69,8 @@ export const common = {
   errors: {
     notFound: '找不到要求的內容',
     pictureUnreadable: '無法讀取這張圖片',
+    originalInUse: '有部位正在使用這張原圖，請先移除那些部位的圖片',
+    pictureTooLarge: '圖片太大，最多 1 億像素',
     artistLookupOff: '設定中已關閉藝人圖片搜尋',
     coverLookupOff: '設定中已關閉專輯封面搜尋',
     releaseLookupOff: '設定中已關閉 MusicBrainz',

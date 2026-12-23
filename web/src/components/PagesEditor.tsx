@@ -2,15 +2,17 @@ import { AnimatePresence, motion, Reorder } from 'motion/react'
 import { Check, ChevronLeft, ChevronRight, GripVertical, ImagePlus, Trash2, Type, X } from 'lucide-react'
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { api, sized, type BookletPage, type PagesReply } from '../api/client'
+import { api, sized, type BookletPage, type FromOriginal, type Original, type PagesReply } from '../api/client'
 import { useT } from '../i18n'
-import { readArtwork } from '../packaging/readArtwork'
+import { withOriginal } from '../lib/originals'
+import { WHOLE_PICTURE } from '../packaging/pictureCut'
 import type { Sheet } from '../packaging/sheets'
 import type { BookletFormat, BookletOpening } from '../packaging/types'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { Select } from './Select'
-import { dataBlob, useSheetCutter } from './useCropper'
+import { PickOriginalButton, useOriginalPicker } from './OriginalPicker'
+import { useSheetCutter } from './useCropper'
 
 export function OpeningSelect({ value, onChange }: { value: BookletOpening; onChange: (v: BookletOpening) => void }) {
   const t = useT()
@@ -35,10 +37,11 @@ export function FoldHint({ format, top }: { format: BookletFormat; top: boolean 
 
 export interface PagesHandle {
   /** cuts a release's scan into pages and adds them; false when none was */
-  add: (scan: File) => Promise<boolean>
+  add: (scan: File | Original) => Promise<boolean>
 }
 
 interface Props {
+  albumId: string
   handle?: RefObject<PagesHandle | null>
   initial: BookletPage[]
   /** how a scan of its pages is cut */
@@ -52,7 +55,7 @@ interface Props {
   uncut?: boolean
   pageLabel?: (index: number) => string
   emptyHint: string
-  add: (page: { title?: string; text?: string; file?: Blob }) => Promise<PagesReply>
+  add: (page: { title?: string; text?: string; from?: FromOriginal }) => Promise<PagesReply>
   reorder: (ids: number[]) => Promise<PagesReply>
   /** these pages in an answer of the server */
   pick: (reply: PagesReply) => BookletPage[] | undefined
@@ -60,12 +63,13 @@ interface Props {
 }
 
 /** The pages of the booklet or of an extra: adding, ordering, captions, deleting. */
-export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages, uncut, pageLabel, emptyHint, add, reorder, pick, onPages }: Props) {
+export function PagesEditor({ albumId, handle, initial, sheet, stacked, tracks, textPages, uncut, pageLabel, emptyHint, add, reorder, pick, onPages }: Props) {
   const t = useT()
   const [pages, setPages] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [cropping, setCropping] = useState(true)
   const [cut, cutter] = useSheetCutter()
+  const [pickOriginals, picker] = useOriginalPicker(albumId)
   const [editing, setEditing] = useState<number | null>(null)
   const [viewing, setViewing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -87,21 +91,22 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
     }
   }
 
-  const addImages = async (files: File[], scan = false) => {
+  const addImages = async (files: (File | Original)[], scan = false) => {
     setBusy(true)
     let added = 0
     try {
       for (const [i, f] of files.entries()) {
-        const source = await readArtwork(f)
-        let parts: Blob[] = [f]
-        if (cropping || scan) {
-          const res = await cut({ source, name: f.name, sheet, stacked, current: i + 1, total: files.length })
-          parts = await Promise.all((res?.parts ?? []).map(dataBlob))
-        }
-        for (const file of parts) {
-          apply(await add({ file }))
-          added++
-        }
+        await withOriginal(albumId, f, async (original, source) => {
+          let cuts = [WHOLE_PICTURE]
+          if (cropping || scan) {
+            const res = await cut({ source, name: f.name, sheet, stacked, current: i + 1, total: files.length })
+            cuts = res?.cuts ?? []
+          }
+          for (const c of cuts) {
+            apply(await add({ from: { original: original.id, cut: c } }))
+            added++
+          }
+        })
       }
       if (added && !scan) toast(t('packaging.editor.booklet.addedPages', { count: added }), 'success')
     } catch (e) {
@@ -113,7 +118,7 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
   }
   useImperativeHandle(handle, () => ({ add: (scan) => addImages([scan], true) }))
 
-  /** asks first: an uploaded scan is gone for good once deleted */
+  /** asks first: text and cut are gone for good, though not the original */
   const remove = async (p: BookletPage) => {
     const no = pages.findIndex((x) => x.id === p.id) + 1
     if (!(await confirmDialog(t('packaging.editor.booklet.deleteConfirm', { no }), { danger: true }))) return false
@@ -140,6 +145,7 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
         <button className="btn sm" onClick={() => input.current?.click()} disabled={busy}>
           <ImagePlus size={14} /> {t('packaging.editor.booklet.addImages')}
         </button>
+        <PickOriginalButton disabled={busy} onClick={() => void pickOriginals(true).then((list) => list && addImages(list))} />
         {textPages && (
           <button
             className="btn sm"
@@ -170,6 +176,7 @@ export function PagesEditor({ handle, initial, sheet, stacked, tracks, textPages
       </div>
       {!pages.length && <p className="faint ed-hint">{emptyHint}</p>}
       {cutter}
+      {picker}
       <Reorder.Group axis="y" values={pages} onReorder={move} className="ed-pages">
         {pages.map((p, i) => (
           <Reorder.Item key={p.id} value={p} className="ed-page" whileDrag={{ scale: 1.02, boxShadow: '0 16px 40px -10px rgba(0,0,0,.6)' }}>

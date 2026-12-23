@@ -6,8 +6,8 @@
 // three (back | spine | front). A scan may also hold just one of the panels.
 import type { Packaging } from '../api/client'
 import { clampCaseThicknessMm, clampSpineWidthMm, getCaseSpec, getCaseThicknessMm, getSpineWidthMm } from './album'
-import { cropArtwork, reduceRatio } from './cropArtwork'
 import { getObiDimensions, OBI_DIMENSION_LIMITS, type ObiAlbum } from './obi'
+import { standUp, type PictureCut } from './pictureCut'
 
 export type SheetKind = 'booklet' | 'inlay' | 'inlayInside' | 'jacket' | 'jacketInside' | 'obi' | 'slipcase' | 'slipcaseTop' | 'slipcaseBottom' | 'page' | 'extra'
 /** panels stored as pictures of their own are named after their asset kind */
@@ -172,10 +172,10 @@ export function moveLine(lines: number[], i: number, x: number, gap = 0.008): nu
 
 export interface SheetCut {
   layout: Panel[]
-  /** one picture per panel (empty for a sheet kept whole) */
-  parts: string[]
+  /** one per panel (empty for a sheet kept whole) */
+  cuts: PictureCut[]
   /** the sheet in one piece, when it is kept whole */
-  whole?: string
+  whole?: PictureCut
   /** panel widths as fractions of the trimmed sheet; they add up to 1 */
   shares: number[]
   widthsMm: number[]
@@ -196,29 +196,31 @@ export function measurePanels(lines: number[], framePx: { width: number; height:
   return lines.slice(1).map((x, i) => (((x - lines[i]) * framePx.width) / Math.max(1, framePx.height)) * heightMm)
 }
 
+/**
+ * What the lines say about each panel. `stacked`: the picture lies on its side
+ * for cutting (a quarter anticlockwise), and the panels are stood up again.
+ */
 export function cutSheet(
-  image: HTMLImageElement,
   bounds: { width: number; height: number },
   { lines, top, bottom, rotation }: CutFrame,
   sheet: Sheet,
   layout: Panel[],
   heightMm: number,
+  stacked = false,
 ): SheetCut {
-  const y = top * bounds.height
-  const height = (bottom - top) * bounds.height
-  const cut = (from: number, to: number, maxPx?: number) => {
-    const width = (to - from) * bounds.width
-    return cropArtwork(image, { x: from * bounds.width, y, width, height }, reduceRatio(width, height), rotation, maxPx)
+  const cut = (from: number, to: number): PictureCut => {
+    const c = { rotation, x: from, y: top, w: to - from, h: bottom - top }
+    return stacked ? standUp(c) : c
   }
   const [first, last] = [lines[0], lines[lines.length - 1]]
   return {
     layout,
-    parts: sheet.whole ? [] : layout.map((_, i) => cut(lines[i], lines[i + 1])),
-    // three panels in one picture: keep as much detail as in separate ones
-    whole: sheet.whole ? cut(first, last, 4096) : undefined,
+    cuts: sheet.whole ? [] : layout.map((_, i) => cut(lines[i], lines[i + 1])),
+    whole: sheet.whole ? cut(first, last) : undefined,
     shares: lines.slice(1).map((x, i) => (x - lines[i]) / (last - first)),
-    widthsMm: measurePanels(lines, { width: bounds.width, height }, heightMm),
+    widthsMm: measurePanels(lines, { width: bounds.width, height: (bottom - top) * bounds.height }, heightMm),
     heightMm,
+    ...(stacked ? { stacked } : {}),
   }
 }
 

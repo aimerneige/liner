@@ -33,7 +33,7 @@ export function AccountSection() {
       const source = await readArtwork(file)
       const res = await crop({ source, name: file.name })
       if (!res) return
-      setMe(await api.uploadAvatar(await avatarBlob(res)))
+      setMe(await api.uploadAvatar(await avatarBlob(res.picture())))
       toast(t('settings.account.avatarUpdated'), 'success')
     })
 

@@ -69,6 +69,8 @@ export const common = {
   errors: {
     notFound: 'Nicht gefunden',
     pictureUnreadable: 'Dieses Bild konnte nicht gelesen werden',
+    originalInUse: 'Dieses Original wird verwendet. Entferne zuerst die daraus geschnittenen Bilder',
+    pictureTooLarge: 'Das Bild ist zu groß (höchstens 100 Megapixel)',
     artistLookupOff: 'Die Suche nach Künstlerbildern ist in den Einstellungen ausgeschaltet',
     coverLookupOff: 'Die Suche nach Albumcovern ist in den Einstellungen ausgeschaltet',
     releaseLookupOff: 'MusicBrainz ist in den Einstellungen ausgeschaltet',

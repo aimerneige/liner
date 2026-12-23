@@ -56,6 +56,7 @@ export function ExtrasEditor({ album, onChanged }: { album: AlbumDetail; onChang
       {extras.map((x, i) => (
         <ExtraCard
           key={x.id}
+          albumId={album.id}
           extra={x}
           busy={busy}
           onChange={(change) => void run(() => api.updateExtra(x.id, change))}
@@ -71,7 +72,8 @@ export function ExtrasEditor({ album, onChanged }: { album: AlbumDetail; onChang
   )
 }
 
-function ExtraCard({ extra: x, busy, onChange, onPages, onPreview, onUp, onDown, onRemove }: {
+function ExtraCard({ albumId, extra: x, busy, onChange, onPages, onPreview, onUp, onDown, onRemove }: {
+  albumId: string
   extra: Extra
   busy: boolean
   onChange: (change: Change) => void
@@ -148,13 +150,14 @@ function ExtraCard({ extra: x, busy, onChange, onPages, onPreview, onUp, onDown,
       {x.format !== 'card' && <FoldHint format={x.format} top={top} />}
       {x.kind === 'ticket' && <p className="faint ed-hint">{t('packaging.extras.ticketHint')}</p>}
       <PagesEditor
+        albumId={albumId}
         initial={x.pages}
         sheet={extraSheet(x.format, first && first.width! / first.height!, top)}
         stacked={top}
         uncut
         pageLabel={paired ? (i) => t(i % 2 ? 'packaging.extras.back' : 'packaging.extras.front', { no: Math.floor(i / 2) + 1 }) : undefined}
         emptyHint={t('packaging.extras.empty')}
-        add={(page) => api.addExtraPage(x.id, page.file!)}
+        add={(page) => api.addExtraPage(x.id, page.from!)}
         reorder={(ids) => api.reorderExtraPages(x.id, ids)}
         pick={(reply) => reply.extras?.find((y) => y.id === x.id)?.pages}
         onPages={onPages}

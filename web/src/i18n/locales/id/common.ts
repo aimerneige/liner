@@ -69,6 +69,8 @@ export const common = {
   errors: {
     notFound: 'Tidak ditemukan',
     pictureUnreadable: 'Gambar ini tidak dapat dibaca',
+    originalInUse: 'Gambar asli ini sedang dipakai. Hapus dahulu gambar pada bagian tersebut',
+    pictureTooLarge: 'Gambar terlalu besar (maksimal 100 megapiksel)',
     artistLookupOff: 'Pencarian foto artis dimatikan di pengaturan',
     coverLookupOff: 'Pencarian sampul album dimatikan di pengaturan',
     releaseLookupOff: 'MusicBrainz dimatikan di pengaturan',

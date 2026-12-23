@@ -1,8 +1,9 @@
 import { Check, ExternalLink, HardDrive, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, scanUrl, type Asset, type AlbumDetail, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
+import { api, scanUrl, type Asset, type AlbumDetail, type Original, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
 import { serverErrorMessage, useT } from '../i18n'
-import { filledTargets, guessTarget, onlyDigital, targetDisc, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { filledTargets, guessTarget, onlyDigital, scanTargets, vgmdbUrl, type ScanTarget } from '../lib/release'
+import { usePartNames } from '../lib/originals'
 import { tellsMore } from '../lib/releaseDate'
 import { allTitles } from '../lib/songTitles'
 import { UNKNOWN_LANG } from '../lyrics/langs'
@@ -14,7 +15,7 @@ import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
 
 /** Cuts a scan and saves it; false when that was cancelled or failed. */
-export type ImportScan = (target: ScanTarget, file: File) => Promise<boolean>
+export type ImportScan = (target: ScanTarget, file: File | Original) => Promise<boolean>
 
 /** values corrected in Liner; an empty one means the file's own */
 export interface MetaPatch {
@@ -427,20 +428,9 @@ function ScanPicker({ album, release, images, onImport, showKept }: {
   useEffect(() => () => download.current?.abort(), [])
   useEffect(() => () => void (opened && URL.revokeObjectURL(opened.url)), [opened])
 
-  const label = (target: ScanTarget) => {
-    const no = targetDisc(target)
-    if (no !== undefined) return discs.length > 1 ? t('packaging.editor.art.slotDiscNo', { no }) : t('packaging.editor.art.slotDisc')
-    return t(`packaging.sheets.names.${target as Exclude<ScanTarget, `disc:${number}`>}`)
-  }
+  const { target: label } = usePartNames(album)
   const caption = (im: ReleaseImage) => [im.types.join(', '), im.comment].filter(Boolean).join(' · ')
-  const options: ScanTarget[] = [
-    'cover',
-    ...(plastic ? (['booklet', 'inlay', 'inlayInside'] as const) : (['jacket', 'jacketInside'] as const)),
-    'page',
-    ...discs.map((no) => `disc:${no}` as const),
-    'obi',
-    'slipcase',
-  ]
+  const options = scanTargets(plastic, discs)
   const suggested = opened && guessTarget(images, opened.image, { plastic, discs })
 
   // another scan clicked meanwhile takes the place of the one being downloaded
@@ -465,7 +455,7 @@ function ScanPicker({ album, release, images, onImport, showKept }: {
     const { image, data } = opened!
     setImporting(target)
     try {
-      const file = new File([data], `${caption(image) || t('packaging.release.scans')} · ${label(target)}`, { type: data.type })
+      const file = new File([data], caption(image) || t('packaging.release.scans'), { type: data.type })
       if (!(await onImport(target, file))) return
       setDone((d) => ({ ...d, [image.file]: target }))
       setOpened(undefined)

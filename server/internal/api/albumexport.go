@@ -70,7 +70,7 @@ func (s *Server) writeExport(c *gin.Context, z *zip.Writer, root string, p *albu
 	var cover []byte
 	if p.Cover.ID != 0 {
 		var err error
-		if cover, err = s.files.Assets.Read(p.Cover.SHA256); err != nil {
+		if cover, err = s.pictureFile(p.Cover.SHA256, p.Cover.Cut, maxCoverPx); err != nil {
 			log.Printf("export album %s: cover: %v", p.Album.ID, err)
 			cover = nil
 		}

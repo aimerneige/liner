@@ -69,6 +69,8 @@ export const common = {
   errors: {
     notFound: 'Không tìm thấy',
     pictureUnreadable: 'Không đọc được hình ảnh này',
+    originalInUse: 'Ảnh gốc này đang được dùng. Hãy gỡ ảnh ở các phần đó trước',
+    pictureTooLarge: 'Ảnh quá lớn (tối đa 100 megapixel)',
     artistLookupOff: 'Tìm ảnh nghệ sĩ đang tắt trong cài đặt',
     coverLookupOff: 'Tìm bìa album đang tắt trong cài đặt',
     releaseLookupOff: 'MusicBrainz đang tắt trong phần cài đặt',

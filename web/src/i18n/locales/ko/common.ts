@@ -69,6 +69,8 @@ export const common = {
   errors: {
     notFound: '찾을 수 없습니다',
     pictureUnreadable: '이 이미지를 읽을 수 없습니다',
+    originalInUse: '사용 중인 원본입니다. 먼저 해당 부분의 이미지를 제거하세요',
+    pictureTooLarge: '이미지가 너무 큽니다 (최대 1억 화소)',
     artistLookupOff: '설정에서 아티스트 이미지 검색이 꺼져 있습니다',
     coverLookupOff: '설정에서 앨범 커버 검색이 꺼져 있습니다',
     releaseLookupOff: '설정에서 MusicBrainz가 꺼져 있습니다',

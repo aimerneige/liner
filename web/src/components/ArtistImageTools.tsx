@@ -1,6 +1,6 @@
 import { ImagePlus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { api, ApiError, sized, type Album, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
+import { api, exactCopy, ApiError, sized, type Album, type ArtistCandidate, type ArtistImage, type Artist } from '../api/client'
 import { useI18n } from '../i18n'
 import { readArtwork } from '../packaging/readArtwork'
 import { toast } from '../store/ui'
@@ -47,7 +47,7 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
       const res = await crop({ source, name: file.name })
       if (!res) return
       setBusy('upload')
-      onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res)))
+      onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res.picture())))
       toast(t('library.artists.tools.updated'), 'success')
     })
 
@@ -93,8 +93,8 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
 
   const pickCover = (al: Album) =>
     run('pick', async () => {
-      const blob = await (// an uploaded cover is cut from the original
-      await fetch(al.coverUrl.startsWith('/api/assets/') ? al.coverUrl : (sized(al.coverUrl, 1200) ?? al.coverUrl), { credentials: 'same-origin' })).blob()
+      const blob = await (// Liner's own cover at its best
+      await fetch(al.coverUrl.startsWith('/api/assets/') ? exactCopy(al.coverUrl) : (sized(al.coverUrl, 1200) ?? al.coverUrl), { credentials: 'same-origin' })).blob()
       const source = await new Promise<string>((resolve, reject) => {
         const r = new FileReader()
         r.onload = () => resolve(r.result as string)
@@ -106,7 +106,7 @@ export function ArtistImageTools({ artist, albums = [], onChanged }: Props) {
       const res = await crop({ source, name: al.name })
       if (!res) return
       setBusy('pick')
-      onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res)))
+      onChanged(await api.uploadArtistImage(artist.id, await dataBlob(res.picture())))
       toast(t('library.artists.tools.usedCover', { name: al.name }), 'success')
     })
 

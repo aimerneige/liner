@@ -289,12 +289,16 @@ func imageAsset(data []byte) (*store.Asset, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not read image: %w", err)
 	}
+	if orientation(data) >= 5 { // lies on its side
+		cfg.Width, cfg.Height = cfg.Height, cfg.Width
+	}
 	sum := sha256.Sum256(data)
 	return &store.Asset{Mime: mime, Size: int64(len(data)), Width: cfg.Width, Height: cfg.Height, SHA256: hex.EncodeToString(sum[:])}, nil
 }
 
-// uploadAsset stores cover/back/spine/disc/obi/slipcase artwork, replacing any
-// previous image of the same kind (and disc number).
+// uploadAsset stores cover/back/spine/disc/obi/slipcase artwork, a file or a
+// cut of an original, replacing any previous image of the same kind (and disc
+// number).
 func (s *Server) uploadAsset(c *gin.Context) {
 	albumID := c.Param("id")
 	kind := c.PostForm("kind")
@@ -310,14 +314,12 @@ func (s *Server) uploadAsset(c *gin.Context) {
 			return
 		}
 	}
-	fh, err := c.FormFile("file")
-	if err != nil {
-		bad(c, "file required")
+	a, data, ok := s.formPicture(c, albumID)
+	if !ok {
 		return
 	}
-	a, data, err := s.readImage(fh)
-	if err != nil {
-		bad(c, err.Error())
+	if a == nil {
+		bad(c, "file or original required")
 		return
 	}
 	a.AlbumID, a.Kind, a.DiscNo = albumID, kind, disc
@@ -343,7 +345,7 @@ func (s *Server) saveArtwork(a *store.Asset, data []byte) error {
 		if err := tx.deleteAssets(old...); err != nil {
 			return err
 		}
-		return tx.Create(a).Error
+		return tx.createPicture(a)
 	})
 }
 
@@ -353,13 +355,25 @@ func (s *Server) deleteAsset(c *gin.Context) {
 		bad(c, "bad id")
 		return
 	}
+	inUse := errors.New("a part of the album is cut from this original")
 	err = s.assetTransaction(nil, nil, func(tx *assetTx) error {
+		var n int64
+		if err := tx.Model(&store.Asset{}).Where("original_id = ?", id).Count(&n).Error; err != nil {
+			return err
+		}
+		if n > 0 {
+			return inUse
+		}
 		// Detach from booklet pages that use it.
 		if err := tx.Model(&store.BookletPage{}).Where("asset_id = ?", id).Update("asset_id", nil).Error; err != nil {
 			return err
 		}
 		return tx.deleteAssets(uint(id))
 	})
+	if errors.Is(err, inUse) {
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": "originalInUse"})
+		return
+	}
 	if err != nil {
 		fail(c, err)
 		return
@@ -390,13 +404,11 @@ func (s *Server) createPage(c *gin.Context, albumID string, extraID uint) {
 		Text:    c.PostForm("text"),
 		SongID:  strings.TrimSpace(c.PostForm("songId")),
 	}
-	var asset *store.Asset
-	var data []byte
-	if fh, err := c.FormFile("file"); err == nil {
-		if asset, data, err = s.readImage(fh); err != nil {
-			bad(c, err.Error())
-			return
-		}
+	asset, data, ok := s.formPicture(c, albumID)
+	if !ok {
+		return
+	}
+	if asset != nil {
 		asset.AlbumID, asset.Kind = albumID, store.KindBooklet
 	} else if strings.TrimSpace(page.Text) == "" && strings.TrimSpace(page.Title) == "" {
 		bad(c, "a page needs an image or text")
@@ -418,7 +430,7 @@ func (s *Server) createPage(c *gin.Context, albumID string, extraID uint) {
 			page.Position = p
 		}
 		if asset != nil {
-			if err := tx.Create(asset).Error; err != nil {
+			if err := tx.createPicture(asset); err != nil {
 				return err
 			}
 			page.AssetID = &asset.ID
@@ -447,13 +459,11 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 	if v, ok := c.GetPostForm("songId"); ok {
 		page.SongID = strings.TrimSpace(v)
 	}
-	var asset *store.Asset
-	var data []byte
-	if fh, err := c.FormFile("file"); err == nil {
-		if asset, data, err = s.readImage(fh); err != nil {
-			bad(c, err.Error())
-			return
-		}
+	asset, data, ok := s.formPicture(c, page.AlbumID)
+	if !ok {
+		return
+	}
+	if asset != nil {
 		asset.AlbumID, asset.Kind = page.AlbumID, store.KindBooklet
 	}
 	removeImage := c.PostForm("removeImage") == "true"
@@ -465,7 +475,7 @@ func (s *Server) updateBookletPage(c *gin.Context) {
 			page.AssetID = nil
 		}
 		if asset != nil {
-			if err := tx.Create(asset).Error; err != nil {
+			if err := tx.createPicture(asset); err != nil {
 				return err
 			}
 			page.AssetID = &asset.ID

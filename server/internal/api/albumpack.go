@@ -51,6 +51,7 @@ func (t *packTrack) Stem() string { return strings.TrimSuffix(t.Name, path.Ext(t
 type packImage struct {
 	Name   string // in the Scans folder
 	SHA256 string
+	Cut    string // of the picture with that hash, see store.Asset
 	Mime   string
 	// one of
 	asset uint
@@ -390,7 +391,7 @@ func (s *Server) packImages(p *albumPack) error {
 		if a.Kind == store.KindCover {
 			p.Cover = a
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
 	}
 
 	var pages []store.BookletPage
@@ -422,13 +423,13 @@ func (s *Server) packImages(p *albumPack) error {
 		if pg.ExtraID != 0 {
 			name = fmt.Sprintf("extra%d-%02d", extraNo[pg.ExtraID], n[pg.ExtraID])
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
 	}
 
 	var photos []store.Asset
 	s.db.Where("album_id = ? AND kind = ?", id, store.KindPhoto).Order("id").Find(&photos)
 	for i, a := range photos {
-		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
 	}
 
 	if p.Detail.ReleaseID != "" {
@@ -459,7 +460,7 @@ func (s *Server) imageData(im packImage) ([]byte, error) {
 	if im.scan != "" {
 		return s.files.Scans.Read(im.SHA256)
 	}
-	return s.files.Assets.Read(im.SHA256)
+	return s.pictureFile(im.SHA256, im.Cut, 0)
 }
 
 // sourceFolder is the folder the located files share; each track's Sub is

@@ -20,6 +20,7 @@ import CabinetPage from './pages/CabinetPage'
 import ChooseFolderPage from './pages/ChooseFolderPage'
 import AlbumPage from './pages/AlbumPage'
 import AlbumEditPage from './pages/AlbumEditPage'
+import PrintsPage from './pages/PrintsPage'
 import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
@@ -207,6 +208,7 @@ function Shell() {
               <Route path="/cabinet" element={<CabinetPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
               <Route path="/album/:id/edit" element={<AlbumEditPage />} />
+              <Route path="/album/:id/prints" element={<PrintsPage />} />
               <Route path="/artists" element={<ArtistsPage />} />
               <Route path="/artist/:id" element={<ArtistPage />} />
               {/* the search is on the albums page */}

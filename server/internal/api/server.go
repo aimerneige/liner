@@ -63,6 +63,8 @@ type Server struct {
 	assetsMu sync.Mutex
 	// resizing limits how many pictures are resized at once.
 	resizing chan struct{}
+	// largePicture is held while a very large picture is decoded.
+	largePicture sync.Mutex
 	// newPicture wakes PrepareCopies.
 	newPicture chan struct{}
 
@@ -176,6 +178,8 @@ func (s *Server) Router() *gin.Engine {
 	e.PUT("/albums/:id/artists", s.putAlbumArtists)
 	e.POST("/albums/:id/assets", s.uploadAsset)
 	e.DELETE("/assets/:id", s.deleteAsset)
+	e.GET("/albums/:id/originals", s.listOriginals)
+	e.POST("/albums/:id/originals", s.uploadOriginal)
 	e.GET("/albums/:id/cover/candidates", s.albumCoverCandidates)
 	e.POST("/albums/:id/cover/fetch", s.fetchAlbumCover)
 	e.GET("/album-covers/remote", s.serveRemoteCover)

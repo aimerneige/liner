@@ -37,7 +37,7 @@ func (s *Server) PrepareCopies(ctx context.Context) {
 // as long as it worked: small servers have music to play meanwhile.
 func (s *Server) prepareMissing(ctx context.Context, failed map[string]bool) (made int) {
 	var pics []store.Asset
-	if err := s.db.Model(&store.Asset{}).Distinct("sha256", "mime", "width", "height").
+	if err := s.db.Model(&store.Asset{}).Distinct("sha256", "mime", "width", "height", "cut").
 		Where("kind <> ?", store.KindAvatar).Find(&pics).Error; err != nil {
 		log.Printf("prepare picture copies: %v", err)
 		return 0
@@ -51,12 +51,12 @@ func (s *Server) prepareMissing(ctx context.Context, failed map[string]bool) (ma
 				missing = append(missing, p)
 			}
 		}
-		if len(missing) == 0 || failed[a.SHA256] {
+		if len(missing) == 0 || failed[a.SHA256+a.Cut] {
 			continue
 		}
 		start := time.Now()
-		if err := s.makeCopies(a.SHA256, missing); err != nil {
-			failed[a.SHA256] = true
+		if err := s.makeCopies(a.SHA256, a.Cut, missing); err != nil {
+			failed[a.SHA256+a.Cut] = true
 			log.Printf("prepare copies of picture %s: %v", a.SHA256, err)
 		} else {
 			made++
@@ -71,17 +71,14 @@ func (s *Server) prepareMissing(ctx context.Context, failed map[string]bool) (ma
 }
 
 // makeCopies makes several copies of a picture, reading it once.
-func (s *Server) makeCopies(sum string, copies []pictureCopy) error {
+func (s *Server) makeCopies(sum, cut string, copies []pictureCopy) error {
 	s.resizing <- struct{}{}
 	defer func() { <-s.resizing }()
-	data, err := s.files.Assets.Read(sum)
+	data, img, release, err := s.openPicture(sum)
 	if err != nil {
 		return err
 	}
-	img, err := decodeImage(data)
-	if err != nil {
-		return err
-	}
+	defer release()
 	for _, p := range copies {
 		out, err := makeCopy(data, img, p)
 		if err != nil {
@@ -94,6 +91,6 @@ func (s *Server) makeCopies(sum string, copies []pictureCopy) error {
 	// it may have been deleted meanwhile
 	s.assetsMu.Lock()
 	defer s.assetsMu.Unlock()
-	s.removeUnusedPicture(sum)
+	s.removeUnusedPicture(sum, cut)
 	return nil
 }

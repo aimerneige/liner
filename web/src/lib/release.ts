@@ -25,6 +25,16 @@ export function filledTargets(album: Pick<AlbumDetail, 'assets'>): Set<ScanTarge
   return out
 }
 
+/** The places a scan can go to, for a plastic case or a paper one. */
+export const scanTargets = (plastic: boolean, discs: number[]): ScanTarget[] => [
+  'cover',
+  ...(plastic ? (['booklet', 'inlay', 'inlayInside'] as const) : (['jacket', 'jacketInside'] as const)),
+  'page',
+  ...discs.map((no) => `disc:${no}` as const),
+  'obi',
+  'slipcase',
+]
+
 /** Where a scan probably belongs, by the Cover Art Archive's types: a suggestion. */
 export function guessTarget(images: ReleaseImage[], scan: ReleaseImage, o: { plastic: boolean; discs: number[] }): ScanTarget | undefined {
   const usable = (im: ReleaseImage) => !im.types.some((x) => UNUSABLE.includes(x))

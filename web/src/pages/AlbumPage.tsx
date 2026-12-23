@@ -2,7 +2,7 @@ import { MobileBack } from '../components/MobileNavigation'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, BookOpen, Ellipsis, FileText, Gift, Heart, Pause, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
+import { Archive, BookOpen, Ellipsis, FileText, Gift, Heart, Images, Pause, Pencil, Play, Rotate3d, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
@@ -148,6 +148,10 @@ export default function AlbumPage() {
                     <FileText />
                     {t('lyrics.album.title')}
                   </button>
+                  <button className="sheet-action" onClick={() => navigate(`/album/${encodeURIComponent(id)}/prints`)}>
+                    <Images />
+                    {t('packaging.prints.title')}
+                  </button>
                   <button className="sheet-action" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                     <Pencil />
                     {t('common.actions.edit')}
@@ -271,6 +275,9 @@ export default function AlbumPage() {
                   <span className="album-tools">
                     <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
                       <FileText size={15} /> {t('lyrics.album.button')}
+                    </button>
+                    <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/prints`)}>
+                      <Images size={15} /> {t('packaging.prints.title')}
                     </button>
                     <button className="btn ghost sm" onClick={() => navigate(`/album/${encodeURIComponent(id)}/edit`)}>
                       <Pencil size={15} /> {t('common.actions.edit')}

@@ -1,4 +1,5 @@
 import type { BookletFormat, BookletOpening, TrayConfig } from '../packaging/types'
+import type { PictureCut } from '../packaging/pictureCut'
 import { serverErrorMessage } from '../i18n'
 
 export interface Me {
@@ -376,6 +377,35 @@ export interface Asset {
   height: number
   /** the catalogue it was fetched from; unset for uploads */
   source?: CoverSource
+  /** the original it is cut from, and how; unset for a picture of its own */
+  original?: number
+  cut?: PictureCut
+}
+
+/** A scan as it was uploaded. The parts of the album are cut from one and do not change it. */
+export interface Original {
+  id: number
+  name: string
+  url: string
+  mime: string
+  size: number
+  width: number
+  height: number
+  uses: OriginalUse[]
+}
+
+export interface OriginalUse {
+  kind: Asset['kind'] | 'booklet'
+  discNo?: number
+  /** number of the page, from 1, in the booklet or in this extra */
+  page?: number
+  extra?: number
+}
+
+/** a part of an original */
+export interface FromOriginal {
+  original: number
+  cut: PictureCut
 }
 
 export type CoverSource = 'deezer' | 'itunes' | 'fanart'
@@ -939,6 +969,13 @@ const q = (params: Record<string, string | number | boolean | undefined>) => {
   return s ? '?' + s : ''
 }
 
+const cutForm = (from: FromOriginal) => {
+  const f = new FormData()
+  f.set('original', String(from.original))
+  f.set('cut', JSON.stringify(from.cut))
+  return f
+}
+
 /** 1: ask the catalogue again instead of answering from the server's cache; for editors only */
 type Refetch = 1
 
@@ -1109,6 +1146,21 @@ export const api = {
     f.set('file', file)
     return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
   },
+  /** uses a part of an original for a part of the album */
+  cutAsset: (albumId: string, kind: Asset['kind'], from: FromOriginal, disc?: number) => {
+    const f = cutForm(from)
+    f.set('kind', kind)
+    if (disc) f.set('disc', String(disc))
+    return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
+  },
+  originals: (albumId: string) => request<{ originals: Original[] }>('GET', `/albums/${encodeURIComponent(albumId)}/originals`).then((r) => r.originals),
+  /** the same file again gives the original that is there already */
+  uploadOriginal: (albumId: string, file: Blob, name: string) => {
+    const f = new FormData()
+    f.set('name', name)
+    f.set('file', file)
+    return request<Original>('POST', `/albums/${encodeURIComponent(albumId)}/originals`, f)
+  },
   uploadArtistImage: (artistId: string, file: Blob) => {
     const f = new FormData()
     f.set('file', file)
@@ -1149,12 +1201,11 @@ export const api = {
   saveRelease: (albumId: string, id: string) =>
     request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),
   deleteAsset: (id: number) => request<void>('DELETE', `/assets/${id}`),
-  addBookletPage: (albumId: string, p: { title?: string; text?: string; songId?: string; file?: Blob; position?: number }) => {
-    const f = new FormData()
+  addBookletPage: (albumId: string, p: { title?: string; text?: string; songId?: string; from?: FromOriginal; position?: number }) => {
+    const f = p.from ? cutForm(p.from) : new FormData()
     if (p.title) f.set('title', p.title)
     if (p.text) f.set('text', p.text)
     if (p.songId) f.set('songId', p.songId)
-    if (p.file) f.set('file', p.file)
     if (p.position !== undefined) f.set('position', String(p.position))
     return request<{ booklet: BookletPage[] }>('POST', `/albums/${encodeURIComponent(albumId)}/booklet`, f)
   },
@@ -1180,11 +1231,7 @@ export const api = {
   deleteExtra: (id: number) => request<{ extras: Extra[] }>('DELETE', `/extras/${id}`),
   reorderExtras: (albumId: string, ids: number[]) =>
     request<{ extras: Extra[] }>('PUT', `/albums/${encodeURIComponent(albumId)}/extras/order`, { ids }),
-  addExtraPage: (id: number, file: Blob) => {
-    const f = new FormData()
-    f.set('file', file)
-    return request<{ extras: Extra[] }>('POST', `/extras/${id}/pages`, f)
-  },
+  addExtraPage: (id: number, from: FromOriginal) => request<{ extras: Extra[] }>('POST', `/extras/${id}/pages`, cutForm(from)),
   reorderExtraPages: (id: number, ids: number[]) => request<{ extras: Extra[] }>('PUT', `/extras/${id}/pages/order`, { ids }),
 }
 
@@ -1199,8 +1246,9 @@ export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 
 /**
  * Longer side of the compressed copy that uploaded pictures are shown as when
- * they are large: on a page, a case, the whole screen. The original (the
- * address without a size) is for a closer look, and for cutting and saving.
+ * they are large: on a page, a case, the whole screen. The address without a
+ * size is the largest copy of a cut (4096), for a closer look; the original a
+ * part was cut from is only opened on the page of the originals.
  */
 export const DISPLAY_COPY = 2048
 
@@ -1218,6 +1266,9 @@ export function sized(url: string | undefined, size: number): string | undefined
   const kept = (query ?? '').split('&').filter((p) => p && !p.startsWith('size='))
   return `${path}?${[...kept, `size=${px}`].join('&')}`
 }
+
+/** Liner's own picture without loss and at full size, to make a new picture from. */
+export const exactCopy = (url: string) => (url.startsWith('/api/assets/') ? url.split('?')[0] + '?exact=1' : url)
 
 /**
  * A small copy of an uploaded scan as the cabinet shows it: only the part

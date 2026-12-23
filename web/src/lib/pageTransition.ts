@@ -8,7 +8,7 @@ export const pageKeyOf = (path: string, mobile: boolean) => (!mobile && path.sta
 
 /** how deep a page lies below the ones in the navigation */
 export function depthOf(path: string): number {
-  if (/^\/album\/[^/]+\/edit$/.test(path) || path.startsWith('/lyrics/')) return 2
+  if (/^\/album\/[^/]+\/(edit|prints)$/.test(path) || path.startsWith('/lyrics/')) return 2
   if (/^\/(album|artist)\//.test(path) || path === '/tags') return 1
   return 0
 }

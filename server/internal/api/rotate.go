@@ -21,7 +21,7 @@ import (
 // maxRotatePixels bounds the memory one rotation may take (4 bytes a pixel, twice).
 const maxRotatePixels = 50_000_000
 
-var errTooLarge = errors.New("image is too large to rotate")
+var errTooLarge = errors.New("image is too large: 100 megapixels at most")
 
 func validRotation(deg int) bool { return deg == 90 || deg == 180 || deg == 270 }
 

@@ -25,37 +25,42 @@ import (
 // assetTx is a transaction that adds or removes assets.
 type assetTx struct {
 	*gorm.DB
-	dropped []string // hashes of deleted assets
+	dropped []droppedPicture // of deleted assets
 }
+
+type droppedPicture struct{ SHA256, Cut string }
 
 func (tx *assetTx) deleteAssets(ids ...uint) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	var sums []string
-	if err := tx.Model(&store.Asset{}).Where("id IN ?", ids).Pluck("sha256", &sums).Error; err != nil {
+	var rows []store.Asset
+	if err := tx.Select("sha256", "cut").Where("id IN ?", ids).Find(&rows).Error; err != nil {
 		return err
 	}
-	tx.dropped = append(tx.dropped, sums...)
+	for _, a := range rows {
+		tx.dropped = append(tx.dropped, droppedPicture{a.SHA256, a.Cut})
+	}
 	return tx.Where("id IN ?", ids).Delete(&store.Asset{}).Error
 }
 
 // assetTransaction runs fn in a transaction and keeps the picture files in
 // step with it. Every change to assets goes through here. When fn adds a
 // picture (a, not nil), its file is written first, so no committed row ever
-// lacks its file; fn then creates the row. Files nothing refers to any more
+// lacks its file; fn then creates the row. A cut (data is nil) has its
+// original's file. Files nothing refers to any more
 // are deleted afterwards.
 func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *assetTx) error) error {
 	// A file may be shared: without the lock one request could delete what
 	// another is about to refer to.
 	s.assetsMu.Lock()
 	defer s.assetsMu.Unlock()
-	if a != nil {
+	if data != nil {
 		if err := s.files.Assets.Put(a.SHA256, data); err != nil {
 			return err
 		}
 	}
-	var dropped []string
+	var dropped []droppedPicture
 	err := s.db.Transaction(func(db *gorm.DB) error {
 		tx := &assetTx{DB: db}
 		err := fn(tx)
@@ -64,12 +69,12 @@ func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *asset
 	})
 	if err != nil {
 		dropped = nil // nothing was deleted
-		if a != nil {
-			dropped = []string{a.SHA256} // and nothing added
+		if data != nil {
+			dropped = []droppedPicture{{a.SHA256, ""}} // and nothing added
 		}
 	}
-	for _, sum := range dropped {
-		s.removeUnusedPicture(sum)
+	for _, p := range dropped {
+		s.removeUnusedPicture(p.SHA256, p.Cut)
 	}
 	if err == nil && a != nil {
 		select {
@@ -80,12 +85,21 @@ func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *asset
 	return err
 }
 
-// removeUnusedPicture deletes a picture no asset has. A failure only leaves a
-// file behind.
-func (s *Server) removeUnusedPicture(sum string) {
+// removeUnusedPicture deletes a picture no asset has, or just the copies of a
+// cut of it that none has. A failure only leaves a file behind.
+func (s *Server) removeUnusedPicture(sum, cut string) {
 	var n int64
 	err := s.db.Model(&store.Asset{}).Where("sha256 = ?", sum).Count(&n).Error
 	if err == nil && n > 0 {
+		if cut == "" {
+			return
+		}
+		if err = s.db.Model(&store.Asset{}).Where("sha256 = ? AND cut = ?", sum, cut).Count(&n).Error; err == nil && n == 0 {
+			err = s.files.Thumbs.RemovePrefix(sum + "-" + cutKey(cut) + "-")
+		}
+		if err != nil {
+			log.Printf("remove copies of picture %s: %v", sum, err)
+		}
 		return
 	}
 	if err == nil {
@@ -139,8 +153,12 @@ func (s *Server) serveAsset(c *gin.Context) {
 		return
 	}
 	var a store.Asset
-	if err := s.db.Select("id", "mime", "sha256", "width", "height").First(&a, id).Error; err != nil {
+	if err := s.db.Select("id", "mime", "sha256", "width", "height", "cut").First(&a, id).Error; err != nil {
 		fail(c, err)
+		return
+	}
+	if a.Cut != "" && c.Query("exact") != "" {
+		s.serveExactCut(c, a)
 		return
 	}
 	from, to, cropped := queryCrop(c)
@@ -167,7 +185,7 @@ func (s *Server) serveAsset(c *gin.Context) {
 			return
 		}
 		// the whole picture is no stand-in for a part of it
-		if cropped || errors.Is(err, fs.ErrNotExist) {
+		if cropped || a.Cut != "" || errors.Is(err, fs.ErrNotExist) {
 			s.failPicture(c, a, err)
 			return
 		}
@@ -181,6 +199,26 @@ func (s *Server) serveAsset(c *gin.Context) {
 	defer f.Close()
 	c.Header("Content-Type", a.Mime)
 	http.ServeContent(c.Writer, c.Request, "", time.Time{}, f)
+}
+
+// serveExactCut serves a cut without loss and at the original's resolution, to
+// put pictures together from. It is not kept.
+func (s *Server) serveExactCut(c *gin.Context, a store.Asset) {
+	cut, _, err := parseCut(a.Cut)
+	if err != nil {
+		s.failPicture(c, a, err)
+		return
+	}
+	img, err := s.renderCut(a.SHA256, cut, 0)
+	if err != nil {
+		s.failPicture(c, a, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.Header("Content-Type", "image/png")
+	if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(c.Writer, img); err != nil {
+		log.Printf("picture %d: %v", a.ID, err)
+	}
 }
 
 func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
@@ -199,8 +237,14 @@ func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {
 type pictureCopy struct {
 	name string // its file in the cache
 	size int    // the longer side
-	part image.Rectangle
+	// part of whole, which is the picture or, with a cut, that cut of it
+	part, whole image.Rectangle
+	cut         *pictureCut
 }
+
+// maxCutCopy is the largest copy of a cut. The original itself is only served
+// under its own address, which the page of the album's originals opens.
+const maxCutCopy = 4096
 
 // copyOf is the copy of a, at most size long, of the part between two
 // thousandths of its width (0 and 1000: all of it); size 0 keeps the scale.
@@ -210,11 +254,22 @@ func copyOf(a store.Asset, size, from, to int) (pictureCopy, bool) {
 	if whole.Empty() {
 		return pictureCopy{}, false
 	}
-	p := pictureCopy{name: a.SHA256, part: cropRect(whole, from, to)}
+	p := pictureCopy{name: a.SHA256, part: cropRect(whole, from, to), whole: whole}
 	p.size = max(p.part.Dx(), p.part.Dy())
+	if a.Cut != "" {
+		cut, _, err := parseCut(a.Cut)
+		if err != nil {
+			return pictureCopy{}, false
+		}
+		p.cut = &cut
+		p.name += "-" + cutKey(a.Cut)
+		if size == 0 {
+			size = maxCutCopy
+		}
+	}
 	shrunk := size > 0 && size < p.size // never enlarged
 	if p.part == whole {
-		if size == 0 || !shrunk && (a.Mime == "image/webp" || a.Mime == "image/gif") {
+		if p.cut == nil && (size == 0 || !shrunk && (a.Mime == "image/webp" || a.Mime == "image/gif")) {
 			return pictureCopy{}, false
 		}
 	} else {
@@ -238,14 +293,11 @@ func (s *Server) assetCopy(sum string, p pictureCopy) ([]byte, error) {
 	if data, err := s.files.Thumbs.Read(p.name); err == nil {
 		return data, nil // made while this request waited
 	}
-	data, err := s.files.Assets.Read(sum)
+	data, img, release, err := s.openPicture(sum)
 	if err != nil {
 		return nil, err
 	}
-	img, err := decodeImage(data)
-	if err != nil {
-		return nil, err
-	}
+	defer release()
 	out, err := makeCopy(data, img, p)
 	if err != nil {
 		return nil, err
@@ -256,25 +308,60 @@ func (s *Server) assetCopy(sum string, p pictureCopy) ([]byte, error) {
 	return out, nil
 }
 
-func decodeImage(data []byte) (image.Image, error) {
+const (
+	// maxPicturePixels bounds the memory a decoded picture takes: a 600 dpi
+	// scan of an A3 sheet has 70 million.
+	maxPicturePixels = 100_000_000
+	// Pictures larger than largePixels are decoded one at a time.
+	largePixels = 25_000_000
+)
+
+// openPicture reads and decodes a picture, the way up it is to be seen. The
+// caller holds a place in s.resizing, and calls release when done with it.
+func (s *Server) openPicture(sum string) (data []byte, img image.Image, release func(), err error) {
+	if data, err = s.files.Assets.Read(sum); err != nil {
+		return nil, nil, nil, err
+	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
-	if int64(cfg.Width)*int64(cfg.Height) > maxRotatePixels {
-		return nil, errTooLarge
+	n := int64(cfg.Width) * int64(cfg.Height)
+	if n > maxPicturePixels {
+		return nil, nil, nil, errTooLarge
 	}
-	img, _, err := image.Decode(bytes.NewReader(data))
-	return img, err
+	release = func() {}
+	if n > largePixels {
+		s.largePicture.Lock()
+		release = s.largePicture.Unlock
+	}
+	if img, _, err = image.Decode(bytes.NewReader(data)); err != nil {
+		release()
+		return nil, nil, nil, err
+	}
+	return data, oriented(img, orientation(data)), release, nil
 }
 
 // copyQuality keeps small print clean; the original is there for a closer look.
 const copyQuality = 85
 
-// makeCopy makes a copy of the picture img, decoded from data.
+// makeCopy makes a copy of the picture img, decoded from data. One turned by
+// its orientation stays so: the copies have none.
 func makeCopy(data []byte, img image.Image, p pictureCopy) ([]byte, error) {
+	part := p.part
+	if p.cut != nil {
+		// no larger than this part of it is needed
+		long, of := max(p.whole.Dx(), p.whole.Dy()), max(part.Dx(), part.Dy())
+		img = p.cut.render(img, min(long, (min(p.size, of)*long+of-1)/of))
+		w, h := img.Bounds().Dx(), img.Bounds().Dy()
+		x0 := min(part.Min.X*w/p.whole.Dx(), w-1)
+		part = image.Rect(x0, 0, max(x0+1, part.Max.X*w/p.whole.Dx()), h)
+	}
 	b := img.Bounds()
-	part := p.part.Add(b.Min).Intersect(b)
+	if p.part == p.whole {
+		part = b // whatever size the database has
+	}
+	part = part.Add(b.Min).Intersect(b)
 	long := max(part.Dx(), part.Dy())
 	same := part == b && long <= p.size
 	if !same {
@@ -287,7 +374,7 @@ func makeCopy(data []byte, img image.Image, p pictureCopy) ([]byte, error) {
 	if err := webp.Encode(&out, img, &webp.EncoderOptions{Quality: copyQuality, Method: 4}); err != nil {
 		return nil, err
 	}
-	if same && out.Len() >= len(data) {
+	if same && p.cut == nil && out.Len() >= len(data) {
 		return data, nil // compressed well enough already
 	}
 	return out.Bytes(), nil

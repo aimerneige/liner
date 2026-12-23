@@ -6,7 +6,7 @@ import { estimateLines, extraSheet, getSheet, guessLayout, initialLines, measure
 
 const cutOf = (kind: SheetKind, widthsMm: number[], heightMm: number, album = {}): SheetCut => {
   const total = widthsMm.reduce((a, b) => a + b, 0)
-  return { layout: getSheet(kind, album).layouts[0], parts: [], shares: widthsMm.map((w) => w / total), widthsMm, heightMm }
+  return { layout: getSheet(kind, album).layouts[0], cuts: [], shares: widthsMm.map((w) => w / total), widthsMm, heightMm }
 }
 const ids = (kind: SheetKind, album = {}) => getSheet(kind, album).layouts[0].map((p) => p.id)
 

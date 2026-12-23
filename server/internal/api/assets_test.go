@@ -196,7 +196,7 @@ func TestPrepareMissingCopies(t *testing.T) {
 	if err := s.db.Delete(a).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := s.makeCopies(a.SHA256, []pictureCopy{p}); err != nil {
+	if err := s.makeCopies(a.SHA256, "", []pictureCopy{p}); err != nil {
 		t.Fatal(err)
 	}
 	if n := filesIn(t, s.files.Thumbs); len(n) != 0 {
