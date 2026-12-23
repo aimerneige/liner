@@ -26,7 +26,9 @@ export function watchDownloads(session: Session, window: () => BrowserWindow | u
       const file = item.getSavePath()
       if (file) tell({ id, name: basename(file), state, received: item.getReceivedBytes(), total: item.getTotalBytes() })
     }
-    item.on('updated', () => {
+    item.on('updated', (_e, state) => {
+      // cut off; Electron would wait to be told to go on, but none of these can
+      if (state === 'interrupted') return item.cancel()
       if (Date.now() - told < 250) return
       told = Date.now()
       report('running')

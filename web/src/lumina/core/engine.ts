@@ -212,7 +212,11 @@ class Engine {
 
   async setSink(id: string) {
     this.sink = id
-    if (this.ctx) await (this.ctx as AudioContext & { setSinkId(id: string): Promise<void> }).setSinkId(id)
+    const ctx = this.ctx as (AudioContext & { setSinkId(id: string): Promise<void> }) | null
+    if (!ctx) return
+    await ctx.setSinkId(id)
+    // it stops when its device goes away, and changing to another does not start it again
+    if (ctx.state === 'suspended' && !this.audio.paused) await ctx.resume()
   }
 
   async play() {
