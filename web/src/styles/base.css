@@ -12,7 +12,9 @@
 :root {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans', 'Noto Sans CJK SC',
     'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', Georgia, serif;
+  --serif: 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', Georgia, serif;
+  /* the wordmark, and an album's title beside its case */
+  --display: 'Libre Caslon Display', var(--serif);
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --accent: #8b5cf6;
   --accent-dark: #0d0b1a;
@@ -29,29 +31,29 @@
 :root:lang(zh-HK) {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang HK', 'PingFang TC', 'Noto Sans CJK HK',
     'Noto Sans HK', 'Noto Sans CJK TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Songti TC', 'Noto Serif CJK HK', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU',
+  --serif: 'Songti TC', 'Noto Serif CJK HK', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU',
     Georgia, serif;
 }
 :root:lang(zh-TW) {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC',
     'Microsoft JhengHei', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU', Georgia, serif;
+  --serif: 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU', Georgia, serif;
 }
 :root:lang(ja) {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
     'Noto Sans CJK JP', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', 'Yu Mincho', Georgia,
+  --serif: 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', 'Yu Mincho', Georgia,
     serif;
 }
 :root:lang(ko) {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR',
     'Malgun Gothic', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'AppleMyungjo', 'Noto Serif CJK KR', 'Noto Serif KR', 'Batang', Georgia, serif;
+  --serif: 'AppleMyungjo', 'Noto Serif CJK KR', 'Noto Serif KR', 'Batang', Georgia, serif;
 }
 :root:lang(th) {
   --font: 'Inter', 'SF Pro Text', -apple-system, 'Segoe UI', 'Thonburi', 'Sukhumvit Set', 'Noto Sans Thai',
     'Noto Sans Thai UI', 'Leelawadee UI', 'Tahoma', system-ui, sans-serif;
-  --serif: 'Libre Caslon Display', 'Noto Serif Thai', 'Thonburi', Georgia, serif;
+  --serif: 'Noto Serif Thai', 'Thonburi', Georgia, serif;
 }
 
 /* ---------- themes ----------
@@ -89,6 +91,7 @@
   --warn: #fbbf24;
   --ok: #34d399;
   --cover-empty: linear-gradient(135deg, #22222c, #15151c);
+  --float: 0 18px 48px -20px rgb(var(--shadow) / 0.75); /* under whatever floats above the page */
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -219,9 +222,10 @@ img {
   align-items: center;
   gap: 10px;
   padding: 4px 10px 22px;
-  font-family: var(--serif);
-  font-size: 26px;
-  letter-spacing: 0.02em;
+  font-family: var(--display);
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 .brand-disc {
   width: 26px;
@@ -242,13 +246,24 @@ img {
   color: var(--text-2);
   font-size: 14.5px;
   font-weight: 500;
-  transition: color 0.2s;
+  line-height: 20px;
+  transition:
+    color 0.2s,
+    background 0.2s;
 }
 .nav-link:hover {
   color: var(--text);
+  background: rgb(var(--fg) / 0.04);
 }
 .nav-link.active {
   color: var(--text);
+  background: none;
+}
+.nav-link > svg {
+  flex: none;
+}
+.nav-link.active > svg {
+  color: var(--accent-fg);
 }
 .nav-pill {
   position: absolute;
@@ -353,14 +368,16 @@ img {
 }
 .page-head {
   display: flex;
-  align-items: flex-end;
-  gap: 18px;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
+  min-height: 44px;
   margin-bottom: 26px;
 }
 .page-title {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 800;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   margin: 0;
 }
@@ -368,6 +385,9 @@ img {
   color: var(--text-3);
   font-size: 14px;
   margin-bottom: 6px;
+}
+.page-title + .page-sub {
+  margin: 2px 0 0;
 }
 .spacer {
   flex: 1;
@@ -402,19 +422,23 @@ img {
   background: var(--accent);
   border-color: transparent;
   color: white;
-  box-shadow: 0 8px 24px -10px var(--accent);
 }
 .btn.primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 85%, white);
 }
+/* the quiet actions beside a page's own: they must not outshine its titles */
 .btn.ghost {
   background: transparent;
   border-color: transparent;
+  color: var(--text-2);
+  font-weight: 500;
 }
 .btn.ghost:hover:not(:disabled) {
   background: var(--panel-2);
+  color: var(--text);
 }
-.btn.danger {
+.btn.danger,
+.btn.danger:hover:not(:disabled) {
   color: var(--danger);
 }
 .btn.sm {
@@ -488,6 +512,12 @@ img {
   color: var(--text-2);
   font-weight: 600;
 }
+/* what a field is for, under it */
+.field small {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
 .input,
 .textarea,
 .select {
@@ -495,9 +525,11 @@ img {
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--well);
-  padding: 9px 12px;
+  /* as tall as a .btn, whatever font the text falls back to */
+  padding: 8px 12px;
   font-size: 14px;
   font-weight: 400;
+  line-height: 20px;
   color: var(--text);
   outline: none;
   transition:
@@ -527,6 +559,34 @@ img {
     calc(100% - 11px) 55%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
+}
+/* a slider; --v (0 to 1) is how much of it is behind the thumb */
+.range {
+  --v: 0;
+  appearance: none;
+  height: 4px;
+  margin: 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--text) calc(var(--v) * 100%), rgb(var(--fg) / 0.14) 0);
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s var(--spring);
+}
+.range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
 }
 .chip {
   display: inline-flex;
@@ -558,6 +618,7 @@ img {
   padding: 80px 20px;
   color: var(--text-3);
   text-align: center;
+  text-wrap: balance;
 }
 
 .library-scan {
@@ -616,7 +677,7 @@ img {
   backdrop-filter: blur(16px);
   border: 1px solid var(--line);
   font-size: 13.5px;
-  box-shadow: 0 16px 40px -12px rgb(var(--shadow) / 0.6);
+  box-shadow: var(--float);
   display: flex;
   align-items: center;
   gap: 8px;

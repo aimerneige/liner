@@ -39,13 +39,11 @@ export function LibraryIssues({ onOpen, open: startOpen = false }: { onOpen: (fo
     <section className={'lib-issues' + (open ? ' open' : '')}>
       <button className="lib-issues-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <AlertTriangle size={17} />
-        <span>
-          <strong>{t('library.issues.title', { count: songs })}</strong>
-          <small>{t('library.issues.explain')}</small>
-        </span>
+        <strong>{t('library.issues.title', { count: songs })}</strong>
         <ChevronDown size={17} className="lib-issues-chev" />
       </button>
       <Collapse open={open}>
+        <p className="lib-issues-why">{t('library.issues.explain')}</p>
         <ul className="lib-issues-list">
           {data.issues.map((is) => (
             <li key={is.albumId + is.folder}>

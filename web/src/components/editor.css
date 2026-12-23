@@ -388,7 +388,7 @@
   max-height: calc(100vh - 96px);
   object-fit: contain;
   border-radius: 4px;
-  box-shadow: 0 30px 80px -20px rgb(var(--shadow) / 0.8);
+  box-shadow: var(--float);
   cursor: default;
 }
 .ed-lightbox-nav {
@@ -460,7 +460,7 @@
 }
 .ed-case-type b {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .ed-case-type small {
   font-size: 11px;
@@ -539,7 +539,7 @@
   color: var(--text);
   text-align: right;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .ed-check {

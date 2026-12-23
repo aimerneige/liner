@@ -3,6 +3,7 @@
   inset: 0 0 var(--playerbar, 0px) 0;
   z-index: 40;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   padding: 22px 32px;
   gap: 12px;
@@ -49,7 +50,7 @@
 }
 .ci-title {
   margin: 8px 0 2px;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-weight: 400;
   font-size: 26px;
   line-height: 1.15;
@@ -62,6 +63,8 @@
   position: relative;
   z-index: 1;
   display: grid;
+  /* the stage may be wider: it is cut evenly on both sides */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 0;
   overflow: hidden;
@@ -77,10 +80,10 @@
   max-width: min(980px, 100%);
   padding: 12px 18px;
   border-radius: 16px;
-  background: rgb(var(--surface) / 0.78);
+  background: rgb(var(--surface) / 0.86);
   border: 1px solid var(--line);
   backdrop-filter: blur(16px);
-  box-shadow: 0 24px 60px -24px rgb(var(--shadow) / 0.85);
+  box-shadow: var(--float);
 }
 .ci-dock-row,
 .ci-dock-sub {
@@ -108,7 +111,7 @@
   padding: 0 11px;
   border-radius: 9px;
   font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--text-2);
   background: rgb(var(--fg) / 0.04);
   border: 1px solid var(--line);
@@ -133,7 +136,6 @@
 }
 .ci-zoom input[type='range'] {
   width: 110px;
-  accent-color: var(--accent);
 }
 .ci-readout {
   min-width: 42px;
@@ -152,6 +154,48 @@
     padding: 14px;
   }
   .ci-sep {
+    display: none;
+  }
+  /* the actions in one row, the album under them */
+  .ci-top {
+    position: relative;
+    flex-direction: column-reverse;
+    gap: 14px;
+  }
+  .ci-top-actions {
+    padding-right: 44px;
+    gap: 6px;
+  }
+  .ci-top-actions > .icon-btn {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+  .ci-badge svg {
+    flex: none;
+  }
+  .ci-dock {
+    padding: 12px;
+  }
+  .ci-dock-row {
+    gap: 8px 6px;
+  }
+  .ci-reset span {
+    display: none;
+  }
+  .ci-angles {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ci-angles .ci-chip {
+    flex: none;
+  }
+}
+/* there is no wheel to zoom with, and no room for the angles */
+@media (hover: none) {
+  .ci-hint {
     display: none;
   }
 }

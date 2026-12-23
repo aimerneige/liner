@@ -8,6 +8,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-left: -12px; /* the label in line with the text above */
   font-size: 13px;
 }
 .photos-empty {

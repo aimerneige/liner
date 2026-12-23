@@ -11,6 +11,7 @@ import { Cover } from '../components/Cover'
 import { PhotoManager } from '../components/PhotoManager'
 import { SongRows } from '../components/SongRows'
 import { useT } from '../i18n'
+import { nameHue } from '../lib/color'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
 import { artistCount, cachedArtist, forgetArtists } from './ArtistsPage'
@@ -66,8 +67,9 @@ export default function ArtistPage() {
         <Cover
           src={sized(a?.imageUrl || a?.coverUrl, 400)}
           low={sized(a?.imageUrl || a?.coverUrl, 300)}
-          className="artist-hero-pic"
-          fallback={a?.name.slice(0, 1)}
+          className="artist-hero-pic named"
+          style={nameHue(a?.name ?? '')}
+          fallback={a && [...a.name][0]}
           data-artist={id}
         />
         <div>

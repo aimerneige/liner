@@ -2,7 +2,7 @@ import { LibraryHeader } from '../components/MobileNavigation'
 import { AnimatePresence } from 'motion/react'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, LayoutGrid, Library, List } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, LayoutGrid, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Album, type AlbumListType, type Asset, type SortOrder } from '../api/client'
@@ -215,12 +215,7 @@ export default function LibraryPage() {
         </LibraryHeader>
       ) : (
         <div className="page-head">
-          <div>
-            <div className="page-sub">
-              <Library size={13} style={{ verticalAlign: -2 }} /> {t('library.kicker')}
-            </div>
-            <h1 className="page-title">{t('library.title')}</h1>
-          </div>
+          <h1 className="page-title">{t('library.title')}</h1>
           <span className="spacer" />
           <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}

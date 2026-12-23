@@ -96,7 +96,7 @@
 }
 .lm-list {
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 .pick-modal.album-lyrics {
   width: min(860px, calc(100vw - 32px));
@@ -138,9 +138,11 @@
   border-radius: 8px;
   font-size: 14px;
 }
-.lm-row:hover,
-.lm-row.on {
-  background: var(--panel);
+.lm-row:hover {
+  background: var(--panel-2);
+}
+.lm-row + .lm-row {
+  box-shadow: 0 -1px var(--line);
 }
 .lm-track {
   text-align: right;
@@ -168,7 +170,7 @@
 }
 
 .le-back {
-  margin-bottom: 12px;
+  margin: 0 0 12px -12px; /* its label in line with the title */
 }
 .le-bar {
   margin-bottom: 16px;
@@ -267,6 +269,9 @@
   padding: 4px;
   border-radius: 6px;
 }
+.le-seek:disabled {
+  opacity: 1;
+}
 .le-seek:not(:disabled):hover {
   color: var(--accent);
   background: var(--panel);
@@ -290,6 +295,10 @@
   background: transparent;
   color: var(--text);
   font: inherit;
+}
+/* the text in a cell starts where its heading does */
+.le-grid td:has(.le-cell) {
+  padding-inline: 1px;
 }
 .le-cell:hover {
   background: var(--panel);

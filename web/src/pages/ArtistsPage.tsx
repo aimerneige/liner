@@ -1,9 +1,10 @@
 import { LibraryHeader } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
 import { useKeepScroll } from '../lib/keepScroll'
+import { nameHue } from '../lib/color'
 import { springs } from '../lib/motion'
 import { motion } from 'motion/react'
-import { Check, Merge, Sparkles, X } from 'lucide-react'
+import { Check, Merge, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, sized, type Artist } from '../api/client'
@@ -151,6 +152,21 @@ export default function ArtistsPage() {
       <div className="page-head artists-head">
         {!mobile && <h1 className="page-title">{t('library.artists.title')}</h1>}
         <span className="spacer" />
+        <label className="cab-search">
+          <Search size={15} />
+          <input className="input" placeholder={t('library.artists.filterPlaceholder')} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </label>
+        <label className="artists-only">
+          <Switch
+            label={t('library.artists.albumArtistsOnly')}
+            on={albumsOnly}
+            onChange={(on) => {
+              localStorage.setItem(ALBUMS_ONLY, String(on))
+              setAlbumsOnly(on)
+            }}
+          />
+          <span aria-hidden="true">{t('library.artists.albumArtistsOnly')}</span>
+        </label>
         {canEdit && !picked && (
           <button
             className="btn ghost sm"
@@ -179,18 +195,6 @@ export default function ArtistsPage() {
             )}
           </button>
         )}
-        <label className="artists-only">
-          <Switch
-            label={t('library.artists.albumArtistsOnly')}
-            on={albumsOnly}
-            onChange={(on) => {
-              localStorage.setItem(ALBUMS_ONLY, String(on))
-              setAlbumsOnly(on)
-            }}
-          />
-          <span aria-hidden="true">{t('library.artists.albumArtistsOnly')}</span>
-        </label>
-        <input className="input" style={{ width: 220 }} placeholder={t('library.artists.filterPlaceholder')} value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       {picked && (
         <div className="merge-bar">
@@ -240,7 +244,7 @@ export default function ArtistsPage() {
                 pick(a)
               }}
             >
-              <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic" fallback={a.name.slice(0, 1)} data-artist={a.id} />
+              <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic named" style={nameHue(a.name)} fallback={[...a.name][0]} data-artist={a.id} />
               <div className="artist-name">{a.name}</div>
               <div className="faint" style={{ fontSize: 12.5 }}>
                 {artistCount(t, a)}

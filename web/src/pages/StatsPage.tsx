@@ -9,6 +9,7 @@ import { playAlbum } from '../components/AlbumCard'
 import { Cover } from '../components/Cover'
 import { useI18n, type TranslateFn } from '../i18n'
 import { albumCache } from '../lib/cache'
+import { nameHue } from '../lib/color'
 import { fmtLong } from '../lib/format'
 import { usePlayer } from '../store/player'
 import { Choice } from './settings/parts'
@@ -256,12 +257,12 @@ function Tile({ icon, label, value, sub, hero, accent, meter }: { icon: ReactNod
         {label}
       </div>
       <div className="st-tile-value">{value}</div>
+      <div className="st-tile-sub">{sub}</div>
       {meter !== undefined && (
         <div className="st-meter">
           <motion.span initial={{ width: 0 }} animate={{ width: `${meter * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} />
         </div>
       )}
-      <div className="st-tile-sub">{sub}</div>
     </div>
   )
 }
@@ -529,7 +530,7 @@ function TopArtists({ stats, t }: { stats: Stats; t: TranslateFn }) {
             const body = (
               <>
                 <span className="st-rank-no">{i + 1}</span>
-                <Cover src={sized(a.imageUrl || a.coverUrl, 120)} className="st-rank-cover round" fallback={a.name.slice(0, 1)} />
+                <Cover src={sized(a.imageUrl || a.coverUrl, 120)} className="st-rank-cover round named" style={nameHue(a.name)} fallback={[...a.name][0]} />
                 <span className="st-rank-main">
                   <span className="st-rank-title">{a.name}</span>
                   <span className="st-rank-meter">

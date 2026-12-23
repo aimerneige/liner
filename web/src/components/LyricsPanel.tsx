@@ -467,7 +467,16 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
         {(ms / 1000).toFixed(2)}s
         <span className="faint">{ms > 0 ? ` ${t('lyrics.panel.earlier')}` : ms < 0 ? ` ${t('lyrics.panel.later')}` : ''}</span>
       </div>
-      <input type="range" min={-range} max={range} step={10} value={ms} onChange={(e) => setMs(+e.target.value)} className="lp-range" />
+      <input
+        type="range"
+        className="range lp-range"
+        style={{ '--v': (ms + range) / (2 * range) } as React.CSSProperties}
+        min={-range}
+        max={range}
+        step={10}
+        value={ms}
+        onChange={(e) => setMs(+e.target.value)}
+      />
       <div className="lp-nudges">
         {[-500, -100, 100, 500].map((d) => (
           <button key={d} className="btn sm" onClick={() => setMs(ms + d)}>

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeftRight, Archive, Check, ListChecks, Search, SeparatorVertical } from 'lucide-react'
+import { ArrowLeftRight, Check, ListChecks, Search, SeparatorVertical } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, type Album, type ShelfDivider } from '../api/client'
@@ -202,10 +202,8 @@ export default function CabinetPage() {
     <div className="page">
       <div className="page-head cabinet-head">
         <div>
-          <div className="page-sub">
-            <Archive size={13} style={{ verticalAlign: -2 }} /> {t('library.cabinet.count', { count: albums.length })}
-          </div>
           <h1 className="page-title">{t('library.cabinet.title')}</h1>
+          <div className="page-sub">{t('library.cabinet.count', { count: albums.length })}</div>
         </div>
         <span className="spacer" />
         {!arranging && (

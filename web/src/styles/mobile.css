@@ -41,7 +41,7 @@
     justify-items: center;
     gap: 4px;
     font-size: 11px;
-    font-weight: 550;
+    font-weight: 500;
     color: var(--text-2);
   }
   .mobile-nav span, .sort-button span, .track-artist, .song-row-title, .song-row-sub {
@@ -50,7 +50,7 @@
     text-overflow: ellipsis;
     max-width: 100%;
   }
-  .mobile-nav a[aria-current] { color: color-mix(in srgb, var(--accent-fg) 80%, var(--mix)); font-weight: 750 }
+  .mobile-nav a[aria-current] { color: color-mix(in srgb, var(--accent-fg) 80%, var(--mix)); font-weight: 700 }
   .mobile-nav a:active svg { transform: scale(.88) }
   .mobile-heading, .mobile-heading h1, .library-tabs, .sort-button, .album-top {
     display: flex;
@@ -139,10 +139,8 @@
 
   /* Details and track rows */
   .edit-head .icon-btn { min-width: 44px; height: 44px }
-  .edit-head .edit-titles { flex: 1; min-width: 50% }
-  .edit-head .btn { padding-inline: 6px; height: 40px; white-space: normal }
-  .edit-head { gap: 6px }
-  .edit-head .spacer { flex: 0 0 100% }
+  /* two by two */
+  .edit-head .btn { flex: 1 1 40%; justify-content: flex-start; padding-inline: 6px; height: 40px; white-space: normal; text-align: left }
   .ed-card { padding-inline: 14px }
   .edit-nav a { min-height: 42px }
   .album-page { padding-top: 6px }
@@ -154,6 +152,7 @@
   .album-sleeve .acard-cover { border-radius: 9px }
   .album-sleeve:hover .acard-cover { transform: none }
   .disc-pick { max-width: 100%; overflow: auto; scrollbar-width: none }
+  .album-stage .disc-pick { margin-right: 0 }
   .disc-pick button { flex: none; height: 40px }
   .album-info { padding: 0; text-align: center }
   .album-kicker { justify-content: center; font-size: 11px; overflow-wrap: anywhere }
@@ -179,12 +178,13 @@
   .artist-hero .page-title { font-size: 28px !important }
   .artist-hero-pic { width: 124px; height: 124px }
   .artist-name { overflow-wrap: anywhere }
-  .artist-tools { justify-content: center }
-  .artists-head .input { order: -1; flex: 1; height: 44px }
-  .artists-head .btn { height: 44px; padding: 0 6px; white-space: normal; max-width: 48% }
+  .artist-tools { justify-content: center; margin-left: 0 }
+  .artists-head .cab-search { order: -1; flex: 1 0 100% }
+  .artists-head .input { width: 100%; height: 44px }
+  .artists-head .btn { height: 44px; padding: 0 6px; white-space: normal; text-align: left; max-width: 48% }
+  .artists-head .btn svg { flex: none }
   .artists-head .spacer { display: none }
-  .artists-head .input { flex-basis: 100% }
-  .artists-only { min-height: 44px; order: 1 }
+  .artists-only { flex: 1 0 100%; min-height: 44px; margin-inline: 0 }
   .merge-bar { flex-wrap: wrap; top: 8px }
   .merge-picked { flex-basis: 100% }
   .merge-bar .btn { flex: 1; height: 44px }
@@ -193,6 +193,9 @@
   .sheet-content > .seg { margin: 4px 0 10px }
   .cabinet-head :is(.cab-search, .ui-select) { order: 1; flex: 1 1 35%; min-width: 0 }
   .cabinet-head .cab-search { flex-basis: 55% }
+  /* while arranging, its three buttons have a row of their own */
+  .cabinet-head:not(:has(.cab-search)) > div { flex: 1 0 100% }
+  .cabinet-head:not(:has(.cab-search)) .spacer { display: none }
   .cabinet-head .cab-search input { width: 100%; height: 44px }
   .cabinet-head :is(.btn, .ui-select) { min-height: 44px; padding-inline: 12px }
   .cv .cv-tracks li { min-height: 44px; align-items: center }
@@ -295,7 +298,7 @@
 .sheet-action .ui-select-value { display: flex; align-items: center; gap: 16px; white-space: normal }
 .mobile-sheet .ui-option { min-height: 44px }
 .sheet-action:active { background: var(--panel-2) }
-.sheet-action[aria-pressed=true] { color: var(--accent-fg); font-weight: 650; background: var(--panel) }
+.sheet-action[aria-pressed=true] { color: var(--accent-fg); font-weight: 600; background: var(--panel) }
 .sheet-content :is(.queue, .chain-panel) {
   position: static;
   margin: 0 -8px;

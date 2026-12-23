@@ -96,7 +96,7 @@
   min-width: 0;
 }
 .lp-card-title {
-  font-weight: 650;
+  font-weight: 600;
   font-size: 14.5px;
   white-space: nowrap;
   overflow: hidden;
@@ -187,7 +187,6 @@
 }
 .lp-range {
   width: 100%;
-  accent-color: var(--accent);
 }
 .lp-personal {
   display: flex;
@@ -226,7 +225,7 @@
   background: rgb(var(--surface) / 0.88);
   backdrop-filter: blur(20px);
   border: 1px solid var(--line);
-  box-shadow: 0 16px 40px -16px rgb(var(--shadow) / 0.7);
+  box-shadow: var(--float);
   color: var(--text);
 }
 .lp-peek-label {
@@ -275,8 +274,6 @@
 .lp-tr-bar strong {
   font-size: 13px;
 }
-.lp-tr-bar .ui-select-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.lp-tr-bar .btn.sm {
+  padding: 0 8px;
 }

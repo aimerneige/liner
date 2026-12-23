@@ -56,9 +56,14 @@
 }
 .case-controls {
   display: flex;
-  gap: 6px;
+  gap: 2px;
   flex-wrap: wrap;
   justify-content: center;
+}
+/* centred under the sleeve, not under the sleeve and its disc */
+.case-controls,
+.album-stage .disc-pick {
+  margin-right: 18%;
 }
 .disc-pick {
   display: flex;
@@ -117,15 +122,17 @@
   color: var(--text-3);
 }
 .album-title {
-  margin: 8px 0 6px;
-  font-size: clamp(30px, 3.4vw, 52px);
-  font-weight: 850;
+  margin: 8px 0 8px;
+  font-size: clamp(30px, 3.2vw, 48px);
+  font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.05;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 .album-artist {
   overflow-wrap: anywhere;
   font-size: 19px;
+  line-height: 26px;
   font-weight: 600;
   color: color-mix(in srgb, var(--al-a) 40%, var(--mix));
 }
@@ -139,7 +146,7 @@
 .album-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 22px 0 18px;
   flex-wrap: wrap;
 }
@@ -248,7 +255,8 @@
 }
 .track-title {
   font-size: 14.5px;
-  font-weight: 550;
+  line-height: 20px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -259,6 +267,7 @@
 .track-second,
 .track-artist {
   font-size: 12px;
+  line-height: 17px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;

@@ -440,14 +440,15 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
 
           <button
             type="button"
-            className="ci-chip"
+            className="ci-chip ci-reset"
+            aria-label={t('common.actions.reset')}
             onClick={() => {
               setAutoRotate(false)
               setOrbit((o) => ({ rotX: DEFAULT_ORBIT.rotX, rotY: nearestAngle(o.rotY, DEFAULT_ORBIT.rotY), roll: 0, zoom: 1 }))
             }}
             title={t('packaging.caseActions.resetViewShortcut')}
           >
-            <RefreshCcw size={13} /> {t('common.actions.reset')}
+            <RefreshCcw size={13} /> <span>{t('common.actions.reset')}</span>
           </button>
         </div>
 
@@ -481,6 +482,8 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
             </button>
             <input
               type="range"
+              className="range"
+              style={{ '--v': (orbit.zoom - 0.65) / 1.75 } as React.CSSProperties}
               min={0.65}
               max={2.4}
               step={0.01}

@@ -17,19 +17,23 @@
 .pb-now {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
   font-size: 13.5px;
 }
 .pb-art {
   position: relative;
-  width: 70px;
+  width: 80px; /* with the disc half out of the sleeve */
   height: 56px;
   flex: none;
 }
+.pb-slide {
+  position: absolute;
+  inset: 0;
+}
 .pb-disc {
   position: absolute !important;
-  left: 14px;
+  left: 12px;
   top: 1px;
 }
 .pb-sleeve {
@@ -78,8 +82,9 @@
   min-width: 0;
 }
 .pb-title {
-  font-weight: 650;
+  font-weight: 600;
   font-size: 14.5px;
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,6 +92,7 @@
 .pb-artist {
   color: var(--text-2);
   font-size: 12.5px;
+  line-height: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -276,17 +282,16 @@
   right: 18px;
   bottom: calc(100% + 12px);
   width: min(360px, calc(100vw - 36px));
-  border-radius: 18px;
-  background: rgb(var(--surface) / 0.94);
-  backdrop-filter: blur(24px);
+  border-radius: 16px;
+  background: rgb(var(--surface)); /* opaque, like .queue */
   border: 1px solid var(--line);
-  box-shadow: 0 30px 80px -20px rgb(var(--shadow) / 0.8);
+  box-shadow: var(--float);
   transform-origin: bottom right;
   overflow: hidden;
 }
 .chain-verdict {
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
   color: var(--text-2);

@@ -10,7 +10,7 @@
   border-radius: 18px;
   background: rgb(var(--surface) / 0.98);
   color: var(--text);
-  box-shadow: 0 40px 100px -30px rgb(var(--shadow) / 0.88);
+  box-shadow: var(--float);
   pointer-events: auto;
 }
 .artwork-cropper[open] {

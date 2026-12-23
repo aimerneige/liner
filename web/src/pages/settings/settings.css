@@ -107,6 +107,16 @@ form + .set-row,
 .set-link:hover {
   color: var(--text);
 }
+/* as tall as the dropdowns above it */
+.set-row .lang-switch {
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+}
 .set-inline {
   display: flex;
   flex-wrap: wrap;
