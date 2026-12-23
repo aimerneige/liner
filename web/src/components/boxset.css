@@ -147,8 +147,8 @@
 .bx-list b, .bx-list i { display: block; overflow-wrap: anywhere; font-weight: 500; font-style: normal }
 .bx-list i { font-size: 12px; line-height: 17px; color: var(--text-3) }
 
-/* its card while arranging */
-.divider-editor.bx-editor { grid-template-rows: auto auto auto minmax(0, 1fr) auto; padding: 14px; overflow: hidden }
+/* its card while arranging; what it asks (.confirm-wrap) comes over it */
+.divider-editor.bx-editor { z-index: 240; grid-template-rows: auto auto auto minmax(0, 1fr) auto; padding: 14px; overflow: hidden }
 .bx-picture { display: flex; align-items: center; gap: 6px }
 .bx-picture img { flex: none; max-width: 84px; height: 56px; margin-inline-end: 4px; border-radius: 3px; object-fit: contain }
 .bx-editor p { margin: 0; font-size: 12px; line-height: 1.5 }

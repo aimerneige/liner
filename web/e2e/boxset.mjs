@@ -191,6 +191,11 @@ await step('unpack', async () => {
     await page.waitForSelector('.confirm-modal')
     await page.waitForTimeout(400)
     await shot('11-ask')
+    const covered = await page.$eval('.confirm-modal', (el) => {
+      const r = el.getBoundingClientRect()
+      return [0.1, 0.3, 0.5, 0.7, 0.9].filter((x) => !el.contains(document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2)))
+    })
+    assert.deepEqual(covered, [], 'the question is not behind the card')
     await page.click('.confirm-actions .btn >> nth=0')
     await page.waitForSelector('.confirm-modal', { state: 'detached' })
     assert.equal((await get('/api/shelf')).boxes.length, 1, 'not taken apart after all')
