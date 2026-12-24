@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Lirik di dalam file musik (belum disimpan ke Liner)' } },
     packaging: {
-      release: {
-        keep: 'Simpan semua gambar asli di komputer ini',
-        keepAgain: 'Lengkapi gambar asli di komputer ini',
-        keepHint: 'Gambar asli disimpan selamanya di komputer ini; membukanya tidak lagi mengakses Cover Art Archive. Secara bawaan tidak ada yang disimpan.',
-        kept: 'Tersimpan di komputer ini',
-      },
       editor: {
         titles: { hint: 'Satu lagu dapat memiliki judul dalam beberapa bahasa. Yang berbintang ditampilkan lebih dulu dan semuanya dapat dicari. Hanya disimpan di Liner; file musik tidak berubah.' },
         meta: { hint: 'Kosongkan untuk memakai tag dari file musik. Perubahan hanya disimpan di Liner dan tidak pernah mengubah file.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Sumber daring',
         scanArchive: 'Arsipkan pindaian di komputer ini',
-        scanArchiveHint: 'Jika aktif, Anda dapat menyimpan gambar asli Cover Art Archive selamanya di komputer ini. Secara bawaan gambar hanya diunduh saat dibuka dan tidak disimpan. Menonaktifkan hanya menyembunyikan tombol; gambar yang diarsipkan tetap ada.',
         fonts: { hint: 'Terlalu besar untuk disertakan dengan Liner. Font diunduh sekali dari mirror publik seperti jsDelivr dan disimpan di komputer ini. Tanpa font ini, lirik memakai font sistem.' },
       },
       library: {

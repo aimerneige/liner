@@ -41,6 +41,7 @@ import {
   getThicknessPresetLabel,
 } from '../packaging/labels'
 import { packAlbum } from '../packaging/liner'
+import { checkArtwork } from '../packaging/readArtwork'
 import { getObiDimensions, OBI_DIMENSION_LIMITS } from '../packaging/obi'
 import { cutOut, layDown, linesOf, type PictureCut } from '../packaging/pictureCut'
 import { withOriginal } from '../lib/originals'
@@ -152,8 +153,8 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
   // scans of the MusicBrainz release go through the same cutting as uploads
   const art = useRef<ArtHandle>(null)
   const booklet = useRef<PagesHandle>(null)
-  const importScan: ImportScan = async (target, file) => {
-    if (target === 'page') return booklet.current!.add(file)
+  const importScan: ImportScan = async (target, scan) => {
+    if (target === 'page') return booklet.current!.add(scan)
     const optional = target === 'obi' || target === 'slipcase' ? target : undefined
     const turnOn = optional && !album.packaging?.[optional === 'obi' ? 'obiEnabled' : 'slipcaseEnabled']
     if (turnOn) {
@@ -161,7 +162,7 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
       // cutting needs the part drawn
       await new Promise((r) => setTimeout(r, 50))
     }
-    const saved = await art.current!.add(target, file)
+    const saved = await art.current!.add(target, scan)
     if (turnOn && !saved) await art.current!.toggle(optional, false)
     return saved
   }
@@ -508,16 +509,24 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
       await onChanged()
     })
 
-  // a new scan, or an original that is there already
+  // A cover is a digital picture, so an uploaded one is kept apart from the
+  // scans; it can be cut from one of those too.
   const uploadCover = (from: File | Original) =>
-    run('cover', () =>
-      withOriginal(album.id, from, async (original, source) => {
+    run('cover', async () => {
+      const file = from instanceof File
+      if (file) checkArtwork(from)
+      const source = file ? URL.createObjectURL(from) : from.url
+      try {
         const res = await crop({ source, name: from.name })
         if (!res) return false
-        await api.cutAsset(album.id, 'cover', { original: original.id, cut: res.cut })
-        await coverChanged(res.picture())
-      }),
-    )
+        const picture = res.picture()
+        if (file) await api.uploadCover(album.id, from, res.cut)
+        else await api.cutAsset(album.id, 'cover', { original: from.id, cut: res.cut })
+        await coverChanged(picture)
+      } finally {
+        if (file) URL.revokeObjectURL(source)
+      }
+    })
 
   const uploadDisc = (no: number, from: File | Original) =>
     run('disc' + no, () =>

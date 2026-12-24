@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: '음악 파일에 포함된 가사(아직 Liner에 저장되지 않음)' } },
     packaging: {
-      release: {
-        keep: '원본을 모두 이 컴퓨터에 저장',
-        keepAgain: '이 컴퓨터의 원본 채우기',
-        keepHint: '원본이 이 컴퓨터에 계속 보관되어, 다음부터는 Cover Art Archive에 접속하지 않습니다. 기본값은 저장하지 않음입니다.',
-        kept: '이 컴퓨터에 저장됨',
-      },
       editor: {
         titles: { hint: '곡마다 여러 언어의 제목을 둘 수 있습니다. 별표한 제목이 먼저 표시되고 모두 검색됩니다. Liner에만 저장되며 음악 파일은 바뀌지 않습니다.' },
         meta: { hint: '비워 두면 음악 파일의 태그를 사용합니다. 변경 내용은 Liner에만 저장되며 음악 파일은 바뀌지 않습니다.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: '온라인 정보',
         scanArchive: '이 컴퓨터에 스캔 이미지 보관',
-        scanArchiveHint: '켜면 Cover Art Archive 원본을 이 컴퓨터에 계속 보관하도록 선택할 수 있습니다. 기본적으로는 열 때만 내려받고 저장하지 않습니다. 꺼도 버튼만 숨겨지고 보관한 이미지는 남습니다.',
         fonts: { hint: '크기가 커서 Liner에 포함되어 있지 않습니다. jsDelivr 등 공개 미러에서 한 번만 내려받아 이 컴퓨터에 저장합니다. 없으면 가사는 시스템 글꼴로 표시됩니다.' },
       },
       library: {

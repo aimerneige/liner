@@ -37,7 +37,7 @@ export function FoldHint({ format, top }: { format: BookletFormat; top: boolean 
 
 export interface PagesHandle {
   /** cuts a release's scan into pages and adds them; false when none was */
-  add: (scan: File | Original) => Promise<boolean>
+  add: (scan: Original) => Promise<boolean>
 }
 
 interface Props {

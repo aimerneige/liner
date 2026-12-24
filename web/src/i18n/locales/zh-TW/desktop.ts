@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: '音樂檔案內建的歌詞（尚未儲存到 Liner）' } },
     packaging: {
-      release: {
-        keep: '將全部原圖儲存到這台電腦',
-        keepAgain: '補齊這台電腦上的原圖',
-        keepHint: '原圖會永久儲存在這台電腦上，之後開啟不再連線 Cover Art Archive。預設不儲存。',
-        kept: '已儲存在這台電腦',
-      },
       editor: {
         titles: { hint: '每首歌可以有多種語言的歌名，優先顯示帶星號的一種，每一種都能搜尋到。只儲存在 Liner，不會修改音樂檔案。' },
         meta: { hint: '留空表示使用音樂檔案裡的標籤。這些修改只儲存在 Liner，不會更動音樂檔案。' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: '線上資料',
         scanArchive: '在這台電腦上封存掃描圖',
-        scanArchiveHint: '開啟後，可以主動把 Cover Art Archive 的原圖永久儲存到這台電腦。預設仍只在開啟時下載、不儲存。關閉只隱藏入口，已封存的圖片會保留。',
         fonts: { hint: '這些字型體積較大，沒有隨 Liner 附帶。從 jsDelivr 等公共鏡像下載一次，儲存在這台電腦上。未下載時，歌詞以系統字型顯示。' },
       },
       library: {

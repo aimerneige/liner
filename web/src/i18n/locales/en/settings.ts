@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: 'Allow finding releases in MusicBrainz and scans in the Cover Art Archive. Album and artist names and track lengths are sent to MusicBrainz.',
     vgmdbHint: 'Allow editors to find song titles in other languages at VGMdb. Only a search sends that disc’s track lengths; the library is never scanned.',
     scanArchive: 'Archive scans on the server',
-    scanArchiveHint: 'When on, editors can choose to keep Cover Art Archive originals on the server for good. By default they are still downloaded when opened and not kept. Turning this off only hides the buttons; archived pictures stay.',
+    scanArchiveHint: 'When on, editors can download all scans of a release at once, and administrators those of the whole library. They are saved under each album’s “Manage prints”. Scans opened one by one are always saved. Turning this off only hides the buttons; downloaded pictures stay.',
     archiveLibrary: 'Archive the whole library',
     archiveLibraryHint: 'Downloads the scans of every linked release, one by one. To spare the Cover Art Archive, requests are about 20 seconds apart, so this can take hours; starting again skips what is already saved.',
     archiveKept: '{releases} releases, {scans} originals, {size} archived.',

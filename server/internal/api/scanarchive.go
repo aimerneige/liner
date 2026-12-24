@@ -2,10 +2,12 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
+	"maps"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -15,11 +17,11 @@ import (
 	"liner/internal/store"
 )
 
-// Keeping scans on the server. By default a scan is only passed on when an
-// editor opens it, and nothing of it is kept. When an editor asks, all scans of
-// an album's release, or of every release albums are linked to, are
-// downloaded once, slowly, and kept for good: turning MusicBrainz or the
-// archive off only hides the buttons, and nothing is ever pruned.
+// Downloading all scans at once. An editor clicks a scan to download it, see
+// scans.go. When one asks, all scans of an album's release, or of every release
+// albums are linked to, are downloaded slowly. They become originals of the
+// albums all the same: turning MusicBrainz or the archive off only hides the
+// buttons, and nothing is ever pruned.
 
 // Pauses between two requests to the Cover Art Archive. A whole library is
 // fetched far more slowly than one album, and slower still after a failure.
@@ -62,7 +64,7 @@ func (s *Server) scanArchiveOn() bool { return s.settingOn(setReleases) && s.set
 
 func (s *Server) requireScanArchive(c *gin.Context) bool {
 	if !s.scanArchiveOn() {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "keeping scans is turned off in the settings", "code": "scanArchiveOff"})
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "downloading all scans is turned off in the settings", "code": "scanArchiveOff"})
 		return false
 	}
 	return true
@@ -90,16 +92,11 @@ func (s *Server) archiveAlbum(c *gin.Context) {
 	if !s.requireScanArchive(c) {
 		return
 	}
-	var m store.AlbumMeta
-	if err := s.db.Select("release_id").Where("album_id = ?", c.Param("id")).Limit(1).Find(&m).Error; err != nil {
-		fail(c, err)
+	release, ok := s.albumRelease(c)
+	if !ok {
 		return
 	}
-	if m.ReleaseID == "" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "the album is not linked to a release", "code": "releaseNotLinked"})
-		return
-	}
-	s.startScanJob(c, &scanJob{Scope: "album", AlbumID: c.Param("id")}, []string{m.ReleaseID}, scanGapAlbum)
+	s.startScanJob(c, &scanJob{Scope: "album", AlbumID: c.Param("id")}, map[string][]string{release: {c.Param("id")}}, scanGapAlbum)
 }
 
 // archiveLibrary keeps all scans of every release albums are linked to.
@@ -107,15 +104,16 @@ func (s *Server) archiveLibrary(c *gin.Context) {
 	if !s.requireScanArchive(c) {
 		return
 	}
-	ids, err := store.LinkedReleases(s.db)
+	albums, err := store.LinkedAlbums(s.db)
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	s.startScanJob(c, &scanJob{Scope: "library"}, ids, scanGapLibrary)
+	s.startScanJob(c, &scanJob{Scope: "library"}, albums, scanGapLibrary)
 }
 
-func (s *Server) startScanJob(c *gin.Context, job *scanJob, releases []string, gap time.Duration) {
+// startScanJob downloads the scans of the releases for the albums each has.
+func (s *Server) startScanJob(c *gin.Context, job *scanJob, releases map[string][]string, gap time.Duration) {
 	s.scans.mu.Lock()
 	defer s.scans.mu.Unlock()
 	if s.scans.job != nil && s.scans.job.Running {
@@ -156,12 +154,12 @@ func (s *Server) updateScanJob(job *scanJob, f func(*scanJob)) {
 // errScanArchiveOff: the archive was turned off while the job ran.
 var errScanArchiveOff = errors.New("scanArchiveOff")
 
-func (s *Server) runScanJob(ctx context.Context, job *scanJob, releases []string, gap time.Duration) {
+func (s *Server) runScanJob(ctx context.Context, job *scanJob, releases map[string][]string, gap time.Duration) {
 	defer job.cancel()
 	run := &scanRun{s: s, ctx: ctx, gap: gap}
 	var err error
-	for _, id := range releases {
-		if err = run.release(job, id); err != nil {
+	for _, id := range slices.Sorted(maps.Keys(releases)) {
+		if err = run.release(job, id, releases[id]); err != nil {
 			break
 		}
 		s.updateScanJob(job, func(j *scanJob) { j.Done++ })
@@ -227,7 +225,8 @@ func (r *scanRun) failed(job *scanJob, what string, err error) error {
 	return nil
 }
 
-func (r *scanRun) release(job *scanJob, id string) error {
+// release downloads what one of the albums lacks of the release.
+func (r *scanRun) release(job *scanJob, id string, albums []string) error {
 	images, err := r.list(id)
 	if err != nil {
 		if r.ctx.Err() != nil || errors.Is(err, errScanArchiveOff) {
@@ -235,45 +234,48 @@ func (r *scanRun) release(job *scanJob, id string) error {
 		}
 		return r.failed(job, id, err)
 	}
-	kept, err := store.KeptScans(r.s.db, id)
+	have := map[string]bool{} // by album and file
+	scans, err := store.ReleaseScans(r.s.db, id)
 	if err != nil {
 		return err
 	}
+	for _, x := range scans {
+		have[x.AlbumID+"/"+x.Info.File] = true
+	}
 	for i, im := range images {
-		types, _ := json.Marshal(im.Types)
-		files := []struct {
-			name string
-			row  store.ReleaseScan
-		}{
-			{im.Thumb, store.ReleaseScan{ReleaseID: id, File: im.Thumb}},
-			{im.File, store.ReleaseScan{ReleaseID: id, File: im.File, Original: true, Thumb: im.Thumb, Types: string(types), Comment: im.Comment, Position: i}},
+		var lack []string
+		for _, al := range albums {
+			if !have[al+"/"+im.File] {
+				lack = append(lack, al)
+			}
 		}
-		for _, f := range files {
-			if kept[f.name] {
-				r.s.updateScanJob(job, func(j *scanJob) { j.Kept++ })
-				continue
+		if len(lack) == 0 {
+			r.s.updateScanJob(job, func(j *scanJob) { j.Kept++ })
+			continue
+		}
+		data, err := r.download(id, im.File)
+		if err != nil {
+			if r.ctx.Err() != nil || errors.Is(err, errScanArchiveOff) {
+				return err
 			}
-			u, ok := r.s.releases.ScanURL(id, f.name)
-			if !ok {
-				continue
+			if err := r.failed(job, id+"/"+im.File, err); err != nil {
+				return err
 			}
-			data, err := r.download(u)
-			if err != nil {
-				if r.ctx.Err() != nil || errors.Is(err, errScanArchiveOff) {
-					return err
-				}
-				if err := r.failed(job, id+"/"+f.name, err); err != nil {
-					return err
-				}
-				continue
-			}
-			r.failing = 0
-			f.row.Mime = http.DetectContentType(data)
-			if err := store.PutScan(r.s.db, r.s.files.Scans, f.row, data); err != nil {
+			continue
+		}
+		r.failing = 0
+		pic, err := scanAsset(data)
+		if err != nil { // the archive is well, the picture cannot be used
+			log.Printf("keep scan %s/%s: %v", id, im.File, err)
+			r.s.updateScanJob(job, func(j *scanJob) { j.Failed++ })
+			continue
+		}
+		for _, al := range lack {
+			if _, err := r.s.saveScan(al, scanInfo(id, im, i), *pic, data); err != nil {
 				return err // the disk, not the archive: no use going on
 			}
-			r.s.updateScanJob(job, func(j *scanJob) { j.Saved++ })
 		}
+		r.s.updateScanJob(job, func(j *scanJob) { j.Saved++ })
 	}
 	return nil
 }
@@ -288,7 +290,7 @@ func (r *scanRun) list(id string) ([]musicbrainz.Image, error) {
 		return cached.Candidates, nil
 	}
 	if ok {
-		if kept, err := store.KeptScans(r.s.db, id); err == nil && len(kept) > 0 {
+		if have, err := store.ReleaseScans(r.s.db, id); err == nil && len(have) > 0 {
 			return cached.Candidates, nil
 		}
 	}
@@ -306,12 +308,16 @@ func (r *scanRun) list(id string) ([]musicbrainz.Image, error) {
 	return images, nil
 }
 
-// download takes a thumbnail from the cache if it is there, else asks.
-func (r *scanRun) download(u string) ([]byte, error) {
-	if data, _, err := store.GetImage(r.s.db, r.s.files.Remote, u); err == nil {
-		if _, ok := detectRemotePicture(data); ok {
-			return data, nil
-		}
+// download asks for a scan, unless somebody downloaded it before.
+func (r *scanRun) download(release, file string) ([]byte, error) {
+	if data, err := r.s.scanData(release, file); err == nil {
+		return data, nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	u, ok := r.s.releases.ScanURL(release, file)
+	if !ok {
+		return nil, musicbrainz.ErrNotFound
 	}
 	if err := r.wait(); err != nil {
 		return nil, err

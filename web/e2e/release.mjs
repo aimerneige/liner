@@ -13,7 +13,7 @@ const check = (ok, what) => {
 const id = await page.evaluate(() => fetch('/api/albums?size=500').then((r) => r.json()).then((r) => r.albums.find((a) => a.name === 'only my railgun').id))
 const album = () => page.evaluate((id) => fetch('/api/albums/' + id).then((r) => r.json()), id)
 const scanRequests = []
-page.on('request', (r) => /\/api\/releases\/[^/]+\/scans/.test(r.url()) && scanRequests.push(r.url()))
+page.on('request', (r) => /\/(releases\/[^/]+|release)\/scans/.test(r.url()) && scanRequests.push(r.url()))
 const card = page.locator('#ed-release')
 
 await step('find', async () => {
@@ -67,6 +67,7 @@ await step('details', async () => {
 
 await step('import', async () => {
   const whole = () => scanRequests.filter((u) => !/-250\.jpg|\/scans(\?|$)/.test(u))
+  const originals = () => page.evaluate((id) => fetch(`/api/albums/${id}/originals`).then((r) => r.json()).then((r) => r.originals), id)
   check(!whole().length, 'a whole scan was fetched unasked: ' + whole()[0])
   const dialog = page.getByRole('dialog', { name: '导入到哪里？' })
   const cutter = page.locator('dialog.artwork-cropper')
@@ -87,6 +88,7 @@ await step('import', async () => {
   }
   await place('Back', 'inlay', 'back')
   check(whole().length === 1, `${whole().length} whole scans fetched for one click`)
+  check((await originals()).length === 1, 'the downloaded scan is not among the prints')
   // cancelling the cut leads back to the question
   await cutter.locator('button:has-text("取消上传")').click()
   await cutter.waitFor({ state: 'detached' })
@@ -94,18 +96,32 @@ await step('import', async () => {
   await cutter.locator('.btn.primary:not([disabled])').waitFor({ timeout: 30000 })
   await shot('r3-cut')
   await cut()
-  await tile('Back').locator('.rel-done:has-text("封底背卡")').waitFor()
+  await tile('Back').locator('.rel-done:has-text("背面")').waitFor()
+  await tile('Back').locator('.rel-kept').waitFor()
   for (const [type, target] of [['Front', 'booklet'], ['Medium', 'disc:1'], ['Booklet', 'page']]) {
     if (!(await tile(type).count())) continue
     await place(type, target, type.toLowerCase())
     await cut()
   }
+  // each is there once, and opening it again downloads nothing
+  const list = await originals()
+  check(list.length === whole().length && list.every((o) => o.uses.length), `${list.length} prints of ${whole().length} scans`)
+  await tile('Back').click()
+  await dialog.waitFor()
+  await dialog.getByRole('button', { name: '关闭' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  check(whole().length === list.length, 'a scan was downloaded twice')
   await card.scrollIntoViewIfNeeded()
   const a = await album()
   const kinds = a.assets.map((x) => x.kind)
   console.log('assets', kinds.join(' '), 'pages', a.booklet.length, 'obi', a.packaging?.obiEnabled)
   for (const k of ['front', 'back', 'disc']) check(kinds.includes(k), `no ${k}`)
   await shot('r4-imported')
+  await card.locator('a:has-text("纸品管理")').click()
+  await page.waitForSelector('.orig-card')
+  check((await page.locator('.orig-card').count()) === list.length, 'not all on the page of the prints')
+  await page.waitForTimeout(800)
+  await shot('r4-prints')
 })
 
 await step('credits', async () => {

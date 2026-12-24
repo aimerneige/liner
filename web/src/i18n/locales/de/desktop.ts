@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Liedtext aus der Musikdatei (nicht in Liner gespeichert)' } },
     packaging: {
-      release: {
-        keep: 'Alle Originale auf diesem Computer behalten',
-        keepAgain: 'Originale auf diesem Computer vervollständigen',
-        keepHint: 'Die Originale bleiben dauerhaft auf diesem Computer; beim Öffnen wird das Cover Art Archive nicht mehr gefragt. Standardmäßig wird nichts behalten.',
-        kept: 'Auf diesem Computer gespeichert',
-      },
       editor: {
         titles: { hint: 'Ein Lied kann Titel in mehreren Sprachen haben. Der mit Stern wird zuerst angezeigt, gesucht werden kann nach allen. Sie werden nur in Liner gespeichert; Musikdateien bleiben unverändert.' },
         meta: { hint: 'Leer lassen, um die Tags der Musikdateien zu verwenden. Änderungen werden nur in Liner gespeichert und verändern die Dateien nicht.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Onlinequellen',
         scanArchive: 'Scans auf diesem Computer archivieren',
-        scanArchiveHint: 'Wenn aktiv, lassen sich Originale aus dem Cover Art Archive dauerhaft auf diesem Computer behalten. Standardmäßig werden sie nur beim Öffnen geladen und nicht behalten. Ausschalten blendet nur die Schaltflächen aus; archivierte Bilder bleiben.',
         fonts: { hint: 'Zu groß, um Liner beizuliegen. Sie werden einmal von öffentlichen Spiegelservern wie jsDelivr geladen und auf diesem Computer behalten. Ohne sie erscheinen Liedtexte in Systemschriften.' },
       },
       library: {

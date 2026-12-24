@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -206,6 +207,33 @@ func TestPartsAreCutFromOriginals(t *testing.T) {
 	s.db.Where("kind <> ?", store.KindOriginal).Delete(&store.Asset{})
 	if w := do(r, "DELETE", "/assets/1", ""); w.Code != 204 || len(filesIn(t, s.files.Assets)) != 0 {
 		t.Errorf("delete: %d %v", w.Code, filesIn(t, s.files.Assets))
+	}
+}
+
+// An uploaded album cover is a digital picture: its file is kept with it, not
+// among the scans.
+func TestUploadedCoverIsNoPrint(t *testing.T) {
+	s, r := originalsServer(t)
+	rows := func() (n int64) {
+		s.db.Model(&store.Asset{}).Count(&n)
+		return n
+	}
+	form := map[string]string{"kind": "cover", "cut": `{"x":0,"y":0,"w":0.5,"h":1}`}
+	var cover AssetView
+	for _, w := range []int{40, 60} { // the second takes the place of the first
+		res := postForm(r, "/albums/a/assets", testPNG(t, w, 20), form)
+		if res.Code != 201 || json.Unmarshal(res.Body.Bytes(), &cover) != nil || cover.Width != w/2 || cover.Original == 0 {
+			t.Fatalf("%d %s", res.Code, res.Body)
+		}
+		if n := filesIn(t, s.files.Assets); rows() != 2 || len(n) != 1 {
+			t.Errorf("%d rows, files %v", rows(), n)
+		}
+	}
+	if list := originalsOf(t, r, "a"); len(list) != 0 {
+		t.Errorf("among the scans: %+v", list)
+	}
+	if w := do(r, "DELETE", fmt.Sprint("/assets/", cover.ID), ""); w.Code != 204 || rows() != 0 || len(filesIn(t, s.files.Assets)) != 0 {
+		t.Errorf("delete: %d, %d rows left", w.Code, rows())
 	}
 }
 

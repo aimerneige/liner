@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,8 +36,23 @@ func (tx *assetTx) deleteAssets(ids ...uint) error {
 		return nil
 	}
 	var rows []store.Asset
-	if err := tx.Select("sha256", "cut").Where("id IN ?", ids).Find(&rows).Error; err != nil {
+	if err := tx.Select("sha256", "cut", "original_id").Where("id IN ?", ids).Find(&rows).Error; err != nil {
 		return err
+	}
+	// a cover's own file goes with it
+	var files []store.Asset
+	for _, a := range rows {
+		if a.OriginalID == 0 {
+			continue
+		}
+		var o []store.Asset
+		if err := tx.Select("id", "sha256").Where("id = ? AND kind = ?", a.OriginalID, store.KindCoverOriginal).Find(&o).Error; err != nil {
+			return err
+		}
+		files = append(files, o...)
+	}
+	for _, o := range files {
+		rows, ids = append(rows, o), append(slices.Clone(ids), o.ID)
 	}
 	for _, a := range rows {
 		tx.dropped = append(tx.dropped, droppedPicture{a.SHA256, a.Cut})

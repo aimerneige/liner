@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Lời có sẵn trong tệp nhạc (chưa lưu vào Liner)' } },
     packaging: {
-      release: {
-        keep: 'Giữ mọi ảnh gốc trên máy tính này',
-        keepAgain: 'Bổ sung ảnh gốc trên máy tính này',
-        keepHint: 'Ảnh gốc được giữ lâu dài trên máy tính này; khi mở không cần truy cập Cover Art Archive nữa. Mặc định không giữ gì.',
-        kept: 'Đã giữ trên máy tính này',
-      },
       editor: {
         titles: { hint: 'Một bài hát có thể có tên bằng nhiều ngôn ngữ. Tên gắn sao được hiện trước và tên nào cũng tìm được. Chỉ lưu trong Liner; tệp nhạc không thay đổi.' },
         meta: { hint: 'Để trống để dùng thẻ trong tệp nhạc. Thay đổi chỉ lưu trong Liner và không bao giờ sửa tệp.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Nguồn trực tuyến',
         scanArchive: 'Lưu trữ ảnh quét trên máy tính này',
-        scanArchiveHint: 'Khi bật, bạn có thể giữ lâu dài ảnh gốc của Cover Art Archive trên máy tính này. Mặc định ảnh chỉ được tải khi mở và không giữ lại. Tắt đi chỉ ẩn các nút; ảnh đã lưu vẫn còn.',
         fonts: { hint: 'Các phông chữ này quá lớn để đi kèm Liner. Chúng được tải một lần từ các máy chủ công cộng như jsDelivr và lưu trên máy tính này. Khi chưa có, lời bài hát dùng phông chữ hệ thống.' },
       },
       library: {

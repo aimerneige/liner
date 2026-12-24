@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Lyrics inside the music file (not saved to Liner)' } },
     packaging: {
-      release: {
-        keep: 'Keep all originals on this computer',
-        keepAgain: 'Complete the originals on this computer',
-        keepHint: 'The originals are kept on this computer for good; opening them no longer asks the Cover Art Archive. Nothing is kept by default.',
-        kept: 'Kept on this computer',
-      },
       editor: {
         titles: { hint: 'A song can have titles in several languages. The starred one is shown first, and every one can be searched for. They are saved in Liner only; music files stay unchanged.' },
         meta: { hint: 'Leave blank to use the tags in the music files. Changes are stored in Liner only and never modify the files.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Online sources',
         scanArchive: 'Archive scans on this computer',
-        scanArchiveHint: 'When on, you can choose to keep Cover Art Archive originals on this computer for good. By default they are still downloaded when opened and not kept. Turning this off only hides the buttons; archived pictures stay.',
         fonts: { hint: 'Too large to ship with Liner. They are downloaded once from public mirrors such as jsDelivr and kept on this computer. Without them, lyrics use the system’s fonts.' },
       },
       library: {

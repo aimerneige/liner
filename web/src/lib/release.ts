@@ -47,7 +47,7 @@ export function guessTarget(images: ReleaseImage[], scan: ReleaseImage, o: { pla
   if (is('Booklet', 'Liner')) return 'page'
   if (is('Medium')) {
     // the archive lists them in order
-    const no = o.discs[images.filter((im) => im.types.includes('Medium') && usable(im)).indexOf(scan)]
+    const no = o.discs[images.filter((im) => im.types.includes('Medium') && usable(im)).findIndex((im) => im.file === scan.file)]
     return no === undefined ? undefined : `disc:${no}`
   }
   return undefined

@@ -451,7 +451,7 @@ export interface Asset {
   cut?: PictureCut
 }
 
-/** A scan as it was uploaded. The parts of the album are cut from one and do not change it. */
+/** A scan as it was uploaded or downloaded. The parts of the album are cut from one and do not change it. */
 export interface Original {
   id: number
   name: string
@@ -519,17 +519,17 @@ export interface ReleaseTrack {
   credits?: Partial<Record<CreditRole, string[]>>
 }
 
-/** a scan in the Cover Art Archive; `file` and `thumb` are names for scanUrl */
+/** a scan in the Cover Art Archive; `thumb` is a name for scanUrl */
 export interface ReleaseImage {
   file: string
   thumb: string
   types: string[]
   comment?: string
-  /** the whole scan is kept on the server */
-  kept?: boolean
+  /** what it was downloaded as; unset before that */
+  original?: Original
 }
 
-/** keeping a release's scans on the server, or those of the whole library */
+/** downloading all scans of a release, or those of the whole library */
 export interface ScanArchiveJob {
   scope: 'album' | 'library'
   albumId?: string
@@ -537,7 +537,7 @@ export interface ScanArchiveJob {
   /** releases gone through */
   done: number
   saved: number
-  /** were kept already */
+  /** were there already */
   kept: number
   failed: number
   running: boolean
@@ -1244,6 +1244,14 @@ export const api = {
     f.set('file', file)
     return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
   },
+  /** an album cover: a part of a picture, which is not one of the album's scans */
+  uploadCover: (albumId: string, file: Blob, cut: PictureCut) => {
+    const f = new FormData()
+    f.set('kind', 'cover')
+    f.set('cut', JSON.stringify(cut))
+    f.set('file', file)
+    return request<Asset>('POST', `/albums/${encodeURIComponent(albumId)}/assets`, f)
+  },
   /** uses a part of an original for a part of the album */
   cutAsset: (albumId: string, kind: Asset['kind'], from: FromOriginal, disc?: number) => {
     const f = cutForm(from)
@@ -1287,9 +1295,13 @@ export const api = {
   release: (albumId: string, signal?: AbortSignal, refetch?: Refetch) =>
     request<{ release: Release | null }>('GET', `/albums/${encodeURIComponent(albumId)}/release` + q({ refetch }), undefined, signal).then((r) => r.release),
   /** asks the Cover Art Archive; for editors only */
-  releaseScans: (releaseId: string, refetch?: Refetch) => request<{ images: ReleaseImage[] }>('GET', `/releases/${releaseId}/scans` + q({ refetch })).then((r) => r.images),
+  releaseScans: (albumId: string, refetch?: Refetch) =>
+    request<{ images: ReleaseImage[] }>('GET', `/albums/${encodeURIComponent(albumId)}/release/scans` + q({ refetch })).then((r) => r.images),
+  /** makes a scan an original of the album, or gives the one it is already */
+  downloadScan: (albumId: string, file: string) =>
+    request<Original>('POST', `/albums/${encodeURIComponent(albumId)}/release/scans/${encodeURIComponent(file)}`),
   scanArchive: () => request<ScanArchiveStatus>('GET', '/scan-archive'),
-  /** keeps all scans of the album's release on the server */
+  /** makes all scans of the album's release originals of the album */
   archiveAlbumScans: (albumId: string) =>
     request<{ job: ScanArchiveJob }>('POST', `/albums/${encodeURIComponent(albumId)}/release/archive`).then((r) => r.job),
   /** the same for every release albums are linked to, slowly; admins only */

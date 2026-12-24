@@ -354,6 +354,10 @@ func (s *Server) uploadAsset(c *gin.Context) {
 			return
 		}
 	}
+	if kind == store.KindCover && c.PostForm("original") == "" && c.PostForm("cut") != "" {
+		s.uploadCover(c, albumID)
+		return
+	}
 	a, data, ok := s.formPicture(c, albumID)
 	if !ok {
 		return
@@ -370,23 +374,60 @@ func (s *Server) uploadAsset(c *gin.Context) {
 	c.JSON(201, assetView(*a))
 }
 
-func (s *Server) saveArtwork(a *store.Asset, data []byte) error {
-	return s.assetTransaction(a, data, func(tx *assetTx) error {
-		var old []uint
-		q := tx.Model(&store.Asset{}).Where("kind = ?", a.Kind)
-		if a.ArtistID != "" {
-			q = q.Where("artist_id = ?", a.ArtistID)
-		} else {
-			q = q.Where("album_id = ? AND disc_no = ?", a.AlbumID, a.DiscNo)
-		}
-		if err := q.Pluck("id", &old).Error; err != nil {
+// uploadCover stores an album cover: the part "cut" of the picture "file",
+// which is kept with the cover, not among the album's scans.
+func (s *Server) uploadCover(c *gin.Context, albumID string) {
+	cut, text, err := parseCut(c.PostForm("cut"))
+	if err != nil {
+		bad(c, err.Error())
+		return
+	}
+	fh, err := c.FormFile("file")
+	if err != nil {
+		bad(c, "file required")
+		return
+	}
+	o, data, ok := s.readOriginal(c, fh)
+	if !ok {
+		return
+	}
+	o.AlbumID, o.Kind = albumID, store.KindCoverOriginal
+	a := &store.Asset{AlbumID: albumID, Kind: store.KindCover, Cut: text, SHA256: o.SHA256, Mime: "image/jpeg"}
+	a.Width, a.Height = cut.size(o.Width, o.Height)
+	err = s.assetTransaction(o, data, func(tx *assetTx) error {
+		if err := tx.Create(o).Error; err != nil {
 			return err
 		}
-		if err := tx.deleteAssets(old...); err != nil {
-			return err
-		}
-		return tx.createPicture(a)
+		a.OriginalID = o.ID
+		return tx.replaceArtwork(a)
 	})
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(201, assetView(*a))
+}
+
+func (s *Server) saveArtwork(a *store.Asset, data []byte) error {
+	return s.assetTransaction(a, data, func(tx *assetTx) error { return tx.replaceArtwork(a) })
+}
+
+// replaceArtwork adds artwork in place of what there is of its kind.
+func (tx *assetTx) replaceArtwork(a *store.Asset) error {
+	var old []uint
+	q := tx.Model(&store.Asset{}).Where("kind = ?", a.Kind)
+	if a.ArtistID != "" {
+		q = q.Where("artist_id = ?", a.ArtistID)
+	} else {
+		q = q.Where("album_id = ? AND disc_no = ?", a.AlbumID, a.DiscNo)
+	}
+	if err := q.Pluck("id", &old).Error; err != nil {
+		return err
+	}
+	if err := tx.deleteAssets(old...); err != nil {
+		return err
+	}
+	return tx.createPicture(a)
 }
 
 func (s *Server) deleteAsset(c *gin.Context) {

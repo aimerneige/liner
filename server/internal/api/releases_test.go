@@ -56,8 +56,8 @@ func TestAlbumRelease(t *testing.T) {
 	r.Use(s.allowRefetch)
 	r.GET("/albums/:id/release", s.getAlbumRelease)
 	r.PUT("/albums/:id/release", s.putAlbumRelease)
-	r.GET("/releases/:release/scans", s.releaseScans)
-	r.GET("/releases/:release/scans/:file", s.serveReleaseScan)
+	r.GET("/albums/:id/release/scans", s.albumScans)
+	r.GET("/releases/:release/scans/:file", s.serveScanThumb)
 
 	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -135,7 +135,11 @@ func TestAlbumRelease(t *testing.T) {
 	if archive != 0 {
 		t.Errorf("archive asked %d times before that", archive)
 	}
-	scans := "/releases/" + id + "/scans"
+	scans := "/albums/al/release/scans"
+	if w := do(r, "GET", scans, ""); w.Code != 404 || archive != 0 {
+		t.Errorf("scans without a release: %d %s", w.Code, w.Body)
+	}
+	get("PUT", `{"id":"`+id+`"}`, 200)
 	if w := do(r, "GET", scans, ""); w.Code != 502 || !strings.Contains(w.Body.String(), "scansFailed") {
 		t.Errorf("failing archive: %d %s", w.Code, w.Body)
 	}
@@ -153,7 +157,6 @@ func TestAlbumRelease(t *testing.T) {
 	if w := do(r, "GET", scans+"?refetch=1", ""); w.Code != 200 || archive != 3 {
 		t.Errorf("scans anew: %d, archive asked %d times", w.Code, archive)
 	}
-	get("PUT", `{"id":"`+id+`"}`, 200)
 	refetch := func(want int) {
 		t.Helper()
 		if w := do(r, "GET", "/albums/al/release?refetch=1", ""); w.Code != want {
@@ -178,11 +181,11 @@ func TestAlbumRelease(t *testing.T) {
 	if asked != 2 {
 		t.Error("a reader passed the cache")
 	}
-	if w := do(r, "GET", "/releases/nonsense/scans", ""); w.Code != 400 {
-		t.Errorf("scans of nonsense: %d", w.Code)
-	}
-	if w := do(r, "GET", "/releases/"+id+"/scans/passwd", ""); w.Code != 400 {
-		t.Errorf("scan: %d", w.Code)
+	// whole scans are not passed on, only thumbnails
+	for _, file := range []string{"passwd", "12.jpg"} {
+		if w := do(r, "GET", "/releases/"+id+"/scans/"+file, ""); w.Code != 400 {
+			t.Errorf("%s: %d", file, w.Code)
+		}
 	}
 	s.cfg.EnableReleaseLookup = false
 	get("PUT", `{"id":"`+id+`"}`, 501)

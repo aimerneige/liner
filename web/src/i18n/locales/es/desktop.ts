@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Letra incluida en el archivo de música (sin guardar en Liner)' } },
     packaging: {
-      release: {
-        keep: 'Guardar todos los originales en este equipo',
-        keepAgain: 'Completar los originales en este equipo',
-        keepHint: 'Los originales se guardan para siempre en este equipo; al abrirlos ya no se consulta Cover Art Archive. De forma predeterminada no se guarda nada.',
-        kept: 'Guardado en este equipo',
-      },
       editor: {
         titles: { hint: 'Una canción puede tener títulos en varios idiomas. El de la estrella se muestra primero y todos se pueden buscar. Solo se guardan en Liner; los archivos de música no cambian.' },
         meta: { hint: 'Déjalo vacío para usar las etiquetas de los archivos. Los cambios solo se guardan en Liner y nunca modifican los archivos.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Fuentes en línea',
         scanArchive: 'Archivar escaneos en este equipo',
-        scanArchiveHint: 'Si está activado, puedes guardar para siempre los originales de Cover Art Archive en este equipo. De forma predeterminada solo se descargan al abrirlos y no se guardan. Al desactivarlo solo se ocultan los botones; las imágenes archivadas permanecen.',
         fonts: { hint: 'Son demasiado grandes para incluirlas en Liner. Se descargan una sola vez de réplicas públicas como jsDelivr y se guardan en este ordenador. Sin ellas, las letras usan las fuentes del sistema.' },
       },
       library: {

@@ -1,6 +1,7 @@
-import { Check, ExternalLink, HardDrive, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
+import { Check, Download, ExternalLink, FolderOpen, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, scanUrl, type Asset, type AlbumDetail, type Original, type Release, type ReleaseImage } from '../api/client'
+import { Link } from 'react-router-dom'
+import { api, scanUrl, sized, type Asset, type AlbumDetail, type Original, type Release, type ReleaseImage } from '../api/client'
 import { serverErrorMessage, useT } from '../i18n'
 import { filledTargets, guessTarget, onlyDigital, scanTargets, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { usePartNames } from '../lib/originals'
@@ -15,8 +16,8 @@ import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
 import { useReleasePicker } from './ReleasePicker'
 
-/** Cuts a scan and saves it; false when that was cancelled or failed. */
-export type ImportScan = (target: ScanTarget, file: File | Original) => Promise<boolean>
+/** Cuts a scan for a part of the album; false when that was cancelled or failed. */
+export type ImportScan = (target: ScanTarget, scan: Original) => Promise<boolean>
 
 /** values corrected in Liner; an empty one means the file's own */
 export interface MetaPatch {
@@ -235,7 +236,7 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
   )
 }
 
-/** The release's scans. None are fetched, nor even listed, before somebody asks for them. */
+/** The release's scans. Those downloaded are originals of the album. None are fetched, nor even listed, before somebody asks for them. */
 function Scans({ album, release, onImport }: { album: AlbumDetail; release: Release; onImport: ImportScan }) {
   const t = useT()
   const [images, setImages] = useState<ReleaseImage[]>()
@@ -243,11 +244,19 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   const [error, setError] = useState('')
   const archiveOn = useUI((s) => !!s.me?.scanArchive)
 
+  // after a download or an import: the same list, with the originals as they are now
+  const update = async () => {
+    try {
+      setImages(await api.releaseScans(album.id))
+    } catch {
+      // the pictures are saved; the list shows it next time
+    }
+  }
   const load = async (refetch?: 1) => {
     setBusy(true)
     setError('')
     try {
-      setImages(await api.releaseScans(release.id, refetch))
+      setImages(await api.releaseScans(album.id, refetch))
       if (refetch) toast(t('common.actions.refetched'), 'success')
     } catch (e) {
       if (refetch) toast((e as Error).message, 'error')
@@ -280,9 +289,12 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
         </>
       ) : (
         <>
-          <ScanPicker album={album} release={release} images={images} onImport={onImport} showKept={archiveOn} />
+          <ScanPicker album={album} release={release} images={images} onImport={onImport} onChanged={update} />
           {again}
-          {archiveOn && <KeepScans album={album} images={images} onKept={() => void load()} />}
+          <Link className="btn ghost sm" to={`/album/${encodeURIComponent(album.id)}/prints`}>
+            <FolderOpen size={14} /> {t('packaging.prints.title')}
+          </Link>
+          {archiveOn && <KeepScans album={album} images={images} onKept={() => void update()} />}
         </>
       )}
       <p className="faint ed-hint rel-vgmdb">
@@ -295,7 +307,7 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   )
 }
 
-/** Keeps all of the release's scans on the server, when an editor asks; by default none are. */
+/** Downloads all of the release's scans, when an editor asks. */
 function KeepScans({ album, images, onKept }: { album: AlbumDetail; images: ReleaseImage[]; onKept: () => void }) {
   const t = useT()
   const [starting, setStarting] = useState(false)
@@ -305,7 +317,7 @@ function KeepScans({ album, images, onKept }: { album: AlbumDetail; images: Rele
   const job = status?.job
   const mine = job?.scope === 'album' && job.albumId === album.id
   const otherRunning = !!job?.running && !mine
-  const allKept = images.every((im) => im.kept)
+  const allKept = images.every((im) => im.original)
   const run = async (action: () => Promise<typeof job>) => {
     setStarting(true)
     try {
@@ -346,58 +358,58 @@ function KeepScans({ album, images, onKept }: { album: AlbumDetail; images: Rele
   )
 }
 
-/** The scans as thumbnails: clicking one downloads the whole picture, then asks which part it is of. */
-function ScanPicker({ album, release, images, onImport, showKept }: {
+/** The scans as thumbnails: clicking one makes it an original of the album, then asks which part it is of. */
+function ScanPicker({ album, release, images, onImport, onChanged }: {
   album: AlbumDetail
   release: Release
   images: ReleaseImage[]
   onImport: ImportScan
-  showKept?: boolean
+  /** a scan was downloaded or used */
+  onChanged: () => Promise<void>
 }) {
   const t = useT()
   const plastic = useMemo(() => caseArt(packAlbum(album)).hasPlasticShell, [album])
   const discs = album.discs.map((d) => d.no)
   const filled = filledTargets(album)
   const [loading, setLoading] = useState<string>()
-  const [opened, setOpened] = useState<{ image: ReleaseImage; data: Blob; url: string }>()
+  const [opened, setOpened] = useState<{ image: ReleaseImage; original: Original }>()
   const [importing, setImporting] = useState<ScanTarget>()
-  /** where each scan went, by file */
-  const [done, setDone] = useState<Record<string, ScanTarget>>({})
-  const download = useRef<AbortController>(undefined)
-  useEffect(() => () => download.current?.abort(), [])
-  useEffect(() => () => void (opened && URL.revokeObjectURL(opened.url)), [opened])
+  /** the scan clicked last */
+  const wanted = useRef<string>(undefined)
+  useEffect(() => () => void (wanted.current = undefined), [])
 
-  const { target: label } = usePartNames(album)
+  const { target: label, use } = usePartNames(album)
   const caption = (im: ReleaseImage) => [im.types.join(', '), im.comment].filter(Boolean).join(' · ')
   const options = scanTargets(plastic, discs)
   const suggested = opened && guessTarget(images, opened.image, { plastic, discs })
 
-  // another scan clicked meanwhile takes the place of the one being downloaded
+  // when another scan is clicked meanwhile, this one is still saved but not asked about
   const open = async (image: ReleaseImage) => {
-    download.current?.abort()
-    const ctl = (download.current = new AbortController())
+    wanted.current = image.file
+    if (image.original) {
+      setLoading(undefined)
+      setOpened({ image, original: image.original })
+      return
+    }
     setLoading(image.file)
     try {
-      const res = await fetch(scanUrl(release.id, image.file), { signal: ctl.signal })
-      if (!res.ok) throw new Error(t('common.errors.scansFailed'))
-      const data = await res.blob()
-      setOpened({ image, data, url: URL.createObjectURL(data) })
+      const original = await api.downloadScan(album.id, image.file)
+      if (wanted.current === image.file) setOpened({ image, original })
+      await onChanged()
     } catch (e) {
-      if (!ctl.signal.aborted) toast((e as Error).message, 'error')
+      toast((e as Error).message, 'error')
     } finally {
-      if (!ctl.signal.aborted) setLoading(undefined)
+      setLoading((file) => (file === image.file ? undefined : file))
     }
   }
 
   // the question stays open behind the cutter: cancelling there leads back to it
   const place = async (target: ScanTarget) => {
-    const { image, data } = opened!
     setImporting(target)
     try {
-      const file = new File([data], caption(image) || t('packaging.release.scans'), { type: data.type })
-      if (!(await onImport(target, file))) return
-      setDone((d) => ({ ...d, [image.file]: target }))
+      if (!(await onImport(target, opened!.original))) return
       setOpened(undefined)
+      await onChanged()
       toast(t('packaging.release.imported', { part: label(target) }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -413,10 +425,10 @@ function ScanPicker({ album, release, images, onImport, showKept }: {
         {images.map((im) => (
           <button key={im.file} type="button" className="rel-scan" disabled={!!importing} onClick={() => void open(im)}>
             <span className="rel-thumb">
-              <img src={scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
-              {showKept && im.kept && (
+              <img src={im.original ? sized(im.original.url, 256) : scanUrl(release.id, im.thumb)} alt="" loading="lazy" />
+              {im.original && (
                 <span className="rel-kept" title={t('packaging.release.kept')}>
-                  <HardDrive size={12} aria-label={t('packaging.release.kept')} />
+                  <Download size={12} aria-label={t('packaging.release.kept')} />
                 </span>
               )}
               {loading === im.file && (
@@ -426,9 +438,9 @@ function ScanPicker({ album, release, images, onImport, showKept }: {
               )}
             </span>
             <span className="faint">{caption(im) || t('packaging.release.scans')}</span>
-            {done[im.file] && (
+            {!!im.original?.uses.length && (
               <span className="rel-done">
-                <Check size={13} /> {label(done[im.file])}
+                <Check size={13} /> {[...new Set(im.original.uses.map(use))].join(', ')}
               </span>
             )}
           </button>
@@ -442,8 +454,8 @@ function ScanPicker({ album, release, images, onImport, showKept }: {
         onClose={() => setOpened(undefined)}
         head={
           opened && (
-            <a className="rel-full" href={scanUrl(release.id, opened.image.file)} target="_blank" rel="noreferrer">
-              <img src={opened.url} alt={caption(opened.image)} />
+            <a className="rel-full" href={opened.original.url} target="_blank" rel="noreferrer">
+              <img src={sized(opened.original.url, 1024)} alt={caption(opened.image)} />
             </a>
           )
         }

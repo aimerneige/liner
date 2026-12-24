@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: '音乐文件自带的歌词（尚未保存到 Liner）' } },
     packaging: {
-      release: {
-        keep: '保存全部原图到这台电脑',
-        keepAgain: '补全这台电脑上的原图',
-        keepHint: '原图会永久保存在这台电脑上，之后打开不再访问 Cover Art Archive。默认不保存。',
-        kept: '已保存在这台电脑',
-      },
       editor: {
         titles: { hint: '每首歌可以有多种语言的歌名，优先显示带星标的一种，每一种都能搜索到。只保存在 Liner，不会修改音乐文件。' },
         meta: { hint: '留空表示使用音乐文件里的标签。这些修改只保存在 Liner，不会改动音乐文件。' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: '在线资料',
         scanArchive: '在这台电脑上存档扫描图',
-        scanArchiveHint: '开启后，可以主动把 Cover Art Archive 的原图永久保存到这台电脑。默认仍只在打开时下载、不保存。关闭只隐藏入口，已存档的图片会保留。',
         fonts: { hint: '这些字体体积较大，没有随 Liner 附带。从 jsDelivr 等公共镜像下载一次，保存在这台电脑上。没有下载时，歌词用系统字体显示。' },
       },
       library: {

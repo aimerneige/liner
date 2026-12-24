@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: 'Cho phép tìm bản phát hành trên MusicBrainz và lấy ảnh quét từ Cover Art Archive. Tên album, tên nghệ sĩ và thời lượng bài hát được gửi đến MusicBrainz.',
     vgmdbHint: 'Cho phép người biên tập tìm tên bài hát bằng ngôn ngữ khác trên VGMdb. Thời lượng bài hát của đĩa đó chỉ được gửi khi bấm tìm, không bao giờ quét cả thư viện.',
     scanArchive: 'Lưu trữ ảnh quét trên máy chủ',
-    scanArchiveHint: 'Khi bật, biên tập viên có thể chủ động lưu vĩnh viễn ảnh gốc của Cover Art Archive lên máy chủ. Mặc định ảnh vẫn chỉ được tải khi mở và không được lưu. Tắt chỉ ẩn các nút; ảnh đã lưu trữ vẫn được giữ.',
+    scanArchiveHint: 'Khi bật, biên tập viên có thể tải xuống cùng lúc mọi ảnh quét của một bản phát hành, còn quản trị viên có thể tải của cả thư viện. Ảnh được lưu trong “Quản lý ấn phẩm” của từng album. Ảnh quét mở riêng lẻ luôn được lưu. Tắt chỉ ẩn các nút; ảnh đã tải xuống vẫn được giữ.',
     archiveLibrary: 'Lưu trữ toàn bộ thư viện',
     archiveLibraryHint: 'Lần lượt tải ảnh quét của mọi phiên bản phát hành đã liên kết. Để không gây áp lực cho Cover Art Archive, mỗi yêu cầu cách nhau khoảng 20 giây nên có thể mất nhiều giờ; bắt đầu lại sẽ bỏ qua phần đã lưu.',
     archiveKept: 'Đã lưu trữ {releases} phiên bản, {scans} ảnh gốc, tổng {size}.',

@@ -117,7 +117,7 @@ export const settings = {
     musicbrainzHint: '允许从 MusicBrainz 查找发行版本，并从 Cover Art Archive 获取扫描图。专辑名、艺术家名和曲目时长会发送给 MusicBrainz。',
     vgmdbHint: '允许编辑者从 VGMdb 查找其他语言的歌名。只在点击查找时发送那张碟片的曲目时长，不会扫描整个曲库。',
     scanArchive: '在服务器上存档扫描图',
-    scanArchiveHint: '开启后，编辑者可以主动把 Cover Art Archive 的原图永久保存到服务器。默认仍只在打开时下载、不保存。关闭只隐藏入口，已存档的图片会保留。',
+    scanArchiveHint: '开启后，编辑者可以一次下载一个发行版本的全部扫描图，管理员还可以下载整个曲库的，都保存到各专辑的「纸品管理」。单独点开的扫描图始终会保存。关闭只隐藏入口，已下载的图片会保留。',
     archiveLibrary: '存档整个曲库',
     archiveLibraryHint: '依次下载所有已关联发行版本的扫描图。为了不给 Cover Art Archive 造成压力，每个请求间隔约 20 秒，可能需要数小时；中断后再点一次会跳过已保存的部分。',
     archiveKept: '已存档 {releases} 个发行版本、{scans} 张原图，共 {size}。',

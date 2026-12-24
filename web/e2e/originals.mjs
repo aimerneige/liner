@@ -142,6 +142,17 @@ await step('choose one on the edit page', async () => {
   assert.ok((await originals())[0].uses.some((u) => u.page === 1))
 })
 
+await step('an uploaded cover is no print', async () => {
+  await page.locator('.ed-sheet[data-sheet=cover] input[type=file]').setInputFiles([{ name: 'cover.png', mimeType: 'image/png', buffer: scan }])
+  await page.click('dialog.artwork-cropper .btn.primary:not([disabled])')
+  await page.waitForSelector('dialog.artwork-cropper', { state: 'detached' })
+  await page.waitForFunction(() => !document.querySelector('.ed-sheet .spinner'))
+  const cover = await asset('cover')
+  assert.ok(cover.cut && cover.original !== original.id, 'cut from its own file')
+  assert.equal(cover.width, cover.height)
+  assert.equal((await originals()).length, 1, 'not among the scans')
+})
+
 await step('delete only what is not in use', async () => {
   await page.goto(`${base}/album/${id}/prints`)
   await page.waitForSelector('.orig-uses .chip.accent')

@@ -20,6 +20,7 @@ func (s *Server) PrepareCopies(ctx context.Context) {
 	if err := s.files.Thumbs.RemoveFunc(func(name string) bool { return strings.Contains(name, "-s") }); err != nil {
 		log.Printf("remove old picture copies: %v", err)
 	}
+	s.adoptScans("")
 	failed := map[string]bool{} // not tried again until the next start
 	for {
 		if n := s.prepareMissing(ctx, failed); n > 0 {
@@ -38,7 +39,7 @@ func (s *Server) PrepareCopies(ctx context.Context) {
 func (s *Server) prepareMissing(ctx context.Context, failed map[string]bool) (made int) {
 	var pics []store.Asset
 	if err := s.db.Model(&store.Asset{}).Distinct("sha256", "mime", "width", "height", "cut").
-		Where("kind <> ?", store.KindAvatar).Find(&pics).Error; err != nil {
+		Where("kind NOT IN ?", []string{store.KindAvatar, store.KindCoverOriginal}).Find(&pics).Error; err != nil {
 		log.Printf("prepare picture copies: %v", err)
 		return 0
 	}

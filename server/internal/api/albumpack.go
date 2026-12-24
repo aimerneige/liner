@@ -340,7 +340,7 @@ var albumAssetNames = map[string]string{
 }
 
 // packImages lists the album's pictures: those of the case, the booklet's and
-// extras' pages, its photos, and the kept scans of its release.
+// extras' pages, its photos, and the scans downloaded from its release.
 func (s *Server) packImages(p *albumPack) error {
 	id := p.Album.ID
 	var assets []store.Asset
@@ -399,13 +399,13 @@ func (s *Server) packImages(p *albumPack) error {
 		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
 	}
 
-	if p.Detail.ReleaseID != "" {
-		var scans []store.ReleaseScan
-		s.db.Where("release_id = ? AND original AND sha256 <> ''", p.Detail.ReleaseID).Order("position, file").Find(&scans)
-		for _, sc := range scans {
-			name := "caa-" + strings.TrimSuffix(sc.File, path.Ext(sc.File))
-			p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime, scan: sc.File})
-		}
+	scans, err := store.AlbumScans(s.db, id)
+	if err != nil {
+		return err
+	}
+	for _, sc := range scans {
+		name := "caa-" + strings.TrimSuffix(sc.Info.File, path.Ext(sc.Info.File))
+		p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime, scan: sc.Info.File})
 	}
 	taken := map[string]bool{}
 	for i := range p.Images {
@@ -424,9 +424,6 @@ func pageAssetIDs(pages []store.BookletPage) []uint {
 
 // imageData reads a picture of the package.
 func (s *Server) imageData(im packImage) ([]byte, error) {
-	if im.scan != "" {
-		return s.files.Scans.Read(im.SHA256)
-	}
 	return s.pictureFile(im.SHA256, im.Cut, 0)
 }
 

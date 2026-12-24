@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: '允許從 MusicBrainz 尋找發行版本，並從 Cover Art Archive 取得掃描圖。專輯名稱、歌手名稱和曲目長度會傳送給 MusicBrainz。',
     vgmdbHint: '允許編輯者從 VGMdb 尋找其他語言的歌名。只在按下尋找時傳送該碟片的曲目時長，不會掃描整個曲庫。',
     scanArchive: '在伺服器上封存掃描圖',
-    scanArchiveHint: '開啟後，編輯者可以主動將 Cover Art Archive 的原圖永久儲存到伺服器。預設仍只在打開時下載、不儲存。關閉只會隱藏入口，已封存的圖片會保留。',
+    scanArchiveHint: '開啟後，編輯者可以一次下載一個發行版本的全部掃描圖，管理員還可以下載整個曲庫的，都儲存到各專輯的「紙品管理」。單獨點開的掃描圖始終會儲存。關閉只會隱藏入口，已下載的圖片會保留。',
     archiveLibrary: '封存整個音樂庫',
     archiveLibraryHint: '逐一下載所有已關聯發行版本的掃描圖。為免對 Cover Art Archive 造成負擔，每個請求相隔約 20 秒，可能需要數小時；中斷後再按一次會略過已儲存的部分。',
     archiveKept: '已封存 {releases} 個發行版本、{scans} 張原圖，共 {size}。',

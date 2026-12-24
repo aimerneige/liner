@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: 'Permite buscar ediciones en MusicBrainz y escaneos en Cover Art Archive. Los nombres de álbumes y artistas y la duración de las pistas se envían a MusicBrainz.',
     vgmdbHint: 'Permite a los editores buscar en VGMdb los títulos en otros idiomas. Solo una búsqueda envía las duraciones de ese disco; la biblioteca nunca se analiza.',
     scanArchive: 'Archivar escaneos en el servidor',
-    scanArchiveHint: 'Si está activado, los editores pueden guardar para siempre en el servidor los originales del Cover Art Archive. Por defecto se siguen descargando solo al abrirlos y no se guardan. Desactivarlo solo oculta los botones; las imágenes archivadas se conservan.',
+    scanArchiveHint: 'Si está activado, los editores pueden descargar de una vez todos los escaneos de una edición, y los administradores los de toda la biblioteca. Se guardan en «Gestionar impresos» de cada álbum. Los escaneos abiertos uno a uno se guardan siempre. Desactivarlo solo oculta los botones; las imágenes descargadas se conservan.',
     archiveLibrary: 'Archivar toda la biblioteca',
     archiveLibraryHint: 'Descarga uno a uno los escaneos de todas las ediciones vinculadas. Para no sobrecargar el Cover Art Archive, hay unos 20 segundos entre solicitudes, así que puede tardar horas; al volver a empezar se omite lo ya guardado.',
     archiveKept: '{releases} ediciones, {scans} originales, {size} archivados.',

@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Testo contenuto nel file musicale (non salvato in Liner)' } },
     packaging: {
-      release: {
-        keep: 'Conserva tutti gli originali su questo computer',
-        keepAgain: 'Completa gli originali su questo computer',
-        keepHint: 'Gli originali restano per sempre su questo computer; aprirli non richiede più il Cover Art Archive. Di norma non viene conservato nulla.',
-        kept: 'Conservato su questo computer',
-      },
       editor: {
         titles: { hint: 'Un brano può avere titoli in più lingue. Quello con la stella compare per primo e la ricerca li trova tutti. Sono salvati solo in Liner; i file musicali non cambiano.' },
         meta: { hint: 'Lascia vuoto per usare i tag dei file musicali. Le modifiche sono salvate solo in Liner e non cambiano mai i file.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Fonti online',
         scanArchive: 'Archivia le scansioni su questo computer',
-        scanArchiveHint: 'Se attivo, puoi conservare per sempre gli originali del Cover Art Archive su questo computer. Di norma vengono scaricati all’apertura e non conservati. Disattivando si nascondono solo i pulsanti; le immagini archiviate restano.',
         fonts: { hint: 'Troppo grandi per essere inclusi in Liner. Vengono scaricati una sola volta da mirror pubblici come jsDelivr e conservati su questo computer. Senza di essi, i testi usano i caratteri di sistema.' },
       },
       library: {

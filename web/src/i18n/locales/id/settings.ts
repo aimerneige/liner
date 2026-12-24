@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: 'Izinkan pencarian rilisan di MusicBrainz dan pindaian di Cover Art Archive. Nama album, nama artis, dan durasi lagu dikirim ke MusicBrainz.',
     vgmdbHint: 'Izinkan editor mencari judul lagu dalam bahasa lain di VGMdb. Durasi lagu pada disk itu hanya dikirim saat pencarian ditekan; pustaka tidak pernah dipindai seluruhnya.',
     scanArchive: 'Arsipkan pindaian di server',
-    scanArchiveHint: 'Jika aktif, editor dapat memilih menyimpan gambar asli Cover Art Archive secara permanen di server. Secara bawaan gambar tetap hanya diunduh saat dibuka dan tidak disimpan. Mematikannya hanya menyembunyikan tombol; gambar yang diarsipkan tetap ada.',
+    scanArchiveHint: 'Jika aktif, editor dapat mengunduh semua pindaian suatu rilis sekaligus, dan administrator untuk seluruh pustaka. Semuanya disimpan di “Kelola cetakan” tiap album. Pindaian yang dibuka satu per satu selalu disimpan. Mematikannya hanya menyembunyikan tombol; gambar yang sudah diunduh tetap ada.',
     archiveLibrary: 'Arsipkan seluruh pustaka',
     archiveLibraryHint: 'Mengunduh pindaian semua rilis yang ditautkan satu per satu. Agar tidak membebani Cover Art Archive, jeda antarpermintaan sekitar 20 detik sehingga bisa memakan waktu berjam-jam; memulai lagi melewati yang sudah tersimpan.',
     archiveKept: '{releases} rilis, {scans} gambar asli, {size} diarsipkan.',

@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: 'Paroles contenues dans le fichier (non enregistrées dans Liner)' } },
     packaging: {
-      release: {
-        keep: 'Garder tous les originaux sur cet ordinateur',
-        keepAgain: 'Compléter les originaux sur cet ordinateur',
-        keepHint: 'Les originaux restent définitivement sur cet ordinateur ; les ouvrir ne sollicite plus le Cover Art Archive. Par défaut, rien n’est gardé.',
-        kept: 'Conservé sur cet ordinateur',
-      },
       editor: {
         titles: { hint: 'Un morceau peut avoir des titres en plusieurs langues. Celui marqué d’une étoile s’affiche en premier et tous sont trouvés par la recherche. Ils sont enregistrés dans Liner uniquement ; les fichiers restent inchangés.' },
         meta: { hint: 'Laisser vide pour utiliser les tags des fichiers. Les modifications sont enregistrées dans Liner uniquement et ne changent jamais les fichiers.' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'Sources en ligne',
         scanArchive: 'Archiver les scans sur cet ordinateur',
-        scanArchiveHint: 'Une fois activé, il est possible de garder définitivement les originaux du Cover Art Archive sur cet ordinateur. Par défaut, ils sont téléchargés à l’ouverture et ne sont pas gardés. Désactiver masque seulement les boutons ; les images archivées restent.',
         fonts: { hint: 'Trop volumineuses pour être fournies avec Liner. Elles sont téléchargées une seule fois depuis des miroirs publics comme jsDelivr et conservées sur cet ordinateur. Sans elles, les paroles utilisent les polices du système.' },
       },
       library: {

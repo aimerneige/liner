@@ -85,9 +85,13 @@ const (
 	KindSlipcaseTop    = "slipcase_top"
 	KindSlipcaseBottom = "slipcase_bottom"
 
-	// KindOriginal is a scan as it was uploaded, many per album. The parts
+	// KindOriginal is a scan as it was uploaded or downloaded, many per album. The parts
 	// above are cut from one, see Asset.Cut.
 	KindOriginal = "original"
+	// KindCoverOriginal is the file an uploaded album cover is cut from. A cover is
+	// a digital picture, not a scan of a print: it is not among the originals,
+	// and goes with the cover.
+	KindCoverOriginal = "cover_original"
 
 	KindLogo       = "logo"
 	KindBackground = "background"

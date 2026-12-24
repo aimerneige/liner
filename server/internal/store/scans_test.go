@@ -1,61 +1,48 @@
 package store
 
 import (
-	"errors"
 	"reflect"
 	"testing"
 )
 
-func TestKeptScans(t *testing.T) {
+func TestScans(t *testing.T) {
 	db := refsDB(t)
-	files, err := OpenFiles(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	put := func(row ReleaseScan, data string) {
+	add := func(album, sum string, size int64, i ScanInfo) {
 		t.Helper()
-		row.Mime = "image/jpeg"
-		if err := PutScan(db, files.Scans, row, []byte(data)); err != nil {
+		if err := db.Create(&Asset{AlbumID: album, Kind: KindOriginal, Source: SourceCAA, SourceInfo: i.Text(), SHA256: sum, Size: size}).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	put(ReleaseScan{ReleaseID: "r1", File: "9.jpg", Original: true, Thumb: "9-250.jpg", Types: `["Back","Spine"]`, Comment: "obi", Position: 1}, "back")
-	put(ReleaseScan{ReleaseID: "r1", File: "9-250.jpg"}, "small")
-	put(ReleaseScan{ReleaseID: "r1", File: "10.jpg", Original: true}, "old front")
-	put(ReleaseScan{ReleaseID: "r1", File: "10.jpg", Original: true}, "front") // fetched anew
-	put(ReleaseScan{ReleaseID: "r2", File: "9.jpg", Original: true}, "back")   // the same picture elsewhere
+	add("a", "back", 4, ScanInfo{Release: "r1", File: "9.jpg", Position: 1})
+	add("a", "front", 5, ScanInfo{Release: "r1", File: "10.jpg"})
+	add("b", "front", 5, ScanInfo{Release: "r1", File: "10.jpg"})
+	add("c", "other", 6, ScanInfo{Release: "r2", File: "11.jpg", Comment: "not r1"})
+	db.Create(&Asset{AlbumID: "a", Kind: KindOriginal, SHA256: "mine", Size: 100})
 
-	if data, mime, err := GetScan(db, files.Scans, "r1", "10.jpg"); err != nil || string(data) != "front" || mime != "image/jpeg" {
-		t.Errorf("%q %s %v", data, mime, err)
+	names := func(list []Scan, err error) (out []string) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range list {
+			out = append(out, s.AlbumID+" "+s.Info.File)
+		}
+		return out
 	}
-	if _, _, err := GetScan(db, files.Scans, "r2", "10.jpg"); !errors.Is(err, ErrNotCached) {
-		t.Errorf("another release's scan: %v", err)
+	if got := names(ReleaseScans(db, "r1")); !reflect.DeepEqual(got, []string{"a 10.jpg", "b 10.jpg", "a 9.jpg"}) {
+		t.Errorf("of a release: %q", got)
 	}
-	if kept, err := KeptScans(db, "r1"); err != nil || !reflect.DeepEqual(kept, map[string]bool{"9.jpg": true, "9-250.jpg": true, "10.jpg": true}) {
-		t.Errorf("%v %v", kept, err)
+	if got := names(AlbumScans(db, "a")); !reflect.DeepEqual(got, []string{"a 10.jpg", "a 9.jpg"}) {
+		t.Errorf("of an album: %q", got)
 	}
-	// in the archive's order, without the thumbnails
-	want := []KeptScan{{File: "10.jpg", Types: []string{}}, {File: "9.jpg", Thumb: "9-250.jpg", Comment: "obi", Types: []string{"Back", "Spine"}}}
-	if got, err := KeptOriginals(db, "r1"); err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("%+v %v", got, err)
-	}
-	if st, err := KeptScanStats(db); err != nil || st != (ScanStats{Releases: 2, Scans: 3, Bytes: 4 + 5 + 5 + 4}) {
+	if st, err := KeptScanStats(db); err != nil || st != (ScanStats{Releases: 2, Scans: 3, Bytes: 15}) {
 		t.Errorf("%+v %v", st, err)
-	}
-
-	// a picture somebody deleted by hand is asked for again rather than an error
-	if err := files.Scans.RemoveFunc(func(string) bool { return true }); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := GetScan(db, files.Scans, "r1", "10.jpg"); !errors.Is(err, ErrNotCached) {
-		t.Errorf("file gone: %v", err)
 	}
 }
 
-func TestLinkedReleases(t *testing.T) {
+func TestLinkedAlbums(t *testing.T) {
 	db := refsDB(t)
 	db.Create(&[]AlbumMeta{{AlbumID: "a", ReleaseID: "r2"}, {AlbumID: "b", ReleaseID: "r1"}, {AlbumID: "c", ReleaseID: "r2"}, {AlbumID: "d", Notes: "none"}})
-	if ids, err := LinkedReleases(db); err != nil || !reflect.DeepEqual(ids, []string{"r1", "r2"}) {
-		t.Errorf("%v %v", ids, err)
+	if got, err := LinkedAlbums(db); err != nil || !reflect.DeepEqual(got, map[string][]string{"r1": {"b"}, "r2": {"a", "c"}}) {
+		t.Errorf("%v %v", got, err)
 	}
 }

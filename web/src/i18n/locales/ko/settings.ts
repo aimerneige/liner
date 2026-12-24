@@ -119,7 +119,7 @@ export const settings = {
     musicbrainzHint: 'MusicBrainz에서 발매반을 찾고 Cover Art Archive에서 스캔을 가져오도록 허용합니다. 앨범명, 아티스트명, 곡 길이가 MusicBrainz로 전송됩니다.',
     vgmdbHint: '편집자가 VGMdb에서 다른 언어의 제목을 찾을 수 있게 합니다. 찾기를 누를 때만 해당 디스크의 곡 길이를 보내며, 라이브러리 전체를 훑지 않습니다.',
     scanArchive: '서버에 스캔 이미지 보관',
-    scanArchiveHint: '켜면 편집자가 Cover Art Archive 원본을 직접 서버에 영구 보관할 수 있습니다. 기본적으로는 여전히 열 때만 내려받고 저장하지 않습니다. 끄면 버튼만 숨겨지고 보관된 이미지는 남습니다.',
+    scanArchiveHint: '켜면 편집자는 한 릴리스의 스캔 전체를, 관리자는 라이브러리 전체의 스캔을 한 번에 내려받아 각 앨범의 ‘인쇄물 관리’에 저장할 수 있습니다. 하나씩 연 스캔은 항상 저장됩니다. 끄면 버튼만 숨겨지고 내려받은 이미지는 남습니다.',
     archiveLibrary: '라이브러리 전체 보관',
     archiveLibraryHint: '연결된 모든 릴리스의 스캔 이미지를 차례로 내려받습니다. Cover Art Archive에 부담을 주지 않도록 요청 간격이 약 20초라 몇 시간이 걸릴 수 있습니다. 중단 후 다시 누르면 저장된 부분은 건너뜁니다.',
     archiveKept: '릴리스 {releases}개, 원본 {scans}장, 총 {size} 보관됨.',

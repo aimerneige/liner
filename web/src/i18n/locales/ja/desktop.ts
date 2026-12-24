@@ -135,12 +135,6 @@ export const desktop = {
     },
     lyrics: { panel: { sourceEmbedded: '音楽ファイルに含まれる歌詞（Liner には未保存）' } },
     packaging: {
-      release: {
-        keep: '原画像をすべてこのパソコンに保存',
-        keepAgain: 'このパソコンの原画像を補完',
-        keepHint: '原画像はこのパソコンにずっと保存され、次からは Cover Art Archive にアクセスしません。既定では保存しません。',
-        kept: 'このパソコンに保存済み',
-      },
       editor: {
         titles: { hint: '曲ごとに複数の言語の曲名を持てます。星を付けたものが優先して表示され、どれでも検索できます。保存先は Liner だけで、音楽ファイルは変更しません。' },
         meta: { hint: '空欄の場合は音楽ファイルのタグを使います。変更は Liner だけに保存され、音楽ファイルは変わりません。' },
@@ -151,7 +145,6 @@ export const desktop = {
       server: {
         title: 'オンライン情報',
         scanArchive: 'スキャン画像をこのパソコンに保管',
-        scanArchiveHint: 'オンにすると、Cover Art Archive の原画像をこのパソコンにずっと保存できるようになります。既定では開いたときにダウンロードするだけで、保存しません。オフにしてもボタンが隠れるだけで、保管した画像は残ります。',
         fonts: { hint: 'サイズが大きいため、Liner には同梱していません。jsDelivr などの公開ミラーから一度だけダウンロードして、このパソコンに保存します。ない場合、歌詞はシステムのフォントで表示されます。' },
       },
       library: {

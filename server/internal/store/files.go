@@ -12,7 +12,7 @@ import (
 // Files is where Liner keeps pictures. The database only describes them.
 //
 //	<data dir>/assets  original pictures, named by their SHA-256: back this up
-//	<data dir>/scans   Cover Art Archive scans kept on purpose, likewise: back this up
+//	<data dir>/scans   scans of an earlier version, until they move to assets: back this up
 //	<data dir>/cache   can be deleted at any time, it fills up again
 type Files struct {
 	Assets FileDir // Asset.SHA256
