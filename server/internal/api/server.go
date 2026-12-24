@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -24,6 +25,7 @@ import (
 	"liner/internal/store"
 	"liner/internal/subsonic"
 	"liner/internal/vgmdb"
+	"liner/internal/webfonts"
 )
 
 type Server struct {
@@ -42,6 +44,7 @@ type Server struct {
 	scans    scanArchive
 	vgmdb    *vgmdb.Client
 	fonts    *fonts.Dir
+	webFonts *webfonts.Store
 	sessions *sessionCache
 	users    *userCache
 	limiter  *failLimiter
@@ -96,6 +99,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		releases:   musicbrainz.New(cfg.MaxUploadMB << 20),
 		vgmdb:      vgmdb.New(),
 		fonts:      fonts.NewDir(cfg.FontDir),
+		webFonts:   webfonts.New(filepath.Join(cfg.DataDir, "webfonts"), cfg.FontMirror),
 		sessions:   newSessionCache(),
 		users:      newUserCache(),
 		limiter:    newFailLimiter(10, 100),
@@ -159,6 +163,8 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/photos", s.listPhotos)
 	a.GET("/fonts", s.listFonts)
 	a.GET("/fonts/:id", s.serveFont)
+	a.GET("/webfonts", s.webFontStatus)
+	a.GET("/webfonts/files/*path", s.serveWebFont)
 
 	// listening history: each person's own
 	a.POST("/stats/events", s.postStatsEvents)
@@ -241,6 +247,9 @@ func (s *Server) Router() *gin.Engine {
 	if s.cfg.Desktop {
 		adm.GET("/backup", s.backup)
 	}
+	adm.POST("/webfonts", s.installWebFonts)
+	adm.DELETE("/webfonts/job", s.stopWebFonts)
+	adm.DELETE("/webfonts/fonts/:id", s.removeWebFont)
 	adm.GET("/settings", s.getSettings)
 	adm.PUT("/settings/fanart", s.putFanart)
 	adm.DELETE("/settings/fanart", s.putFanart)
@@ -337,7 +346,7 @@ func requestLogger() gin.HandlerFunc {
 		Skip: func(c *gin.Context) bool {
 			// Media requests are numerous; only log failures.
 			p := c.Request.URL.Path
-			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/")) && c.Writer.Status() < 400
+			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/") || strings.HasPrefix(p, "/api/webfonts")) && c.Writer.Status() < 400
 		},
 	})
 }

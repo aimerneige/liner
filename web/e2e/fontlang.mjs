@@ -48,9 +48,10 @@ await step('detected from the lyrics', async () => {
   assert.match(await page.locator('.drawer [data-role=translation] .font-current').textContent(), /光落在夜晚的街道.*跟随歌词字体/)
   await page.locator('.drawer .song-lang').scrollIntoViewIfNeeded()
   await shot('detected')
-  // fonts come with Liner, not from another site
+  // fonts come from Liner, not from another site; the large ones are not there yet
   await page.evaluate(() => document.fonts.ready)
-  assert.ok(fontFiles.some((u) => /noto-sans-jp-.*\.woff2/.test(u)), fontFiles.join('\n'))
+  assert.match(await page.locator('.drawer [data-role=lyrics] .font-missing').textContent(), /Noto Sans JP 还没有下载，暂用系统字体.*下载（[\d.]+ MB）/)
+  assert.ok(!fontFiles.some((u) => u.includes('noto-sans-jp')), fontFiles.join('\n'))
   assert.deepEqual(fontFiles.filter((u) => !u.startsWith(base) && !u.startsWith('data:')), [])
 })
 

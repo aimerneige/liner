@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Lancer l’archivage',
     archiveStopped: 'Arrêté :',
     archiveDone: 'Terminé :',
+    fonts: {
+      title: 'Polices des paroles',
+      label: 'Polices pour les paroles en chinois, japonais et coréen',
+      hint: 'Trop volumineuses pour être fournies avec Liner. Elles sont téléchargées une seule fois depuis des miroirs publics comme jsDelivr et conservées sur le serveur pour tous. Sans elles, les paroles utilisent les polices du système.',
+      all: 'Tout télécharger ({size})',
+      list: '{count} sur {total} téléchargées',
+      byStyle: 'utilisée par les styles',
+      get: 'Télécharger',
+      running: 'Téléchargement',
+      waiting: 'En attente',
+    },
     precedence: 'Le fichier compose / l’environnement fournit les valeurs par défaut. Une valeur enregistrée ici est prioritaire.',
     errors: {
       wrongCredentials: 'Nom d’utilisateur ou mot de passe Navidrome incorrect. Rien n’a été modifié.',

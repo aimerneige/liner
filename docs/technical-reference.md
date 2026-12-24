@@ -69,6 +69,7 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 | `assets/` | 上传和获取的原图，以内容的 SHA-256 命名，相同的图片只存一份 | 需要 |
 | `scans/` | 编辑者主动存档的 Cover Art Archive 原图和缩略图，以 SHA-256 命名，不会自动清理 | 需要 |
 | `cache/` | 图片的 WebP 压缩副本和外站图片缓存 | 不需要，可随时删除 |
+| `webfonts/` | 管理员下载的中日韩歌词字体 | 不需要，可重新下载 |
 
 包装和歌词本的扫描图以原图保存，在专辑的「纸品管理」页（`/album/:id/prints`）统一上传、查看和删除。把原图用到某个部位时，数据库只记录用的是哪张原图、旋转角度和裁切范围，不另存裁切后的图片，因此可以随时从原图重新裁切。正在使用的原图不能删除。
 
@@ -84,11 +85,20 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 「正在播放 → 设置 → 字体」中除了「跟随风格」，还有三类字体：
 
-- **内置字体**：22 款免费开源字体（思源黑体（简 / 繁）、思源宋体、霞鹜文楷、站酷系列、马善政、志莽行书、Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL），从 Google Fonts 和 jsDelivr 加载，按需只下载用到的字。
+- **内置字体**：22 款免费开源字体（思源黑体、思源宋体、霞鹜文楷、站酷系列、马善政、志莽行书、Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL）。西文字体随 Liner 附带；中日韩字体共约 160 MB，不在镜像和安装包里，由管理员[下载到服务器](#下载中日韩字体)。浏览器只向 Liner 请求字体，并且只加载用到的字。
 - **服务器字体**：管理员把字体文件（TTF / OTF / WOFF / WOFF2，可放子文件夹）放进服务器的字体文件夹，适合只能在内部使用、不能公开分发的商业字体。Docker 中是 `/fonts`，即 compose 里的 `./fonts`；不用 Docker 时默认是数据目录下的 `fonts/`，可用 `LINER_FONT_DIR` 指定。字体文件只提供给已登录的 Liner 用户。字体名、字重和斜体从文件中读取（WOFF2 按文件名判断），同一家族的多个文件合为一项。放入或删除文件后，重新打开设置即可看到，无需重启。每个字重在第一次用到时才下载，之后保存在浏览器里（IndexedDB），刷新或重开都不再下载；文件更换后自动重新下载。
 - **本机字体**：用户在「添加字体文件…」中选择自己电脑上的字体文件，只保存在当前浏览器，不会上传到服务器，换浏览器或设备需重新添加。
 
 字体选择也只保存在当前浏览器。所选字体缺少的字形（例如西文字体中的汉字）由当前风格的推荐字体补上。
+
+#### 下载中日韩字体
+
+管理员在「设置 → 服务器 → 歌词字体」（桌面版为「设置 → 在线资料 → 歌词字体」）下载全部或其中几款；播放页的字体列表里，当前要用的字体还没下载时也会给出下载按钮。每款 1–15 MB，下载一次后所有用户都能使用。没有下载的字体用系统字体代替，歌词照常显示。
+
+- Liner 服务端依次尝试 jsDelivr、unpkg 和 npmmirror，取固定版本的文件并核对 SHA-256，不符就丢弃。只在管理员点击后访问这些站点。
+- 文件保存在数据目录的 `webfonts/`，可以随时删除后重新下载，因此桌面版的备份不包含它们。
+- 服务器访问不了这些镜像时，用 `LINER_FONT_MIRROR` 指定自己的镜像；也可以在另一台 Liner 上下载好，再把 `webfonts/` 里的文件夹原样复制过来。
+- 字体清单是 `server/internal/webfonts/catalog.json`，由 `scripts/font-catalog.py` 生成；增加或更新字体时修改脚本里的列表再运行。
 
 ## 桌面版
 
@@ -107,7 +117,7 @@ Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navid
 - **标准输出和标准输入是与 Electron 对话的通道**：每行一个 JSON。`liner-desktop` 先报告地址和会话，之后需要访问外网时询问 `{"proxyFor": "https://…"}`，Electron 按系统代理设置（含 PAC）回答；所以在线搜索与浏览器走同一条路。`HTTP_PROXY` 等环境变量优先。
 - **音乐文件夹不见了**（移动硬盘拔出、网络断开）：Navidrome 仍会列出专辑。界面在 `GET /api/desktop/music-folder` 报告缺失时提示，文件夹回来后自动重新启动服务。
 - **桌面歌词**是单独的透明窗口，页面为 `web/desktop-lyrics.html`，通过 BroadcastChannel 接收主窗口的歌词和进度。锁定后鼠标穿透，只能从设置页或托盘解锁。Wayland 不允许程序决定窗口的位置和层级，在那里能否置顶取决于桌面环境。
-- **备份与还原**：`GET /api/backup` 在运行中生成 zip，数据库用 `VACUUM INTO` 取得一致的快照，不含 `cache/`。还原由 Electron 停下服务后运行 `liner-desktop -data <文件夹> -restore <zip>`：先完整解压并检查数据库，再整体替换；原来的数据留在 `data.before-restore`，只保留最近一次。
+- **备份与还原**：`GET /api/backup` 在运行中生成 zip，数据库用 `VACUUM INTO` 取得一致的快照，不含 `cache/` 和 `webfonts/`。还原由 Electron 停下服务后运行 `liner-desktop -data <文件夹> -restore <zip>`：先完整解压并检查数据库，再整体替换；原来的数据留在 `data.before-restore`，只保留最近一次。
 - **使用其他电脑上的 Liner 服务器**：窗口直接打开那台服务器的网页，本机的服务不启动。它在单独的浏览器分区中运行，只能使用 `linerClient`（托盘、桌面歌词、返回本机），碰不到本机文件；`linerDesktop` 只提供给本机的页面。
 - **新版本**：每天向 GitHub 查询一次 Releases，只提示，不下载也不安装；可在「设置 → 关于」关闭。
 
@@ -298,6 +308,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_DB_DSN` | `data/liner.db` | 对应驱动的 DSN |
 | `LINER_DATA_DIR` | SQLite 文件所在目录，否则 `data` | 图片和图片缓存的目录（Docker 镜像中为 `/data`） |
 | `LINER_FONT_DIR` | 数据目录下的 `fonts` | 服务器字体文件夹（Docker 镜像中为 `/fonts`），见「字体」 |
+| `LINER_FONT_MIRROR` | 空 | 下载中日韩字体时优先使用的 npm 文件镜像，例如 `https://cdn.jsdelivr.net/npm`；路径格式不同的写成带 `{package}`、`{version}`、`{path}` 的完整地址 |
 | `LINER_WEB_DIR` | `../web/dist` | 前端构建产物，存在时由 Liner 一并提供。镜像里的脚本和样式已预先压缩（Brotli / gzip）；自行构建时在 `web/` 执行 `npm run build` 后再执行 `npm run compress` |
 | `LINER_COOKIE_SECURE` | `false` | 设为 `true` 时 cookie 只经 HTTPS 发送。反向代理传来 `X-Forwarded-Proto: https` 时会自动这样做 |
 | `LINER_TRUST_PROXY` | `false` | 在反向代理后设为 `true`，否则所有人都算作同一个 IP。同一 IP 在 15 分钟内对同一个用户名输错 10 次密码，就暂时不能再登录这个账号；对所有用户名合计输错 100 次，则暂时不能登录任何账号。`true` 只信任本机和内网地址（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16` 及 IPv6 对应网段）的代理；代理在其他地址时，改填它的 IP 或网段，多个用逗号分隔。代理应传递原始的 `Host`（或 `X-Forwarded-Host`），否则通过 HTTP 访问时登录和修改会被当作跨站请求拒绝 |
@@ -430,6 +441,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate`；它和不带 `fromYear` 的 `byYear` 按合并后的值排序 |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
 | GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
+| GET | `/api/webfonts` · `/api/webfonts/files/*` | | 可下载的中日韩字体、是否已下载和下载进度；已下载字体的样式表与文件 |
+| POST / DELETE | `/api/webfonts` · `/api/webfonts/job` · `/api/webfonts/fonts/:id` | 管理员 | 在后台下载（`{ids}`）；停止下载；删除一款 |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大或不带 `size` 则为原图，从原图裁切的部位则为最大 4096 的副本，加 `exact=1` 得到无损的完整裁切；除原图外都是 WebP；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |

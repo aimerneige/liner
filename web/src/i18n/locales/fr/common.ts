@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'Cet import n’est plus disponible ; veuillez déposer les fichiers à nouveau',
     diskFull: 'Le disque est plein',
+    webFontUnreachable: 'Impossible de télécharger la police. Vérifiez le réseau et réessayez.',
+    webFontDamaged: 'Les fichiers de police téléchargés diffèrent des originaux et ont été supprimés. Réessayez plus tard.',
     backupFailed: 'La sauvegarde a échoué ; la raison figure dans le journal',
     notFound: 'Introuvable',
     pictureUnreadable: 'Impossible de lire cette image',

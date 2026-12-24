@@ -8,6 +8,7 @@ import { confirmDialog } from '../../components/ConfirmDialog'
 import { toast, useUI } from '../../store/ui'
 import { LLMForm } from './LLMForm'
 import { PreviewTable } from './PreviewTable'
+import { WebFontsGroup } from './WebFontsGroup'
 import { Group, Row, Switch } from './parts'
 
 type BoolKey = 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive'
@@ -73,6 +74,7 @@ export function ServerSection() {
         {settings.musicbrainz.value && settings.scanArchive.value && <LibraryArchive />}
         {toggle('vgmdb', 'VGMdb', t('settings.server.vgmdbHint'))}
       </Group>
+      <WebFontsGroup />
       <Group title="Fanart.tv">
         <FanartForm settings={settings} onSaved={setSettings} />
       </Group>

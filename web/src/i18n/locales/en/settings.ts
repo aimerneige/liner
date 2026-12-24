@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Start archiving',
     archiveStopped: 'Stopped:',
     archiveDone: 'Done:',
+    fonts: {
+      title: 'Lyric Fonts',
+      label: 'Chinese, Japanese and Korean lyric fonts',
+      hint: 'Too large to ship with Liner. They are downloaded once from public mirrors such as jsDelivr and kept on the server for everyone. Without them, lyrics use the system’s fonts.',
+      all: 'Download All ({size})',
+      list: '{count} of {total} downloaded',
+      byStyle: 'used by the styles',
+      get: 'Download',
+      running: 'Downloading',
+      waiting: 'Waiting',
+    },
     precedence: 'The compose file / environment provides defaults. A value saved here takes precedence.',
     errors: {
       wrongCredentials: 'Wrong Navidrome username or password. Nothing was changed.',

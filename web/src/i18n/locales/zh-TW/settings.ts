@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: '開始封存',
     archiveStopped: '已停止：',
     archiveDone: '已完成：',
+    fonts: {
+      title: '歌詞字型',
+      label: '中日韓歌詞字型',
+      hint: '這些字型體積較大，沒有隨 Liner 附帶。從 jsDelivr 等公共鏡像下載一次，儲存在伺服器上，所有使用者都能使用。未下載時，歌詞以系統字型顯示。',
+      all: '全部下載（{size}）',
+      list: '已下載 {count} / {total} 款',
+      byStyle: '風格預設字型',
+      get: '下載',
+      running: '下載中',
+      waiting: '等待中',
+    },
     precedence: 'compose / 環境變數提供預設值；在這裡儲存後，以這裡的值為準。',
     errors: {
       wrongCredentials: 'Navidrome 使用者名稱或密碼錯誤，未做變更。',

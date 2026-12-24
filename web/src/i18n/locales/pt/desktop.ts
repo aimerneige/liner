@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Fontes on-line',
         scanArchive: 'Arquivar digitalizações neste computador',
         scanArchiveHint: 'Quando ativado, você pode manter para sempre os originais do Cover Art Archive neste computador. Por padrão, eles são baixados ao abrir e não são mantidos. Desativar só oculta os botões; as imagens arquivadas permanecem.',
+        fonts: { hint: 'São grandes demais para acompanhar o Liner. São baixadas uma única vez de espelhos públicos como o jsDelivr e guardadas neste computador. Sem elas, as letras usam as fontes do sistema.' },
       },
       library: {
         intro: 'Capas, embalagens, letras e outros dados ficam no Liner e pertencem a álbuns e músicas. Depois de trocar de pasta ou editar tags, o Liner vincula sozinho o que é certo; o resto é confirmado aqui.',

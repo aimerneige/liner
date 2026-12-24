@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Sources en ligne',
         scanArchive: 'Archiver les scans sur cet ordinateur',
         scanArchiveHint: 'Une fois activé, il est possible de garder définitivement les originaux du Cover Art Archive sur cet ordinateur. Par défaut, ils sont téléchargés à l’ouverture et ne sont pas gardés. Désactiver masque seulement les boutons ; les images archivées restent.',
+        fonts: { hint: 'Trop volumineuses pour être fournies avec Liner. Elles sont téléchargées une seule fois depuis des miroirs publics comme jsDelivr et conservées sur cet ordinateur. Sans elles, les paroles utilisent les polices du système.' },
       },
       library: {
         intro: 'Pochettes, boîtiers, paroles, etc. sont enregistrés dans Liner et rattachés aux albums et aux morceaux. Après un changement de dossier ou de tags, Liner relie lui-même ce qui est certain ; le reste se confirme ici.',

@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'アーカイブを開始',
     archiveStopped: '停止しました：',
     archiveDone: '完了：',
+    fonts: {
+      title: '歌詞フォント',
+      label: '中国語・日本語・韓国語の歌詞フォント',
+      hint: 'サイズが大きいため、Liner には同梱していません。jsDelivr などの公開ミラーから一度だけダウンロードしてサーバーに保存し、全員が使えます。ない場合、歌詞はシステムのフォントで表示されます。',
+      all: 'すべてダウンロード（{size}）',
+      list: '{total} 種類中 {count} 種類をダウンロード済み',
+      byStyle: 'スタイルの標準フォント',
+      get: 'ダウンロード',
+      running: 'ダウンロード中',
+      waiting: '待機中',
+    },
     precedence: 'compose / 環境変数がデフォルト値になります。ここで保存した値が優先されます。',
     errors: {
       wrongCredentials: 'Navidrome のユーザー名またはパスワードが違うため、変更していません。',

@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: '이 가져오기는 더 이상 사용할 수 없습니다. 파일을 다시 끌어다 놓으세요',
     diskFull: '디스크 공간이 부족합니다',
+    webFontUnreachable: '글꼴을 다운로드하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요',
+    webFontDamaged: '다운로드한 글꼴 파일이 원본과 달라 삭제했습니다. 잠시 후 다시 시도하세요',
     backupFailed: '백업에 실패했습니다. 자세한 내용은 로그를 확인하세요',
     notFound: '찾을 수 없습니다',
     pictureUnreadable: '이 이미지를 읽을 수 없습니다',

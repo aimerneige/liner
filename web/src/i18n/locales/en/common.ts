@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'This import is no longer available; please drop the files again',
     diskFull: 'The disk is full',
+    webFontUnreachable: 'The font could not be downloaded. Check the network and try again.',
+    webFontDamaged: 'The downloaded font files differ from the originals and were discarded. Try again later.',
     backupFailed: 'The backup failed; the log says why',
     notFound: 'Not found',
     pictureUnreadable: 'This picture could not be read',

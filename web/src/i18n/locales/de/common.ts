@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',
     diskFull: 'Die Festplatte ist voll',
+    webFontUnreachable: 'Die Schrift konnte nicht heruntergeladen werden. Prüfe die Netzwerkverbindung und versuche es erneut.',
+    webFontDamaged: 'Die heruntergeladenen Schriftdateien weichen vom Original ab und wurden verworfen. Versuche es später erneut.',
     backupFailed: 'Das Backup ist fehlgeschlagen; der Grund steht im Protokoll',
     notFound: 'Nicht gefunden',
     pictureUnreadable: 'Dieses Bild konnte nicht gelesen werden',

@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Nguồn trực tuyến',
         scanArchive: 'Lưu trữ ảnh quét trên máy tính này',
         scanArchiveHint: 'Khi bật, bạn có thể giữ lâu dài ảnh gốc của Cover Art Archive trên máy tính này. Mặc định ảnh chỉ được tải khi mở và không giữ lại. Tắt đi chỉ ẩn các nút; ảnh đã lưu vẫn còn.',
+        fonts: { hint: 'Các phông chữ này quá lớn để đi kèm Liner. Chúng được tải một lần từ các máy chủ công cộng như jsDelivr và lưu trên máy tính này. Khi chưa có, lời bài hát dùng phông chữ hệ thống.' },
       },
       library: {
         intro: 'Bìa, bao bì, lời bài hát, v.v. được lưu trong Liner và gắn với album, bài hát. Sau khi đổi thư mục nhạc hoặc sửa thẻ, Liner tự liên kết phần chắc chắn; phần còn lại xác nhận tại đây.',

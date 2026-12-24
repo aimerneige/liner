@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Onlinequellen',
         scanArchive: 'Scans auf diesem Computer archivieren',
         scanArchiveHint: 'Wenn aktiv, lassen sich Originale aus dem Cover Art Archive dauerhaft auf diesem Computer behalten. Standardmäßig werden sie nur beim Öffnen geladen und nicht behalten. Ausschalten blendet nur die Schaltflächen aus; archivierte Bilder bleiben.',
+        fonts: { hint: 'Zu groß, um Liner beizuliegen. Sie werden einmal von öffentlichen Spiegelservern wie jsDelivr geladen und auf diesem Computer behalten. Ohne sie erscheinen Liedtexte in Systemschriften.' },
       },
       library: {
         intro: 'Cover, Verpackung, Liedtexte und mehr liegen in Liner und gehören zu Alben und Liedern. Nach einem Wechsel des Musikordners oder geänderten Tags verknüpft Liner Eindeutiges selbst; der Rest wird hier bestätigt.',

@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'Tệp không phải phông chữ trình duyệt hỗ trợ: {files}',
       fontQuota: 'Bộ nhớ trình duyệt không đủ để lưu phông chữ',
       fontDownloading: 'Đang tải xuống {percent}% · {loaded} / {total}',
+      fontNotDownloaded: 'chưa tải xuống · {size}',
+      fontMissing: 'Chưa tải xuống {fonts}; tạm thời dùng phông chữ hệ thống.',
+      fontMissingReader: 'Quản trị viên có thể tải xuống trong phần cài đặt.',
+      fontGet: 'Tải xuống ({size})',
       fontLangs: 'Lọc phông chữ theo ngôn ngữ',
       fontLang: {
         all: 'Tất cả',

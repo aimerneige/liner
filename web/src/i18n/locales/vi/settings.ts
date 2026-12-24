@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Bắt đầu lưu trữ',
     archiveStopped: 'Đã dừng:',
     archiveDone: 'Hoàn tất:',
+    fonts: {
+      title: 'Phông chữ lời bài hát',
+      label: 'Phông chữ cho lời tiếng Trung, Nhật và Hàn',
+      hint: 'Các phông chữ này quá lớn để đi kèm Liner. Chúng được tải một lần từ các máy chủ công cộng như jsDelivr và lưu trên máy chủ cho mọi người dùng. Khi chưa có, lời bài hát dùng phông chữ hệ thống.',
+      all: 'Tải xuống tất cả ({size})',
+      list: 'Đã tải {count} / {total}',
+      byStyle: 'phông mặc định của phong cách',
+      get: 'Tải xuống',
+      running: 'Đang tải xuống',
+      waiting: 'Đang chờ',
+    },
     precedence: 'Tệp compose / biến môi trường cung cấp giá trị mặc định; giá trị lưu tại đây sẽ được ưu tiên.',
     errors: {
       wrongCredentials: 'Sai tên đăng nhập hoặc mật khẩu Navidrome. Chưa có thay đổi nào được lưu.',

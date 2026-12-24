@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Fuentes en línea',
         scanArchive: 'Archivar escaneos en este equipo',
         scanArchiveHint: 'Si está activado, puedes guardar para siempre los originales de Cover Art Archive en este equipo. De forma predeterminada solo se descargan al abrirlos y no se guardan. Al desactivarlo solo se ocultan los botones; las imágenes archivadas permanecen.',
+        fonts: { hint: 'Son demasiado grandes para incluirlas en Liner. Se descargan una sola vez de réplicas públicas como jsDelivr y se guardan en este ordenador. Sin ellas, las letras usan las fuentes del sistema.' },
       },
       library: {
         intro: 'Las portadas, los estuches, las letras y demás se guardan en Liner y pertenecen a álbumes y canciones. Tras cambiar de carpeta o de etiquetas, Liner enlaza por sí solo lo que es seguro; el resto se confirma aquí.',

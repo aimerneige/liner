@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Archivierung starten',
     archiveStopped: 'Gestoppt:',
     archiveDone: 'Fertig:',
+    fonts: {
+      title: 'Liedtextschriften',
+      label: 'Schriften für chinesische, japanische und koreanische Liedtexte',
+      hint: 'Zu groß, um Liner beizuliegen. Sie werden einmal von öffentlichen Spiegelservern wie jsDelivr geladen und für alle auf dem Server behalten. Ohne sie erscheinen Liedtexte in Systemschriften.',
+      all: 'Alle herunterladen ({size})',
+      list: '{count} von {total} heruntergeladen',
+      byStyle: 'von den Stilen verwendet',
+      get: 'Herunterladen',
+      running: 'Wird geladen',
+      waiting: 'Wartet',
+    },
     precedence: 'Die Compose-Datei / Umgebung liefert die Standardwerte. Ein hier gespeicherter Wert hat Vorrang.',
     errors: {
       wrongCredentials: 'Navidrome-Benutzername oder -Passwort falsch. Es wurde nichts geändert.',

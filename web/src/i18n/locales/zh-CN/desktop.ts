@@ -152,6 +152,7 @@ export const desktop = {
         title: '在线资料',
         scanArchive: '在这台电脑上存档扫描图',
         scanArchiveHint: '开启后，可以主动把 Cover Art Archive 的原图永久保存到这台电脑。默认仍只在打开时下载、不保存。关闭只隐藏入口，已存档的图片会保留。',
+        fonts: { hint: '这些字体体积较大，没有随 Liner 附带。从 jsDelivr 等公共镜像下载一次，保存在这台电脑上。没有下载时，歌词用系统字体显示。' },
       },
       library: {
         intro: '封面、包装、歌词等数据保存在 Liner 中，对应到专辑和歌曲。更换音乐文件夹或修改标签后，Liner 会自动关联能确定的部分，其余在这里确认。',

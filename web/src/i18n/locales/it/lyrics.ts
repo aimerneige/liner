@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'Non sono caratteri utilizzabili da questo browser: {files}',
       fontQuota: 'Spazio del browser insufficiente per conservare il carattere',
       fontDownloading: 'Download {percent}% · {loaded} / {total}',
+      fontNotDownloaded: 'non scaricato · {size}',
+      fontMissing: '{fonts}: non ancora scaricato; per ora si usa un carattere di sistema.',
+      fontMissingReader: 'Un amministratore può scaricarlo nelle impostazioni.',
+      fontGet: 'Scarica ({size})',
       fontLangs: 'Filtra i caratteri per lingua',
       fontLang: {
         all: 'Tutti',

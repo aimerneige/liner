@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'Bukan font yang bisa dipakai browser ini: {files}',
       fontQuota: 'Penyimpanan browser tidak cukup untuk menyimpan font',
       fontDownloading: 'Mengunduh {percent}% · {loaded} / {total}',
+      fontNotDownloaded: 'belum diunduh · {size}',
+      fontMissing: '{fonts} belum diunduh; untuk sementara memakai font sistem.',
+      fontMissingReader: 'Administrator dapat mengunduhnya di pengaturan.',
+      fontGet: 'Unduh ({size})',
       fontLangs: 'Saring font menurut bahasa',
       fontLang: {
         all: 'Semua',

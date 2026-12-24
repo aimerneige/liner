@@ -472,3 +472,24 @@ ul.set-note {
   border-radius: 50%;
   background: #cfd5da;
 }
+
+/* the lyric fonts the server can download */
+.set-fonts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-fonts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.set-fonts li > span {
+  min-width: 0;
+}
+.set-fonts li > span > small {
+  display: block;
+}

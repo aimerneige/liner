@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
     diskFull: 'Ruang disk penuh',
+    webFontUnreachable: 'Font tidak dapat diunduh. Periksa jaringan lalu coba lagi.',
+    webFontDamaged: 'Berkas font yang diunduh berbeda dari aslinya dan telah dibuang. Coba lagi nanti.',
     backupFailed: 'Pencadangan gagal; penyebabnya ada di log',
     notFound: 'Tidak ditemukan',
     pictureUnreadable: 'Gambar ini tidak dapat dibaca',

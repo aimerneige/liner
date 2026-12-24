@@ -160,6 +160,7 @@ func TestRoundTripWithLiveWALDatabases(t *testing.T) {
 
 	// Caches, temp files and symlinks must be excluded.
 	writeTestFile(t, filepath.Join(data, "liner", "cache", "thumbs", "x"), []byte("thumb"))
+	writeTestFile(t, filepath.Join(data, "liner", "webfonts", "a@1.0.0", "400.css"), []byte("downloaded again"))
 	writeTestFile(t, filepath.Join(data, "navidrome", "cache", "transcoding", "y"), []byte("trans"))
 	writeTestFile(t, filepath.Join(data, "liner", "assets", "ab", ".tmp-123"), []byte("tmp"))
 	writeTestFile(t, filepath.Join(data, "liner", "tag-history", "x.json.tmp"), []byte("tmp"))
@@ -252,6 +253,9 @@ func TestRoundTripWithLiveWALDatabases(t *testing.T) {
 	}
 	if b, err := os.ReadFile(filepath.Join(restored, "liner", "assets", "ab", "abcdef")); err != nil || !bytes.Equal(b, pngBytes) {
 		t.Errorf("asset mismatch: %v %x", err, b)
+	}
+	if _, err := os.Stat(filepath.Join(restored, "liner", "webfonts")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("downloaded fonts in the backup: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(restored, "liner", "cache")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("cache should not exist after restore: %v", err)

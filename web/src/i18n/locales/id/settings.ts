@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Mulai mengarsipkan',
     archiveStopped: 'Dihentikan:',
     archiveDone: 'Selesai:',
+    fonts: {
+      title: 'Font Lirik',
+      label: 'Font lirik Mandarin, Jepang, dan Korea',
+      hint: 'Terlalu besar untuk disertakan dengan Liner. Font diunduh sekali dari mirror publik seperti jsDelivr dan disimpan di server untuk semua pengguna. Tanpa font ini, lirik memakai font sistem.',
+      all: 'Unduh Semua ({size})',
+      list: '{count} dari {total} telah diunduh',
+      byStyle: 'dipakai oleh gaya',
+      get: 'Unduh',
+      running: 'Mengunduh',
+      waiting: 'Menunggu',
+    },
     precedence: 'File compose / lingkungan memberikan nilai bawaan. Nilai yang disimpan di sini lebih diutamakan.',
     errors: {
       wrongCredentials: 'Nama pengguna atau kata sandi Navidrome salah. Tidak ada yang diubah.',

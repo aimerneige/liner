@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Fonti online',
         scanArchive: 'Archivia le scansioni su questo computer',
         scanArchiveHint: 'Se attivo, puoi conservare per sempre gli originali del Cover Art Archive su questo computer. Di norma vengono scaricati all’apertura e non conservati. Disattivando si nascondono solo i pulsanti; le immagini archiviate restano.',
+        fonts: { hint: 'Troppo grandi per essere inclusi in Liner. Vengono scaricati una sola volta da mirror pubblici come jsDelivr e conservati su questo computer. Senza di essi, i testi usano i caratteri di sistema.' },
       },
       library: {
         intro: 'Copertine, confezioni, testi e altro sono salvati in Liner e appartengono ad album e brani. Dopo un cambio di cartella o di tag, Liner collega da solo ciò che è certo; il resto si conferma qui.',

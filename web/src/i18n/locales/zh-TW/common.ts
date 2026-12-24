@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: '這次匯入已經失效，請重新拖曳檔案',
     diskFull: '磁碟空間不足',
+    webFontUnreachable: '字型下載失敗，請檢查網路後重試',
+    webFontDamaged: '下載到的字型檔案與原版不符，已捨棄，請稍後重試',
     backupFailed: '備份失敗，詳情見記錄檔',
     notFound: '找不到要求的內容',
     pictureUnreadable: '無法讀取這張圖片',

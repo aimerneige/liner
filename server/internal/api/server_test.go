@@ -169,3 +169,35 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Errorf("theme-init.js Cache-Control = %q, want no-cache", cc)
 	}
 }
+
+func TestWebFonts(t *testing.T) {
+	data := t.TempDir()
+	dir := filepath.Join(data, "webfonts", "dotgothic16@5.3.2")
+	writeFile(t, filepath.Join(dir, "400.css"), "css")
+	writeFile(t, filepath.Join(dir, "400.css.gz"), "gz")
+	writeFile(t, filepath.Join(dir, "files", "a-1.woff2"), "wOF2")
+	writeFile(t, filepath.Join(data, "webfonts", "secret.css"), "secret")
+	_, h, root := newLiner(t, openTestDB(t), config.Config{DataDir: data})
+	var sheet string
+	for _, f := range root.want(200, "GET", "/api/webfonts", nil)["fonts"].([]any) {
+		if f := f.(map[string]any); f["id"] == "dotgothic16" {
+			sheet = f["sheets"].([]any)[0].(string)
+		} else if len(f["sheets"].([]any)) != 0 {
+			t.Errorf("%v is not there", f)
+		}
+	}
+	if sheet != "/api/webfonts/files/dotgothic16@5.3.2/400.css" {
+		t.Fatal(sheet)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", sheet, nil))
+	if w.Code != 401 {
+		t.Errorf("without a login: %d", w.Code)
+	}
+	root.want(404, "GET", "/api/webfonts/files/dotgothic16@5.3.2/500.css", nil)
+	root.want(404, "GET", "/api/webfonts/files/dotgothic16@5.3.2/../secret.css", nil)
+	root.want(404, "POST", "/api/webfonts", map[string]any{"ids": []string{"nope"}})
+	root.want(200, "DELETE", "/api/webfonts/job", nil)
+	root.want(200, "DELETE", "/api/webfonts/fonts/dotgothic16", nil)
+	root.want(404, "GET", sheet, nil)
+}

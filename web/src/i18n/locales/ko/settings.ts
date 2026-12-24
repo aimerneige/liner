@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: '보관 시작',
     archiveStopped: '중지됨:',
     archiveDone: '완료:',
+    fonts: {
+      title: '가사 글꼴',
+      label: '중국어·일본어·한국어 가사 글꼴',
+      hint: '크기가 커서 Liner에 포함되어 있지 않습니다. jsDelivr 등 공개 미러에서 한 번만 내려받아 서버에 저장하면 모든 사용자가 쓸 수 있습니다. 없으면 가사는 시스템 글꼴로 표시됩니다.',
+      all: '모두 다운로드({size})',
+      list: '{total}개 중 {count}개 다운로드됨',
+      byStyle: '스타일 기본 글꼴',
+      get: '다운로드',
+      running: '다운로드 중',
+      waiting: '대기 중',
+    },
     precedence: 'compose / 환경 변수가 기본값으로 제공되며, 여기서 저장한 값이 우선 적용됩니다.',
     errors: {
       wrongCredentials: 'Navidrome 사용자 이름 또는 비밀번호가 올바르지 않습니다. 변경 사항이 적용되지 않았습니다.',

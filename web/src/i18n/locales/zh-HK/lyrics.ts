@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: '這些檔案不是瀏覽器支援的字體：{files}',
       fontQuota: '瀏覽器的儲存空間不足，未能儲存字體',
       fontDownloading: '下載中 {percent}% · {loaded} / {total}',
+      fontNotDownloaded: '未下載 · {size}',
+      fontMissing: '{fonts} 尚未下載，暫用系統字體。',
+      fontMissingReader: '管理員可以在設定中下載。',
+      fontGet: '下載（{size}）',
       fontLangs: '按語言篩選字體',
       fontLang: {
         all: '全部',

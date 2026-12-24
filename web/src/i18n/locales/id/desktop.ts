@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Sumber daring',
         scanArchive: 'Arsipkan pindaian di komputer ini',
         scanArchiveHint: 'Jika aktif, Anda dapat menyimpan gambar asli Cover Art Archive selamanya di komputer ini. Secara bawaan gambar hanya diunduh saat dibuka dan tidak disimpan. Menonaktifkan hanya menyembunyikan tombol; gambar yang diarsipkan tetap ada.',
+        fonts: { hint: 'Terlalu besar untuk disertakan dengan Liner. Font diunduh sekali dari mirror publik seperti jsDelivr dan disimpan di komputer ini. Tanpa font ini, lirik memakai font sistem.' },
       },
       library: {
         intro: 'Sampul, kemasan, lirik, dan lainnya disimpan di Liner dan terhubung ke album dan lagu. Setelah folder musik diganti atau tag diubah, Liner menautkan sendiri yang sudah pasti; sisanya dikonfirmasi di sini.',

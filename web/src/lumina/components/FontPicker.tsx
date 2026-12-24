@@ -7,11 +7,13 @@ import {
   HOYO_GLYPHS_URL,
   builtinStack,
   ensureFont,
+  fontFamilies,
   fontLabel,
   isBuiltinFont,
   resolveTranslationFont,
   styleFaceNames,
   styleStack,
+  translationFontId,
   type TranslationFont,
 } from '../core/fonts'
 import {
@@ -29,10 +31,12 @@ import {
   type CustomFamily,
   type Download,
 } from '../core/customFonts'
+import { downloadWebFonts, missingFonts, refreshWebFonts, useWebFonts } from '../core/webFonts'
 import { FONT_LANGS, type FontLang } from '../core/fontLang'
 import { useStore, type BuiltinFontId } from '../core/store'
 import type { SongLang } from '../core/songLang'
-import { useI18n } from '../../i18n'
+import { serverErrorMessage, useI18n } from '../../i18n'
+import { useUI } from '../../store/ui'
 
 const SAMPLE = '光の歌 Lumina'
 /** the sample in the language the font is picked for */
@@ -57,6 +61,53 @@ function ProgressBar({ d }: { d: Download }) {
     <span className="font-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(d)}>
       <span style={{ width: `${percent(d)}%` }} />
     </span>
+  )
+}
+
+/** Says that a font is not on the server yet, and lets an administrator download it. */
+function MissingFonts({ families }: { families: string[] }) {
+  const { t, locale } = useI18n()
+  const status = useWebFonts((s) => s.status)
+  const isAdmin = useUI((s) => !!s.me?.isAdmin)
+  const toast = useStore((s) => s.toast)
+  const [busy, setBusy] = useState(false)
+  const fonts = missingFonts(status, families)
+  if (!fonts.length) return null
+  const names = fonts.map((f) => f.family).join(locale.startsWith('zh') || locale === 'ja' ? '、' : ', ')
+  const job = status?.job
+  const waiting = !!job?.running && fonts.every((f) => job.queue.includes(f.id))
+  const size = fonts.reduce((n, f) => n + f.size, 0)
+  const get = async () => {
+    setBusy(true)
+    try {
+      await downloadWebFonts(fonts)
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="font-missing" role="status">
+      <span>
+        {t('lyrics.lumina.settings.fontMissing', { fonts: names })} {!isAdmin && t('lyrics.lumina.settings.fontMissingReader')}
+      </span>
+      {waiting ? (
+        <>
+          <span>{t('lyrics.lumina.settings.fontDownloading', { percent: percent(job), loaded: fmtSize(job.loaded), total: fmtSize(job.total) })}</span>
+          <ProgressBar d={job} />
+        </>
+      ) : (
+        isAdmin && (
+          <>
+            {job?.error && <span>{serverErrorMessage(job.error)}</span>}
+            <button className="font-link" disabled={busy} onClick={() => void get()}>
+              {t('lyrics.lumina.settings.fontGet', { size: fmtSize(size) })}
+            </button>
+          </>
+        )
+      )}
+    </div>
   )
 }
 
@@ -87,6 +138,7 @@ export function FontPicker({
     ? `${t('lyrics.lumina.settings.fontAutoSample')} · ${t('lyrics.lumina.settings.fontAutoFaces', { faces: styleFaceNames(style, lang).join(' + ') })}`
     : t('lyrics.lumina.settings.fontAutoName')
   const { server, local, cached, status, downloads } = useCustomFonts()
+  const webFonts = useWebFonts((s) => s.status)
   const toast = useStore((s) => s.toast)
   const showHoyo = useStore((s) => s.settings.hoyoFonts)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -96,6 +148,7 @@ export function FontPicker({
   useEffect(() => {
     void refreshServerFonts()
     void refreshLocalFonts()
+    void refreshWebFonts()
   }, [])
 
   const kept = (f: CustomFamily) => f.faces.some((face) => cached[face.id])
@@ -218,7 +271,14 @@ export function FontPicker({
       <ChevronDown size={16} className="font-chevron" />
     </button>
   )
-  if (!open) return <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>{summary}</div>
+  const missing = <MissingFonts families={fontFamilies(translationFontId(value, lyricFont, lang), style, lang)} />
+  if (!open)
+    return (
+      <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>
+        {summary}
+        {value !== 'same' && missing}
+      </div>
+    )
 
   // Language tabs: only those with a font, and the one picked even when it empties.
   const allBuiltins = Object.keys(FONTS) as BuiltinFontId[]
@@ -238,6 +298,7 @@ export function FontPicker({
   return (
     <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>
       {summary}
+      {missing}
       <div className="font-list">
         {forTranslation && (
           <button
@@ -274,10 +335,14 @@ export function FontPicker({
       <div className="font-list">
         {shownBuiltins.map((f) => {
           ensureFont(f)
+          const [absent] = missingFonts(webFonts, (FONTS[f].families ?? []).slice(0, 1))
           return (
             <button key={f} className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: FONTS[f].stack }}>
               <span className="fi-sample" lang={sampleLang}>{sample}</span>
-              <span className="fi-name">{fontLabel(f, t)}</span>
+              <span className="fi-name">
+                {fontLabel(f, t)}
+                {absent && <em>{t('lyrics.lumina.settings.fontNotDownloaded', { size: fmtSize(absent.size) })}</em>}
+              </span>
             </button>
           )
         })}

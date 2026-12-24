@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'ブラウザーで使えるフォントではありません：{files}',
       fontQuota: 'ブラウザーの保存領域が足りず、フォントを保存できませんでした',
       fontDownloading: 'ダウンロード中 {percent}% · {loaded} / {total}',
+      fontNotDownloaded: '未ダウンロード · {size}',
+      fontMissing: '{fonts} はまだダウンロードされていないため、システムのフォントで表示しています。',
+      fontMissingReader: '管理者が設定からダウンロードできます。',
+      fontGet: 'ダウンロード（{size}）',
       fontLangs: '言語でフォントを絞り込む',
       fontLang: {
         all: 'すべて',

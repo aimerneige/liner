@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'Pas des polices utilisables par ce navigateur : {files}',
       fontQuota: 'Pas assez d’espace dans le navigateur pour conserver la police',
       fontDownloading: 'Téléchargement {percent} % · {loaded} / {total}',
+      fontNotDownloaded: 'non téléchargée · {size}',
+      fontMissing: '{fonts} : pas encore téléchargée ; une police du système la remplace pour l’instant.',
+      fontMissingReader: 'Un administrateur peut la télécharger dans les réglages.',
+      fontGet: 'Télécharger ({size})',
       fontLangs: 'Filtrer les polices par langue',
       fontLang: {
         all: 'Toutes',

@@ -8,7 +8,7 @@ import { loadFamilies } from './webFonts'
 interface FontDef {
   label: string
   stack: string
-  /** web fonts shipped with Liner (webFonts.ts) */
+  /** web fonts, shipped with Liner or downloaded to the server (webFonts.ts) */
   families?: string[]
   /** stylesheets of Liner's own (public/) */
   css?: string[]
@@ -321,6 +321,17 @@ export function styleFaceNames(style: StyleId, lang: SongLang | null | undefined
   return [CJK_FACES[cls][lang].family, ...(latin ? [latin.family] : [])]
 }
 
+const CJK_LANG = new Map(Object.values(CJK_FACES).flatMap((faces) => CJK_ORDER.map((l) => [faces[l].family, l] as const)))
+
+/** the web fonts a choice takes to show lyrics in a language as intended */
+export function fontFamilies(font: TranslationFont, style: StyleId, lang: SongLang | null | undefined): string[] {
+  if (font === 'auto' && lang) return styleFaceNames(style, lang)
+  const id = font === 'auto' ? STYLE_FONT[style] : font
+  if (!isBuiltinFont(id)) return []
+  // of the fonts that only fill in, those of other languages do not matter
+  return (FONTS[id].families ?? []).filter((f, i) => i === 0 || !CJK_LANG.has(f) || CJK_LANG.get(f) === lang)
+}
+
 export function fontLabel(id: BuiltinFontId, translate: TranslateFn = defaultT): string {
   return translate(`lyrics.lumina.fonts.${id}`)
 }
@@ -365,6 +376,12 @@ export function fontFits(font: FontId, lang: SongLang): boolean | undefined {
   return undefined
 }
 
+/** the font that 'same' comes to */
+export function translationFontId(trFont: TranslationFont, lyricFont: FontId, lang: SongLang | null | undefined): FontId {
+  if (trFont !== 'same') return trFont
+  return lang && fontFits(lyricFont, lang) === false ? 'auto' : lyricFont
+}
+
 /**
  * CSS font-family for translations in their own language. Following the
  * lyrics, a font made for another language gives way to the style's font
@@ -372,7 +389,5 @@ export function fontFits(font: FontId, lang: SongLang): boolean | undefined {
  * translation with Japanese forms, or lack its characters.
  */
 export function resolveTranslationFont(trFont: TranslationFont, lyricFont: FontId, style: StyleId, lang: SongLang | null | undefined) {
-  if (trFont !== 'same') return resolveFont(trFont, style, lang)
-  if (lang && fontFits(lyricFont, lang) === false) return resolveFont('auto', style, lang)
-  return resolveFont(lyricFont, style, lang)
+  return resolveFont(translationFontId(trFont, lyricFont, lang), style, lang)
 }

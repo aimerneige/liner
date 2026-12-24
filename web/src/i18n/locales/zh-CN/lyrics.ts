@@ -253,6 +253,10 @@ export const lyrics = {
       fontAddFailed: '这些文件不是浏览器能用的字体：{files}',
       fontQuota: '浏览器的存储空间不够，没能保存字体',
       fontDownloading: '下载中 {percent}% · {loaded} / {total}',
+      fontNotDownloaded: '未下载 · {size}',
+      fontMissing: '{fonts} 还没有下载，暂用系统字体。',
+      fontMissingReader: '管理员可以在设置中下载。',
+      fontGet: '下载（{size}）',
       fontLangs: '按语言筛选字体',
       fontLang: {
         all: '全部',

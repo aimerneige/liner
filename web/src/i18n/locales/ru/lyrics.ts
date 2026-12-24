@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'Этот браузер не может использовать эти шрифты: {files}',
       fontQuota: 'Недостаточно места в браузере для хранения шрифта',
       fontDownloading: 'Загрузка {percent}% · {loaded} / {total}',
+      fontNotDownloaded: 'не загружен · {size}',
+      fontMissing: '{fonts}: ещё не загружено, пока используется системный шрифт.',
+      fontMissingReader: 'Администратор может загрузить его в настройках.',
+      fontGet: 'Загрузить ({size})',
       fontLangs: 'Фильтр шрифтов по языку',
       fontLang: {
         all: 'Все',

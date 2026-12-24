@@ -120,6 +120,17 @@ export const settings = {
     archiveStart: '开始存档',
     archiveStopped: '已停止：',
     archiveDone: '已完成：',
+    fonts: {
+      title: '歌词字体',
+      label: '中日韩歌词字体',
+      hint: '这些字体体积较大，没有随 Liner 附带。从 jsDelivr 等公共镜像下载一次，保存在服务器上，所有用户都能使用。没有下载时，歌词用系统字体显示。',
+      all: '全部下载（{size}）',
+      list: '已下载 {count} / {total} 款',
+      byStyle: '风格默认字体',
+      get: '下载',
+      running: '下载中',
+      waiting: '等待中',
+    },
     precedence: 'compose / 环境变量提供默认值；在这里保存后，以这里的值为准。',
     errors: {
       wrongCredentials: 'Navidrome 用户名或密码错误，未做更改。',

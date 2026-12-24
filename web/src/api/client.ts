@@ -38,6 +38,32 @@ export interface ServerFontFace {
 /** a server font file; the id changes with the file, so it may be cached for good */
 export const fontUrl = (id: string) => `/api/fonts/${encodeURIComponent(id)}`
 
+/** a lyric font that Liner does not ship but the server can download */
+export interface WebFont {
+  id: string
+  family: string
+  /** bytes, all weights together */
+  size: number
+  /** URLs of its stylesheets; none until it is downloaded */
+  sheets: string[]
+}
+
+export interface WebFontJob {
+  running: boolean
+  /** ids still to come, the one being downloaded first */
+  queue: string[]
+  /** bytes, all fonts of the job together */
+  loaded: number
+  total: number
+  /** code of what ended it early */
+  error?: string
+}
+
+export interface WebFontStatus {
+  fonts: WebFont[]
+  job: WebFontJob | null
+}
+
 /** a browser the user is logged in with */
 export interface LoginSession {
   id: string
@@ -1041,6 +1067,10 @@ export const api = {
   scan: (signal?: AbortSignal) => request<{ scanning: boolean; songs: number }>('GET', '/library/scan', undefined, signal),
   /** the fonts in the server's font folder */
   fonts: () => request<{ fonts: ServerFontFace[] }>('GET', '/fonts').then((r) => r.fonts),
+  webFonts: () => request<WebFontStatus>('GET', '/webfonts'),
+  downloadWebFonts: (ids: string[]) => request<WebFontStatus>('POST', '/webfonts', { ids }),
+  stopWebFonts: () => request<WebFontStatus>('DELETE', '/webfonts/job'),
+  removeWebFont: (id: string) => request<WebFontStatus>('DELETE', '/webfonts/fonts/' + encodeURIComponent(id)),
   settings: () => request<ServerSettings>('GET', '/settings'),
   /** Omit either key to keep its existing value. */
   saveFanart: (keys: { project?: string; personal?: string }) => request<ServerSettings>('PUT', '/settings/fanart', keys),

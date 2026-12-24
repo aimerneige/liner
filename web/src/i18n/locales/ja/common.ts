@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',
     diskFull: 'ディスクの空き容量が足りません',
+    webFontUnreachable: 'フォントをダウンロードできませんでした。ネットワークを確認して、もう一度お試しください',
+    webFontDamaged: 'ダウンロードしたフォントファイルが元のものと一致しないため破棄しました。しばらくしてからもう一度お試しください',
     backupFailed: 'バックアップに失敗しました。詳しくはログを確認してください',
     notFound: '見つかりませんでした',
     pictureUnreadable: 'この画像を読み込めません',

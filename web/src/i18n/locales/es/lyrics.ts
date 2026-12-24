@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: 'No son fuentes que este navegador pueda usar: {files}',
       fontQuota: 'No hay espacio suficiente en el navegador para guardar la fuente',
       fontDownloading: 'Descargando {percent} % · {loaded} / {total}',
+      fontNotDownloaded: 'sin descargar · {size}',
+      fontMissing: '{fonts}: aún sin descargar; de momento se usa una fuente del sistema.',
+      fontMissingReader: 'Un administrador puede descargarla en los ajustes.',
+      fontGet: 'Descargar ({size})',
       fontLangs: 'Filtrar fuentes por idioma',
       fontLang: {
         all: 'Todas',

@@ -306,8 +306,9 @@ func sqliteDSN(p string) string {
 	return u.String()
 }
 
+// isCacheDir tells folders whose contents can be made or downloaded again.
 func isCacheDir(rel string) bool {
-	return strings.EqualFold(rel, "liner/cache") || strings.EqualFold(rel, "navidrome/cache")
+	return strings.EqualFold(rel, "liner/webfonts") || strings.EqualFold(rel, "liner/cache") || strings.EqualFold(rel, "navidrome/cache")
 }
 
 func isSQLiteFile(rel string) bool {

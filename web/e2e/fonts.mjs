@@ -1,6 +1,7 @@
 // Lyric fonts beyond the built-in ones: a family from the server's font
 // folder (e2e.sh puts Loma's four faces there), kept in IndexedDB after its
-// first use, and a font file added in the browser only.
+// first use, a font file added in the browser only, and one the server
+// downloads (from a public mirror, so this needs the internet).
 //   LINER_PASS=... node e2e/fonts.mjs out/   (see lib.mjs; the folder needs Loma*.otf)
 import assert from 'node:assert/strict'
 import { base, login, mockLyrics, start } from './lib.mjs'
@@ -143,6 +144,37 @@ await step('browser font', async () => {
   await page.waitForFunction(() => !document.querySelector('.drawer [data-role=lyrics] .font-row'))
   assert.ok(await page.locator('.drawer [data-role=lyrics] .font-list .font-item.on').first().evaluate((el) => el.textContent.includes('跟随风格')))
   assert.ok(!(await lyricFont()).includes('liner-font-'))
+})
+
+await step('font downloaded to the server', async () => {
+  const files = []
+  page.on('response', (r) => /\/api\/webfonts\/files\/|jsdelivr|unpkg|npmmirror/.test(r.url()) && files.push([r.status(), r.url()]))
+  const item = page.locator('.drawer [data-role=lyrics] .font-list .font-item:has-text("DotGothic16")')
+  assert.match(await item.textContent(), /未下载 · [\d.]+ (KB|MB)/)
+  await item.click()
+  const missing = page.locator('.drawer [data-role=lyrics] .font-missing')
+  assert.match(await missing.textContent(), /DotGothic16/)
+  assert.ok(!files.length, 'fetched before it was asked for')
+  await shot('not-downloaded')
+  await missing.locator('button').click()
+  // the lyrics change over without a reload
+  await page.waitForFunction(() => [...document.fonts].some((x) => x.family.replace(/"/g, '') === 'DotGothic16' && x.status === 'loaded'), null, { timeout: 90000 })
+  assert.doesNotMatch(await item.textContent(), /未下载/)
+  assert.ok(files.some(([, u]) => u.endsWith('.woff2')) && files.every(([s, u]) => s === 200 && u.startsWith(base)), JSON.stringify(files))
+  await shot('downloaded')
+
+  // the settings list it, and remove it for everyone
+  await page.goto(base + '/settings/server')
+  const group = page.locator('.set-group:has(h3:text-is("歌词字体"))')
+  await group.locator('.ui-disclosure-head').click()
+  assert.match(await group.textContent(), /已下载 1 \/ 23 款/)
+  await group.scrollIntoViewIfNeeded()
+  await shot('settings')
+  await group.locator('li:has-text("DotGothic16") button:has-text("删除")').click()
+  await group.locator('li:has-text("DotGothic16") button:has-text("下载")').waitFor()
+  assert.match(await group.textContent(), /已下载 0 \/ 23 款/)
+  await openDrawer()
+  await page.click('.drawer [data-role=lyrics] .font-list .font-item:has-text("跟随风格")')
 })
 
 await step('hoyoverse scripts', async () => {

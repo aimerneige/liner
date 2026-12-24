@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Empezar a archivar',
     archiveStopped: 'Detenido:',
     archiveDone: 'Terminado:',
+    fonts: {
+      title: 'Fuentes de las letras',
+      label: 'Fuentes para letras en chino, japonés y coreano',
+      hint: 'Son demasiado grandes para incluirlas en Liner. Se descargan una sola vez de réplicas públicas como jsDelivr y se guardan en el servidor para todos. Sin ellas, las letras usan las fuentes del sistema.',
+      all: 'Descargar todas ({size})',
+      list: '{count} de {total} descargadas',
+      byStyle: 'usada por los estilos',
+      get: 'Descargar',
+      running: 'Descargando',
+      waiting: 'En espera',
+    },
     precedence: 'El archivo compose / el entorno aporta los valores predeterminados. Un valor guardado aquí tiene prioridad.',
     errors: {
       wrongCredentials: 'Usuario o contraseña de Navidrome incorrectos. No se ha cambiado nada.',

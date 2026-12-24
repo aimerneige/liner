@@ -122,6 +122,17 @@ export const settings = {
     archiveStart: 'Avvia l’archiviazione',
     archiveStopped: 'Interrotto:',
     archiveDone: 'Completato:',
+    fonts: {
+      title: 'Caratteri dei testi',
+      label: 'Caratteri per testi in cinese, giapponese e coreano',
+      hint: 'Troppo grandi per essere inclusi in Liner. Vengono scaricati una sola volta da mirror pubblici come jsDelivr e conservati sul server per tutti. Senza di essi, i testi usano i caratteri di sistema.',
+      all: 'Scarica tutti ({size})',
+      list: '{count} di {total} scaricati',
+      byStyle: 'usato dagli stili',
+      get: 'Scarica',
+      running: 'Download in corso',
+      waiting: 'In attesa',
+    },
     precedence: 'Il file compose / l’ambiente fornisce i valori predefiniti. Un valore salvato qui ha la precedenza.',
     errors: {
       wrongCredentials: 'Nome utente o password Navidrome errati. Non è stato cambiato nulla.',

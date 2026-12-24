@@ -152,6 +152,7 @@ export const desktop = {
         title: '網上資料',
         scanArchive: '在這部電腦上封存掃描圖',
         scanArchiveHint: '開啟後，可以主動把 Cover Art Archive 的原圖永久儲存到這部電腦。預設仍只在開啟時下載、不儲存。關閉只隱藏入口，已封存的圖片會保留。',
+        fonts: { hint: '這些字體體積較大，沒有隨 Liner 附帶。從 jsDelivr 等公共鏡像下載一次，儲存在這部電腦上。未下載時，歌詞以系統字體顯示。' },
       },
       library: {
         intro: '封面、包裝、歌詞等資料儲存在 Liner 中，對應到專輯和歌曲。更換音樂資料夾或修改標籤後，Liner 會自動關聯能確定的部分，其餘在這裏確認。',

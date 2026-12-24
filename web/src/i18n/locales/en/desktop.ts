@@ -152,6 +152,7 @@ export const desktop = {
         title: 'Online sources',
         scanArchive: 'Archive scans on this computer',
         scanArchiveHint: 'When on, you can choose to keep Cover Art Archive originals on this computer for good. By default they are still downloaded when opened and not kept. Turning this off only hides the buttons; archived pictures stay.',
+        fonts: { hint: 'Too large to ship with Liner. They are downloaded once from public mirrors such as jsDelivr and kept on this computer. Without them, lyrics use the system’s fonts.' },
       },
       library: {
         intro: 'Artwork, packaging, lyrics and so on are stored in Liner and belong to albums and songs. After a change of music folder or edited tags, Liner links what is certain by itself; the rest is confirmed here.',

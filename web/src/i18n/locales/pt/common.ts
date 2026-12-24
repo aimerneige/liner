@@ -76,6 +76,8 @@ export const common = {
   errors: {
     importGone: 'Esta importação não está mais disponível; solte os arquivos novamente',
     diskFull: 'O disco está cheio',
+    webFontUnreachable: 'Não foi possível baixar a fonte. Verifique a rede e tente novamente.',
+    webFontDamaged: 'Os arquivos de fonte baixados não correspondem aos originais e foram descartados. Tente novamente mais tarde.',
     backupFailed: 'Falha no backup; o motivo está no registro',
     notFound: 'Não encontrado',
     pictureUnreadable: 'Não foi possível ler esta imagem',

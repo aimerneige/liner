@@ -255,6 +255,10 @@ export const lyrics = {
       fontAddFailed: '브라우저에서 사용할 수 없는 글꼴 파일입니다: {files}',
       fontQuota: '브라우저 저장 공간이 부족하여 글꼴을 저장하지 못했습니다',
       fontDownloading: '다운로드 중 {percent}% · {loaded} / {total}',
+      fontNotDownloaded: '다운로드 안 됨 · {size}',
+      fontMissing: '{fonts} 글꼴을 아직 다운로드하지 않아 시스템 글꼴로 표시합니다.',
+      fontMissingReader: '관리자가 설정에서 다운로드할 수 있습니다.',
+      fontGet: '다운로드({size})',
       fontLangs: '언어별 글꼴 필터',
       fontLang: {
         all: '전체',

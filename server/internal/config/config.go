@@ -29,6 +29,9 @@ type Config struct {
 	DataDir string
 	// FontDir holds fonts served to signed-in users (default <DataDir>/fonts).
 	FontDir string
+	// FontMirror is asked before the public ones for lyric fonts that an
+	// administrator downloads (webfonts.New).
+	FontMirror string
 	// MusicDir is the music folder, mounted writable, for the tag editor that
 	// rewrites the tags inside the files. Empty turns the tag editor off.
 	MusicDir string
@@ -83,6 +86,7 @@ func Load() Config {
 		DBDSN:                dsn,
 		DataDir:              dataDir,
 		FontDir:              env("LINER_FONT_DIR", filepath.Join(dataDir, "fonts")),
+		FontMirror:           env("LINER_FONT_MIRROR", ""),
 		MusicDir:             env("LINER_MUSIC_DIR", ""),
 		NavidromeURL:         strings.TrimRight(env("LINER_NAVIDROME_URL", "http://localhost:4533"), "/"),
 		NavidromeConcurrency: envInt("LINER_NAVIDROME_CONCURRENCY", 0),

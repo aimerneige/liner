@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { guessFontMeta, readFontMeta } from './fontMeta'
 import { cmapLookup, detectLang } from './fontLang'
 import { cssFamily, isCustomFont } from './customFonts'
-import { FONTS, STYLE_FONT, resolveFont, styleFaceNames } from './fonts'
-import { hasWebFont } from './webFonts'
+import { FONTS, STYLE_FONT, fontFamilies, resolveFont, styleFaceNames } from './fonts'
+import { isShipped } from './webFonts'
+
+// not an import: the web client is also type-checked where the server is absent (Dockerfile)
+const [catalog] = Object.values(
+  import.meta.glob<{ family: string }[]>('../../../../server/internal/webfonts/catalog.json', { eager: true, import: 'default' }),
+)
 
 type Rec = [platform: number, encoding: number, lang: number, id: number, s: string]
 
@@ -185,13 +190,28 @@ describe('font ids', () => {
   })
 })
 
-describe('shipped web fonts', () => {
+describe('web fonts', () => {
   it('has files for every family a font or style asks for', () => {
     const families = new Set<string>()
     for (const def of Object.values(FONTS)) for (const f of def.families ?? []) families.add(f)
     for (const style of Object.keys(STYLE_FONT) as (keyof typeof STYLE_FONT)[])
       for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ko', 'en'] as const) for (const f of styleFaceNames(style, lang)) families.add(f)
     expect(families.size).toBeGreaterThan(30)
-    expect([...families].filter((f) => !hasWebFont(f))).toEqual([])
+    const downloads = catalog.map((f) => f.family)
+    expect([...families].filter((f) => !isShipped(f) && !downloads.includes(f))).toEqual([])
+    // and none is in both, or downloaded for nothing
+    expect(downloads.filter((f) => isShipped(f) || !families.has(f))).toEqual([])
+  })
+
+  it('knows which fonts a choice needs', () => {
+    expect(fontFamilies('auto', 'apple', 'ja')).toEqual(['Noto Sans JP', 'Inter'])
+    expect(fontFamilies('auto', 'apple', 'en')).toEqual(['Inter'])
+    expect(fontFamilies('auto', 'apple', null)).toEqual(['Inter'])
+    // other languages' fonts only fill in
+    expect(fontFamilies('sans', 'apple', 'zh-Hans')).toEqual(['Inter', 'Noto Sans SC'])
+    expect(fontFamilies('mincho', 'apple', 'ko')).toEqual(['Shippori Mincho'])
+    expect(fontFamilies('klee', 'apple', 'ja')).toEqual(['Klee One', 'LXGW WenKai'])
+    expect(fontFamilies('hoyoTeyvat', 'apple', 'ja')).toEqual([])
+    expect(fontFamilies('srv:Brand', 'apple', 'ja')).toEqual([])
   })
 })
