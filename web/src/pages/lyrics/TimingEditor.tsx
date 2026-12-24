@@ -93,7 +93,7 @@ export function TimingEditor({ song, payload, onSaved, onUnsaved }: {
   const focus = useRef<{ id: number; at: number }>(undefined)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onUnsaved(dirty), [dirty])
+  useLayoutEffect(() => onUnsaved(dirty), [dirty])
 
   useEffect(() => {
     let gone = false

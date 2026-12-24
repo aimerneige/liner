@@ -609,7 +609,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(server.resolvedUrls.local[0] + 'album/1/edit')
   const types = page.locator('.ed-tray-type button')
-  const color = page.locator('#ed-pack input[type=color]')
+  const color = page.locator('#ed-pack .ed-color input')
   const spineTexture = () => page.locator('.jc-hinge').evaluate(el => getComputedStyle(el).backgroundImage)
   await types.first().waitFor()
   assert.equal(await types.first().getAttribute('aria-pressed'), 'true')

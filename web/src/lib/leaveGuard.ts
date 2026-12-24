@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 type Ask = () => Promise<boolean>
 
@@ -28,12 +28,15 @@ export function useUnloadWarning(active: boolean) {
   }, [active])
 }
 
-/** While active, leaving the page in any way asks first: links, back and forward, logging out, closing the tab. */
+/**
+ * While active, leaving the page in any way asks first: links, back and forward, logging out, closing the tab.
+ * In layout effects, as is whatever makes it active: an edit is guarded before anything else can happen.
+ */
 export function useLeaveGuard(active: boolean, ask: Ask) {
   const latest = useRef(ask)
-  useEffect(() => void (latest.current = ask))
+  useLayoutEffect(() => void (latest.current = ask))
   useUnloadWarning(active)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return
     const guard = () => latest.current()
     guards.add(guard)

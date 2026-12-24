@@ -1,5 +1,5 @@
 import { Check, FileUp, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { api, type LyricsPayload, type Song } from '../api/client'
 import { useI18n } from '../i18n'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, translationOptions, UNKNOWN_LANG } from '../lyrics/langs'
@@ -74,7 +74,7 @@ export function LyricsTextEditor({
     changed(romaji, payload?.romaji) ||
     instrumental !== (payload?.instrumental ?? false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onDirty(dirty), [dirty])
+  useLayoutEffect(() => onDirty(dirty), [dirty])
 
   const save = async () => {
     setSaving(true)

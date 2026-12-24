@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ClipboardCopy, Pause, Play, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, type LyricsPayload, type Song, type SongKind } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
@@ -214,7 +214,7 @@ function LineEditor({ song, payload, shown, onShown, onSaved, onUnsaved }: {
   const dirty = removed || !!roman?.changed || cols.some((c) => c.changed)
   const unsaved = dirty || ((busy === 'ai' || busy === 'romaji') && 'ai')
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onUnsaved(unsaved), [unsaved])
+  useLayoutEffect(() => onUnsaved(unsaved), [unsaved])
   // leaving the editor gives up on what AI has not answered yet
   const job = useRef<AbortController>(null)
   useEffect(() => () => job.current?.abort(), [])
