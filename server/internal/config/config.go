@@ -69,6 +69,8 @@ type Config struct {
 	LLMEndpoint string
 	LLMModel    string
 	LLMKey      string
+	// LLMConcurrency is how many calls to it run at once.
+	LLMConcurrency int
 }
 
 func Load() Config {
@@ -104,6 +106,7 @@ func Load() Config {
 		LLMEndpoint:          env("LINER_LLM_URL", ""),
 		LLMModel:             env("LINER_LLM_MODEL", ""),
 		LLMKey:               env("LINER_LLM_KEY", ""),
+		LLMConcurrency:       envInt("LINER_LLM_CONCURRENCY", 0),
 	}
 }
 

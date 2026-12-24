@@ -69,6 +69,8 @@ export const settings = {
     add: 'モデルを追加',
     removeConfirm: '{model} を削除しますか？保存したキーも削除されます。',
     endpoint: 'エンドポイント（OpenAI Chat Completions / Gemini 互換）',
+    concurrency: '同時リクエスト数',
+    concurrencyHint: '1～{max}。エンドポイントが HTTP 429 を返す場合は減らしてください。',
     model: 'モデル',
     key: 'API キー',
     keyKept: '保存済み · 空欄なら変更しません',

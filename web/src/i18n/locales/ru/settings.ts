@@ -69,6 +69,8 @@ export const settings = {
     add: 'Добавить модель',
     removeConfirm: 'Удалить {model}? Сохранённый ключ тоже будет удалён.',
     endpoint: 'Эндпоинт (совместимый с OpenAI Chat Completions / Gemini)',
+    concurrency: 'Одновременных запросов',
+    concurrencyHint: 'От 1 до {max}. Уменьшите, если эндпоинт отвечает HTTP 429.',
     model: 'Модель',
     key: 'API-ключ',
     keyKept: 'Сохранён · оставьте пустым, чтобы не менять',

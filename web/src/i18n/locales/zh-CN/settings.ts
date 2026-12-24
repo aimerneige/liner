@@ -67,6 +67,8 @@ export const settings = {
     add: '添加模型',
     removeConfirm: '移除 {model}？保存的密钥会一并删除。',
     endpoint: '接口地址（兼容 OpenAI Chat Completions / Gemini）',
+    concurrency: '同时请求数',
+    concurrencyHint: '1 到 {max}。接口返回 HTTP 429 时请调低。',
     model: '模型',
     key: 'API 密钥',
     keyKept: '已保存 · 留空则保持不变',

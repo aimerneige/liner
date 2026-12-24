@@ -23,6 +23,9 @@ export const batchLLMs = ({ llm, batch } = useLLMs.getState()): string[] => {
   return batch && ids.includes(batch) ? [batch] : ids
 }
 
+/** how many songs an LLM works on at once, like the server's own limit */
+export const llmConcurrency = (id: string) => useLLMs.getState().llm?.models.find((m) => m.id === id)?.concurrency ?? 1
+
 /** reads the LLMs again whenever a page that offers them opens */
 export function useLoadLLMs() {
   useEffect(() => {

@@ -39,10 +39,19 @@ type savedLLM struct {
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model"`
 	Key      string `json:"key"`
+	// 0 when saved by an earlier version: the default
+	Concurrency int `json:"concurrency,omitempty"`
+}
+
+func (m savedLLM) concurrency() int {
+	if m.Concurrency < 1 {
+		return llm.DefaultConcurrency
+	}
+	return min(m.Concurrency, llm.MaxConcurrency)
 }
 
 func (m savedLLM) config() llm.Config {
-	return llm.Config{Endpoint: m.Endpoint, Model: m.Model, Key: m.Key}
+	return llm.Config{Endpoint: m.Endpoint, Model: m.Model, Key: m.Key, Concurrency: m.concurrency()}
 }
 
 // savedLLMs are the LLMs saved in the settings.
@@ -57,7 +66,7 @@ func (s *Server) savedLLMs() []savedLLM {
 	if ep, ok := s.saved.get(setLLMEndpoint); ok {
 		model, _ := s.saved.get(setLLMModel)
 		key, _ := s.saved.get(setLLMKey)
-		list = append(list, savedLLM{oldLLM, ep, model, key})
+		list = append(list, savedLLM{ID: oldLLM, Endpoint: ep, Model: model, Key: key})
 	}
 	return list
 }
@@ -65,7 +74,7 @@ func (s *Server) savedLLMs() []savedLLM {
 // llms are the LLMs to choose from: the saved ones, then the environment's.
 func (s *Server) llms() []savedLLM {
 	list := s.savedLLMs()
-	env := savedLLM{envLLM, s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey}
+	env := savedLLM{envLLM, s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey, s.cfg.LLMConcurrency}
 	if env.config().Ready() {
 		list = append(list, env)
 	}
@@ -116,13 +125,15 @@ type llmModelView struct {
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model"`
 	Env      bool   `json:"env"` // from the environment
+	// how many requests it gets at once
+	Concurrency int `json:"concurrency"`
 }
 
 func (s *Server) llmView() llmView {
 	def := s.defaultLLM()
 	v := llmView{Ready: def.config().Ready(), Default: def.ID, Models: []llmModelView{}}
 	for _, m := range s.llms() {
-		v.Models = append(v.Models, llmModelView{ID: m.ID, Endpoint: m.Endpoint, Model: m.Model, Env: m.ID == envLLM})
+		v.Models = append(v.Models, llmModelView{ID: m.ID, Endpoint: m.Endpoint, Model: m.Model, Env: m.ID == envLLM, Concurrency: m.concurrency()})
 	}
 	return v
 }
@@ -145,6 +156,8 @@ func (s *Server) putLLM(c *gin.Context) {
 		Endpoint string `json:"endpoint"`
 		Model    string `json:"model"`
 		Key      string `json:"key"`
+		// without it the one saved stays
+		Concurrency int `json:"concurrency"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
 		bad(c, err.Error())
@@ -158,6 +171,10 @@ func (s *Server) putLLM(c *gin.Context) {
 	model, key := strings.TrimSpace(in.Model), strings.TrimSpace(in.Key)
 	if model == "" || len(model) > 200 || len(key) > 4096 {
 		bad(c, "a model name is required")
+		return
+	}
+	if in.Concurrency < 0 || in.Concurrency > llm.MaxConcurrency {
+		bad(c, "too many requests at once")
 		return
 	}
 	s.settingsMu.Lock()
@@ -187,14 +204,17 @@ func (s *Server) putLLM(c *gin.Context) {
 			bad(c, "too many LLMs")
 			return
 		}
-		m := savedLLM{ID: rand.Text(), Endpoint: endpoint, Model: model, Key: key}
+		m := savedLLM{ID: rand.Text(), Endpoint: endpoint, Model: model, Key: key, Concurrency: in.Concurrency}
 		list = append(list, m)
 		// the first one saved replaces the environment's
 		if len(list) == 1 {
 			def = m.ID
 		}
 	} else {
-		list[at] = savedLLM{list[at].ID, endpoint, model, key}
+		if in.Concurrency == 0 {
+			in.Concurrency = list[at].Concurrency
+		}
+		list[at] = savedLLM{list[at].ID, endpoint, model, key, in.Concurrency}
 	}
 	if s.saveLLMs(c, list, &def) {
 		c.JSON(200, s.settingsBody())

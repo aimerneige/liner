@@ -69,6 +69,8 @@ export const settings = {
     add: 'Aggiungi un modello',
     removeConfirm: 'Rimuovere {model}? Verrà eliminata anche la chiave salvata.',
     endpoint: 'Endpoint (compatibile con OpenAI Chat Completions / Gemini)',
+    concurrency: 'Richieste simultanee',
+    concurrencyHint: 'Da 1 a {max}. Riduci il valore se l’endpoint risponde HTTP 429.',
     model: 'Modello',
     key: 'Chiave API',
     keyKept: 'Salvata · lascia vuoto per mantenerla',

@@ -69,6 +69,8 @@ export const settings = {
     add: 'เพิ่มโมเดล',
     removeConfirm: 'ลบ {model} หรือไม่ คีย์ที่บันทึกไว้จะถูกลบด้วย',
     endpoint: 'ปลายทาง (รองรับ OpenAI Chat Completions / Gemini)',
+    concurrency: 'จำนวนคำขอพร้อมกัน',
+    concurrencyHint: '1 ถึง {max} ลดลงหากปลายทางตอบกลับ HTTP 429',
     model: 'โมเดล',
     key: 'คีย์ API',
     keyKept: 'บันทึกแล้ว · เว้นว่างไว้เพื่อใช้ค่าเดิม',

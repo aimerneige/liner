@@ -15,6 +15,9 @@ export const LLM_PRESETS = [
   { name: 'Gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models', models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'] },
 ]
 
+/** like the server's DefaultConcurrency and MaxConcurrency */
+const CONCURRENCY = { usual: 3, max: 20 }
+
 /** The LLMs that translate lyrics, one of them the default. Keys go to the server and never come back. */
 export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: ServerSettings) => void }) {
   const t = useT()
@@ -70,7 +73,7 @@ export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: Serve
                     onChange={() => void act('default', async () => saved(await api.setDefaultLLM(m.id)))} />
                   <span>
                     <strong>{m.env ? t('settings.llm.fromEnv', { model: m.model }) : m.model}</strong>
-                    <small>{llmHost(m)}</small>
+                    <small>{llmHost(m)} · {t('settings.llm.concurrency')} {m.concurrency}</small>
                   </span>
                   {m.id === llm.default && <span className="chip accent">{t('settings.llm.default')}</span>}
                 </label>
@@ -124,19 +127,22 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
   const [endpoint, setEndpoint] = useState(old?.endpoint ?? LLM_PRESETS[0].endpoint)
   const [model, setModel] = useState(old?.model ?? '')
   const [key, setKey] = useState('')
+  const [atOnce, setAtOnce] = useState(String(old?.concurrency ?? CONCURRENCY.usual))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const preset = LLM_PRESETS.find((p) => p.endpoint === endpoint.trim())
   // a saved key works for its own endpoint only
   const keepsKey = models.some((m) => m.endpoint === endpoint.trim())
-  const changed = !old || endpoint.trim() !== old.endpoint || model.trim() !== old.model || !!key.trim()
+  const changed = !old || endpoint.trim() !== old.endpoint || model.trim() !== old.model || !!key.trim() || Number(atOnce) !== old.concurrency
+  const concurrency = Number(atOnce)
+  const allowed = Number.isInteger(concurrency) && concurrency >= 1 && concurrency <= CONCURRENCY.max
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      const s = await api.saveLLM({ id: old?.id, endpoint: endpoint.trim(), model: model.trim(), key: key.trim() })
+      const s = await api.saveLLM({ id: old?.id, endpoint: endpoint.trim(), model: model.trim(), key: key.trim(), concurrency })
       toast(t('common.actions.saved'), 'success')
       onSaved(s)
     } catch (e) {
@@ -177,9 +183,15 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
             placeholder={keepsKey ? t('settings.llm.keyKept') : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
         </label>
       </div>
+      <label className="field">
+        {t('settings.llm.concurrency')}
+        <input className="input llm-at-once" type="number" min={1} max={CONCURRENCY.max} step={1} aria-invalid={!allowed}
+          value={atOnce} onChange={(e) => setAtOnce(e.target.value)} />
+        <small>{t('settings.llm.concurrencyHint', { max: CONCURRENCY.max })}</small>
+      </label>
       {error && <div className="set-error" role="alert">{error}</div>}
       <div className="set-inline">
-        <button className="btn primary" disabled={busy || !changed || !endpoint.trim() || !model.trim() || (!key.trim() && !keepsKey)}>
+        <button className="btn primary" disabled={busy || !changed || !allowed || !endpoint.trim() || !model.trim() || (!key.trim() && !keepsKey)}>
           {busy && <span className="spinner" />} {t('common.actions.save')}
         </button>
         {onCancel && (

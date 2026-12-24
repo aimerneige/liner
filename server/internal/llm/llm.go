@@ -23,6 +23,8 @@ type Config struct {
 	Endpoint string
 	Model    string
 	Key      string
+	// Concurrency is how many calls run at once; 0 is DefaultConcurrency.
+	Concurrency int
 }
 
 // Ready reports whether there is enough to make a call.
@@ -56,15 +58,51 @@ type Error struct{ Msg string }
 
 func (e *Error) Error() string { return e.Msg }
 
-// PerModel is how many calls to one model run at once. The web app hands out
-// as many songs to each (web/src/lyrics/spread.ts).
-const PerModel = 3
+// How many calls to one model run at once: unless set otherwise, and at most.
+const (
+	DefaultConcurrency = 3
+	MaxConcurrency     = 20
+)
 
-// Client calls the models, at most PerModel calls at once to each.
+// Client calls the models, to each at most its Concurrency at once.
 type Client struct {
-	http *http.Client
-	mu   sync.Mutex
-	sems map[[2]string]chan struct{} // by endpoint and model
+	http  *http.Client
+	mu    sync.Mutex
+	gates map[Config]*gate // by everything but Concurrency
+}
+
+// gate counts the calls to one model. The limit comes with each call, so a
+// change in the settings applies to the next call.
+type gate struct {
+	mu      sync.Mutex
+	running int
+	left    chan struct{} // closed when a call ends
+}
+
+func (g *gate) enter(ctx context.Context, limit int) error {
+	for {
+		g.mu.Lock()
+		if g.running < limit {
+			g.running++
+			g.mu.Unlock()
+			return nil
+		}
+		left := g.left
+		g.mu.Unlock()
+		select {
+		case <-left:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (g *gate) leave() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.running--
+	close(g.left)
+	g.left = make(chan struct{})
 }
 
 func New() *Client {
@@ -74,18 +112,20 @@ func New() *Client {
 			// the key must not follow a redirect to another host
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		sems: map[[2]string]chan struct{}{},
+		gates: map[Config]*gate{},
 	}
 }
 
-func (c *Client) sem(cfg Config) chan struct{} {
+func (c *Client) gate(cfg Config) *gate {
+	cfg.Concurrency = 0
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	id := [2]string{cfg.Endpoint, cfg.Model}
-	if c.sems[id] == nil {
-		c.sems[id] = make(chan struct{}, PerModel)
+	g := c.gates[cfg]
+	if g == nil {
+		g = &gate{left: make(chan struct{})}
+		c.gates[cfg] = g
 	}
-	return c.sems[id]
+	return g
 }
 
 // Prompt asks for the lines translated into language (a BCP 47 tag) and named
@@ -179,13 +219,15 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 	if !cfg.Ready() {
 		return "", ErrNotConfigured
 	}
-	sem := c.sem(cfg)
-	select {
-	case sem <- struct{}{}:
-		defer func() { <-sem }()
-	case <-ctx.Done():
-		return "", ctx.Err()
+	limit := cfg.Concurrency
+	if limit < 1 {
+		limit = DefaultConcurrency
 	}
+	g := c.gate(cfg)
+	if err := g.enter(ctx, limit); err != nil {
+		return "", err
+	}
+	defer g.leave()
 	endpoint, gemini := geminiURL(cfg.Endpoint, cfg.Model)
 	var payload any
 	if gemini {

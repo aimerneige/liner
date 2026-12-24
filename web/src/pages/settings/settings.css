@@ -411,6 +411,9 @@ ul.set-note {
   display: grid;
   gap: 12px;
 }
+.llm-at-once {
+  width: 110px;
+}
 .llm-form .btn[aria-pressed='true'] {
   border-color: var(--accent);
   color: var(--accent);

@@ -82,17 +82,18 @@ func TestEachModelHasItsOwnLimit(t *testing.T) {
 	defer srv.Close()
 	c := New()
 	var wg sync.WaitGroup
-	for _, m := range []string{"a", "b", "c"} {
-		for range PerModel + 1 {
+	limits := map[string]int{"a": 1, "b": 0, "c": 5} // b has the default
+	for m, n := range limits {
+		for range 6 {
 			wg.Go(func() {
-				if _, err := c.Chat(context.Background(), Config{srv.URL, m, "k"}, "hi"); err != nil {
+				if _, err := c.Chat(context.Background(), Config{Endpoint: srv.URL, Model: m, Key: "k", Concurrency: n}, "hi"); err != nil {
 					t.Error(err)
 				}
 			})
 		}
 	}
 	count := map[string]int{}
-	for range 3 * PerModel {
+	for range 1 + DefaultConcurrency + 5 {
 		select {
 		case m := <-asked:
 			count[m]++
@@ -105,7 +106,7 @@ func TestEachModelHasItsOwnLimit(t *testing.T) {
 		t.Error("one too many for", m)
 	case <-time.After(50 * time.Millisecond):
 	}
-	if count["a"] != PerModel || count["b"] != PerModel || count["c"] != PerModel {
+	if count["a"] != 1 || count["b"] != DefaultConcurrency || count["c"] != 5 {
 		t.Error(count)
 	}
 	close(release)

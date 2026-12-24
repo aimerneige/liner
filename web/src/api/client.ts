@@ -99,6 +99,8 @@ export interface LLMModel {
   model: string
   /** from the environment: cannot be changed here */
   env: boolean
+  /** how many requests it gets at once */
+  concurrency: number
 }
 
 /** a song's lyric status in the lyrics manager; no lyric text */
@@ -1047,7 +1049,7 @@ export const api = {
   fanartImages: (path: string, refetch?: Refetch) => request<FanartImage[]>('GET', '/fanart/' + path + q({ refetch })),
   importFanart: (path: string, owner: string, disc?: number) => request<Asset>('POST', '/fanart/' + path, { owner, disc }),
   /** adds one without an id; an empty key takes the one saved for the same endpoint */
-  saveLLM: (c: { id?: string; endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/llm', c),
+  saveLLM: (c: { id?: string; endpoint: string; model: string; key: string; concurrency: number }) => request<ServerSettings>('PUT', '/settings/llm', c),
   setDefaultLLM: (id: string) => request<ServerSettings>('PUT', '/settings/llm/default', { id }),
   removeLLM: (id: string) => request<ServerSettings>('DELETE', '/settings/llm/' + encodeURIComponent(id)),
   testLLM: (id: string) => request<{ ok: boolean; reply: string }>('POST', `/settings/llm/${encodeURIComponent(id)}/test`),

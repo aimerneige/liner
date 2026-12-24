@@ -71,6 +71,17 @@ func TestSeveralLLMs(t *testing.T) {
 	call(404, "PUT", "/settings/llm", `{"id":"env","endpoint":"`+srv.URL+`/a","model":"x"}`)
 	v = call(200, "PUT", "/settings/llm", `{"endpoint":"`+srv.URL+`/b","model":"three","key":"b-secret"}`)
 	three := v.Models[2].ID
+	// three requests at once unless set, and a change without it keeps it
+	body := `{"id":"` + two + `","endpoint":"` + srv.URL + `/a","model":"two"`
+	if v.Models[1].Concurrency != 3 {
+		t.Fatalf("%+v", v)
+	}
+	for _, more := range []string{`,"concurrency":7}`, `}`} {
+		if got := call(200, "PUT", "/settings/llm", body+more).Models[1].Concurrency; got != 7 {
+			t.Fatal(more, got)
+		}
+	}
+	call(400, "PUT", "/settings/llm", body+`,"concurrency":21}`)
 	if v.Default != "saved" || len(v.Models) != 4 {
 		t.Fatalf("%+v", v)
 	}

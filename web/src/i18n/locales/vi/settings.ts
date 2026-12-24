@@ -69,6 +69,8 @@ export const settings = {
     add: 'Thêm mô hình',
     removeConfirm: 'Xóa {model}? Khóa đã lưu cũng sẽ bị xóa.',
     endpoint: 'Địa chỉ API (tương thích OpenAI Chat Completions / Gemini)',
+    concurrency: 'Số yêu cầu cùng lúc',
+    concurrencyHint: 'Từ 1 đến {max}. Hãy giảm nếu địa chỉ trả về HTTP 429.',
     model: 'Mô hình',
     key: 'Khóa API',
     keyKept: 'Đã lưu · để trống để giữ nguyên',

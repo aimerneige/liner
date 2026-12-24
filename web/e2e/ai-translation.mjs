@@ -78,7 +78,10 @@ try {
   await llms.locator('button:has-text("添加模型")').click()
   await fill(endpoint, 'other-mode', '')
   await llms.locator('[aria-label="编辑 other-mode"]').click()
+  await form.locator('input[type=number]').fill('5')
+  await shot('settings-edit')
   await fill(endpoint, 'other-model', '')
+  await expect(model('other-model')).toContainText('同时请求数 5')
   await expect(model('gemini-fake').locator('input')).toBeChecked() // the first stays the default
   await model('fake-model').locator('input').click()
   await expect(model('fake-model').locator('.chip')).toHaveText('默认')

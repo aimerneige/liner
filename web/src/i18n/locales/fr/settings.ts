@@ -69,6 +69,8 @@ export const settings = {
     add: 'Ajouter un modèle',
     removeConfirm: 'Supprimer {model} ? Sa clé enregistrée sera aussi supprimée.',
     endpoint: 'Point d’accès (compatible OpenAI Chat Completions / Gemini)',
+    concurrency: 'Requêtes simultanées',
+    concurrencyHint: 'De 1 à {max}. Réduisez ce nombre si le point d’accès répond HTTP 429.',
     model: 'Modèle',
     key: 'Clé API',
     keyKept: 'Enregistrée · laisser vide pour la garder',

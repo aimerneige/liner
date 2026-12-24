@@ -10,8 +10,8 @@ import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
-import { batchLLMs, useLLMs, useLoadLLMs } from '../../lyrics/models'
-import { PER_MODEL, spread } from '../../lyrics/spread'
+import { batchLLMs, llmConcurrency, useLLMs, useLoadLLMs } from '../../lyrics/models'
+import { spread } from '../../lyrics/spread'
 import { romanizeSong, translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
 import { ModelSelect } from './ModelSelect'
@@ -86,8 +86,8 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
     let state: Job = { kind, done: 0, total: list.length, ok: 0, skipped: 0, failed: [], running: true }
     const update = (patch: Partial<Job>) => setJob((state = { ...state, ...patch }))
     update({})
-    const [workers, limit] = kind === 'match' ? [[''], 2] : [batchLLMs(), PER_MODEL]
-    await spread(list, workers, limit, {
+    const matching = kind === 'match'
+    await spread(list, matching ? [''] : batchLLMs(), matching ? () => 2 : llmConcurrency, {
       run: async (s, model) => update((await one(s, model)) === 'ok' ? { ok: state.ok + 1 } : { skipped: state.skipped + 1 }),
       settled: (s, e) => update({
         done: state.done + 1,

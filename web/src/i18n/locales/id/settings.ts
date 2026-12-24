@@ -69,6 +69,8 @@ export const settings = {
     add: 'Tambah model',
     removeConfirm: 'Hapus {model}? Kunci yang tersimpan juga akan dihapus.',
     endpoint: 'Endpoint (kompatibel dengan OpenAI Chat Completions / Gemini)',
+    concurrency: 'Permintaan bersamaan',
+    concurrencyHint: '1 sampai {max}. Turunkan jika endpoint menjawab HTTP 429.',
     model: 'Model',
     key: 'Kunci API',
     keyKept: 'Tersimpan · biarkan kosong untuk mempertahankan',

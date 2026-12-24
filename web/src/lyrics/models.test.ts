@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { batchLLMs, currentLLM, llmLabel, pickLLM, setLLMs, useLLMs } from './models'
 
-const a = { id: 'a', endpoint: 'https://one.example/v1', model: 'm', env: false }
-const b = { id: 'b', endpoint: 'https://two.example/v1', model: 'm', env: false }
-const c = { id: 'c', endpoint: 'https://two.example/v1', model: 'n', env: true }
+const a = { id: 'a', endpoint: 'https://one.example/v1', model: 'm', env: false, concurrency: 3 }
+const b = { id: 'b', endpoint: 'https://two.example/v1', model: 'm', env: false, concurrency: 3 }
+const c = { id: 'c', endpoint: 'https://two.example/v1', model: 'n', env: true, concurrency: 3 }
 
 describe('choosing an LLM', () => {
   beforeEach(() => useLLMs.setState({ llm: undefined, picked: undefined, batch: undefined }))
