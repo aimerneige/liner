@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/config"
+	"liner/internal/lyrics"
 	"liner/internal/store"
 	"liner/internal/subsonic"
 )
@@ -26,11 +27,15 @@ import (
 // web/src/pages/settings/ServerSection.tsx.
 const (
 	setNetEase      = "netease"
+	setAutoLyrics   = "autoLyrics"
 	setArtistImages = "artistImages"
 	setAlbumCovers  = "albumCovers"
 	setReleases     = "musicbrainz"
 	setVGMdb        = "vgmdb"
 	setScanArchive  = "scanArchive"
+
+	// The lyric source whose matches go first; not saved when only the score counts.
+	setLyricsFirst = "lyricsFirst"
 
 	// The Navidrome connection is saved as a whole, see putNavidrome.
 	setNavidromeURL   = "navidromeUrl"
@@ -51,6 +56,10 @@ var switches = []switchDef{
 		key:   setNetEase,
 		def:   func(c config.Config) bool { return c.EnableNetEase },
 		apply: func(s *Server, on bool) { s.lyrics.SetNetEase(on) },
+	},
+	{
+		key: setAutoLyrics,
+		def: func(c config.Config) bool { return c.EnableAutoLyrics },
 	},
 	{
 		key: setArtistImages,
@@ -125,6 +134,7 @@ func (s *Server) loadSettings() {
 			d.apply(s, s.settingOn(d.key))
 		}
 	}
+	s.lyrics.Prefer(s.lyricsFirst())
 	s.applyNavidrome()
 }
 
@@ -183,7 +193,7 @@ func (s *Server) settingsBody() gin.H {
 	out := gin.H{"navidrome": navidromeView{
 		URL: cr.Base, Username: cr.User, Saved: savedURL || savedUser,
 		DefaultURL: s.cfg.NavidromeURL, DefaultUsername: s.cfg.NavidromeUser,
-	}, "fanart": s.fanartView(), "llm": s.llmView()}
+	}, "fanart": s.fanartView(), "llm": s.llmView(), "lyricsFirst": s.lyricsFirst()}
 	for _, d := range switches {
 		_, saved := s.saved.get(d.key)
 		out[d.key] = switchView{Value: s.settingOn(d.key), Default: d.def(s.cfg), Saved: saved}
@@ -229,6 +239,33 @@ func (s *Server) putSwitch(c *gin.Context) {
 	if d.apply != nil {
 		d.apply(s, s.settingOn(d.key))
 	}
+	c.JSON(200, s.settingsBody())
+}
+
+func (s *Server) lyricsFirst() string {
+	v, _ := s.saved.get(setLyricsFirst)
+	return v
+}
+
+// putLyricsFirst chooses the lyric source to prefer; "" goes by score alone.
+func (s *Server) putLyricsFirst(c *gin.Context) {
+	var body struct {
+		Source string `json:"source"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || !lyrics.ValidSource(body.Source) {
+		bad(c, "unknown lyric source")
+		return
+	}
+	var v *string
+	if body.Source != "" {
+		v = &body.Source
+	}
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	if !s.saveSettings(c, map[string]*string{setLyricsFirst: v}) {
+		return
+	}
+	s.lyrics.Prefer(body.Source)
 	c.JSON(200, s.settingsBody())
 }
 

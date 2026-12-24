@@ -315,6 +315,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_SESSION_DAYS` | `30` | 登录有效天数，从登录时算起 |
 | `LINER_MAX_UPLOAD_MB` | `64` | 单张图片上限（前端会先把超过 2400px 的图缩小） |
 | `LINER_NETEASE` | `true` | 启用网易云歌词 / 翻译 / 罗马音 ※ |
+| `LINER_AUTO_LYRICS` | `true` | 播放页显示歌词时，为正在播放、没有歌词的歌在线查找并保存（会把歌名、艺术家名和专辑名发给歌词来源） ※ |
 | `LINER_LLM_URL` · `LINER_LLM_MODEL` · `LINER_LLM_KEY` | | AI 歌词翻译用的模型（兼容 OpenAI Chat Completions，或 Gemini 官方 API）※ |
 | `LINER_LLM_CONCURRENCY` | `3` | 上述模型的同时请求数（1–20） |
 | `LINER_ARTIST_IMAGES` | `true` | 允许管理员从 Deezer 公开接口获取艺术家照片（会把艺术家名发给 Deezer） ※ |
@@ -398,6 +399,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
   - **在线搜索**：搜索 LRCLIB 和网易云并替换歌词。在播放页搜索可以先在舞台上预览。
 
 手动搜索和自动匹配共用同一套歌词结果。网易云返回的普通歌词没有有效时间戳时，按纯文本显示和评分。若有可用的逐字 YRC，仍优先采用逐字版本。
+
+「设置 → 服务器 → 歌词来源优先级」决定两者的顺序。默认按匹配度排列。选定一个来源后，它的可靠结果（75 分以上，与自动匹配的门槛相同）排在其他来源前面，没有可靠结果时仍用其他来源；带时间轴的歌词始终排在纯文本前面。更改后不会替换已保存的歌词。
+
+播放页显示歌词时，如果正在播放的歌既没有保存的歌词，文件里也没有，就自动查找一次并保存可靠的结果。只处理当前这首歌，需要编辑权限；标记为伴奏或纯音乐的歌、绑定为伴奏的歌不查找。删除歌词后，在重新打开网页之前不会再次自动查找这首歌；要长期避免，请把它标记为纯音乐，或在设置中关闭「自动补充歌词」。
 
 启用网易云后，Liner 会尝试为 LRCLIB 的同步歌词补上同一录音的人工翻译和罗马音。服务端先核对歌名、歌手、版本标记和时长，再用相同歌词行的时间差中位数校准两份时间轴。校准后只在前后 2.5 秒内匹配相似度至少为 0.55 的行。至少匹配两行且覆盖一半以上的有效原词行才采用。未匹配的行留空。保存时保留 LRCLIB 的原词和逐字时间，附上网易云歌曲 ID 和可用署名。升级不会自动修改已保存的歌词。
 
@@ -488,7 +493,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST / DELETE | `/api/settings/library/links` · `/api/settings/library/links/:group` | 管理员 | `{"kind","from","to","replace"}` 手动关联；撤销一组关联 |
 | PUT · PUT | `/api/settings/llm` · `/api/settings/llm/default` | 管理员 | 添加或修改 AI 翻译模型（带 `id` 为修改，密钥只写不读）；选择默认模型 |
 | DELETE · POST | `/api/settings/llm/:id` · `/api/settings/llm/:id/test` | 管理员 | 移除模型；测试调用 |
-| PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`artistImages`；`value: null` 恢复默认 |
+| PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`autoLyrics`、`artistImages` 等；`value: null` 恢复默认 |
+| PUT | `/api/settings/lyrics-first` | 管理员 | 优先的歌词来源：`{"source": "netease"}`、`"lrclib"`，空字符串为按匹配度 |
 | GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |
 
 ## 目录

@@ -110,6 +110,97 @@ func TestSearchAndAutoAlbumAnnotations(t *testing.T) {
 	auto("/songs/karaoke/auto?overwrite=true", "skipped")
 }
 
+func TestFillMissingLyrics(t *testing.T) {
+	s, r := testServer(t)
+	s.lyrics.SetNetEase(true)
+	r.POST("/songs/:id/auto", s.autoLyrics)
+	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		switch {
+		case r.URL.Path == "/rest/getSong":
+			io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"`+id+`","title":"Song","artist":"Artist","duration":180}}}`)
+		case id == "embedded":
+			io.WriteString(w, `{"subsonic-response":{"status":"ok","lyricsList":{"structuredLyrics":[{"synced":true,"line":[{"start":1000,"value":"in the file"}]}]}}}`)
+		case id == "unknown":
+			w.WriteHeader(500)
+		default:
+			io.WriteString(w, `{"subsonic-response":{"status":"ok","lyricsList":{}}}`)
+		}
+	}))
+	defer nd.Close()
+	s.sub = subsonic.New(nd.URL, 0)
+	transport := http.DefaultTransport
+	defer func() { http.DefaultTransport = transport }()
+	var during func()
+	http.DefaultTransport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var data string
+		switch req.URL.Path {
+		case "/api/search":
+			data = `[{"id":12,"trackName":"Song","artistName":"Artist","duration":180,"syncedLyrics":"[00:01.00]<00:01.00>one\n[00:04.00]two"}]`
+			if during != nil {
+				during()
+			}
+		case "/api/cloudsearch/pc":
+			data = `{"result":{"songs":[{"id":34,"name":"Song","dt":180000,"ar":[{"name":"Artist"}]}]}}`
+		case "/api/song/lyric":
+			data = `{"lrc":{"lyric":"[00:06.00]one\n[00:09.00]two"}}`
+		default:
+			return transport.RoundTrip(req)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
+	})
+	fill := func(id string, code int, want string) {
+		t.Helper()
+		if w := do(r, "POST", "/songs/"+id+"/auto?missing=true", ""); w.Code != code || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%s: %d %s, want %s", id, w.Code, w.Body, want)
+		}
+	}
+	// someone saves lyrics while the sources are being asked
+	during = func() {
+		if _, err := s.saveLyric("raced", "ann", lyricsInput{Content: "by hand"}); err != nil {
+			t.Error(err)
+		}
+	}
+	fill("raced", 200, `"status":"exists"`)
+	if v, err := s.storedLyrics("raced"); err != nil || v.Content != "by hand" {
+		t.Errorf("replaced by %+v, %v", v, err)
+	}
+	during = nil
+	fill("score", 200, `"source":"lrclib"`)
+	s.lyrics.Prefer("netease") // also for what was found before
+	fill("first", 200, `"source":"netease"`)
+	fill("first", 200, `"status":"exists"`)
+	fill("embedded", 200, `"status":"exists"`)
+	s.db.Create(&store.SongAccompaniment{SongID: "vocal", AccompanimentSongID: "bound"})
+	fill("bound", 200, `"status":"skipped"`)
+	if w := do(r, "POST", "/songs/unknown/auto?missing=true", ""); w.Code < 400 {
+		t.Errorf("lyrics in the file unknown: %d %s", w.Code, w.Body)
+	}
+	for _, id := range []string{"embedded", "bound", "unknown"} {
+		if _, err := s.storedLyrics(id); err == nil {
+			t.Errorf("%s: saved", id)
+		}
+	}
+}
+
+func TestLyricsFirstSetting(t *testing.T) {
+	db := openTestDB(t)
+	_, _, root := newLiner(t, db, config.Config{EnableNetEase: true})
+	if m := root.want(200, "GET", "/api/settings", nil); m["lyricsFirst"] != "" {
+		t.Errorf("default: %v", m["lyricsFirst"])
+	}
+	root.want(400, "PUT", "/api/settings/lyrics-first", gin.H{"source": "elsewhere"})
+	if m := root.want(200, "PUT", "/api/settings/lyrics-first", gin.H{"source": "netease"}); m["lyricsFirst"] != "netease" {
+		t.Errorf("saved: %v", m["lyricsFirst"])
+	}
+	if m, err := store.Settings(db); err != nil || m[setLyricsFirst] != "netease" {
+		t.Errorf("stored: %v, %v", m, err)
+	}
+	if m := root.want(200, "PUT", "/api/settings/lyrics-first", gin.H{"source": ""}); m["lyricsFirst"] != "" {
+		t.Errorf("reset: %v", m["lyricsFirst"])
+	}
+}
+
 func TestAutoLyricsUsesNativeTitle(t *testing.T) {
 	s, r := testServer(t)
 	s.lyrics.SetNetEase(false)

@@ -79,6 +79,7 @@ export const player = {
     lyricsError: '歌词加载失败',
     instrumental: '纯音乐，请欣赏',
     noLyricsSearch: '暂无歌词 · 搜索歌词',
+    lookingUpLyrics: '正在查找歌词…',
     shortcutsTitle: '快捷键 (H)',
     tapSyncToast: '敲击对齐第 {line} 行 · 偏移 {offset}s',
   },

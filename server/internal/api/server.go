@@ -268,6 +268,7 @@ func (s *Server) Router() *gin.Engine {
 	adm.DELETE("/settings/library/links/:group", s.deleteLibraryLink)
 	adm.POST("/settings/library/dismissed", s.dismissLibraryData)
 	adm.PUT("/settings/switch/:key", s.putSwitch)
+	adm.PUT("/settings/lyrics-first", s.putLyricsFirst)
 	adm.POST("/settings/scan-archive", s.archiveLibrary)
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.PUT("/settings/llm/default", s.putDefaultLLM)

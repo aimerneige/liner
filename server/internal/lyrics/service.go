@@ -14,6 +14,7 @@ type Service struct {
 
 	mu        sync.Mutex
 	providers []Provider // replaced, never modified
+	first     string     // see Prefer
 	cache     map[string]cacheEntry
 }
 
@@ -39,6 +40,17 @@ func (s *Service) SetNetEase(on bool) {
 	s.providers, s.cache = ps, map[string]cacheEntry{}
 }
 
+// ValidSource reports whether name is a source Prefer knows; "" is none.
+func ValidSource(name string) bool { return name == "" || name == "lrclib" || name == "netease" }
+
+// Prefer puts the reliable matches of one source before those of the others.
+// With "" only the score counts.
+func (s *Service) Prefer(source string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.first = source
+}
+
 type SearchResult struct {
 	Candidates []Candidate       `json:"candidates"`
 	Errors     map[string]string `json:"errors,omitempty"`
@@ -51,11 +63,11 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 	key := fmt.Sprintf("%s\x00%s\x00%s", strings.ToLower(q.Title), strings.ToLower(q.Artist), strings.ToLower(q.Album))
 
 	s.mu.Lock()
-	providers := s.providers
+	providers, first := s.providers, s.first
 	if e, ok := s.cache[key]; ok && time.Since(e.at) < s.ttl {
 		s.mu.Unlock()
 		// Re-rank: duration may differ between callers.
-		return SearchResult{Candidates: Rank(append([]Candidate(nil), e.res...), q)}
+		return SearchResult{Candidates: prefer(Rank(append([]Candidate(nil), e.res...), q), first)}
 	}
 	s.mu.Unlock()
 
@@ -97,7 +109,7 @@ func (s *Service) Search(ctx context.Context, q Query) SearchResult {
 		}
 		s.mu.Unlock()
 	}
-	out.Candidates = Rank(all, q)
+	out.Candidates = prefer(Rank(all, q), first)
 	if out.Candidates == nil {
 		out.Candidates = []Candidate{}
 	}

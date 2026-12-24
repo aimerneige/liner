@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Échec du chargement des paroles',
     instrumental: 'Instrumental',
     noLyricsSearch: 'Pas de paroles · Rechercher',
+    lookingUpLyrics: 'Recherche des paroles…',
     shortcutsTitle: 'Raccourcis (H)',
     tapSyncToast: 'Synchronisé par tapotement sur la ligne {line} · décalage {offset} s',
   },

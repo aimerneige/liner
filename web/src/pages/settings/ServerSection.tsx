@@ -1,23 +1,24 @@
 import { HardDriveDownload, Square } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { api, ApiError, type LinkPreview, type NavidromeConnection, type ScanArchiveJob, type ServerSettings } from '../../api/client'
+import { api, ApiError, type LinkPreview, type LyricsSource, type NavidromeConnection, type ScanArchiveJob, type ServerSettings } from '../../api/client'
 import { serverErrorMessage, useT } from '../../i18n'
 import { isDesktop } from '../../lib/desktop'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { toast, useUI } from '../../store/ui'
+import { Select } from '../../components/Select'
 import { LLMForm } from './LLMForm'
 import { PreviewTable } from './PreviewTable'
 import { WebFontsGroup } from './WebFontsGroup'
 import { Group, Row, Switch } from './parts'
 
-type BoolKey = 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive'
+type BoolKey = 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive'
 
 export function ServerSection() {
   const t = useT()
   const [settings, setSettings] = useState<ServerSettings>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<BoolKey | null>(null)
+  const [busy, setBusy] = useState<BoolKey | 'lyricsFirst' | null>(null)
 
   useEffect(() => {
     api.settings().then(setSettings, (e) => setError((e as Error).message))
@@ -31,6 +32,16 @@ export function ServerSection() {
     try {
       setSettings(await api.saveSwitch(key, value))
       void useUI.getState().refreshMe()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const saveLyricsFirst = async (source: LyricsSource | '') => {
+    setBusy('lyricsFirst')
+    try {
+      setSettings(await api.saveLyricsFirst(source))
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -67,6 +78,23 @@ export function ServerSection() {
       )}
       <Group title={t('settings.server.online')}>
         {toggle('netease', t('settings.server.netease'), t('settings.server.neteaseHint'))}
+        {settings.netease.value && (
+          <Row label={t('settings.server.lyricsFirst')} hint={t('settings.server.lyricsFirstHint')}>
+            <Select
+              className="select"
+              aria-label={t('settings.server.lyricsFirst')}
+              value={settings.lyricsFirst}
+              disabled={!!busy}
+              onChange={(v) => void saveLyricsFirst(v)}
+              options={[
+                { value: '', label: t('settings.server.lyricsFirstScore') },
+                { value: 'netease', label: t('settings.server.lyricsFirstOne', { source: t('lyrics.panel.providerNetease') }) },
+                { value: 'lrclib', label: t('settings.server.lyricsFirstOne', { source: 'LRCLIB' }) },
+              ]}
+            />
+          </Row>
+        )}
+        {toggle('autoLyrics', t('settings.server.autoLyrics'), t('settings.server.autoLyricsHint'))}
         {toggle('artistImages', t('settings.server.artistImages'), t('settings.server.artistImagesHint'))}
         {toggle('albumCovers', t('settings.server.albumCovers'), t('settings.server.albumCoversHint'))}
         {toggle('musicbrainz', 'MusicBrainz', t('settings.server.musicbrainzHint'))}

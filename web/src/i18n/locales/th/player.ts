@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'โหลดเนื้อเพลงไม่สำเร็จ',
     instrumental: 'ดนตรีบรรเลง',
     noLyricsSearch: 'ไม่มีเนื้อเพลง · ค้นหา',
+    lookingUpLyrics: 'กำลังค้นหาเนื้อเพลง…',
     shortcutsTitle: 'ปุ่มลัด (H)',
     tapSyncToast: 'ซิงก์ด้วยการแตะที่บรรทัด {line} · เลื่อน {offset} วินาที',
   },

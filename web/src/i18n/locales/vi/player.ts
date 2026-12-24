@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Không thể tải lời bài hát',
     instrumental: 'Nhạc không lời',
     noLyricsSearch: 'Chưa có lời bài hát · Tìm kiếm',
+    lookingUpLyrics: 'Đang tìm lời bài hát…',
     shortcutsTitle: 'Phím tắt (H)',
     tapSyncToast: 'Đã gõ nhịp khớp dòng {line} · độ lệch {offset}s',
   },

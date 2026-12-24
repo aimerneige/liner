@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Falha ao carregar a letra',
     instrumental: 'Instrumental',
     noLyricsSearch: 'Sem letra · Buscar',
+    lookingUpLyrics: 'Buscando letra…',
     shortcutsTitle: 'Atalhos (H)',
     tapSyncToast: 'Sincronizado por toque na linha {line} · deslocamento {offset}s',
   },

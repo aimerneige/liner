@@ -72,7 +72,7 @@ func TestUnreadableValuesFallBack(t *testing.T) {
 	t.Setenv("LINER_ALBUM_COVERS", "No")
 	t.Setenv("LINER_WEB_DIR", "  ")
 	c := Load()
-	if c.MaxUploadMB != 64 || !c.EnableNetEase || c.EnableCoverLookup || c.WebDir == "" {
+	if c.MaxUploadMB != 64 || !c.EnableNetEase || !c.EnableAutoLyrics || c.EnableCoverLookup || c.WebDir == "" {
 		t.Errorf("%+v", c)
 	}
 }

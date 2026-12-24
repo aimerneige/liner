@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Gagal memuat lirik',
     instrumental: 'Instrumental',
     noLyricsSearch: 'Tanpa lirik · Cari',
+    lookingUpLyrics: 'Mencari lirik…',
     shortcutsTitle: 'Pintasan (H)',
     tapSyncToast: 'Disinkronkan dengan ketukan ke baris {line} · offset {offset} dtk',
   },

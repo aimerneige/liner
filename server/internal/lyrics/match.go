@@ -120,3 +120,31 @@ func Rank(cs []Candidate, q Query) []Candidate {
 	sort.SliceStable(cs, func(i, j int) bool { return cs[i].Score > cs[j].Score })
 	return cs
 }
+
+// Reliable is the score from which a candidate can be taken for the song
+// without a human picking it: title, artist and duration must all match well.
+const Reliable = 75
+
+// prefer moves the reliable candidates of one source to the front of a ranked
+// list. Lyrics without times never go before reliable ones with times,
+// whatever their source.
+func prefer(cs []Candidate, source string) []Candidate {
+	if source == "" {
+		return cs
+	}
+	class := func(c Candidate) int {
+		switch {
+		case c.Score < Reliable || (c.Synced == "" && c.Plain == "" && !c.Instrumental):
+			return 4
+		case c.Synced != "" && c.Provider == source:
+			return 0
+		case c.Synced != "":
+			return 1
+		case c.Provider == source:
+			return 2
+		}
+		return 3
+	}
+	sort.SliceStable(cs, func(i, j int) bool { return class(cs[i]) < class(cs[j]) })
+	return cs
+}

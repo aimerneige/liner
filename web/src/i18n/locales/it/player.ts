@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Impossibile caricare il testo',
     instrumental: 'Strumentale',
     noLyricsSearch: 'Nessun testo · Cerca',
+    lookingUpLyrics: 'Ricerca del testo…',
     shortcutsTitle: 'Scorciatoie (H)',
     tapSyncToast: 'Sincronizzato col tocco sulla riga {line} · scarto {offset} s',
   },

@@ -54,6 +54,8 @@ type Config struct {
 	MaxUploadMB   int64
 	WebDir        string
 	EnableNetEase bool
+	// EnableAutoLyrics lets Now Playing look for the lyrics of a song without any.
+	EnableAutoLyrics bool
 	// Look artist pictures up in Deezer's public catalogue (sends artist names to Deezer).
 	EnableArtistLookup bool
 	// Look album covers up at Deezer and iTunes (sends album and artist names there).
@@ -99,6 +101,7 @@ func Load() Config {
 		MaxUploadMB:          int64(envInt("LINER_MAX_UPLOAD_MB", 64)),
 		WebDir:               env("LINER_WEB_DIR", "../web/dist"),
 		EnableNetEase:        envBool("LINER_NETEASE", true),
+		EnableAutoLyrics:     envBool("LINER_AUTO_LYRICS", true),
 		EnableArtistLookup:   envBool("LINER_ARTIST_IMAGES", true),
 		EnableCoverLookup:    envBool("LINER_ALBUM_COVERS", true),
 		FanartProject:        env("LINER_FANART_API_KEY", ""),

@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Songtext konnte nicht geladen werden',
     instrumental: 'Instrumental',
     noLyricsSearch: 'Kein Songtext · Suchen',
+    lookingUpLyrics: 'Songtext wird gesucht…',
     shortcutsTitle: 'Tastenkürzel (H)',
     tapSyncToast: 'Per Antippen mit Zeile {line} synchronisiert · Versatz {offset} s',
   },

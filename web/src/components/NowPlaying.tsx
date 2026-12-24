@@ -19,6 +19,7 @@ import { HelpPanel, SettingsPanel, StylePanel } from '../lumina/components/Panel
 import { IHelp } from '../lumina/components/Icons'
 import { STYLES, styleById, prefetchStyles } from '../lumina/styles/registry'
 import { tapSync } from '../lyrics/load'
+import { useAutoLyrics } from '../lyrics/auto'
 import { useTranslating } from '../lyrics/translate'
 import { usePlayer } from '../store/player'
 import { ownersKey, usePhotos } from '../store/photos'
@@ -83,6 +84,7 @@ export function NowPlaying() {
     setCoverView(cover)
     localStorage.setItem('liner.mobileView', cover ? 'cover' : 'lyrics')
   }
+  const lookingUp = useAutoLyrics(!(mobile && coverView) && panel !== 'lyrics')
   useWakeLock(playing)
   const [idle, setIdle] = useState(false)
   const idleTimer = useRef(0)
@@ -403,7 +405,7 @@ export function NowPlaying() {
             {!bookletOpen && !kind && status === 'none' && payload?.instrumental && <span className="np-badge">{t('player.nowPlaying.instrumental')}</span>}
             {!bookletOpen && !kind && !vocalLink && status === 'none' && !payload?.instrumental && canEdit && song && (
               <button className="np-badge action" onClick={() => set({ panel: 'lyrics' })}>
-                {t('player.nowPlaying.noLyricsSearch')}
+                {t(lookingUp ? 'player.nowPlaying.lookingUpLyrics' : 'player.nowPlaying.noLyricsSearch')}
               </button>
             )}
           </div>}

@@ -10,6 +10,8 @@ export interface Me {
   canEdit: boolean
   fanart?: boolean
   netease: boolean
+  /** Now Playing looks for the lyrics of a song without any */
+  autoLyrics?: boolean
   /** editors may keep Cover Art Archive scans on the server */
   scanArchive?: boolean
   /** a Navidrome account is configured; without one there is no library */
@@ -100,10 +102,15 @@ export interface NavidromeConnection {
   defaultUsername: string
 }
 
+export type LyricsSource = 'lrclib' | 'netease'
+
 export interface ServerSettings {
   fanart: { saved: boolean; project: boolean; personal: boolean }
   navidrome: NavidromeConnection
   netease: ServerSwitch
+  autoLyrics: ServerSwitch
+  /** the lyric source whose reliable matches go first; '' = by score alone */
+  lyricsFirst: LyricsSource | ''
   artistImages: ServerSwitch
   albumCovers: ServerSwitch
   musicbrainz: ServerSwitch
@@ -785,7 +792,7 @@ export interface AccompanimentPayload {
 
 export interface LyricsCandidate {
   key: string
-  provider: 'lrclib' | 'netease'
+  provider: LyricsSource
   id: string
   title: string
   artist: string
@@ -1083,8 +1090,9 @@ export const api = {
   setDefaultLLM: (id: string) => request<ServerSettings>('PUT', '/settings/llm/default', { id }),
   removeLLM: (id: string) => request<ServerSettings>('DELETE', '/settings/llm/' + encodeURIComponent(id)),
   testLLM: (id: string) => request<{ ok: boolean; reply: string }>('POST', `/settings/llm/${encodeURIComponent(id)}/test`),
-  saveSwitch: (key: 'netease' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
+  saveLyricsFirst: (source: LyricsSource | '') => request<ServerSettings>('PUT', '/settings/lyrics-first', { source }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>
     request<ServerSettings>('PUT', '/settings/navidrome', c),
   /** what connecting there would mean for Liner's data; changes nothing */
@@ -1200,6 +1208,9 @@ export const api = {
       'POST',
       `/songs/${encodeURIComponent(songId)}/lyrics/auto` + q({ overwrite }),
     ),
+  /** the same, unless the song has lyrics of any kind, also in its file */
+  fillLyrics: (songId: string) =>
+    request<{ result: AutoResult; lyrics?: LyricsPayload }>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/auto?missing=true`),
   autoAlbumLyrics: (albumId: string, overwrite = false) =>
     request<{ results: AutoResult[] }>('POST', `/albums/${encodeURIComponent(albumId)}/lyrics/auto` + q({ overwrite })),
 

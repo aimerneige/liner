@@ -147,13 +147,22 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 	if v, err := s.storedLyrics(id); err == nil {
 		return v
 	}
+	v, _ := s.embeddedLyrics(work(c), id)
+	return v
+}
+
+// embeddedLyrics are those Navidrome knows about (embedded tags / .lrc sidecars).
+func (s *Server) embeddedLyrics(ctx context.Context, id string) (LyricsView, error) {
 	if s.sub == nil {
-		return LyricsView{Found: false}
+		return LyricsView{Found: false}, nil
 	}
-	// Fall back to lyrics Navidrome knows about (embedded tags / .lrc sidecars).
-	ctx, cancel := context.WithTimeout(work(c), 8*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	if list, err := s.sub.LyricsBySongID(ctx, s.creds(), id); err == nil && len(list) > 0 {
+	list, err := s.sub.LyricsBySongID(ctx, s.creds(), id)
+	if err != nil {
+		return LyricsView{Found: false}, err
+	}
+	if len(list) > 0 {
 		best := list[0]
 		for _, sl := range list {
 			if sl.Synced && !best.Synced {
@@ -166,10 +175,10 @@ func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
 			if best.Synced {
 				format = "lrc"
 			}
-			return LyricsView{Found: true, Source: "navidrome", Format: format, Content: content, OffsetMs: best.Offset}
+			return LyricsView{Found: true, Source: "navidrome", Format: format, Content: content, OffsetMs: best.Offset}, nil
 		}
 	}
-	return LyricsView{Found: false}
+	return LyricsView{Found: false}, nil
 }
 
 type translationInput struct {
@@ -252,6 +261,14 @@ func (in lyricsInput) size() int {
 // saveLyric replaces the song's lyric and all of its translations. A
 // translation saved again as it was keeps who last changed it and when.
 func (s *Server) saveLyric(songID, user string, in lyricsInput) (LyricsView, error) {
+	return s.writeLyric(songID, user, in, true)
+}
+
+var errLyricExists = errors.New("the song already has lyrics")
+
+// writeLyric fails with errLyricExists rather than replace a saved lyric,
+// unless overwrite is set.
+func (s *Server) writeLyric(songID, user string, in lyricsInput, overwrite bool) (LyricsView, error) {
 	in.Content = strings.TrimSpace(in.Content)
 	translations, err := in.translations()
 	if err != nil {
@@ -269,8 +286,12 @@ func (s *Server) saveLyric(songID, user string, in lyricsInput) (LyricsView, err
 		Credits: in.Credits, Instrumental: in.Instrumental, UpdatedBy: user,
 	}
 	err = s.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&l).Error; err != nil {
-			return err
+		res := tx.Clauses(clause.OnConflict{UpdateAll: overwrite, DoNothing: !overwrite}).Create(&l)
+		if res.Error != nil {
+			return res.Error
+		}
+		if !overwrite && res.RowsAffected == 0 {
+			return errLyricExists
 		}
 		var old []store.LyricTranslation
 		if err := tx.Where("song_id = ?", songID).Find(&old).Error; err != nil {
@@ -512,10 +533,6 @@ func (s *Server) searchLyrics(c *gin.Context) {
 	c.JSON(200, s.lyrics.Search(work(c), q))
 }
 
-// minAutoScore is the ranking score a candidate needs to be saved without a
-// human picking it (title, artist and duration must all match well).
-const minAutoScore = 75
-
 func candidateInput(cand lyrics.Candidate) lyricsInput {
 	content, format := cand.Synced, ""
 	if content == "" {
@@ -559,13 +576,18 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 			errs[k] = v
 		}
 		for _, cand := range res.Candidates {
-			if cand.Score < minAutoScore {
+			if cand.Score < lyrics.Reliable {
 				break
 			}
 			if cand.Synced == "" && cand.Plain == "" && !cand.Instrumental {
 				continue
 			}
-			if _, err := s.saveLyric(so.ID, user, candidateInput(cand)); err != nil {
+			_, err := s.writeLyric(so.ID, user, candidateInput(cand), overwrite)
+			if errors.Is(err, errLyricExists) { // saved by someone during the search
+				r.Status = "exists"
+				return r
+			}
+			if err != nil {
 				log.Printf("save lyrics of song %s: %v", so.ID, err)
 				r.Status, r.Error = "error", "the lyrics could not be saved"
 				return r
@@ -584,7 +606,25 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 	return r
 }
 
+// autoLyrics finds and saves one song's lyrics. With missing=true, which Now
+// Playing asks for by itself, only if the song shows none at all: lyrics in
+// the file count, and so does being bound to a song as its accompaniment.
 func (s *Server) autoLyrics(c *gin.Context) {
+	if c.Query("missing") == "true" {
+		id, status := c.Param("id"), ""
+		if _, bound := s.vocalLink(id); bound {
+			status = "skipped"
+		} else if v, err := s.embeddedLyrics(work(c), id); err != nil {
+			fail(c, err) // it may have lyrics
+			return
+		} else if v.Found {
+			status = "exists"
+		}
+		if status != "" {
+			c.JSON(200, gin.H{"result": autoResult{SongID: id, Status: status}})
+			return
+		}
+	}
 	so, err := s.sub.Song(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)

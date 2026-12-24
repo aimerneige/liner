@@ -81,6 +81,7 @@ export const player = {
     lyricsError: '歌詞載入失敗',
     instrumental: '純音樂，請欣賞',
     noLyricsSearch: '暫無歌詞 · 搜尋歌詞',
+    lookingUpLyrics: '正在尋找歌詞…',
     shortcutsTitle: '快速鍵 (H)',
     tapSyncToast: '敲擊對齊第 {line} 行 · 偏移 {offset}s',
   },

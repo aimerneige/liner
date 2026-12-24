@@ -2,6 +2,7 @@ import { Check, FileUp, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { api, type LyricsPayload, type Song } from '../api/client'
 import { useI18n } from '../i18n'
+import { keepWithoutLyrics } from '../lyrics/auto'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, translationOptions, UNKNOWN_LANG } from '../lyrics/langs'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -102,6 +103,7 @@ export function LyricsTextEditor({
     if (!(await confirmDialog(t('lyrics.panel.deleteConfirm'), { danger: true }))) return
     try {
       await api.deleteLyrics(song.id)
+      keepWithoutLyrics(song.id)
       usePlayer.getState().patchSong(song.id, { hasLyrics: false })
       if (usePlayer.getState().current()?.id === song.id) await usePlayer.getState().reloadLyrics()
       onDeleted?.()

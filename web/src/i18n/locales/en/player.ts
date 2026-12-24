@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Failed to load lyrics',
     instrumental: 'Instrumental',
     noLyricsSearch: 'No lyrics · Search',
+    lookingUpLyrics: 'Looking for lyrics…',
     shortcutsTitle: 'Shortcuts (H)',
     tapSyncToast: 'Tap-synced to line {line} · offset {offset}s',
   },

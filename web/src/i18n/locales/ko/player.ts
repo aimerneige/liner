@@ -81,6 +81,7 @@ export const player = {
     lyricsError: '가사를 불러오지 못했습니다',
     instrumental: '연주곡',
     noLyricsSearch: '가사 없음 · 가사 검색',
+    lookingUpLyrics: '가사 찾는 중…',
     shortcutsTitle: '단축키 (H)',
     tapSyncToast: '{line}번째 줄 탭 싱크 · 오프셋 {offset}s',
   },

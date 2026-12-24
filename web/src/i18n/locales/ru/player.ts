@@ -81,6 +81,7 @@ export const player = {
     lyricsError: 'Не удалось загрузить текст',
     instrumental: 'Инструментал',
     noLyricsSearch: 'Нет текста · Найти',
+    lookingUpLyrics: 'Поиск текста…',
     shortcutsTitle: 'Горячие клавиши (H)',
     tapSyncToast: 'Синхронизировано касанием на строке {line} · сдвиг {offset} с',
   },

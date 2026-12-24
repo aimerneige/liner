@@ -177,3 +177,23 @@ func TestLyricsProvidersLimitResponseSize(t *testing.T) {
 		t.Fatalf("NetEase read %d bytes, limit is %d", neBody.read, maxResponseBytes)
 	}
 }
+
+func TestPrefer(t *testing.T) {
+	cs := []Candidate{
+		{Key: "a", Provider: "lrclib", Score: 98, Synced: "x"},
+		{Key: "b", Provider: "netease", Score: 95, Plain: "x"},
+		{Key: "c", Provider: "netease", Score: 90, Synced: "x"},
+		{Key: "d", Provider: "netease", Score: 80}, // nothing in it
+		{Key: "e", Provider: "lrclib", Score: 74, Synced: "x"},
+		{Key: "f", Provider: "netease", Score: 60, Synced: "x"}, // doubtful
+	}
+	for source, want := range map[string]string{"": "abcdef", "netease": "cabdef", "lrclib": "acbdef"} {
+		got := ""
+		for _, c := range prefer(append([]Candidate(nil), cs...), source) {
+			got += c.Key
+		}
+		if got != want {
+			t.Errorf("%q first: %s, want %s", source, got, want)
+		}
+	}
+}

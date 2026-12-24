@@ -81,6 +81,7 @@ export const player = {
     lyricsError: '歌詞の読み込みに失敗しました',
     instrumental: 'インストゥルメンタル',
     noLyricsSearch: '歌詞なし · 歌詞を検索',
+    lookingUpLyrics: '歌詞を検索中…',
     shortcutsTitle: 'ショートカット (H)',
     tapSyncToast: '{line} 行目にタップ同期 · オフセット {offset}s',
   },

@@ -223,12 +223,13 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		u = &store.User{Name: sess.Username}
 	}
 	return gin.H{
-		"username":  u.Name,
-		"avatarUrl": avatarURL(u),
-		"isAdmin":   u.Admin(),
-		"canEdit":   s.canEdit(sess),
-		"fanart":    s.fanartOn(),
-		"netease":   s.settingOn(setNetEase),
+		"username":   u.Name,
+		"avatarUrl":  avatarURL(u),
+		"isAdmin":    u.Admin(),
+		"canEdit":    s.canEdit(sess),
+		"fanart":     s.fanartOn(),
+		"netease":    s.settingOn(setNetEase),
+		"autoLyrics": s.settingOn(setAutoLyrics),
 		// scanArchive: editors may keep scans on the server
 		"scanArchive": s.scanArchiveOn(),
 		// connected: a Navidrome account is configured (not: reachable)
