@@ -72,6 +72,7 @@ export const common = {
     deleted: '削除しました',
     refetch: '再取得',
     refetched: '最新の情報を取得しました',
+    errorDetail: 'エラーの詳細',
   },
   errors: {
     importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',

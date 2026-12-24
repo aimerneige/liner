@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'DISC {no} 類型',
       frontFlap: '側標正面摺頁',
       backFlap: '側標背面摺頁',
+      obiReversed: '套在反面',
+      obiReversedHint: '從盒子右側包過來，正面朝向封底',
     },
     booklet: {
       binding: '裝訂方式',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: '{label} 增加 {step}{unit}',
     rangeValueAria: '{label} 數值',
     guidanceDisc: '拖曳並縮放圖片，讓光碟邊緣對準外圈虛線、中心孔對準內圈。',
+    guide: '水平輔助線',
+    guideMove: '上下移動輔助線',
     readErrors: {
       unsupportedType: '請選擇 JPG、PNG 或 WebP 格式的圖片。',
       tooLarge: '請選擇不超過 64 MB 的圖片。',

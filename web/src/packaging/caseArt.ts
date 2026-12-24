@@ -20,6 +20,8 @@ export interface ObiArt {
   depthMm: number
   frontMm: number
   heightMm: number
+  /** around the right edge, the front flap on the back of the case; the left spine stays bare */
+  reversed?: boolean
 }
 
 /** a paper case around the whole case, open on the right: back | spine | front */
@@ -133,7 +135,7 @@ export function spineArt(album: PackAlbum, screen?: CoverScreen | null) {
   const blankPanels = album.blankPanels ?? []
   if (album.obiEnabled) {
     const l = getObiLayout(album)
-    obi = { url: album.obiUrl || prints.obi(), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height) }
+    obi = { url: album.obiUrl || prints.obi(), backMm: mm(l.backWidth), depthMm: mm(l.depth), frontMm: mm(l.frontWidth), heightMm: mm(l.height), reversed: album.obiReversed }
   }
   const { spine } = prints
   // The fold stands between two panels of equal thickness. Automatic artwork

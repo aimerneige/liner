@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'Format du DISQUE {no}',
       frontFlap: 'Rabat avant de l’OBI',
       backFlap: 'Rabat arrière de l’OBI',
+      obiReversed: 'Poser à l’envers',
+      obiReversedHint: 'Passe autour du bord droit, sa face au dos du boîtier',
     },
     booklet: {
       binding: 'Reliure',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'Augmenter {label} de {step}{unit}',
     rangeValueAria: 'Valeur de {label}',
     guidanceDisc: 'Déplacez et zoomez l’image jusqu’à ce que le bord du disque touche l’anneau pointillé extérieur et son trou l’anneau intérieur.',
+    guide: 'Repère horizontal',
+    guideMove: 'Déplacer le repère vers le haut ou le bas',
     readErrors: {
       unsupportedType: 'Choisissez une image JPG, PNG ou WebP.',
       tooLarge: 'Choisissez une image de moins de 64 Mo.',

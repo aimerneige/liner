@@ -1,7 +1,7 @@
 import { Check, Download, ExternalLink, FolderOpen, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, scanUrl, sized, type Asset, type AlbumDetail, type Original, type Release, type ReleaseImage } from '../api/client'
+import { api, ApiError, scanUrl, sized, type Asset, type AlbumDetail, type Original, type Release, type ReleaseImage } from '../api/client'
 import { serverErrorMessage, useT } from '../i18n'
 import { filledTargets, guessTarget, onlyDigital, scanTargets, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { usePartNames } from '../lib/originals'
@@ -12,6 +12,7 @@ import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
 import { toast, useUI } from '../store/ui'
 import { useScanArchive } from '../lib/useScanArchive'
+import { ErrorDetail } from './ErrorDetail'
 import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
 import { useReleasePicker } from './ReleasePicker'
@@ -241,7 +242,7 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   const t = useT()
   const [images, setImages] = useState<ReleaseImage[]>()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<Error>()
   const archiveOn = useUI((s) => !!s.me?.scanArchive)
 
   // after a download or an import: the same list, with the originals as they are now
@@ -254,22 +255,24 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
   }
   const load = async (refetch?: 1) => {
     setBusy(true)
-    setError('')
+    setError(undefined)
     try {
       setImages(await api.releaseScans(album.id, refetch))
       if (refetch) toast(t('common.actions.refetched'), 'success')
     } catch (e) {
-      if (refetch) toast((e as Error).message, 'error')
-      else setError((e as Error).message)
+      setError(e as Error)
     } finally {
       setBusy(false)
     }
   }
 
   const again = (
-    <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void load(1)}>
-      {busy ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
-    </button>
+    <>
+      {error && <ScanError error={error} />}
+      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void load(1)}>
+        {busy ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
+      </button>
+    </>
   )
 
   return (
@@ -277,7 +280,7 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
       <div className="section-title">{t('packaging.release.scans')}</div>
       {!images ? (
         <>
-          {error ? <p className="rel-error">{error}</p> : <p className="faint ed-hint">{t('packaging.release.scansIdle')}</p>}
+          {error ? <ScanError error={error} /> : <p className="faint ed-hint">{t('packaging.release.scansIdle')}</p>}
           <button type="button" className="btn sm" disabled={busy} onClick={() => void load()}>
             {busy ? <span className="spinner" /> : <Images size={14} />} {t('packaging.release.scansLoad')}
           </button>
@@ -303,6 +306,16 @@ function Scans({ album, release, onImport }: { album: AlbumDetail; release: Rele
           {t('packaging.release.vgmdb')} <ExternalLink size={12} />
         </a>
       </p>
+    </div>
+  )
+}
+
+/** What could not be fetched, in short; what the server said about it on request. */
+function ScanError({ error }: { error: Error }) {
+  return (
+    <div>
+      <p className="rel-error" role="alert">{error.message}</p>
+      <ErrorDetail text={error instanceof ApiError ? error.detail : undefined} />
     </div>
   )
 }
@@ -354,6 +367,7 @@ function KeepScans({ album, images, onKept }: { album: AlbumDetail; images: Rele
               ].filter(Boolean).join(' ')
             : t('packaging.release.keepHint')}
       </p>
+      {mine && !job.running && <ErrorDetail text={job.lastFailure} />}
     </div>
   )
 }
@@ -374,6 +388,7 @@ function ScanPicker({ album, release, images, onImport, onChanged }: {
   const [loading, setLoading] = useState<string>()
   const [opened, setOpened] = useState<{ image: ReleaseImage; original: Original }>()
   const [importing, setImporting] = useState<ScanTarget>()
+  const [error, setError] = useState<Error>()
   /** the scan clicked last */
   const wanted = useRef<string>(undefined)
   useEffect(() => () => void (wanted.current = undefined), [])
@@ -386,6 +401,7 @@ function ScanPicker({ album, release, images, onImport, onChanged }: {
   // when another scan is clicked meanwhile, this one is still saved but not asked about
   const open = async (image: ReleaseImage) => {
     wanted.current = image.file
+    setError(undefined)
     if (image.original) {
       setLoading(undefined)
       setOpened({ image, original: image.original })
@@ -397,7 +413,7 @@ function ScanPicker({ album, release, images, onImport, onChanged }: {
       if (wanted.current === image.file) setOpened({ image, original })
       await onChanged()
     } catch (e) {
-      toast((e as Error).message, 'error')
+      setError(e as Error)
     } finally {
       setLoading((file) => (file === image.file ? undefined : file))
     }
@@ -446,6 +462,7 @@ function ScanPicker({ album, release, images, onImport, onChanged }: {
           </button>
         ))}
       </div>
+      {error && <ScanError error={error} />}
       <PickDialog
         open={!!opened}
         label={t('packaging.release.place')}

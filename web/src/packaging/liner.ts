@@ -140,6 +140,7 @@ export function packAlbum(a: Album | AlbumDetail): PackAlbum {
     rightSpineInsideUrl: find('spine_right_inside'),
     obiUrl: find('obi') ?? a.obiUrl,
     obiEnabled: p?.obiEnabled,
+    obiReversed: p?.obiReversed,
     obiText: isDetail(a) && a.obiText ? a.obiText : undefined,
     obiDimensions: p?.obiDimensions,
     slipcaseEnabled: p?.slipcaseEnabled,

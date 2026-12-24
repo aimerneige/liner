@@ -222,6 +222,17 @@
   opacity: 0;
   transform: translate3d(-20%, 0, calc(var(--D) / 2 + 6px));
 }
+.jc-obi-front.reversed {
+  left: auto;
+  right: 0;
+}
+.jc-obi-back.reversed {
+  left: 0;
+  right: auto;
+}
+.jc.obi-off .jc-obi-front.reversed {
+  transform: translate3d(20%, 0, calc(var(--D) / 2 + 6px));
+}
 .jc.obi-off .jc-obi-spine,
 .jc.obi-off .jc-obi-back {
   opacity: 0;
@@ -283,6 +294,18 @@
   width: var(--deep);
   transform: rotateY(-90deg);
 }
+/* the open side: nothing but a reversed OBI across it */
+.jc-slip-face.mouth {
+  top: 0;
+  bottom: 0;
+  right: calc(var(--deep) / -2);
+  width: var(--deep);
+  background: none;
+  transform: rotateY(90deg) translateZ(1.2px);
+}
+.jc-slip-face.mouth::after {
+  content: none;
+}
 .jc-slip-face.top,
 .jc-slip-face.bottom {
   left: 0;
@@ -317,6 +340,9 @@
 .jc.obi-off .jc-slip .jc-obi-front {
   transform: translateX(-20%);
 }
+.jc.obi-off .jc-slip .jc-obi-front.reversed {
+  transform: translateX(20%);
+}
 /* the case comes out on the right: the outer case leaves to the left, then fades */
 .jc.slip-off .jc-slip {
   transform: translateX(-55%);
@@ -324,6 +350,10 @@
 .jc.slip-off .jc-slip-face {
   opacity: 0;
   transition-delay: 0.22s;
+}
+/* the case comes out through here */
+.jc.slip-off .jc-slip-face.mouth {
+  transition-delay: 0s;
 }
 
 /* ---------- edges ---------- */

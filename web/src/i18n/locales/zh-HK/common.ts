@@ -72,6 +72,7 @@ export const common = {
     deleted: '已刪除',
     refetch: '重新取得',
     refetched: '已取得最新資料',
+    errorDetail: '詳細錯誤資訊',
   },
   errors: {
     importGone: '這次匯入已經失效，請重新拖曳檔案',

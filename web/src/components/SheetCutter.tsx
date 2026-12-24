@@ -66,7 +66,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
   /** folds placed by hand stay put; until then they follow the paper's edges */
   const [placed, setPlaced] = useState(!!initial)
   const [heightMm, setHeightMm] = useState(sheet.heightMm)
-  const [drag, setDrag] = useState<{ handle: Handle; x: number; y: number } | null>(null)
+  const [drag, setDrag] = useState<{ handle: Handle; x: number; y: number; nudged?: boolean } | null>(null)
   const [error, setError] = useState('')
   const [stack, setStack] = useState(!!initial?.stacked)
 
@@ -177,7 +177,8 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
           setDrag({ handle: id, x: at, y: point(e).y, ...(across ? {} : { x: point(e).x, y: at }) })
         }}
         onPointerMove={(e) => {
-          if (drag?.handle !== id) return
+          // once an arrow key has nudged the line, a trembling hand must not undo it before the button is let go
+          if (drag?.handle !== id || drag.nudged) return
           const p = point(e)
           move(id, across ? p.x : p.y)
           setDrag({ handle: id, ...p })
@@ -192,6 +193,7 @@ export function SheetCutter({ source, name, stacked: likelyStacked = false, shee
           const by = { ArrowLeft: -step * sideways, ArrowUp: -step, ArrowRight: step * sideways, ArrowDown: step }[e.key]
           if (!by) return
           e.preventDefault()
+          setDrag((d) => (d?.handle === id ? { ...d, nudged: true } : d))
           move(id, at + by)
         }}
       >

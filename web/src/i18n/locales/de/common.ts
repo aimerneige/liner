@@ -72,6 +72,7 @@ export const common = {
     deleted: 'Gelöscht',
     refetch: 'Neu abrufen',
     refetched: 'Auf dem neuesten Stand',
+    errorDetail: 'Fehlerdetails',
   },
   errors: {
     importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',

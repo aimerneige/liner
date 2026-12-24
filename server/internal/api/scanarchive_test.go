@@ -297,7 +297,7 @@ func TestScanArchiveGivesUp(t *testing.T) {
 	j := waitScanJob(t, s)
 	mu.Lock()
 	defer mu.Unlock()
-	if j.Error != "scanArchiveFailed" || asked != scanFailLimit || j.Done != scanFailLimit-1 {
+	if j.Error != "scanArchiveFailed" || asked != scanFailLimit || j.Done != scanFailLimit-1 || !strings.Contains(j.LastFailure, "HTTP 503") {
 		t.Errorf("job %+v, asked %d times", j, asked)
 	}
 }

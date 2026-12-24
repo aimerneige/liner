@@ -140,7 +140,7 @@ func TestAlbumRelease(t *testing.T) {
 		t.Errorf("scans without a release: %d %s", w.Code, w.Body)
 	}
 	get("PUT", `{"id":"`+id+`"}`, 200)
-	if w := do(r, "GET", scans, ""); w.Code != 502 || !strings.Contains(w.Body.String(), "scansFailed") {
+	if w := do(r, "GET", scans, ""); w.Code != 502 || !strings.Contains(w.Body.String(), "scansFailed") || !strings.Contains(w.Body.String(), "/release/"+id) {
 		t.Errorf("failing archive: %d %s", w.Code, w.Body)
 	}
 	for range 2 {

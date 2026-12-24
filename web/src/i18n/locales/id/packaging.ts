@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'Format DISK {no}',
       frontFlap: 'Lipatan Depan OBI',
       backFlap: 'Lipatan Belakang OBI',
+      obiReversed: 'Pasang terbalik',
+      obiReversedHint: 'Melingkari sisi kanan kotak, bagian depannya di sampul belakang',
     },
     booklet: {
       binding: 'Jilid',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'Tambah {label} sebesar {step}{unit}',
     rangeValueAria: 'Nilai {label}',
     guidanceDisc: 'Geser dan zoom gambar sampai tepi disk bertemu cincin putus-putus luar dan lubangnya bertemu cincin dalam.',
+    guide: 'Garis bantu horizontal',
+    guideMove: 'Geser garis bantu ke atas atau bawah',
     readErrors: {
       unsupportedType: 'Pilih gambar JPG, PNG, atau WebP.',
       tooLarge: 'Pilih gambar di bawah 64 MB.',

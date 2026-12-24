@@ -193,6 +193,20 @@ textarea::-webkit-resizer {
   transform: rotate(90deg);
 }
 
+.error-detail {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.error-detail code {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--well);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 /* ---------- tooltip ---------- */
 .ui-tooltip {
   position: fixed;

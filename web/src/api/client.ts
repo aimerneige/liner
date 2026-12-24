@@ -390,6 +390,8 @@ export interface Packaging extends Partial<TrayConfig> {
   bookletBackTurn?: number
   spineWidthMm?: number
   obiEnabled?: boolean
+  /** the strip is put on the other way round: over the opening edge, its front on the back of the case */
+  obiReversed?: boolean
   obiDimensions?: { frontWidthMm?: number; backWidthMm?: number; spineWidthMm?: number; heightMm?: number }
   /** the case comes in a paper outer case that can be taken off */
   slipcaseEnabled?: boolean
@@ -546,6 +548,8 @@ export interface ScanArchiveJob {
   stopped?: boolean
   /** an error code, see common.errors */
   error?: string
+  /** what went wrong with the request that failed last, in the server's words */
+  lastFailure?: string
   startedAt: string
   finishedAt?: string
 }
@@ -1013,10 +1017,13 @@ export class ApiError extends Error {
   status: number
   /** machine-readable reason, when the server gives one */
   code?: string
-  constructor(status: number, message: string, code?: string) {
+  /** what the server said, when `message` is the translation of its code */
+  detail?: string
+  constructor(status: number, message: string, code?: string, detail?: string) {
     super(message)
     this.status = status
     this.code = code
+    this.detail = detail
   }
 }
 
@@ -1048,15 +1055,17 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   if (!res.ok) {
     let code: string | undefined
     let msg = `HTTP ${res.status}`
+    let detail: string | undefined
     try {
       const j = await res.json()
       if (j?.error) msg = j.error
       code = j?.code
-      msg = serverErrorMessage(code) ?? msg
+      const translated = serverErrorMessage(code)
+      if (translated) [msg, detail] = [translated, j?.error]
     } catch {
       /* not json */
     }
-    throw new ApiError(res.status, msg, code)
+    throw new ApiError(res.status, msg, code, detail)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>

@@ -5,6 +5,7 @@ import { serverErrorMessage, useT } from '../../i18n'
 import { isDesktop } from '../../lib/desktop'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { ErrorDetail } from '../../components/ErrorDetail'
 import { toast, useUI } from '../../store/ui'
 import { Select } from '../../components/Select'
 import { LLMForm } from './LLMForm'
@@ -170,6 +171,7 @@ function LibraryArchive() {
           ].filter(Boolean).join(' ')}
         </small>
       )}
+      {job && !job.running && job.scope === 'library' && <ErrorDetail text={job.lastFailure} />}
     </Row>
   )
 }

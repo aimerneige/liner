@@ -51,7 +51,8 @@ export function useSpine(album: Album, ref: RefObject<HTMLElement | null>) {
   }, [album, colors, fallback])
   // a paper outer case hides the spine fold; an OBI goes around the outer case
   const slip = art.slipcase
-  const obi = album.packaging?.obiEnabled ? art.obi : undefined
+  // one put on the other way round is on the far side
+  const obi = album.packaging?.obiEnabled && !art.obi?.reversed ? art.obi : undefined
   const obiMm = obi ? obi.backMm + obi.depthMm + obi.frontMm : 1
   const paper = slip ? 1 : art.spinePaper
   const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)

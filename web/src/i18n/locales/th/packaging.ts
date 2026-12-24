@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'รูปแบบแผ่นที่ {no}',
       frontFlap: 'ปีกหน้าโอบิ',
       backFlap: 'ปีกหลังโอบิ',
+      obiReversed: 'สวมกลับด้าน',
+      obiReversedHint: 'พันรอบขอบขวาของกล่อง ด้านหน้าของแถบอยู่ที่ปกหลัง',
     },
     booklet: {
       binding: 'การเย็บเล่ม',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'เพิ่ม {label} ขึ้น {step}{unit}',
     rangeValueAria: 'ค่าของ {label}',
     guidanceDisc: 'เลื่อนและซูมภาพจนขอบแผ่นตรงกับวงเส้นประด้านนอก และรูกลางตรงกับวงด้านใน',
+    guide: 'เส้นนำแนวนอน',
+    guideMove: 'เลื่อนเส้นนำขึ้นหรือลง',
     readErrors: {
       unsupportedType: 'โปรดเลือกภาพ JPG, PNG หรือ WebP',
       tooLarge: 'โปรดเลือกภาพที่เล็กกว่า 64 MB',

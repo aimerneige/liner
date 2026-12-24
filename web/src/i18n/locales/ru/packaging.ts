@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'Формат ДИСКА {no}',
       frontFlap: 'Передний клапан оби',
       backFlap: 'Задний клапан оби',
+      obiReversed: 'Надеть обратной стороной',
+      obiReversedHint: 'Огибает правый край, лицевая часть — на обороте коробки',
     },
     booklet: {
       binding: 'Переплёт',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'Увеличить {label} на {step}{unit}',
     rangeValueAria: 'Значение: {label}',
     guidanceDisc: 'Двигайте и масштабируйте изображение, пока край диска не совпадёт с внешним пунктирным кольцом, а отверстие — с внутренним.',
+    guide: 'Горизонтальная направляющая',
+    guideMove: 'Сдвинуть направляющую вверх или вниз',
     readErrors: {
       unsupportedType: 'Выберите изображение JPG, PNG или WebP.',
       tooLarge: 'Выберите изображение меньше 64 МБ.',

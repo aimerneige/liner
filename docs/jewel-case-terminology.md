@@ -44,7 +44,7 @@
 | **Inner Inlay** | `innerInlay` | 封底背卡内侧（透过 `Clear Tray` 看到的底图） |
 | **Spine Inlay** | `spineInlay` | 背卡左右折起 90° 的侧脊印刷条（印有专辑名/编号） |
 | **Inner Spine Inlay** | `spineInsideUpload` | 侧脊印刷条的反面，朝向盒内，打开透明托盘的盒子后可见 |
-| **Obi Strip**（可选） | `obiStrip` | 日版 CD 常见的左侧纸质侧标/腰封 |
+| **Obi Strip**（可选） | `obiStrip` | 日版 CD 常见的左侧纸质侧标/腰封；`obiReversed` 时整条转半圈，从右侧包住盒子，正面在封底上 |
 | **Slipcase**（可选） | `slipcase` | 套在整个盒子外的纸质外壳，右侧开口；`slipcaseEnabled` 打开后才显示 |
 | **Slipcase Top / Bottom**（可选） | `slipcaseTop` / `slipcaseBottom` | 纸质外壳的上面和下面，各一张扫描图；没有时使用 `slipcaseColor` |
 
@@ -97,7 +97,7 @@ jewelCase (.jc)
 ├── .jc-left / .jc-right（外壳左右端面）
 │   ├── spineInlay (.jc-spine-paper, 在端面内侧，前后两板之间居中)
 │   ├── .jc-pane（端面的塑料表面，两侧亮边是前后两板的厚度）
-│   └── obiStrip (.jc-obi-spine, 仅左端面)
+│   └── obiStrip (.jc-obi-spine, 左端面；`obiReversed` 时在右端面)
 ├── .jc-top / .jc-bottom（底壳上下沿、承接面 .jc-hinge-seat 与轴孔 .jc-socket）
 ├── obiStrip (.jc-obi-front)
 ├── discTray (.jc-tray)

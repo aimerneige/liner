@@ -83,3 +83,19 @@ it('shows the data side through an empty clear tray only while the disc is seate
     expect(rear(patch).querySelector('[data-clear-back], .cd-read-side')).toBeNull()
   }
 })
+
+it.each([false, true])('wraps the OBI around one edge, also of an outer case (reversed: %s)', (obiReversed) => {
+  for (const slipcaseEnabled of [false, true]) {
+    const art = caseArt(packAlbum({
+      id: 'obi', name: 'Strip', artist: 'River', songCount: 1, duration: 240,
+      starred: false, coverUrl: '/cover', sourceCoverUrl: '/cover', packaging: { obiEnabled: true, obiReversed, slipcaseEnabled },
+    }))
+    const html = renderToStaticMarkup(<JewelCase height={400} view="front" art={art} title={art.title} playing={false} />)
+    const dom = new DOMParser().parseFromString(html, 'text/html')
+    const part = (face: string) => dom.querySelector(`.jc-obi-${face}`)?.getAttribute('data-part')
+    expect(dom.querySelectorAll('.jc-obi')).toHaveLength(3)
+    expect([part('front'), part('back')]).toEqual(obiReversed ? ['back', 'front'] : ['front', 'back'])
+    const edge = slipcaseEnabled ? (obiReversed ? '.mouth' : '.spine') : obiReversed ? '.jc-right' : '.jc-left'
+    expect(dom.querySelector(`${edge} > .jc-obi-spine`)).toBeTruthy()
+  }
+})

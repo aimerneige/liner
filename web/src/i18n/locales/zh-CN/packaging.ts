@@ -306,6 +306,8 @@ export const packaging = {
       discFormatNo: 'DISC {no} 类型',
       frontFlap: 'OBI 正面折页',
       backFlap: 'OBI 背面折页',
+      obiReversed: '套在反面',
+      obiReversedHint: '从盒子右侧包过来，正面朝向封底',
     },
     booklet: {
       binding: '装订方式',
@@ -501,6 +503,8 @@ export const packaging = {
     rangeIncrease: '{label} 增加 {step}{unit}',
     rangeValueAria: '{label} 数值',
     guidanceDisc: '拖动并缩放图片，让光盘边缘对准外圈虚线、中孔对准内圈。',
+    guide: '水平辅助线',
+    guideMove: '上下移动辅助线',
     readErrors: {
       unsupportedType: '请选择 JPG、PNG 或 WebP 格式的图片。',
       tooLarge: '请选择不超过 64 MB 的图片。',

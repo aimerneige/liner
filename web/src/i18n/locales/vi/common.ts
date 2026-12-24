@@ -72,6 +72,7 @@ export const common = {
     deleted: 'Đã xóa',
     refetch: 'Lấy lại dữ liệu',
     refetched: 'Đã lấy dữ liệu mới nhất',
+    errorDetail: 'Chi tiết lỗi',
   },
   errors: {
     importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',

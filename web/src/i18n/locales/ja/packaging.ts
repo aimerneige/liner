@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'DISC {no} 種別',
       frontFlap: '帯の表側折り返し幅',
       backFlap: '帯の裏側折り返し幅',
+      obiReversed: '裏向きに掛ける',
+      obiReversedHint: 'ケースの右側から掛け、帯の表面が裏表紙側に来ます',
     },
     booklet: {
       binding: '綴じ方',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: '{label} を {step}{unit} 増やす',
     rangeValueAria: '{label} の数値',
     guidanceDisc: '画像を動かして拡大・縮小し、ディスクの縁を外側の破線に、中央の穴を内側の円に合わせてください。',
+    guide: '水平ガイド線',
+    guideMove: 'ガイド線を上下に移動',
     readErrors: {
       unsupportedType: 'JPG、PNG、または WebP 形式の画像を選択してください。',
       tooLarge: '64 MB 以下の画像を選択してください。',

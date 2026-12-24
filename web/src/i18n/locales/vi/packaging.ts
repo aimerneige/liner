@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'Định dạng DISC {no}',
       frontFlap: 'Nếp gập trước dải OBI',
       backFlap: 'Nếp gập sau dải OBI',
+      obiReversed: 'Lồng ngược',
+      obiReversedHint: 'Ôm cạnh phải của hộp, mặt trước dải nằm ở mặt sau hộp',
     },
     booklet: {
       binding: 'Kiểu đóng sách',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'Tăng {label} thêm {step}{unit}',
     rangeValueAria: 'Giá trị {label}',
     guidanceDisc: 'Di chuyển và thu phóng ảnh sao cho vành ngoài đĩa khớp với vòng nét đứt bên ngoài và lỗ tâm khớp với vòng bên trong.',
+    guide: 'Đường gióng ngang',
+    guideMove: 'Di chuyển đường gióng lên hoặc xuống',
     readErrors: {
       unsupportedType: 'Vui lòng chọn ảnh định dạng JPG, PNG hoặc WebP.',
       tooLarge: 'Vui lòng chọn ảnh có dung lượng dưới 64 MB.',

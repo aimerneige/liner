@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'DISC {no} Format',
       frontFlap: 'OBI Front Flap',
       backFlap: 'OBI Back Flap',
+      obiReversed: 'Put on the other way round',
+      obiReversedHint: 'Wraps around the right edge, with its front on the back of the case',
     },
     booklet: {
       binding: 'Binding',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: 'Increase {label} by {step}{unit}',
     rangeValueAria: '{label} value',
     guidanceDisc: 'Move and zoom the picture until the disc’s rim meets the outer dashed ring and its hole the inner one.',
+    guide: 'Horizontal guide',
+    guideMove: 'Move the guide up or down',
     readErrors: {
       unsupportedType: 'Please choose a JPG, PNG, or WebP image.',
       tooLarge: 'Please choose an image under 64 MB.',

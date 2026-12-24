@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { base, login, start } from './lib.mjs'
 
-const { page, open, shot, step, finish } = await start()
+const { page, open, errors, shot, step, finish } = await start()
 
 /** a scan with a white margin and a solid colour per panel; sizes in mm, 8 px each */
 const scan = (p, panels, height, margin = 0) =>
@@ -255,6 +255,74 @@ await step('slipcase sides', async () => {
   assert.equal(await asset('slipcase_bottom'), undefined)
 })
 
+await step('arrow keys during a drag', async () => {
+  await choose('obi', await scan(page, [[25, '#f2e3a0', ''], [10, '#d04040', ''], [45, '#2b6cb0', 'OBI']], 121))
+  const fold = page.locator('.cut-line[data-line="1"]')
+  const at = async () => Number(await fold.evaluate((e) => parseFloat(e.style.left)))
+  await drag(1, 0.3)
+  const before = await at()
+  await page.keyboard.press('ArrowRight')
+  const nudged = await at()
+  assert.ok(Math.abs(nudged - before - 0.1) < 0.01, `${before} -> ${nudged}`)
+  const box = await fold.boundingBox()
+  await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 4 })
+  assert.equal(await at(), nudged, 'the mouse is locked until it is let go')
+  assert.equal(await page.locator('.cut-loupe').count(), 1)
+  await page.mouse.up()
+  await drag(1, 0.35)
+  await page.mouse.up()
+  assert.ok(Math.abs((await at()) - 35) < 1, 'and moves the line again after that')
+  await page.click('.cutter .crop-actions div .btn >> nth=0')
+  await page.waitForSelector('.cutter', { state: 'detached' })
+})
+
+await step('obi on the other side', async () => {
+  const look = async (name) => {
+    for (const [view, label] of [['front', '正面'], ['back', '背面']]) {
+      await page.click(`.edit-preview-ctl .seg button:has-text("${label}")`)
+      await page.waitForTimeout(1300)
+      await shot(`8d-obi-${name}-${view}`)
+    }
+  }
+  const reversed = page.locator('.ed-obi-reversed input')
+  await reversed.check()
+  await page.waitForSelector('.edit-preview .jc-slip-face.mouth .jc-obi-spine')
+  await page.waitForTimeout(700)
+  assert.equal((await detail()).packaging.obiReversed, true)
+  await look('slipcase')
+  await page.click('.ed-sheet[data-sheet=slipcase] .ed-check')
+  await page.waitForSelector('.edit-preview .jc-right .jc-obi-spine')
+  assert.equal(await page.locator('.edit-preview .jc-rear .jc-obi[data-part=front]').count(), 1)
+  await look('jewel')
+  await page.click('.ed-sheet[data-sheet=slipcase] .ed-check')
+  await page.waitForSelector('.edit-preview .jc-slip')
+  await reversed.uncheck()
+  await page.waitForSelector('.edit-preview .jc-slip-face.spine .jc-obi-spine')
+  await page.waitForTimeout(700)
+  assert.equal((await detail()).packaging.obiReversed, undefined)
+  await page.click('.edit-preview-ctl .seg button:has-text("正面")')
+})
+
+await step('level line for a disc', async () => {
+  await page.locator('.ed-slot input[type=file]').first().setInputFiles({ name: 'disc.png', mimeType: 'image/png', buffer: await scan(page, [[120, '#334488', 'DISC']], 120) })
+  await page.waitForSelector('.cropper .crop-disc-rim')
+  assert.equal(await page.locator('.crop-guide').count(), 0, 'only when asked for')
+  await page.locator('.crop-guide-toggle input').check()
+  const line = page.locator('.crop-guide')
+  const stage = await page.locator('.crop-stage').boundingBox()
+  const middle = await line.boundingBox()
+  assert.ok(Math.abs(middle.y - stage.y - stage.height / 2) < 2)
+  const grip = await page.locator('.crop-guide i').boundingBox()
+  await page.mouse.move(grip.x + 20, grip.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 20, stage.y + stage.height * 0.3, { steps: 4 })
+  await page.mouse.up()
+  assert.ok(Math.abs((await line.boundingBox()).y - stage.y - stage.height * 0.3) < 3)
+  await shot('8e-disc-guide')
+  await page.click('.cropper .crop-actions div .btn >> nth=0')
+  await page.waitForSelector('.cropper', { state: 'detached' })
+})
+
 await step('pages', async () => {
   const spread = await scan(page, [[120, '#aa0000', 'LEFT'], [120, '#0000aa', 'RIGHT']], 120)
   const single = await scan(page, [[120, '#00aa00', 'SINGLE']], 120)
@@ -376,6 +444,32 @@ await step('booklet sheet from the top', async () => {
   await page.waitForSelector('.edit-preview-ctl .seg button.on:has-text("打开")')
   await page.waitForTimeout(1400)
   await shot('9e-lid-after-stacked-cut')
+})
+
+await step('why scans failed', async () => {
+  const release = '11111111-1111-4111-8111-111111111111'
+  const why = 'cover art archive: HTTP 503 Service Unavailable from https://coverartarchive.org/release/' + release
+  await page.route(`**/api/albums/${id}`, async (route) => {
+    const res = await route.fetch()
+    await route.fulfill({ response: res, json: { ...(await res.json()), releaseId: release } })
+  })
+  await page.route(`**/api/albums/${id}/release`, (route) =>
+    route.fulfill({ json: { release: { id: release, title: 'T', artist: 'A', labels: [], catalogNo: [], media: [], songs: {} } } }))
+  await page.route(`**/api/albums/${id}/release/scans*`, (route) => route.fulfill({ status: 502, json: { code: 'scansFailed', error: why } }))
+  await page.goto(`${base}/album/${id}/edit`)
+  await page.click('button:has-text("获取扫描图")')
+  const box = page.locator('.error-detail')
+  await box.waitFor()
+  assert.equal(await box.locator('code').count(), 0, 'folded away at first')
+  await box.locator('button').click()
+  assert.equal(await box.locator('code').textContent(), why)
+  await page.waitForTimeout(400)
+  await box.scrollIntoViewIfNeeded()
+  await shot('9f-scan-error')
+  // the answer made up above is no error of the page
+  const expected = errors.findIndex((e) => e.includes('502'))
+  if (expected >= 0) errors.splice(expected, 1)
+  await page.unrouteAll({ behavior: 'wait' })
 })
 
 await step('cabinet', async () => {

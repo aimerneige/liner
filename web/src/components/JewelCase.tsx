@@ -580,7 +580,7 @@ export function JewelCase({
               {art.hasHinge && <div className="jc-rear-slots" />}
               <div className="jc-glare" />
             </div>
-            {caseObi && <ObiStrip obi={caseObi} part="back" mm={mm} />}
+            {caseObi && <ObiStrip obi={caseObi} face="back" mm={mm} />}
           </div>
 
           {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge sockets & mould seam) */}
@@ -590,7 +590,7 @@ export function JewelCase({
               {art.hasPlasticShell && <><i className="jc-edge-seam front" /><i className="jc-edge-seam rear" /></>}
               <div className="jc-edge-gloss" />
             </div>
-            {caseObi && <ObiStrip obi={caseObi} part="spine" mm={mm} />}
+            {caseObi && !caseObi.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
           </div>
           <div className="jc-edge jc-right">
             {!isDigipak && !isSleeve && <SpinePaper art={art} side="right" className="jc-spine-paper" />}
@@ -606,6 +606,7 @@ export function JewelCase({
               )}
               <div className="jc-edge-gloss" />
             </div>
+            {caseObi?.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
           </div>
           {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
           {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
@@ -638,7 +639,7 @@ export function JewelCase({
           ))}
 
           {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
-          {caseObi && <ObiStrip obi={caseObi} part="front" mm={mm} />}
+          {caseObi && <ObiStrip obi={caseObi} face="front" mm={mm} />}
 
           {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
           <div className={'jc-face jc-tray' + (flipTrayCount ? ' has-leaves' : '')} data-mesh="discTray">
@@ -909,18 +910,22 @@ function stripBackground(url: string, from: number, to: number, spine = false) {
 }
 
 /**
- * One panel of the OBI strip. The strip wraps outside the hinge edge: front flap
- * over the hinge + lid, middle panel over the left spine, back flap over the rear.
+ * The part of the OBI strip on one face of the case. The strip wraps outside the
+ * hinge edge: front flap over the hinge + lid, middle panel over the left spine,
+ * back flap over the rear. Reversed, it is turned half round with the case left
+ * as it is: over the opening edge, front flap on the rear and back flap on the lid.
  * All three show contiguous slices of the unfolded OBI artwork.
  */
-function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'back'; mm: number }) {
+function ObiStrip({ obi, face, mm }: { obi: ObiArt; face: 'front' | 'spine' | 'back'; mm: number }) {
   const total = obi.backMm + obi.depthMm + obi.frontMm
+  const part = obi.reversed && face !== 'spine' ? (face === 'front' ? 'back' : 'front') : face
   const [offset, width] =
     part === 'back' ? [0, obi.backMm] : part === 'spine' ? [obi.backMm, obi.depthMm] : [obi.backMm + obi.depthMm, obi.frontMm]
   const [from, to] = [offset / total, (offset + width) / total]
   return (
     <div
-      className={'jc-obi jc-obi-' + part}
+      className={'jc-obi jc-obi-' + face + (obi.reversed ? ' reversed' : '')}
+      data-part={part}
       data-mesh="obiStrip"
       style={{
         width: part === 'spine' ? '100%' : width * mm,
@@ -941,7 +946,7 @@ function ObiStrip({ obi, part, mm }: { obi: ObiArt; part: 'front' | 'spine' | 'b
 function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
   const { url, folds, color, top, bottom } = art.slipcase!
   const [a, b] = folds
-  const strip = (part: 'front' | 'spine' | 'back') => art.obi && <ObiStrip obi={art.obi} part={part} mm={mm} />
+  const strip = (face: 'front' | 'spine' | 'back') => art.obi && <ObiStrip obi={art.obi} face={face} mm={mm} />
   return (
     <div className="jc-slip" data-mesh="slipcase" style={{ '--slip-paper': color } as CSSProperties} aria-hidden="true">
       <div className="jc-slip-face back" style={url ? stripBackground(url, 0, a) : undefined}>
@@ -952,8 +957,9 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
       <div className="jc-slip-face bottom">{bottom && <img src={bottom} alt="" draggable={false} />}</div>
       <div className="jc-slip-face spine" style={url ? stripBackground(url, a, b, true) : undefined}>
         {!url && <SpinePaper art={art} className="jc-slip-paper" />}
-        {strip('spine')}
+        {!art.obi?.reversed && strip('spine')}
       </div>
+      {art.obi?.reversed && <div className="jc-slip-face mouth">{strip('spine')}</div>}
       <div className="jc-slip-face front" style={url ? stripBackground(url, b, 1) : undefined}>
         {!url && art.frontCover && <img src={art.frontCover} alt="" draggable={false} />}
         {strip('front')}

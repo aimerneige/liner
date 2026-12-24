@@ -305,6 +305,22 @@ func (m *mbRelease) release() Release {
 
 // --- requests --------------------------------------------------------------------
 
+// statusError is an answer that is neither what was asked for nor a plain "not
+// found". URL is who gave it: the archive redirects to other servers.
+type statusError struct {
+	Code int
+	URL  string
+}
+
+func (e *statusError) Error() string {
+	return strings.TrimSpace(fmt.Sprintf("HTTP %d %s", e.Code, http.StatusText(e.Code))) + " from " + e.URL
+}
+
+func busy(err error) bool {
+	var e *statusError
+	return errors.As(err, &e) && e.Code == http.StatusServiceUnavailable
+}
+
 func (c *Client) get(ctx context.Context, u string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
@@ -321,7 +337,7 @@ func (c *Client) get(ctx context.Context, u string) (*http.Response, error) {
 	case http.StatusNotFound:
 		err = ErrNotFound
 	default:
-		err = fmt.Errorf("HTTP %d", res.StatusCode)
+		err = &statusError{res.StatusCode, res.Request.URL.String()}
 	}
 	res.Body.Close()
 	return nil, err
@@ -342,7 +358,7 @@ func (c *Client) api(ctx context.Context, path string, q url.Values, v any) erro
 			err = json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(v)
 			res.Body.Close()
 		}
-		if err == nil || err.Error() != "HTTP 503" {
+		if !busy(err) {
 			break
 		}
 	}
@@ -452,7 +468,7 @@ func (c *Client) Download(ctx context.Context, u string) ([]byte, error) {
 	defer res.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(res.Body, c.MaxBytes+1))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cover art archive: reading %s: %w", res.Request.URL, err)
 	}
 	if int64(len(data)) > c.MaxBytes {
 		return nil, errors.New("picture too large")

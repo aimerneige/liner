@@ -731,7 +731,23 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
         onRecut={!removed && lastCut(sheet) ? () => void recut(sheet) : undefined}
       >
         {switchable ? (
-          <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
+          <>
+            <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
+            {kind === 'obi' && (
+              <label className="ed-check ed-obi-reversed">
+                <input
+                  type="checkbox"
+                  checked={!!pack.obiReversed}
+                  disabled={busy !== null}
+                  onChange={(e) => set({ obiReversed: e.target.checked || undefined })}
+                />
+                <span>
+                  {t('packaging.editor.pack.obiReversed')}
+                  <small className="faint">{t('packaging.editor.pack.obiReversedHint')}</small>
+                </span>
+              </label>
+            )}
+          </>
         ) : (
           layout.map((p) => {
             const id = p.id as SlicedPanel

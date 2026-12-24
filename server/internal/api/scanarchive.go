@@ -47,10 +47,12 @@ type scanJob struct {
 	Failed  int  `json:"failed"`
 	Running bool `json:"running"`
 	// Stopped: cancelled; Error: the code it gave up with.
-	Stopped    bool       `json:"stopped,omitempty"`
-	Error      string     `json:"error,omitempty"`
-	StartedAt  time.Time  `json:"startedAt"`
-	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	Stopped bool   `json:"stopped,omitempty"`
+	Error   string `json:"error,omitempty"`
+	// LastFailure says what went wrong with the scan that failed last.
+	LastFailure string     `json:"lastFailure,omitempty"`
+	StartedAt   time.Time  `json:"startedAt"`
+	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
 
 	cancel context.CancelFunc
 }
@@ -212,10 +214,18 @@ func (r *scanRun) wait() error {
 	return r.ctx.Err()
 }
 
+// note counts a scan or list that could not be had, and says why.
+func (r *scanRun) note(job *scanJob, what string, err error) {
+	log.Printf("keep scan %s: %v", what, err)
+	r.s.updateScanJob(job, func(j *scanJob) {
+		j.Failed++
+		j.LastFailure = what + ": " + err.Error()
+	})
+}
+
 // failed counts a failed request; err stops the job when too many failed.
 func (r *scanRun) failed(job *scanJob, what string, err error) error {
-	log.Printf("keep scan %s: %v", what, err)
-	r.s.updateScanJob(job, func(j *scanJob) { j.Failed++ })
+	r.note(job, what, err)
 	if errors.Is(err, musicbrainz.ErrNotFound) {
 		return nil // the archive answered, it just has no such file
 	}
@@ -266,8 +276,7 @@ func (r *scanRun) release(job *scanJob, id string, albums []string) error {
 		r.failing = 0
 		pic, err := scanAsset(data)
 		if err != nil { // the archive is well, the picture cannot be used
-			log.Printf("keep scan %s/%s: %v", id, im.File, err)
-			r.s.updateScanJob(job, func(j *scanJob) { j.Failed++ })
+			r.note(job, id+"/"+im.File, err)
 			continue
 		}
 		for _, al := range lack {

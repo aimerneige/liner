@@ -308,6 +308,8 @@ export const packaging = {
       discFormatNo: 'DISC {no} 형식',
       frontFlap: '띠지 앞면 폭',
       backFlap: '띠지 뒷면 폭',
+      obiReversed: '반대로 끼우기',
+      obiReversedHint: '케이스 오른쪽에서 감싸며 띠지 앞면이 케이스 뒷면에 놓입니다',
     },
     booklet: {
       binding: '제본 방식',
@@ -503,6 +505,8 @@ export const packaging = {
     rangeIncrease: '{label} {step}{unit} 증가',
     rangeValueAria: '{label} 값',
     guidanceDisc: '이미지를 이동하고 확대/축소하여 디스크 바깥 테두리를 바깥쪽 점선 원에, 중앙 홀을 안쪽 원에 맞추세요.',
+    guide: '수평 안내선',
+    guideMove: '안내선을 위아래로 이동',
     readErrors: {
       unsupportedType: 'JPG, PNG 또는 WebP 형식의 이미지를 선택해 주세요.',
       tooLarge: '64 MB 이하의 이미지를 선택해 주세요.',

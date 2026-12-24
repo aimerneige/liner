@@ -105,6 +105,8 @@ export interface Album extends Partial<TrayConfig> {
   caseThicknessMm?: number
   obiUrl?: string
   obiEnabled?: boolean
+  /** put on the other way round: over the opening edge, its front on the back of the case */
+  obiReversed?: boolean
   obiText?: string
   obiDimensions?: ObiDimensions
   slipcaseEnabled?: boolean

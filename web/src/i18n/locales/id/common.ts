@@ -72,6 +72,7 @@ export const common = {
     deleted: 'Terhapus',
     refetch: 'Ambil ulang',
     refetched: 'Data sudah terbaru',
+    errorDetail: 'Detail kesalahan',
   },
   errors: {
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',

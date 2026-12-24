@@ -70,6 +70,7 @@ export const common = {
     deleted: '已删除',
     refetch: '重新获取',
     refetched: '已获取最新数据',
+    errorDetail: '详细错误信息',
   },
   errors: {
     importGone: '这次导入已经失效，请重新拖入文件',

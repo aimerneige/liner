@@ -108,6 +108,51 @@
   pointer-events: none;
 }
 
+/* a level line to turn the print of a disc straight by */
+.crop-guide {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--accent);
+  filter: drop-shadow(0 0 1px #000);
+  pointer-events: none;
+}
+.crop-guide i {
+  position: absolute;
+  top: -13px;
+  right: 10px;
+  width: 40px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  outline: none;
+  cursor: ns-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+.crop-guide i::before {
+  content: '';
+  width: 40px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  border: 1px solid rgba(0, 0, 0, 0.55);
+}
+.crop-guide i:is(:hover, :focus-visible)::before {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.crop-guide-toggle {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
 /* ---------- SheetCutter: the whole scan with its paper edges and folds ---------- */
 .cut-layouts {
   display: flex;
