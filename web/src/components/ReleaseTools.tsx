@@ -1,6 +1,6 @@
 import { Check, ExternalLink, HardDrive, HardDriveDownload, Images, RefreshCw, Search, Square, Unlink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, scanUrl, type Asset, type AlbumDetail, type Original, type Release, type ReleaseCandidate, type ReleaseImage } from '../api/client'
+import { api, scanUrl, type Asset, type AlbumDetail, type Original, type Release, type ReleaseImage } from '../api/client'
 import { serverErrorMessage, useT } from '../i18n'
 import { filledTargets, guessTarget, onlyDigital, scanTargets, vgmdbUrl, type ScanTarget } from '../lib/release'
 import { usePartNames } from '../lib/originals'
@@ -13,6 +13,7 @@ import { toast, useUI } from '../store/ui'
 import { useScanArchive } from '../lib/useScanArchive'
 import { FanartPicker } from './FanartPicker'
 import { PickDialog } from './PickDialog'
+import { useReleasePicker } from './ReleasePicker'
 
 /** Cuts a scan and saves it; false when that was cancelled or failed. */
 export type ImportScan = (target: ScanTarget, file: File | Original) => Promise<boolean>
@@ -41,11 +42,7 @@ export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: 
   const t = useT()
   const [release, setRelease] = useState<Release | null>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'search' | 'refetch' | 'save' | null>(null)
-  const [found, setFound] = useState<ReleaseCandidate[] | null>(null)
-  const [query, setQuery] = useState('')
-  /** the text of the results shown */
-  const [asked, setAsked] = useState<string>()
+  const [busy, setBusy] = useState<'refetch' | 'save' | null>(null)
   /** how often the release was fetched anew: its scans are then listed again */
   const [fetches, setFetches] = useState(0)
 
@@ -76,31 +73,20 @@ export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: 
     }
   }
 
-  const search = (text?: string) =>
-    run('search', async () => {
-      setFound(await api.releaseCandidates(album.id, text))
-      setAsked(text)
-    })
-  const refetchFound = () =>
-    run('refetch', async () => {
-      const r = await api.releaseCandidates(album.id, asked, 1)
-      setFound((open) => open && r) // it may have been closed meanwhile
-      toast(t('common.actions.refetched'), 'success')
-    })
   const refetch = () =>
     run('refetch', async () => {
       setRelease(await api.release(album.id, undefined, 1))
       setFetches((n) => n + 1)
       toast(t('common.actions.refetched'), 'success')
     })
-  const save = (id: string) =>
-    run('save', async () => {
-      const r = await api.saveRelease(album.id, id)
-      setRelease(r)
-      setError('')
-      setFound(null)
-      await onChanged()
-    })
+  const linked = async (r: Release | null) => {
+    setRelease(r)
+    setError('')
+    await onChanged()
+  }
+  const picker = useReleasePicker((_, r) => linked(r))
+  const unlink = () => run('save', async () => linked(await api.saveRelease(album.id, '')))
+  const working = !!busy || picker.busy
 
   return (
     <div className="rel">
@@ -109,13 +95,13 @@ export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: 
       ) : release ? (
         <>
           <ReleaseHead release={release}>
-            <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => void refetch()}>
-              {busy === 'refetch' && !found ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
+            <button type="button" className="btn ghost sm" disabled={working} onClick={() => void refetch()}>
+              {busy === 'refetch' ? <span className="spinner" /> : <RefreshCw size={14} />} {t('common.actions.refetch')}
             </button>
-            <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => void search()}>
-              {busy === 'search' && !found ? <span className="spinner" /> : <Search size={14} />} {t('packaging.release.change')}
+            <button type="button" className="btn ghost sm" disabled={working} onClick={() => void picker.find(album)}>
+              {picker.searching ? <span className="spinner" /> : <Search size={14} />} {t('packaging.release.change')}
             </button>
-            <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => void save('')}>
+            <button type="button" className="btn ghost sm" disabled={working} onClick={() => void unlink()}>
               <Unlink size={14} /> {t('packaging.release.unlink')}
             </button>
           </ReleaseHead>
@@ -127,59 +113,12 @@ export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: 
         <>
           {error && <p className="rel-error">{error}</p>}
           <p className="faint ed-hint">{t('packaging.release.intro')}</p>
-          <button type="button" className="btn sm" disabled={!!busy} onClick={() => void search()}>
-            {busy === 'search' && !found ? <span className="spinner" /> : <Search size={14} />} {t('packaging.release.find')}
+          <button type="button" className="btn sm" disabled={working} onClick={() => void picker.find(album)}>
+            {picker.searching ? <span className="spinner" /> : <Search size={14} />} {t('packaging.release.find')}
           </button>
         </>
       )}
-      <PickDialog
-        open={!!found}
-        label={t('packaging.release.find')}
-        title={t('packaging.release.pickTitle', { name: album.name })}
-        subtitle={t('packaging.release.pickSubtitle')}
-        onClose={() => setFound(null)}
-        onRefetch={() => void refetchFound()}
-        refetching={busy === 'refetch'}
-        busy={!!busy}
-        head={
-          <form noValidate
-            className="pick-search"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void search(query.trim())
-            }}
-          >
-            <input
-              className="input"
-              value={query}
-              maxLength={160}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('packaging.release.searchHint')}
-              aria-label={t('packaging.covers.searchText')}
-            />
-            <button className="btn" disabled={!!busy || !query.trim()}>
-              {busy === 'search' ? <span className="spinner" /> : <Search size={15} />} {t('packaging.covers.search')}
-            </button>
-          </form>
-        }
-      >
-        {found?.length === 0 && <div className="empty pick-empty">{t('packaging.release.none')}</div>}
-        {found?.map((c) => (
-          <button key={c.id} type="button" className="rel-row" disabled={!!busy} onClick={() => void save(c.id)}>
-            <span className="rel-text">
-              <b>{c.title}</b>
-              <span>{c.artist}</span>
-              <span className="faint">
-                {[c.catalogNo.join(', '), c.date, c.country, c.formats.join(' + '), t('packaging.covers.tracks', { count: c.tracks })].filter(Boolean).join(' · ')}
-              </span>
-            </span>
-            <span className="rel-side">
-              {c.match && <span className={'rel-match ' + c.match}>{t(`packaging.release.match.${c.match}`)}</span>}
-              {c.images > 0 && <span className="faint">{t('packaging.release.scanCount', { count: c.images })}</span>}
-            </span>
-          </button>
-        ))}
-      </PickDialog>
+      {picker.dialog}
     </div>
   )
 }

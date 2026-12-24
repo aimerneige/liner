@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Wähle ein Album. „Exportieren“ lädt eine Kopie mit vollständigen Tags, Songtexten und Scans herunter; die Originaldateien bleiben unverändert. „In Musikdateien schreiben“ schreibt die Angaben aus Liner in die Originaldateien und ordnet Ordner- und Dateinamen; vorher werden alle Änderungen angezeigt.',
     more: 'Mehr anzeigen',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Sobald ein Album mit seiner MusicBrainz-Veröffentlichung verknüpft ist, gibt es Katalognummer, Mitwirkende und Scans.',
+    all: 'Alle {count}',
+    unlinked: 'Nicht verknüpft {count}',
+    linked: 'Verknüpft {count}',
+    tagged: 'Die Datei-Tags nennen eine Veröffentlichung, sie lässt sich direkt verknüpfen',
+    unlinkedDone: 'Verknüpfung von „{name}“ gelöst',
+  },
   users: {
     title: 'Benutzer',
     you: 'Du',

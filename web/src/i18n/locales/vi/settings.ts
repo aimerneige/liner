@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Chọn một album. “Xuất” tải về bản sao với đầy đủ thẻ, lời bài hát và ảnh scan, không thay đổi tệp gốc. “Ghi vào tệp nhạc” ghi thông tin trong Liner vào tệp gốc và sắp xếp lại tên thư mục, tên tệp; mọi thay đổi đều được hiển thị trước khi ghi.',
     more: 'Hiện thêm',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Khi album được liên kết với bản phát hành trên MusicBrainz, bạn sẽ có số catalog, danh sách thực hiện và ảnh scan.',
+    all: 'Tất cả {count}',
+    unlinked: 'Chưa liên kết {count}',
+    linked: 'Đã liên kết {count}',
+    tagged: 'Thẻ trong tệp đã ghi bản phát hành, có thể liên kết ngay',
+    unlinkedDone: 'Đã bỏ liên kết “{name}”',
+  },
   users: {
     title: 'Người dùng',
     you: 'Bạn',

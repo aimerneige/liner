@@ -227,6 +227,15 @@ export const settings = {
     intro: '選一張專輯：「匯出」會下載一份附完整標籤、歌詞和掃描圖的副本，原檔不變；「寫回音樂檔案」會把 Liner 裡的資料寫進原檔，並整理資料夾和檔名，寫入前會先列出所有修改。',
     more: '顯示更多',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: '專輯連結到 MusicBrainz 的發行版本後，才有品番、製作人員和掃描圖。',
+    all: '全部 {count}',
+    unlinked: '未連結 {count}',
+    linked: '已連結 {count}',
+    tagged: '檔案標籤裡已有發行版本，可以直接連結',
+    unlinkedDone: '已取消連結「{name}」',
+  },
   users: {
     title: '用戶',
     you: '你',

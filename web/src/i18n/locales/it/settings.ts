@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Scegli un album. «Esporta» scarica una copia con tutti i tag, i testi e le scansioni, senza toccare i file originali. «Scrivi nei file musicali» scrive le informazioni di Liner nei file originali e riordina i nomi della cartella e dei file; prima vengono mostrate tutte le modifiche.',
     more: 'Mostra altro',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Quando un album è collegato alla sua edizione MusicBrainz, sono disponibili numero di catalogo, crediti e scansioni.',
+    all: 'Tutti {count}',
+    unlinked: 'Non collegati {count}',
+    linked: 'Collegati {count}',
+    tagged: 'I tag dei file indicano un’edizione, pronta da collegare',
+    unlinkedDone: '“{name}” scollegato',
+  },
   users: {
     title: 'Utenti',
     you: 'Tu',

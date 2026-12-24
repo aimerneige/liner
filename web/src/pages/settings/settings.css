@@ -340,6 +340,13 @@ ul.set-note {
   width: 100%;
   margin-bottom: 16px;
 }
+.set-releases-filter {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.set-releases-filter .seg button {
+  white-space: nowrap;
+}
 .set-album {
   gap: 14px;
   padding-block: 10px;

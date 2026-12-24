@@ -225,6 +225,15 @@ export const settings = {
     intro: '选一张专辑：「导出」下载一份带完整标签、歌词和扫描图的副本，原文件不动；「写回音乐文件」把 Liner 里的信息写进原文件，并整理文件夹和文件名，写入前会先列出所有修改。',
     more: '显示更多',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: '专辑关联到 MusicBrainz 的发行版本后，才有品番、制作人员和扫描图。',
+    all: '全部 {count}',
+    unlinked: '未关联 {count}',
+    linked: '已关联 {count}',
+    tagged: '文件标签里已有发行版本，可以直接关联',
+    unlinkedDone: '已取消关联「{name}」',
+  },
   users: {
     title: '用户',
     you: '你',

@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Pick an album. “Export” downloads a copy with full tags, lyrics and scans, and leaves the original files alone. “Write to music files” writes what Liner knows into the original files and tidies the folder and file names; every change is listed first.',
     more: 'Show more',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Once an album is linked to its MusicBrainz release, its catalogue number, credits and scans are available.',
+    all: 'All {count}',
+    unlinked: 'Not linked {count}',
+    linked: 'Linked {count}',
+    tagged: 'The file tags name a release, ready to link',
+    unlinkedDone: 'Unlinked “{name}”',
+  },
   users: {
     title: 'Users',
     you: 'You',

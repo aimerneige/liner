@@ -198,6 +198,7 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/fanart/:scope/:mbid", s.fanartImages)
 	e.GET("/fanart/:scope/:mbid/:kind/:image", s.fanartImages)
 	e.POST("/fanart/:scope/:mbid/:kind/:image", s.fanartImages)
+	e.GET("/releases", s.releaseLibrary)
 	e.GET("/releases/:release/scans", s.releaseScans)
 	e.GET("/releases/:release/scans/:file", s.serveReleaseScan)
 	e.GET("/scan-archive", s.archiveStatus)

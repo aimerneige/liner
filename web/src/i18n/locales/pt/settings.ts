@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Escolha um álbum. “Exportar” baixa uma cópia com todas as tags, letras e digitalizações, sem alterar os arquivos originais. “Gravar nos arquivos” grava as informações do Liner nos arquivos originais e organiza os nomes da pasta e dos arquivos; todas as alterações são mostradas antes.',
     more: 'Mostrar mais',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Ao vincular um álbum à sua edição no MusicBrainz, você tem número de catálogo, créditos e digitalizações.',
+    all: 'Todos {count}',
+    unlinked: 'Não vinculados {count}',
+    linked: 'Vinculados {count}',
+    tagged: 'As tags dos arquivos indicam uma edição, pronta para vincular',
+    unlinkedDone: '“{name}” desvinculado',
+  },
   users: {
     title: 'Usuários',
     you: 'Você',

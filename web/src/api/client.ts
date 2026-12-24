@@ -151,6 +151,24 @@ export interface LibraryLyricSong {
   kind?: SongKind
 }
 
+/** an album and the MusicBrainz release it is linked to */
+export interface ReleaseAlbum {
+  id: string
+  name: string
+  artist: string
+  year?: number
+  coverUrl: string
+  releaseId?: string
+  /** the release its files' tags name */
+  taggedReleaseId?: string
+}
+
+export interface ReleaseLibrary {
+  /** MusicBrainz is turned on in the settings */
+  enabled: boolean
+  albums: ReleaseAlbum[]
+}
+
 export interface LyricsLibrary {
   albums: { id: string; name: string; artist: string; year?: number }[]
   songs: LibraryLyricSong[]
@@ -1277,6 +1295,8 @@ export const api = {
   /** the same for every release albums are linked to, slowly; admins only */
   archiveLibraryScans: () => request<{ job: ScanArchiveJob }>('POST', '/settings/scan-archive').then((r) => r.job),
   stopScanArchive: () => request<{ job: ScanArchiveJob | null }>('DELETE', '/scan-archive/job').then((r) => r.job),
+  /** all albums, with their releases; does not ask MusicBrainz */
+  releaseLibrary: () => request<ReleaseLibrary>('GET', '/releases'),
   /** '' takes the match back */
   saveRelease: (albumId: string, id: string) =>
     request<{ release: Release | null }>('PUT', `/albums/${encodeURIComponent(albumId)}/release`, { id }).then((r) => r.release),

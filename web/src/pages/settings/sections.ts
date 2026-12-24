@@ -1,4 +1,4 @@
-import { AppWindow, CircleUser, FolderSync, Info, Languages, Link2, MonitorPlay, Server, Tags, Users } from 'lucide-react'
+import { AppWindow, CircleUser, Disc3, FolderSync, Info, Languages, Link2, MonitorPlay, Server, Tags, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
@@ -11,6 +11,7 @@ import { FilesSection } from './FilesSection'
 import { InterfaceSection } from './InterfaceSection'
 import { LibrarySection } from './LibrarySection'
 import { PlaybackSection } from './PlaybackSection'
+import { ReleasesSection } from './ReleasesSection'
 import { ServerSection } from './ServerSection'
 import { UsersSection } from './UsersSection'
 
@@ -36,6 +37,7 @@ export const SECTIONS: readonly SettingsSection[] = [
   { id: 'client', labelKey: 'desktop.client.title', icon: AppWindow, component: ClientSection, client: true },
   { id: 'server', labelKey: 'settings.server.title', icon: Server, component: ServerSection, admin: true },
   { id: 'library', labelKey: 'settings.library.title', icon: Link2, component: LibrarySection, admin: true },
+  { id: 'releases', labelKey: 'settings.releases.title', icon: Disc3, component: ReleasesSection, admin: true },
   { id: 'users', labelKey: 'settings.users.title', icon: Users, component: UsersSection, admin: true, accounts: true },
   { id: 'files', labelKey: 'settings.files.title', icon: Tags, component: FilesSection, admin: true },
   { id: 'export', labelKey: 'settings.export.title', icon: FolderSync, component: ExportSection, admin: true },

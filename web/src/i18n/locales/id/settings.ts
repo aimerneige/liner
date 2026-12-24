@@ -227,6 +227,15 @@ export const settings = {
     intro: 'Pilih album. “Ekspor” mengunduh salinan dengan tag lengkap, lirik, dan pindaian tanpa mengubah file asli. “Tulis ke file musik” menulis info dari Liner ke file asli serta merapikan nama folder dan file; semua perubahan ditampilkan lebih dulu.',
     more: 'Tampilkan lainnya',
   },
+  releases: {
+    title: 'MusicBrainz',
+    intro: 'Setelah album ditautkan ke rilisannya di MusicBrainz, nomor katalog, kredit, dan pindaian tersedia.',
+    all: 'Semua {count}',
+    unlinked: 'Belum tertaut {count}',
+    linked: 'Tertaut {count}',
+    tagged: 'Tag file sudah menyebut rilisannya, bisa langsung ditautkan',
+    unlinkedDone: 'Tautan “{name}” dilepas',
+  },
   users: {
     title: 'Pengguna',
     you: 'Anda',
