@@ -124,6 +124,7 @@ Navidrome 只读取音乐文件里的标签。标签错了（乱码、一张专�
    | 系统 | 下载 |
    | --- | --- |
    | Windows 10 / 11 | `Liner-…-Windows-x64.exe` |
+   | Windows 11，ARM 芯片（骁龙等） | `Liner-…-Windows-arm64.exe` |
    | macOS 13 及以后，Apple 芯片（M1 及以后） | `Liner-…-macOS-arm64.dmg` |
    | macOS 13 及以后，Intel 芯片 | `Liner-…-macOS-x64.dmg` |
    | Debian、Ubuntu 等 | `Liner-…-Linux-amd64.deb`（ARM：`arm64.deb`） |

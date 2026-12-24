@@ -130,6 +130,8 @@ just desktop-smoke                    # 像新用户一样操作一遍；可附�
 
 Navidrome 和 ffmpeg 的版本、地址与 SHA-256 写在 `desktop/vendor.json`，打包时下载并核对。它们都以 GPL-3.0 发布，许可证和源代码地址随安装包附带（`THIRD-PARTY.md`）。
 
+Windows ARM64 版的界面和 Liner 服务端是原生程序；Navidrome 和 ffmpeg 没有发布这个架构的版本，所以附带 x64 版，由 Windows 11 自带的 x64 模拟运行。Windows 10 的 ARM 版不能运行 x64 程序，因此不支持。
+
 `.github/workflows/desktop.yml` 在各系统自己的机器上打包，并对打包结果运行 `desktop/test/smoke.mjs`。推送 `v1.2.3` 形式的标签会以它为版本号，生成一个**草稿** Release，检查后在 GitHub 上手动发布；也可以在 Actions 页面手动运行，只产生安装包。
 
 安装包没有用证书签名。macOS 版带有不需要证书的 ad-hoc 签名，否则 Apple 芯片拒绝运行；它不能免去首次打开时的提醒。

@@ -2,6 +2,9 @@
 // Liner's server, built from ../server, and Navidrome and ffmpeg, downloaded
 // as vendor.json says. Downloads are kept in vendor/cache.
 //
+// Neither is released for Windows on ARM. There win-arm64 takes the x64 ones,
+// which Windows 11 runs itself; the server and Electron are native.
+//
 //   node scripts/vendor.mjs [os-arch ...]     e.g. win-x64; default: this computer
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

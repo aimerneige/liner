@@ -37,6 +37,7 @@ jobs:
       matrix:
         include:
           - { name: Windows-x64, os: windows-2025, args: --win --x64 }
+          - { name: Windows-arm64, os: windows-11-arm, args: --win --arm64 }
           - { name: macOS-arm64, os: macos-15, args: --mac --arm64 }
           - { name: macOS-x64, os: macos-15-intel, args: --mac --x64 }
           - { name: Linux-x64, os: ubuntu-24.04, args: --linux --x64 }
