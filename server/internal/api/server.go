@@ -166,9 +166,9 @@ func (s *Server) Router() *gin.Engine {
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)
-	a.GET("/lyrics/search", s.searchLyrics)
 
 	e := a.Group("", s.requireEditor)
+	e.GET("/lyrics/search", s.searchLyrics)
 	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
 	e.GET("/albums/:id/export", s.exportAlbum)
@@ -340,10 +340,32 @@ func requestLogger() gin.HandlerFunc {
 	})
 }
 
+const (
+	// API responses never run as documents; sandbox prevents script execution
+	// even if an endpoint ever returns HTML.
+	apiCSP = "default-src 'none'; frame-ancestors 'self'; sandbox"
+	// Web client CSP:
+	// - style-src 'unsafe-inline': React, motion, GSAP, react-easy-crop and DesktopLyrics set inline styles and CSS custom properties.
+	// - img-src data: blob:: generated packaging SVGs, CSS grain textures, canvas crops (data:) and local/scan previews (blob:).
+	// - font-src data:: lazy server fonts register a data:font/woff2 stand-in FontFace.
+	// - connect-src data:: dataBlob() fetches canvas data: URLs to upload as blobs.
+	webCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; " +
+		"connect-src 'self' data:; worker-src 'none'; " +
+		"object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+)
+
 func securityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("X-Frame-Options", "SAMEORIGIN") // no clickjacking
+		// Keep Origin on same-origin non-CORS POSTs (no-referrer sends Origin: null).
+		c.Header("Referrer-Policy", "same-origin")
+		if p := c.Request.URL.Path; p == "/api" || strings.HasPrefix(p, "/api/") {
+			c.Header("Content-Security-Policy", apiCSP)
+		} else {
+			c.Header("Content-Security-Policy", webCSP)
+		}
 		c.Next()
 	}
 }

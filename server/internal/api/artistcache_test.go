@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"liner/internal/artistimg"
 	"liner/internal/config"
 	"liner/internal/store"
@@ -138,5 +140,56 @@ func TestFetchArtistImage(t *testing.T) {
 	var n int64
 	if s.db.Model(&store.Asset{}).Where("kind = ? AND source = ?", store.KindArtist, "deezer").Count(&n); n != 2 {
 		t.Errorf("%d pictures of two artists", n)
+	}
+}
+
+func TestRemoteArtistPictureRejectsNonImages(t *testing.T) {
+	s, r := testServer(t)
+	s.cfg.EnableArtistLookup = true
+	r.GET("/api/artist-images/remote", s.serveRemotePicture)
+	htmlBody := []byte("<!doctype html><html><body><script>alert(1)</script></body></html>")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		// Upstream lies about Content-Type; bytes must decide.
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write(htmlBody)
+	}))
+	t.Cleanup(srv.Close)
+	target, _ := url.Parse(srv.URL)
+	d := artistimg.NewDeezer()
+	d.HTTP.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		req = req.Clone(req.Context())
+		req.URL.Scheme, req.URL.Host = target.Scheme, target.Host
+		return http.DefaultTransport.RoundTrip(req)
+	})
+	s.artistImg = d
+
+	u := "https://e-cdns-images.dzcdn.net/images/artist/html/500x500.jpg"
+	w := do(r, "GET", remotePictureURL(u), "")
+	if w.Code != http.StatusBadGateway || strings.Contains(w.Header().Get("Content-Type"), "text/html") || strings.Contains(w.Body.String(), "<script>") {
+		t.Fatalf("html upstream: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+	var cached int64
+	s.db.Model(&store.RemoteImage{}).Count(&cached)
+	if cached != 0 {
+		t.Fatalf("cached %d non-image entries, want 0", cached)
+	}
+
+	// Stale non-image cache entries must never be served.
+	staleURL := "https://e-cdns-images.dzcdn.net/images/artist/stale/500x500.jpg"
+	if err := store.PutImage(s.db, s.files.Remote, staleURL, "text/html", htmlBody); err != nil {
+		t.Fatal(err)
+	}
+	w = do(r, "GET", remotePictureURL(staleURL), "")
+	if w.Code != http.StatusBadGateway || strings.Contains(w.Header().Get("Content-Type"), "text/html") || strings.Contains(w.Body.String(), "<script>") {
+		t.Fatalf("stale html cache: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+
+	// Direct writeRemotePicture gate (used by uncached release scans too).
+	r.GET("/test-gate", func(c *gin.Context) {
+		writeRemotePicture(c, htmlBody, http.DetectContentType(htmlBody), nil)
+	})
+	w = do(r, "GET", "/test-gate", "")
+	if w.Code != http.StatusBadGateway || strings.Contains(w.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("direct gate: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
 	}
 }

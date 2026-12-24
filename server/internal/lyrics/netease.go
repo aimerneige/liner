@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -38,7 +39,7 @@ func (p *NetEase) get(ctx context.Context, path string, params url.Values, out a
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("netease HTTP %d", res.StatusCode)
 	}
-	return json.NewDecoder(res.Body).Decode(out)
+	return json.NewDecoder(io.LimitReader(res.Body, maxResponseBytes)).Decode(out)
 }
 
 type neSong struct {

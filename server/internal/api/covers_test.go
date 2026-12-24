@@ -132,3 +132,41 @@ func TestCoverLookupCanBeTurnedOff(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoteCoverRejectsNonImages(t *testing.T) {
+	s, r := testServer(t)
+	s.cfg.EnableCoverLookup = true
+	r.GET("/api/album-covers/remote", s.serveRemoteCover)
+	htmlBody := []byte("<!doctype html><html><body><script>alert(1)</script></body></html>")
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(htmlBody)
+	}))
+	t.Cleanup(web.Close)
+	target, _ := url.Parse(web.URL)
+	s.covers.HTTP.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		req = req.Clone(req.Context())
+		req.URL.Scheme, req.URL.Host = target.Scheme, target.Host
+		return http.DefaultTransport.RoundTrip(req)
+	})
+
+	u := "https://s.mzstatic.com/htmlResources/page.html"
+	w := do(r, "GET", "/api/album-covers/remote?u="+url.QueryEscape(u), "")
+	if w.Code != http.StatusBadGateway || strings.Contains(w.Header().Get("Content-Type"), "text/html") || strings.Contains(w.Body.String(), "<script>") {
+		t.Fatalf("html upstream: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+	var cached int64
+	s.db.Model(&store.RemoteImage{}).Count(&cached)
+	if cached != 0 {
+		t.Fatalf("cached %d non-image entries, want 0", cached)
+	}
+
+	staleURL := "https://is1-ssl.mzstatic.com/stale.html"
+	if err := store.PutImage(s.db, s.files.Remote, staleURL, "text/html", htmlBody); err != nil {
+		t.Fatal(err)
+	}
+	w = do(r, "GET", "/api/album-covers/remote?u="+url.QueryEscape(staleURL), "")
+	if w.Code != http.StatusBadGateway || strings.Contains(w.Header().Get("Content-Type"), "text/html") || strings.Contains(w.Body.String(), "<script>") {
+		t.Fatalf("stale html cache: %d %q %s", w.Code, w.Header().Get("Content-Type"), w.Body)
+	}
+}

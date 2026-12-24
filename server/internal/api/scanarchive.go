@@ -309,7 +309,9 @@ func (r *scanRun) list(id string) ([]musicbrainz.Image, error) {
 // download takes a thumbnail from the cache if it is there, else asks.
 func (r *scanRun) download(u string) ([]byte, error) {
 	if data, _, err := store.GetImage(r.s.db, r.s.files.Remote, u); err == nil {
-		return data, nil
+		if _, ok := detectRemotePicture(data); ok {
+			return data, nil
+		}
 	}
 	if err := r.wait(); err != nil {
 		return nil, err

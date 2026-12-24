@@ -42,6 +42,13 @@ func writeRemotePicture(c *gin.Context, data []byte, mime string, err error) {
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
 	}
+	// Last gate before serving remote bytes under Liner's origin: reject anything
+	// whose actual bytes or reported type are outside the allowed raster formats.
+	detected, ok := detectRemotePicture(data)
+	if !ok || !allowedRemotePicture(mime) {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "not a picture"})
+		return
+	}
 	c.Header("Cache-Control", "private, max-age=31536000, immutable")
-	c.Data(http.StatusOK, mime, data)
+	c.Data(http.StatusOK, detected, data)
 }

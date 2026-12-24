@@ -16,7 +16,7 @@ function load(): ThemeChoice {
   }
 }
 
-/** Set data-theme on <html>. index.html does the same before the first paint. */
+/** Set data-theme on <html>. public/theme-init.js does the same before the first paint. */
 function apply(choice: ThemeChoice) {
   const theme = choice === 'system' ? (systemLight?.matches ? 'light' : 'dark') : choice
   document.documentElement.dataset.theme = theme

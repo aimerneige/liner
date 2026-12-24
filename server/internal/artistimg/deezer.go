@@ -31,7 +31,31 @@ type Deezer struct {
 }
 
 func NewDeezer() *Deezer {
-	return &Deezer{HTTP: &http.Client{Timeout: 20 * time.Second}, Base: "https://api.deezer.com", MaxBytes: 10 << 20}
+	d := &Deezer{Base: "https://api.deezer.com", MaxBytes: 10 << 20}
+	d.HTTP = &http.Client{
+		Timeout: 20 * time.Second,
+		// Keep redirects on the initial host or Deezer's image CDN so a CDN
+		// redirect cannot pivot to another host.
+		CheckRedirect: func(r *http.Request, via []*http.Request) error {
+			if d.allowAny {
+				return nil
+			}
+			if len(via) >= 5 || r.URL.Scheme != "https" || r.URL.Port() != "" {
+				return errors.New("unexpected redirect")
+			}
+			host := r.URL.Hostname()
+			if !strings.EqualFold(host, via[0].URL.Hostname()) && !isDeezerCDNHost(host) {
+				return errors.New("unexpected redirect")
+			}
+			return nil
+		},
+	}
+	return d
+}
+
+func isDeezerCDNHost(host string) bool {
+	host = strings.ToLower(host)
+	return host == "dzcdn.net" || strings.HasSuffix(host, ".dzcdn.net")
 }
 
 type deezerArtist struct {
@@ -127,8 +151,7 @@ func (d *Deezer) Download(ctx context.Context, raw string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("not a Deezer picture")
 	}
-	host := u.Hostname()
-	if !d.allowAny && (u.Scheme != "https" || host != "dzcdn.net" && !strings.HasSuffix(host, ".dzcdn.net")) {
+	if !d.allowAny && (u.Scheme != "https" || u.Port() != "" || !isDeezerCDNHost(u.Hostname())) {
 		return nil, errors.New("not a Deezer picture")
 	}
 	return d.download(ctx, u.String())

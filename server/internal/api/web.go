@@ -36,8 +36,8 @@ func (s *Server) mountWeb(r *gin.Engine) {
 					return
 				}
 			}
-			if strings.HasSuffix(p, ".html") {
-				c.Header("Cache-Control", "no-cache") // it names the scripts of its build
+			if strings.HasSuffix(p, ".html") || p == "/theme-init.js" {
+				c.Header("Cache-Control", "no-cache") // unhashed: revalidate on each load
 			}
 			c.File(f)
 			return

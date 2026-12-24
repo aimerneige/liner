@@ -1,6 +1,12 @@
 package lyrics
 
-import "testing"
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/url"
+	"testing"
+)
 
 func TestNormalizeAndSimilarity(t *testing.T) {
 	if got := Normalize("Lemon (feat. Someone) [Remastered]"); got != "lemon" {
@@ -112,5 +118,62 @@ func TestSimilarityOfPartsAndShortNames(t *testing.T) {
 				t.Errorf("%q and %q: %v", c.a, c.b, got)
 			}
 		}
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// paddedJSON streams n spaces before suffix without allocating n bytes.
+type paddedJSON struct {
+	spaces int64
+	suffix string
+	read   int64
+}
+
+func (p *paddedJSON) Read(b []byte) (int, error) {
+	if p.spaces > 0 {
+		n := int(min(int64(len(b)), p.spaces))
+		for i := range n {
+			b[i] = ' '
+		}
+		p.spaces -= int64(n)
+		p.read += int64(n)
+		return n, nil
+	}
+	if p.suffix == "" {
+		return 0, io.EOF
+	}
+	n := copy(b, p.suffix)
+	p.suffix = p.suffix[n:]
+	p.read += int64(n)
+	return n, nil
+}
+
+func TestLyricsProvidersLimitResponseSize(t *testing.T) {
+	lrclibBody := &paddedJSON{spaces: maxResponseBytes + 1024, suffix: "[]"}
+	lrc := NewLRCLIB()
+	lrc.HTTP = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(lrclibBody)}, nil
+	})}
+	if _, err := lrc.get(context.Background(), url.Values{"q": {"Song"}}); err == nil {
+		t.Fatal("LRCLIB should reject response exceeding maxResponseBytes")
+	}
+	if lrclibBody.read > maxResponseBytes {
+		t.Fatalf("LRCLIB read %d bytes, limit is %d", lrclibBody.read, maxResponseBytes)
+	}
+
+	neBody := &paddedJSON{spaces: maxResponseBytes + 1024, suffix: `{"code":200}`}
+	ne := NewNetEase()
+	ne.HTTP = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(neBody)}, nil
+	})}
+	var out map[string]any
+	if err := ne.get(context.Background(), "/api/song/lyric", url.Values{"id": {"1"}}, &out); err == nil {
+		t.Fatal("NetEase should reject response exceeding maxResponseBytes")
+	}
+	if neBody.read > maxResponseBytes {
+		t.Fatalf("NetEase read %d bytes, limit is %d", neBody.read, maxResponseBytes)
 	}
 }

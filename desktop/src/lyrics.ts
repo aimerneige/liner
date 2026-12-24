@@ -60,7 +60,15 @@ export function showLyrics(page: string | undefined, partition: string | undefin
       // the window that somebody types in stays the active one
       focusable: false,
       title: 'Liner',
-      webPreferences: { preload: join(__dirname, 'preload.cjs'), partition, additionalArguments: args, backgroundThrottling: false },
+      webPreferences: {
+        preload: join(__dirname, 'preload.cjs'),
+        partition,
+        additionalArguments: args,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        backgroundThrottling: false,
+      },
     })
     win = w
     w.setAlwaysOnTop(true, 'screen-saver')

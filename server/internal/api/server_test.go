@@ -129,3 +129,43 @@ func TestInternalErrorsStayInTheLog(t *testing.T) {
 		t.Errorf("database: %v", m)
 	}
 }
+
+func TestSecurityHeaders(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "index.html"), "<html>app")
+	writeFile(t, filepath.Join(dir, "theme-init.js"), "/* theme */")
+	writeFile(t, filepath.Join(dir, "assets", "app-1.js"), "js")
+	h := New(config.Config{WebDir: dir}, openTestDB(t), testFiles(t)).Router()
+	get := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		return w
+	}
+
+	for _, path := range []string{"/api/health", "/api/nope"} {
+		hd := get(path).Header()
+		if hd.Get("X-Content-Type-Options") != "nosniff" ||
+			hd.Get("X-Frame-Options") != "SAMEORIGIN" ||
+			hd.Get("Referrer-Policy") != "same-origin" ||
+			hd.Get("Content-Security-Policy") != apiCSP ||
+			hd.Get("Strict-Transport-Security") != "" {
+			t.Errorf("%s headers: %v", path, hd)
+		}
+	}
+
+	for _, path := range []string{"/", "/theme-init.js", "/assets/app-1.js"} {
+		hd := get(path).Header()
+		if hd.Get("X-Content-Type-Options") != "nosniff" ||
+			hd.Get("X-Frame-Options") != "SAMEORIGIN" ||
+			hd.Get("Referrer-Policy") != "same-origin" ||
+			hd.Get("Content-Security-Policy") != webCSP ||
+			hd.Get("Strict-Transport-Security") != "" {
+			t.Errorf("%s headers: %v", path, hd)
+		}
+	}
+
+	// Unhashed theme-init.js must not be served with immutable long-term caching.
+	if cc := get("/theme-init.js").Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Errorf("theme-init.js Cache-Control = %q, want no-cache", cc)
+	}
+}

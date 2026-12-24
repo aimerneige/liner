@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
+	"liner/internal/config"
 	"liner/internal/lyrics"
 	"liner/internal/store"
 	"liner/internal/subsonic"
@@ -150,5 +153,14 @@ func TestAutoLyricsUsesNativeTitle(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), `"status":"saved"`) || strings.Join(asked, "|") != c.asked {
 			t.Errorf("%s: %d %s, asked for %q", c.id, w.Code, w.Body, asked)
 		}
+	}
+}
+
+func TestReadOnlyCannotSearchLyrics(t *testing.T) {
+	_, h, root := newLiner(t, openTestDB(t), config.Config{})
+	root.want(201, "POST", "/api/users", gin.H{"username": "bob", "password": "bob-pass", "role": "readonly"})
+	bob := login(t, h, "bob", "bob-pass")
+	if m := bob.want(403, "GET", "/api/lyrics/search?title=Song", nil); m["code"] != "readOnly" {
+		t.Fatalf("readonly lyrics search: %v", m)
 	}
 }

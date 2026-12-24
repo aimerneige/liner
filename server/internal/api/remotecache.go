@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -66,17 +67,43 @@ func cachedSearch[T any](ctx context.Context, s *Server, provider, query string,
 	return cs, nil
 }
 
+// allowedRemotePicture reports whether mime is one of the raster image types
+// Liner accepts and forwards from remote catalogues.
+func allowedRemotePicture(mime string) bool {
+	switch mime {
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
+		return true
+	}
+	return false
+}
+
+// detectRemotePicture identifies data's image MIME type from its actual bytes,
+// rejecting anything outside allowedRemotePicture.
+func detectRemotePicture(data []byte) (string, bool) {
+	mime := http.DetectContentType(data)
+	if !allowedRemotePicture(mime) {
+		return "", false
+	}
+	return mime, true
+}
+
 // cachedPicture downloads a picture through the cache. download must refuse
 // foreign hosts: only URLs it accepted are ever cached, so a hit needs no new check.
 func (s *Server) cachedPicture(ctx context.Context, raw string, download func(context.Context, string) ([]byte, error)) ([]byte, string, error) {
-	if data, mime, err := store.GetImage(s.db, s.files.Remote, raw); err == nil {
-		return data, mime, nil
+	if data, _, err := store.GetImage(s.db, s.files.Remote, raw); err == nil {
+		// an entry from before pictures were checked may be anything: ask again
+		if mime, ok := detectRemotePicture(data); ok {
+			return data, mime, nil
+		}
 	}
 	data, err := download(ctx, raw)
 	if err != nil {
 		return nil, "", err
 	}
-	mime := http.DetectContentType(data)
+	mime, ok := detectRemotePicture(data)
+	if !ok {
+		return nil, "", errors.New("not a picture")
+	}
 	if err := store.PutImage(s.db, s.files.Remote, raw, mime, data); err != nil {
 		log.Printf("cache picture %s: %v", raw, err)
 	}

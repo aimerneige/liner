@@ -15,6 +15,7 @@
   - 进程管理放在 Go 一侧，Electron 只管窗口和系统对话框；任何退出方式（含崩溃）都不得留下后台进程。
   - 修改音乐文件的新接口必须经过 `changesFiles`（`internal/api/filegate.go`），否则在 Windows 上会因文件正在播放而失败。
   - Windows、macOS、Linux（deb / rpm）由同一份 `electron-builder.yml` 和 GitHub Actions 流程产出，暂不做证书签名。
+- **响应头与内容安全策略**（`server/internal/api/server.go` 的 `securityHeaders`）：网页带 CSP，`script-src` 只有 `'self'`，**不写内联脚本**；`worker-src 'none'`，页面不直接访问任何外部主机（图片、字体一律经 `/api` 转发）。确需 Worker、WebAssembly 或外部主机时，先在 CSP 里逐项放开并写明理由。`/api` 的响应一律带 `sandbox`，不作为文档运行；转发的远程图片只认 JPEG / PNG / WebP / GIF，按实际字节判断。
 - **独立账号体系**：Liner 维护自己的用户与角色系统（`admin` 可读写、`readonly` 只读且隐藏编辑入口），**绝不将 Liner 登录或权限绑定到 Navidrome 账号**。Navidrome 仅是管理员在设置页配置的后端服务；数据库内保存的配置优先于环境变量 / Compose 默认值。
 - **音乐文件标签编辑**：位于 `/tags`（仅管理员可见），默认关闭，仅在配置 `LINER_MUSIC_DIR` 时启用。该功能会直接修改源音频文件，变更历史记录在 `<LINER_DATA_DIR>/tag-history`。交互规则见下文「标签编辑器」。
 - **导入音乐**（`server/internal/api/import.go`）：管理员拖入或选择文件夹、音乐文件、zip，网页版和桌面版相同，需启用标签编辑。

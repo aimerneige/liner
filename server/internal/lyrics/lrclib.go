@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -13,6 +14,9 @@ import (
 
 	"gopkg.in/yaml.v3"
 )
+
+// maxResponseBytes caps JSON bodies read from third-party lyrics providers.
+const maxResponseBytes = 8 << 20
 
 type LRCLIB struct {
 	HTTP *http.Client
@@ -53,7 +57,7 @@ func (p *LRCLIB) get(ctx context.Context, params url.Values) ([]lrclibRecord, er
 		return nil, fmt.Errorf("lrclib HTTP %d", res.StatusCode)
 	}
 	var out []lrclibRecord
-	return out, json.NewDecoder(res.Body).Decode(&out)
+	return out, json.NewDecoder(io.LimitReader(res.Body, maxResponseBytes)).Decode(&out)
 }
 
 // Search runs a structured and a free-text query in parallel and merges them:

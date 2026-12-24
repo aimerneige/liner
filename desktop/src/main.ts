@@ -20,6 +20,16 @@ let win: BrowserWindow | undefined
 let origin = ''
 let quitting = false
 let player: Player | undefined
+let creatingWindow = false
+
+function withOwnWindow<T>(fn: () => T): T {
+  creatingWindow = true
+  try {
+    return fn()
+  } finally {
+    creatingWindow = false
+  }
+}
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else void app.whenReady().then(start)
@@ -27,6 +37,21 @@ else void app.whenReady().then(start)
 app.on('second-instance', show)
 app.on('activate', show)
 app.on('window-all-closed', () => app.quit())
+// Restrict child windows opened by the web client; main and lyrics windows set their own handlers.
+app.on('web-contents-created', (_e, contents) => {
+  // only windows that a page opened; not the developer tools
+  if (creatingWindow || contents.getType() !== 'window') return
+  contents.setWindowOpenHandler(({ url }) => {
+    if (!isOurs(url) && /^https?:/.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  contents.on('will-navigate', (e) => {
+    if (!isOurs(e.url)) e.preventDefault()
+  })
+  contents.on('will-redirect', (e) => {
+    if (!isOurs(e.url)) e.preventDefault()
+  })
+})
 
 // the server gets to finish its writes before the client is gone
 let stopped = false
@@ -93,7 +118,7 @@ function listen() {
 
   answer('version', ours, () => app.getVersion())
   on('locale', ours, (locale: string) => {
-    if (typeof locale !== 'string' || locale === readConfig().locale) return
+    if (typeof locale !== 'string' || !/^[A-Za-z0-9-]{1,35}$/.test(locale) || locale === readConfig().locale) return
     saveConfig({ locale })
     refreshMenus()
   })
@@ -156,7 +181,7 @@ function settingsChanged() {
 }
 
 function placeLyrics() {
-  showLyrics(player && origin ? new URL('/desktop-lyrics.html', origin).href : undefined, partition(), pageArguments())
+  withOwnWindow(() => showLyrics(player && origin ? new URL('/desktop-lyrics.html', origin).href : undefined, partition(), pageArguments()))
 }
 
 function refreshMenus() {
@@ -312,7 +337,9 @@ async function connect(typed: string): Promise<'unreachable' | 'notLiner' | null
       const res = await within(8000, session.fromPartition('persist:server').fetch(`${origin}/api/health`, { cache: 'no-store' }))
       answered = true
       if (res.ok && ((await res.json().catch(() => null)) as { ok?: boolean } | null)?.ok === true) {
-        setImmediate(() => void useServer(origin))
+        // Save the final origin after any redirect (e.g. http -> https) so navigation guards match.
+        const target = URL.canParse(res.url) && /^https?:$/i.test(new URL(res.url).protocol) ? new URL(res.url).origin : origin
+        setImmediate(() => void useServer(target))
         return null
       }
     } catch (e) {
@@ -346,22 +373,28 @@ function createWindow(at?: Electron.Rectangle) {
     saved?.x !== undefined &&
     saved.y !== undefined &&
     screen.getAllDisplays().some(({ workArea: a }) => saved.x! < a.x + a.width - 80 && saved.x! + saved.width > a.x + 80 && saved.y! >= a.y - 10 && saved.y! < a.y + a.height - 80)
-  const w = new BrowserWindow({
-    width: saved?.width ?? 1320,
-    height: saved?.height ?? 860,
-    ...(visible && { x: saved!.x, y: saved!.y }),
-    ...at,
-    minWidth: 420,
-    minHeight: 560,
-    backgroundColor: '#0b0b10',
-    webPreferences: {
-      preload: join(__dirname, 'preload.cjs'),
-      partition: partition(),
-      additionalArguments: pageArguments(),
-      // it would fetch dictionaries from Google, to underline the names of bands
-      spellcheck: false,
-    },
-  })
+  const w = withOwnWindow(
+    () =>
+      new BrowserWindow({
+        width: saved?.width ?? 1320,
+        height: saved?.height ?? 860,
+        ...(visible && { x: saved!.x, y: saved!.y }),
+        ...at,
+        minWidth: 420,
+        minHeight: 560,
+        backgroundColor: '#0b0b10',
+        webPreferences: {
+          preload: join(__dirname, 'preload.cjs'),
+          partition: partition(),
+          additionalArguments: pageArguments(),
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+          // it would fetch dictionaries from Google, to underline the names of bands
+          spellcheck: false,
+        },
+      }),
+  )
   win = w
   if (saved?.maximized) w.maximize()
   void splash()
@@ -386,12 +419,23 @@ function createWindow(at?: Electron.Rectangle) {
 
   // other sites open in the browser; this window only ever shows Liner
   w.webContents.setWindowOpenHandler(({ url }) => {
-    if (isOurs(url)) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { preload: undefined } } }
+    if (isOurs(url)) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          autoHideMenuBar: true,
+          webPreferences: { preload: undefined, sandbox: true, contextIsolation: true, nodeIntegration: false },
+        },
+      }
+    }
     if (/^https?:/.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   w.webContents.on('will-navigate', (e) => {
     if (!isOurs(e.url)) e.preventDefault()
+  })
+  w.webContents.on('will-redirect', (e) => {
+    if (e.isMainFrame && !isOurs(e.url)) e.preventDefault()
   })
   // unsaved work in the page: Electron would otherwise just not close
   w.webContents.on('will-prevent-unload', (e) => {
