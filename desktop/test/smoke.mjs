@@ -408,7 +408,9 @@ try {
   })
   await step('finds a new version', async () => {
     const found = JSON.parse(await run('linerDesktop.lookForUpdate().then(JSON.stringify)'))
-    assert.deepEqual(found, { version: '99.1.0', url: 'https://github.com/aimerneige/liner/releases/tag/v99.1.0' })
+    // a test version is told of the next one, too
+    const newest = (await app.evaluate(({ app }) => app.getVersion())).includes('-') ? '99.3.0-beta.1' : '99.1.0'
+    assert.deepEqual(found, { version: newest, url: `https://github.com/aimerneige/liner/releases/tag/v${newest}` })
   })
   await step('ends with everything it started', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript("localStorage.setItem('liner.theme', 'light')"))
