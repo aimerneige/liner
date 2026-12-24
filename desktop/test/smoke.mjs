@@ -20,7 +20,13 @@ const shots = resolve(process.argv[3] ?? join(root, 'out/smoke'))
 const windows = process.platform === 'win32'
 const work = mkdtempSync(join(tmpdir(), 'liner-smoke-'))
 const profile = join(work, 'profile')
-const music = join(work, 'Müsic 音楽') // paths are not always plain
+// Windows keeps a folder in use from being renamed, so there the music is on a
+// drive of its own, which can be taken away as if it were unplugged
+const drive = windows && [...'LMNOPQRSTUVW'].map((l) => l + ':').find((d) => !existsSync(d + '\\'))
+if (drive) execFileSync('subst', [drive, work])
+const music = join(drive ? drive + '\\' : work, 'Müsic 音楽') // paths are not always plain
+const unplug = () => (drive ? execFileSync('subst', [drive, '/D']) : renameSync(music, music + ' away'))
+const plugIn = () => (drive ? execFileSync('subst', [drive, work]) : renameSync(music + ' away', music))
 mkdirSync(shots, { recursive: true })
 
 const os = { win32: 'win', darwin: 'mac' }[process.platform] ?? 'linux'
@@ -334,12 +340,12 @@ try {
     assert.equal((await client('settings')).lyrics.on, false)
   })
   await step('says when the music folder has gone, and goes on once it is back', async () => {
-    renameSync(music, music + ' away')
+    unplug()
     await page.evaluate(() => dispatchEvent(new Event('focus')))
     await page.waitForSelector('.folder-gone')
     await page.waitForTimeout(500)
     await page.screenshot({ path: join(shots, '7-folder-gone.png') })
-    renameSync(music + ' away', music)
+    plugIn()
     await page.waitForSelector('.folder-gone', { state: 'detached', timeout: 30_000 })
     await page.waitForSelector('.shell', { timeout: 60_000 })
     assert.equal((await json(page, '/api/desktop/music-folder')).missing, false)
@@ -441,6 +447,7 @@ try {
   if (existsSync(log)) console.error('--- liner.log\n' + readFileSync(log, 'utf8').split('\n').slice(-40).join('\n'))
 } finally {
   await within(40, app?.close()).catch((e) => console.error(`closing: ${e.message}`))
+  if (drive && existsSync(drive + '\\')) execFileSync('subst', [drive, '/D'])
   await until('the files are free', () => {
     rmSync(work, { recursive: true, force: true })
     return true
