@@ -48,7 +48,7 @@ var mirrors = []string{
 }
 
 const (
-	parallel    = 8
+	parallel    = 24 // small files: the time goes into waiting for each
 	maxFile     = 16 << 20
 	fileTimeout = 30 * time.Second
 	tmpPrefix   = ".tmp-"

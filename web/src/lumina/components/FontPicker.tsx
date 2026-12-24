@@ -1,6 +1,6 @@
 // The lyrics font list: built-in fonts, the server's font folder and fonts
 // kept in this browser.
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Plus, X } from 'lucide-react'
 import {
   FONTS,
@@ -298,7 +298,7 @@ export function FontPicker({
   return (
     <div className="font-picker" data-role={forTranslation ? 'translation' : 'lyrics'}>
       {summary}
-      {missing}
+      {!(isBuiltinFont(value) && shownBuiltins.includes(value)) && missing}
       <div className="font-list">
         {forTranslation && (
           <button
@@ -337,13 +337,17 @@ export function FontPicker({
           ensureFont(f)
           const [absent] = missingFonts(webFonts, (FONTS[f].families ?? []).slice(0, 1))
           return (
-            <button key={f} className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: FONTS[f].stack }}>
-              <span className="fi-sample" lang={sampleLang}>{sample}</span>
-              <span className="fi-name">
-                {fontLabel(f, t)}
-                {absent && <em>{t('lyrics.lumina.settings.fontNotDownloaded', { size: fmtSize(absent.size) })}</em>}
-              </span>
-            </button>
+            <Fragment key={f}>
+              <button className={'font-item' + (value === f ? ' on' : '')} onClick={() => onChange(f)} style={{ fontFamily: FONTS[f].stack }}>
+                <span className="fi-sample" lang={sampleLang}>{sample}</span>
+                <span className="fi-name">
+                  {fontLabel(f, t)}
+                  {absent && <em>{t('lyrics.lumina.settings.fontNotDownloaded', { size: fmtSize(absent.size) })}</em>}
+                </span>
+              </button>
+              {/* where it was just picked, as the list is long */}
+              {value === f && missing}
+            </Fragment>
           )
         })}
       </div>

@@ -474,8 +474,11 @@ ul.set-note {
 }
 
 /* the lyric fonts the server can download */
+.set-control .ui-disclosure:has(.set-fonts) {
+  font-size: 14px;
+}
 .set-fonts {
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
