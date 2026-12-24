@@ -81,6 +81,7 @@ function AlbumCardImpl({
         {album.digital && <DigitalMark icon />}
         {album.artist}
         {album.year ? <span className="faint"> · {album.year}</span> : null}
+        {album.edition && <span className="faint"> · {album.edition}</span>}
       </div>
     </motion.div>
   )

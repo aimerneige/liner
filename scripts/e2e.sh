@@ -16,8 +16,8 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names library-links controls sleeve-hover drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags import stale-build)
-ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} LINER_PORT=${LINER_PORT:-28080}
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names editions library-links controls sleeve-hover drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags import stale-build)
+ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} ND4_PORT=${ND4_PORT:-24536} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
 IMAGE=mcr.microsoft.com/playwright:v$VERSION-noble
@@ -36,7 +36,7 @@ stop_liner() {
 }
 cleanup() {
   stop_liner
-  docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-nd3" "$TAG-pw" >/dev/null 2>&1 || true
+  docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-nd3" "$TAG-nd4" "$TAG-pw" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -89,6 +89,11 @@ if [[ " ${TESTS[*]} " == *" artist-names "* ]]; then
   start_navidrome nd3 "$ND3_PORT" "$WORK/music3"
 fi
 
+if [[ " ${TESTS[*]} " == *" editions "* ]]; then
+  python3 scripts/gen-test-library.py "$WORK/music4" --editions >/dev/null
+  start_navidrome nd4 "$ND4_PORT" "$WORK/music4"
+fi
+
 if [[ " ${TESTS[*]} " == *" fonts "* ]]; then
   # a family with four faces for the server's font folder, from the Playwright image
   mkdir -p "$WORK/fonts"
@@ -109,6 +114,7 @@ for t in "${TESTS[@]}"; do
   fi
   url=$ND
   [ "$t" != artist-names ] || url=http://127.0.0.1:$ND3_PORT
+  [ "$t" != editions ] || url=http://127.0.0.1:$ND4_PORT
   case $t in
     *-fixture) ;; # brings its own server; LINER_API below keeps it off a real Liner on this machine
     *)

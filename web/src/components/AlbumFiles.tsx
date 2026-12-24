@@ -7,6 +7,7 @@ import { useT } from '../i18n'
 import { desktopBridge, isDesktop } from '../lib/desktop'
 import { WritebackDialog } from '../pages/WritebackDialog'
 import { toast } from '../store/ui'
+import { AlbumEditions } from './AlbumEditions'
 
 /** An album's music files: download a copy, open them in the tag editor, or write Liner's data into them. */
 export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
@@ -34,47 +35,50 @@ export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged
   }
 
   return (
-    <div className="ed-files">
-      <div>
-        <a className="btn sm" href={api.albumExportUrl(album.id)} download>
-          <Download size={15} /> {t('library.album.export')}
-        </a>
-        <span className="faint">{t('library.album.exportHint')}</span>
-      </div>
-      {isDesktop && (
+    <>
+      <div className="ed-files">
         <div>
-          <button className="btn sm" onClick={() => void showFiles()}>
-            <FolderOpen size={15} /> {t('desktop.folder.show')}
-          </button>
-          <span className="faint">{t('desktop.folder.showHint')}</span>
+          <a className="btn sm" href={api.albumExportUrl(album.id)} download>
+            <Download size={15} /> {t('library.album.export')}
+          </a>
+          <span className="faint">{t('library.album.exportHint')}</span>
         </div>
-      )}
-      {album.canEditFiles && (
-        <>
+        {isDesktop && (
           <div>
-            <button className="btn sm" onClick={() => void openFiles()}>
-              <FileAudio size={15} /> {t('tags.section.open')}
+            <button className="btn sm" onClick={() => void showFiles()}>
+              <FolderOpen size={15} /> {t('desktop.folder.show')}
             </button>
-            <span className="faint">{t('library.album.musicFilesHint')}</span>
+            <span className="faint">{t('desktop.folder.showHint')}</span>
           </div>
-          <div>
-            <button className="btn sm" onClick={() => setWriteback(true)}>
-              <FolderSync size={15} /> {t('library.album.writeback')}
-            </button>
-            <span className="faint">{t('library.album.writebackHint')}</span>
-          </div>
-        </>
-      )}
-      <AnimatePresence>
-        {writeback && (
-          <WritebackDialog
-            albumId={album.id}
-            title={album.name}
-            onClose={() => setWriteback(false)}
-            onDone={() => void onChanged().catch((e) => toast((e as Error).message, 'error'))}
-          />
         )}
-      </AnimatePresence>
-    </div>
+        {album.canEditFiles && (
+          <>
+            <div>
+              <button className="btn sm" onClick={() => void openFiles()}>
+                <FileAudio size={15} /> {t('tags.section.open')}
+              </button>
+              <span className="faint">{t('library.album.musicFilesHint')}</span>
+            </div>
+            <div>
+              <button className="btn sm" onClick={() => setWriteback(true)}>
+                <FolderSync size={15} /> {t('library.album.writeback')}
+              </button>
+              <span className="faint">{t('library.album.writebackHint')}</span>
+            </div>
+          </>
+        )}
+        <AnimatePresence>
+          {writeback && (
+            <WritebackDialog
+              albumId={album.id}
+              title={album.name}
+              onClose={() => setWriteback(false)}
+              onDone={() => void onChanged().catch((e) => toast((e as Error).message, 'error'))}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+      <AlbumEditions key={album.id} album={album} onChanged={onChanged} />
+    </>
   )
 }

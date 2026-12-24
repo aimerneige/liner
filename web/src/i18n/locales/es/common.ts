@@ -96,6 +96,7 @@ export const common = {
     discIncomplete: 'VGMdb busca por la duración de todas las pistas de un disco. A este le faltan pistas o números de pista.',
     releaseNotLinked: 'Vincula primero el álbum con su edición de MusicBrainz en «Edición»',
     badYear: 'Escribe el año con cuatro cifras, p. ej. 2019',
+    badEditions: 'Los nombres no pueden estar vacíos ni repetirse, y algunas canciones deben quedarse en el álbum original',
     badReleaseDate: 'Escribe la fecha de lanzamiento como 2019, 2019-06 o 2019-06-19',
     noExactArtist: 'Ningún artista se llama exactamente así; elige un candidato o sube una imagen',
     uploadedCover: 'Este álbum tiene una portada subida; elimínala primero',

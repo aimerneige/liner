@@ -6,12 +6,12 @@ disc, year, genre) and, but for one album, an embedded PNG cover, so Navidrome c
 Two files in Untagged/Intaglio have no tags at all.
 Titles/durations match real songs so online lyric lookup can be exercised.
 
-    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved | --names]
+    python3 scripts/gen-test-library.py ./dev/music [synthetic_albums | --moved | --names | --editions]
 
 The optional second argument adds that many synthetic albums (10 short
 tracks each) for load testing. With --moved instead, one album has another
 name and one is missing, for trying out a change of servers; --names writes
-only the NAMES albums.
+only the NAMES albums, and --editions one album twice, in two folders.
 """
 import functools
 import math
@@ -140,13 +140,14 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "dev/music"
     moved = sys.argv[2:] == ["--moved"]
     names = sys.argv[2:] == ["--names"]
-    extra = int(sys.argv[2]) if len(sys.argv) > 2 and not moved and not names else 0
-    albums = NAMES if names else ALBUMS + list(synthetic(extra))
+    editions = sys.argv[2:] == ["--editions"]
+    extra = int(sys.argv[2]) if len(sys.argv) > 2 and not moved and not names and not editions else 0
+    albums = [ALBUMS[0], dict(ALBUMS[0], folder="STRAY SHEEP Hi-res")] if editions else NAMES if names else ALBUMS + list(synthetic(extra))
     if moved:
         albums = [dict(a, album={"范特西": "Fantasy"}.get(a["album"], a["album"])) for a in albums if a["artist"] != "fripSide"]
     for a in albums:
         cover = a["color"] and png(240, 240, a["color"])
-        d = os.path.join(out, a["artist"], a["album"])
+        d = os.path.join(out, a["artist"], a.get("folder", a["album"]))
         os.makedirs(d, exist_ok=True)
         for i, (disc, track, title, secs) in enumerate(a["tracks"]):
             meta = dict(a, title=title, track=track, disc=disc)
@@ -159,7 +160,7 @@ def main():
                 f.write(wav(secs, 220 + 55 * i, id3(meta, cover)))
             if not a["album"].startswith("Synthetic"):
                 print("wrote", path)
-    if names:
+    if names or editions:
         return
     # files without any tags: Navidrome files them under "[Unknown Album]",
     # which Liner lists as tags to fill in

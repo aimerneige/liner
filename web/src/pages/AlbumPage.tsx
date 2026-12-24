@@ -231,6 +231,7 @@ export default function AlbumPage() {
                 {base?.genre && <span>{base.genre}</span>}
                 {!!(base?.year || base?.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
                 {base?.digital && <DigitalMark />}
+                {base?.edition && <span>{base.edition}</span>}
               </div>
               <h1 className="album-title">{base?.name ?? ' '}</h1>
               <div className="album-artist">{base && <ArtistLinks album={base} />}</div>

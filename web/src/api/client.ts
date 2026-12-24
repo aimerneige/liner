@@ -318,6 +318,8 @@ export interface Album {
   releaseDate?: string
   /** only released online, with no physical edition (marked by hand) */
   digital?: boolean
+  /** the label that tells it from another edition of the album, given in Liner */
+  edition?: string
   genre?: string
   songCount: number
   duration: number
@@ -696,6 +698,20 @@ export interface AlbumDetail extends Album {
   canEdit: boolean
   /** an administrator, and the tag editor is on */
   canEditFiles?: boolean
+}
+
+/** The songs of an album by folder, over all its editions. */
+export interface Editions {
+  /** the album whose id and data the main edition has */
+  base: string
+  split: boolean
+  groups: { album: string; label: string; folder?: string; format: string; songs: string[]; titles: string[] }[]
+}
+
+/** `main` labels what stays on the album; each other edition becomes one of its own. */
+export interface EditionsInput {
+  main: string
+  editions: { id?: string; label: string; songs: string[] }[]
 }
 
 /** A picture of an album or an artist, shown behind the lyrics. */
@@ -1136,6 +1152,8 @@ export const api = {
     request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
+  editions: (id: string) => request<Editions>('GET', `/albums/${encodeURIComponent(id)}/editions`),
+  saveEditions: (id: string, e: EditionsInput) => request<Editions>('PUT', `/albums/${encodeURIComponent(id)}/editions`, e),
   /** a zip of the album: its files tagged with what Liner knows, lyrics, scans and liner.json */
   albumExportUrl: (id: string) => `/api/albums/${encodeURIComponent(id)}/export`,
   /** replaces all titles of the songs given; an empty `main` shows the file's */

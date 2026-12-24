@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'uscito: {date}',
   digital: 'Uscita digitale',
+  editions: {
+    title: 'Edizioni',
+    hint: 'Due edizioni di un album, come il CD e un download in alta risoluzione, diventano una sola se i tag sono uguali. Dai un’etichetta a ogni cartella: etichette diverse diventano album separati, le cartelle senza etichetta restano nell’album originale. Le etichette sono salvate solo in Liner; i file musicali non cambiano.',
+    label: 'Etichetta dell’edizione',
+    keep: 'Mantiene copertina e dati attuali',
+    saved: 'Etichette salvate',
+    merged: 'Uniti in un solo album',
+    merge: 'Unisci in un solo album',
+    mergeConfirm: 'Torneranno a essere mostrati come un solo album. Copertina e dati dell’edizione separata vengono conservati e tornano se la separi di nuovo con la stessa etichetta.',
+  },
   albumCard: {
     playAlbum: 'Riproduci {name}',
   },

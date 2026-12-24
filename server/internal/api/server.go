@@ -109,6 +109,9 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		imports:    newImportStore(cfg.DataDir),
 	}
 	s.loadSettings()
+	if err := s.loadEditions(); err != nil {
+		log.Printf("album editions: %v", err)
+	}
 	s.createFirstAdmin()
 	s.migrateCoverRotation()
 	go s.pruneRemoteCache()
@@ -178,6 +181,8 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/lyrics/search", s.searchLyrics)
 	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
+	e.GET("/albums/:id/editions", s.getEditions)
+	e.PUT("/albums/:id/editions", s.putEditions)
 	e.GET("/albums/:id/export", s.exportAlbum)
 	e.PUT("/albums/:id/language", s.putAlbumLanguage)
 	e.PATCH("/albums/:id/song-titles", s.patchSongTitles)

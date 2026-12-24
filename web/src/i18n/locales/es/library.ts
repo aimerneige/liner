@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'publicado: {date}',
   digital: 'Lanzamiento digital',
+  editions: {
+    title: 'Ediciones',
+    hint: 'Dos ediciones de un álbum, como el CD y una descarga en alta resolución, se unen si sus etiquetas son iguales. Pon un nombre a cada carpeta: los nombres distintos forman álbumes separados y las carpetas sin nombre se quedan en el álbum original. Los nombres se guardan solo en Liner; los archivos de música no cambian.',
+    label: 'Nombre de la edición',
+    keep: 'Conserva la portada y los datos actuales',
+    saved: 'Nombres guardados',
+    merged: 'Unidos en un solo álbum',
+    merge: 'Unir en un solo álbum',
+    mergeConfirm: 'Volverán a mostrarse como un solo álbum. La portada y los datos de la edición separada se conservan y vuelven si la separas de nuevo con el mismo nombre.',
+  },
   albumCard: {
     playAlbum: 'Reproducir {name}',
   },

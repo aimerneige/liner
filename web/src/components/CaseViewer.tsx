@@ -557,6 +557,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               {base.genre && <span>{base.genre}</span>}
               {!!(base.year || base.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
               {base.digital && <DigitalMark />}
+              {base.edition && <span>{base.edition}</span>}
               {detail && <span>{fmtLong(detail.duration)}</span>}
               <span>
                 {getCaseTypeLabel(art.caseType, t).name} · {art.thicknessMm.toFixed(1)} mm

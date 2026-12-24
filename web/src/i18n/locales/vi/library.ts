@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'phát hành {date}',
   digital: 'Album kỹ thuật số',
+  editions: {
+    title: 'Phiên bản',
+    hint: 'Hai phiên bản của một album, như CD và bản tải về độ phân giải cao, sẽ bị gộp làm một nếu thẻ giống nhau. Hãy đặt nhãn cho từng thư mục: nhãn khác nhau sẽ thành các album riêng, thư mục không có nhãn ở lại album gốc. Nhãn chỉ lưu trong Liner; tệp nhạc không bị thay đổi.',
+    label: 'Nhãn phiên bản',
+    keep: 'Giữ bìa và thông tin hiện tại',
+    saved: 'Đã lưu nhãn',
+    merged: 'Đã gộp thành một album',
+    merge: 'Gộp thành một album',
+    mergeConfirm: 'Chúng sẽ lại hiển thị thành một album. Bìa và thông tin của phiên bản đã tách vẫn được giữ và sẽ trở lại khi bạn tách lại với cùng nhãn.',
+  },
   albumCard: {
     playAlbum: 'Phát {name}',
   },

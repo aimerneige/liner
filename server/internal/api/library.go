@@ -70,7 +70,10 @@ type AlbumView struct {
 	Year        int    `json:"year,omitempty"`
 	ReleaseDate string `json:"releaseDate,omitempty"`
 	// Digital: only released online, marked by hand
-	Digital   bool   `json:"digital,omitempty"`
+	Digital bool `json:"digital,omitempty"`
+	// Edition is the label that tells it from another edition of the album,
+	// see editions.go
+	Edition   string `json:"edition,omitempty"`
 	Genre     string `json:"genre,omitempty"`
 	SongCount int    `json:"songCount"`
 	Duration  int    `json:"duration"`
@@ -242,6 +245,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 		SongCount: a.SongCount, Duration: a.Duration, Created: a.Created, Starred: a.Starred != "",
 		CoverURL: coverURL(a.CoverArt), SourceCoverURL: coverURL(a.CoverArt),
 	}
+	v.Edition = a.Edition
 	dates := datesOf(&a, x.meta[a.ID])
 	v.Year, v.ReleaseDate = dates.Year, dates.Date
 	if m, ok := x.meta[a.ID]; ok {
@@ -317,14 +321,20 @@ func (s *Server) listAlbums(c *gin.Context) {
 	var err error
 	if typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
 		albums, err = s.albumsByDate(work(c), typ, order, size, max(offset, 0))
-	} else if order == listOrder(typ) || typ == "random" {
+	} else if typ == "random" {
 		albums, err = s.sub.AlbumList(work(c), s.creds(), typ, size, max(offset, 0), extra)
-	} else if typ == byYear {
-		// Navidrome turns the years around when the first is the later one
-		extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
-		albums, err = s.sub.AlbumList(work(c), s.creds(), typ, size, max(offset, 0), extra)
-	} else {
+		if err == nil {
+			albums, err = s.sub.Expand(work(c), s.creds(), albums)
+			albums = albums[:min(size, len(albums))]
+		}
+	} else if order != listOrder(typ) && typ != byYear {
 		albums, err = s.reversedAlbums(work(c), typ, size, max(offset, 0), extra)
+	} else {
+		if order != listOrder(typ) {
+			// Navidrome turns the years around when the first is the later one
+			extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
+		}
+		albums, err = s.albumPage(work(c), typ, size, max(offset, 0), extra)
 	}
 	if err != nil {
 		fail(c, err)

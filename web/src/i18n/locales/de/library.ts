@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'erschienen {date}',
   digital: 'Digitale Veröffentlichung',
+  editions: {
+    title: 'Ausgaben',
+    hint: 'Zwei Ausgaben eines Albums, etwa CD und Hi-Res-Download, werden bei gleichen Tags zu einem Album. Gib jedem Ordner eine Bezeichnung: Verschiedene Bezeichnungen werden eigene Alben, Ordner ohne bleiben beim ursprünglichen Album. Die Bezeichnungen stehen nur in Liner; die Musikdateien bleiben unverändert.',
+    label: 'Bezeichnung der Ausgabe',
+    keep: 'Behält Cover und Angaben',
+    saved: 'Bezeichnungen gespeichert',
+    merged: 'Zu einem Album zusammengeführt',
+    merge: 'Zu einem Album zusammenführen',
+    mergeConfirm: 'Sie werden wieder als ein Album angezeigt. Cover und Angaben der getrennten Ausgabe bleiben erhalten und kehren zurück, wenn du sie mit derselben Bezeichnung wieder trennst.',
+  },
   albumCard: {
     playAlbum: '{name} abspielen',
   },

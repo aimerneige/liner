@@ -88,9 +88,20 @@ func (s *Server) allAlbums(ctx context.Context, typ string, extra url.Values) ([
 			}
 		}
 		if len(page) < libraryPage {
-			return all, nil
+			return s.sub.Expand(ctx, cr, all)
 		}
 	}
+}
+
+// albumPage is a page of one of Navidrome's lists. With albums split into
+// editions, its own pages no longer say how far one has come.
+func (s *Server) albumPage(ctx context.Context, typ string, size, offset int, extra url.Values) ([]subsonic.Album, error) {
+	if !s.sub.Editions().Any() {
+		return s.sub.AlbumList(ctx, s.creds(), typ, size, offset, extra)
+	}
+	return s.wholeList("editions\x00"+typ+"\x00"+extra.Encode(), size, offset, func() ([]subsonic.Album, error) {
+		return s.allAlbums(ctx, typ, extra)
+	})
 }
 
 // reversedAlbums is a page of Navidrome's list from the end. Navidrome can

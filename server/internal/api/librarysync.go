@@ -102,7 +102,7 @@ func (s *Server) trySyncLibrary(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	seen := cr.Base + "\n" + cr.User + "\n" + status.LastScan
+	seen := cr.Base + "\n" + cr.User + "\n" + status.LastScan + "\n" + s.sub.Editions().Rev()
 	if status.Scanning && s.library.at.IsZero() {
 		return errScanning
 	}
@@ -177,6 +177,15 @@ func (s *Server) readLibrary(ctx context.Context, cr subsonic.Creds) (store.Libr
 		return s.sub.AllSongs(ctx, cr, libraryPage, offset)
 	}, func(so subsonic.Song) string { return so.ID })
 	if err != nil {
+		return lib, err
+	}
+	// not for a server that is only looked at
+	if cr == s.creds() {
+		if err := s.followEditions(albums, songs); err != nil {
+			return lib, err
+		}
+	}
+	if albums, err = s.sub.Expand(ctx, cr, albums); err != nil {
 		return lib, err
 	}
 	artists, err := s.sub.Artists(ctx, cr)

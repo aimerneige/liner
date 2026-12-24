@@ -96,6 +96,7 @@ export const common = {
     discIncomplete: 'VGMdb wird nach den Längen aller Titel einer Disc durchsucht. Bei dieser fehlen Titel oder Titelnummern.',
     releaseNotLinked: 'Verknüpfe das Album zuerst unter „Veröffentlichung“ mit seiner MusicBrainz-Veröffentlichung',
     badYear: 'Gib das Jahr vierstellig ein, z. B. 2019',
+    badEditions: 'Bezeichnungen dürfen nicht leer oder doppelt sein, und einige Titel müssen beim ursprünglichen Album bleiben',
     badReleaseDate: 'Gib das Veröffentlichungsdatum als 2019, 2019-06 oder 2019-06-19 ein',
     noExactArtist: 'Kein Künstler heißt genau so; wähle einen Vorschlag oder lade ein Bild hoch',
     uploadedCover: 'Dieses Album hat ein hochgeladenes Cover; entferne es zuerst',

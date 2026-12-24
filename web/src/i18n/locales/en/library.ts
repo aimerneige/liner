@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'released {date}',
   digital: 'Digital release',
+  editions: {
+    title: 'Editions',
+    hint: 'Two editions of an album, such as the CD and a hi-res download, become one when their tags are alike. Give each folder a label: different labels become separate albums, and folders without one stay on the original album. Labels are kept in Liner only; the music files are not changed.',
+    label: 'Edition label',
+    keep: 'Keeps the current cover and details',
+    saved: 'Edition labels saved',
+    merged: 'Merged into one album',
+    merge: 'Merge into one album',
+    mergeConfirm: 'They will be shown as one album again. The cover and details of the separated edition are kept, and come back when you separate it again with the same label.',
+  },
   albumCard: {
     playAlbum: 'Play {name}',
   },

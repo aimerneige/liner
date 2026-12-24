@@ -96,6 +96,7 @@ export const common = {
     discIncomplete: 'La recherche VGMdb utilise la durée de tous les morceaux d’un disque. Il manque à celui-ci des morceaux ou des numéros de piste.',
     releaseNotLinked: 'Associez d’abord l’album à son édition MusicBrainz sous « Édition »',
     badYear: 'Saisissez l’année sur quatre chiffres, p. ex. 2019',
+    badEditions: 'Les libellés ne peuvent être ni vides ni répétés, et des morceaux doivent rester dans l’album d’origine',
     badReleaseDate: 'Saisissez la date de sortie sous la forme 2019, 2019-06 ou 2019-06-19',
     noExactArtist: 'Aucun artiste ne porte exactement ce nom ; choisissez un candidat ou importez une image',
     uploadedCover: 'Cet album a une pochette importée ; supprimez-la d’abord',

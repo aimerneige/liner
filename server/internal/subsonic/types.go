@@ -86,6 +86,8 @@ type Album struct {
 	MusicBrainzID string `json:"musicBrainzId,omitempty"`
 	Version       string `json:"version,omitempty"`
 	Song          []Song `json:"song,omitempty"`
+	// Edition is the label the album has in Liner, see Editions
+	Edition string `json:"-"`
 }
 
 type Artist struct {
@@ -128,6 +130,8 @@ func (c *Client) GetUser(ctx context.Context, cr Creds) (*User, error) {
 	return &r.User, err
 }
 
+// AlbumList is a page of Navidrome's albums. Editions are not split, or pages
+// could not be counted; see Expand.
 func (c *Client) AlbumList(ctx context.Context, cr Creds, typ string, size, offset int, extra url.Values) ([]Album, error) {
 	q := url.Values{"type": {typ}, "size": {strconv.Itoa(size)}, "offset": {strconv.Itoa(offset)}}
 	for k, v := range extra {
@@ -142,7 +146,8 @@ func (c *Client) AlbumList(ctx context.Context, cr Creds, typ string, size, offs
 	return r.List.Album, err
 }
 
-func (c *Client) Album(ctx context.Context, cr Creds, id string) (*Album, error) {
+// album is an album as Navidrome has it.
+func (c *Client) album(ctx context.Context, cr Creds, id string) (*Album, error) {
 	var r struct {
 		Album Album `json:"album"`
 	}
@@ -155,7 +160,9 @@ func (c *Client) Song(ctx context.Context, cr Creds, id string) (*Song, error) {
 		Song Song `json:"song"`
 	}
 	err := c.Call(ctx, cr, "getSong", url.Values{"id": {id}}, &r)
-	return &r.Song, err
+	so := []Song{r.Song}
+	c.Editions().Place(so)
+	return &so[0], err
 }
 
 func (c *Client) Artists(ctx context.Context, cr Creds) ([]Artist, error) {
@@ -182,6 +189,9 @@ func (c *Client) Artist(ctx context.Context, cr Creds, id string) (*Artist, erro
 		Artist Artist `json:"artist"`
 	}
 	err := c.Call(ctx, cr, "getArtist", url.Values{"id": {id}}, &r)
+	if err == nil {
+		r.Artist.Album, err = c.Expand(ctx, cr, r.Artist.Album)
+	}
 	return &r.Artist, err
 }
 
@@ -197,6 +207,10 @@ func (c *Client) Search(ctx context.Context, cr Creds, q string, n int) (*Search
 		R SearchResult `json:"searchResult3"`
 	}
 	err := c.Call(ctx, cr, "search3", url.Values{"query": {q}, "artistCount": {s}, "albumCount": {s}, "songCount": {s}}, &r)
+	if err == nil {
+		c.Editions().Place(r.R.Song)
+		r.R.Album, err = c.Expand(ctx, cr, r.R.Album)
+	}
 	return &r.R, err
 }
 
@@ -210,6 +224,7 @@ func (c *Client) AllSongs(ctx context.Context, cr Creds, size, offset int) ([]So
 		"query": {""}, "artistCount": {"0"}, "albumCount": {"0"},
 		"songCount": {strconv.Itoa(size)}, "songOffset": {strconv.Itoa(offset)},
 	}, &r)
+	c.Editions().Place(r.R.Song)
 	return r.R.Song, err
 }
 
@@ -251,7 +266,8 @@ func (c *Client) Star(ctx context.Context, cr Creds, id string, on bool) error {
 	if on {
 		ep = "star"
 	}
-	return c.Call(ctx, cr, ep, url.Values{"id": {id}}, nil)
+	// Navidrome has one star for all editions of an album
+	return c.Call(ctx, cr, ep, url.Values{"id": {c.Editions().Base(id)}}, nil)
 }
 
 func (c *Client) Scrobble(ctx context.Context, cr Creds, id string, submission bool) error {

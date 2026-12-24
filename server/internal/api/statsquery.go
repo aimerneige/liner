@@ -40,12 +40,14 @@ type playKeys struct {
 	marks creditMarks
 	// aliases merge the names of one artist, like the artists page
 	aliases artistAliases
+	// editions: plays from before an album was split count for the right part
+	editions *subsonic.Editions
 }
 
 func nameKey(album, artist string) string { return foldName(album) + "\x00" + foldName(artist) }
 
 func (s *Server) loadPlayKeys() playKeys {
-	k := playKeys{albumTo: map[string]string{}, songTo: map[string]string{}, live: map[string]bool{}, byName: map[string]string{}}
+	k := playKeys{albumTo: map[string]string{}, songTo: map[string]string{}, live: map[string]bool{}, byName: map[string]string{}, editions: s.sub.Editions()}
 	var links []store.Relink
 	s.db.Where("undone_at IS NULL").Order("id").Find(&links)
 	for _, l := range links {
@@ -82,7 +84,7 @@ func follow(m map[string]string, id string) string {
 // album is the album a play is counted under: an album id Navidrome has, or
 // "~" and the names it had when the album is gone.
 func (k playKeys) album(p *store.Play) string {
-	if id := follow(k.albumTo, p.AlbumID); id != "" && (k.live[id] || len(k.live) == 0) {
+	if id := k.editions.Album(follow(k.songTo, p.SongID), "", follow(k.albumTo, p.AlbumID)); id != "" && (k.live[id] || len(k.live) == 0) {
 		return id
 	}
 	if id, ok := k.byName[nameKey(p.Album, p.AlbumArtist)]; ok {
@@ -134,7 +136,7 @@ func (s *Server) statsAlbums(ctx context.Context) ([]AlbumView, map[string]Album
 // and those whose tags lack the album or its artist (see placeholders.go).
 func (s *Server) libraryAlbums(ctx context.Context) ([]AlbumView, map[string]AlbumView, []subsonic.Album, error) {
 	cr := s.creds()
-	key := cr.Base + "\x00" + cr.User
+	key := cr.Base + "\x00" + cr.User + "\x00" + s.sub.Editions().Rev()
 	// a scan, say after the tag editor wrote, makes the list old at once
 	if st, err := s.scanStatus(ctx, cr); err == nil {
 		key += "\x00" + st.LastScan
@@ -149,6 +151,9 @@ func (s *Server) libraryAlbums(ctx context.Context) ([]AlbumView, map[string]Alb
 		return s.sub.AlbumList(ctx, cr, "alphabeticalByName", libraryPage, offset, nil)
 	}, func(a subsonic.Album) string { return a.ID })
 	if err != nil {
+		return nil, nil, nil, err
+	}
+	if albums, err = s.sub.Expand(ctx, cr, albums); err != nil {
 		return nil, nil, nil, err
 	}
 	var issues []subsonic.Album

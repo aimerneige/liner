@@ -57,6 +57,16 @@ export const library = {
   },
   released: '{date}发行',
   digital: '网络专辑',
+  editions: {
+    title: '版本',
+    hint: '同一张专辑的两个版本（如 CD 和高解析度下载）标签相同时会合并在一起。给每个文件夹填一个版本标签，标签不同的会分成不同的专辑；没有标签的留在原专辑。标签只保存在 Liner，不会修改音乐文件。',
+    label: '版本标签',
+    keep: '沿用现有的封面和资料',
+    saved: '版本标签已保存',
+    merged: '已合并为一张专辑',
+    merge: '合并为一张专辑',
+    mergeConfirm: '合并后会重新显示为一张专辑。分出去的版本自己的封面和资料会保留，用同样的标签再次分开时恢复。',
+  },
   albumCard: {
     playAlbum: '播放 {name}',
   },

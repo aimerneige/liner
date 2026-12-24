@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'lançado: {date}',
   digital: 'Lançamento digital',
+  editions: {
+    title: 'Edições',
+    hint: 'Duas edições de um álbum, como o CD e um download em alta resolução, viram uma só quando as tags são iguais. Dê um rótulo a cada pasta: rótulos diferentes viram álbuns separados, e pastas sem rótulo ficam no álbum original. Os rótulos ficam só no Liner; os arquivos de música não mudam.',
+    label: 'Rótulo da edição',
+    keep: 'Mantém a capa e os dados atuais',
+    saved: 'Rótulos salvos',
+    merged: 'Reunidos em um só álbum',
+    merge: 'Reunir em um só álbum',
+    mergeConfirm: 'Eles voltarão a aparecer como um só álbum. A capa e os dados da edição separada são guardados e voltam se você a separar de novo com o mesmo rótulo.',
+  },
   albumCard: {
     playAlbum: 'Tocar {name}',
   },

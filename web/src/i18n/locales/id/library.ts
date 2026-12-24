@@ -59,6 +59,16 @@ export const library = {
   },
   released: 'dirilis {date}',
   digital: 'Rilisan digital',
+  editions: {
+    title: 'Edisi',
+    hint: 'Dua edisi sebuah album, misalnya CD dan unduhan resolusi tinggi, menjadi satu bila tag-nya sama. Beri label pada setiap folder: label yang berbeda menjadi album terpisah, dan folder tanpa label tetap di album asal. Label hanya disimpan di Liner; file musik tidak diubah.',
+    label: 'Label edisi',
+    keep: 'Mempertahankan sampul dan info saat ini',
+    saved: 'Label disimpan',
+    merged: 'Digabung menjadi satu album',
+    merge: 'Gabungkan menjadi satu album',
+    mergeConfirm: 'Keduanya akan kembali tampil sebagai satu album. Sampul dan info edisi yang dipisah tetap disimpan dan kembali bila Anda memisahkannya lagi dengan label yang sama.',
+  },
   albumCard: {
     playAlbum: 'Putar {name}',
   },

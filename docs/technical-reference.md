@@ -202,6 +202,12 @@ Liner 的数据按 Navidrome 的 ID 保存，而 ID 会变：专辑 ID 由标签
 
 在「设置 → 服务器」中连接另一台 Navidrome 时，会先显示有多少数据不受影响、能自动关联、需要确认或找不到，确认后才切换。Navidrome 正在扫描、连不上或曲库为空时不做任何判断。收藏和播放统计保存在 Navidrome 账号中，不会转移。
 
+### 同一张专辑的多个版本
+
+标签相同的两个版本（如 CD 和高解析度下载）在 Navidrome 里是一张专辑。在「编辑 → 音乐文件 → 版本」给每个文件夹填写版本标签后，Liner 把它们显示为单独的专辑，各有自己的封面、包装和资料。标签只保存在 Liner 的数据库（`album_editions`、`song_editions`），不修改音乐文件，Navidrome 和其他客户端里仍是一张；收藏由各版本共用。
+
+选为「沿用现有的封面和资料」的版本保留原来的专辑 ID，其他版本得到 Liner 自己的 ID。歌曲按 ID 归入版本，ID 变化时再按文件路径找回，因此建议开启 Navidrome 的「报告真实路径」；没有开启时按音频格式分组。
+
 ### 听歌档案
 
 除了 Navidrome 的播放统计，Liner 自己也为每个账号记一份听歌档案，只有本人能看到（侧栏「听歌档案」）：
@@ -259,6 +265,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | 脚本 | 内容 |
 | --- | --- |
 | `song-titles` | 批量修改歌名、多种语言的歌名与主要语言、粘贴曲目表、搜索、播放中的曲目列表、恢复原名并核对 Navidrome 原始标签；VGMdb 的回应是模拟的 |
+| `editions` | 标签相同的两个文件夹：填写版本标签后分成两张专辑，改名，再合并 |
 | `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
 | `artist-names` | 单曲艺术家与「仅专辑艺术家」开关、合并与拆分同一艺术家的不同名字、专辑正序 / 逆序（会多启动一个 Navidrome） |
 | `album-info` | 年份与发行日期的填写、显示与排序、网络专辑标记与唱片柜筛选、从曲库封面取色生成纸品 |
@@ -457,6 +464,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、首发年份（`year`）、发行日期（`releaseDate`，不传则保持原样）、网络专辑标记（`digital`，不传则保持原样）、颜色、liner notes；包装 |
 | PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
 | PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字拆分出去，只留 `main` 即取消合并 |
+| GET / PUT | `/api/albums/:id/editions` | 管理员 | 按文件夹列出同一张专辑的歌曲及版本标签；`{"main":"CD","editions":[{"id":"…","label":"24bit/48kHz","songs":["歌曲ID"]}]}` 把每个版本分成单独的专辑，`main` 是留在原专辑的版本，改名时带上 `id`，空的 `editions` 合并回一张 |
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"songs":{"歌曲ID":{"main":"ja","titles":{"ja":"…","en":"…"}}}}`，替换所提交曲目的全部歌名；`main` 是显示的语言，空字符串表示显示原名 |
 | GET | `/api/albums/:id/titles/vgmdb?no=碟号` | 管理员 | VGMdb 中曲目时长相近的碟片 |
 | GET | `/api/albums/:id/titles/vgmdb/:album/:disc?no=碟号` | 管理员 | 那张碟片各语言的歌名，已对应到歌曲 ID |

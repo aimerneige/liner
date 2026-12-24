@@ -11,8 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"time"
 )
 
@@ -48,6 +50,8 @@ type Client struct {
 	// handful of concurrent requests and drops 4-5x beyond ~16 (SQLite lock
 	// contention), so queueing here is much faster than passing load through.
 	gate chan struct{}
+	// editions splits albums, see Editions
+	editions atomic.Pointer[Editions]
 }
 
 // DefaultConcurrency is the in-flight cap measured to maximise Navidrome
@@ -189,6 +193,10 @@ func (c *Client) Call(ctx context.Context, cr Creds, endpoint string, params url
 func (c *Client) Raw(ctx context.Context, cr Creds, endpoint string, params url.Values, hdr http.Header) (*http.Response, error) {
 	if cr.User == "" {
 		return nil, ErrNotConnected
+	}
+	if id := params.Get("id"); c.Editions().Base(id) != id { // an album's cover, by its id
+		params = maps.Clone(params)
+		params.Set("id", c.Editions().Base(id))
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL(cr, endpoint, params), nil)
 	if err != nil {

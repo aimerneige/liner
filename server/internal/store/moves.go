@@ -35,6 +35,11 @@ func PutFileMoves(db *gorm.DB, moves []FileMove) error {
 			if err := upsert(tx, &part); err != nil {
 				return err
 			}
+			for _, m := range part {
+				if err := tx.Model(&SongEdition{}).Where("song_id = ? AND path <> ''", m.SongID).Update("path", movePath(m.Path)).Error; err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	})

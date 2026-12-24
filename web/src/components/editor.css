@@ -33,6 +33,45 @@
     gap: 6px;
   }
 }
+.ed-editions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ed-editions h3,
+.ed-editions p {
+  margin: 0;
+}
+.ed-editions h3 {
+  font-size: 13.5px;
+}
+.ed-edition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+  gap: 6px 14px;
+  align-items: center;
+}
+.ed-edition-folder {
+  overflow-wrap: anywhere;
+}
+.ed-edition-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ed-edition-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 860px) {
+  .ed-edition {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .ed-grid {
   display: grid;
   /* minmax(0, …): a long value or option must not widen the column past the card */
