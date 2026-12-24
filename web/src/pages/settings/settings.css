@@ -347,6 +347,12 @@ ul.set-note {
 .set-releases-filter .seg button {
   white-space: nowrap;
 }
+.settings-body .set-release-linked {
+  color: var(--ok);
+}
+.set-release-linked svg {
+  vertical-align: -2px;
+}
 .set-album {
   gap: 14px;
   padding-block: 10px;

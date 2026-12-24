@@ -1,4 +1,4 @@
-import { ExternalLink, Link2, Search, Unlink } from 'lucide-react'
+import { Check, ExternalLink, Link2, Search, Unlink } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, sized, type ReleaseAlbum, type ReleaseLibrary } from '../../api/client'
@@ -97,6 +97,7 @@ export function ReleasesSection() {
           setLimit(PAGE)
         }}
         loading={false}
+        placeholder={t('settings.library.searchAlbum')}
         className="library-search set-export-search"
       />
       <Group>
@@ -106,6 +107,11 @@ export function ReleasesSection() {
             <div className="set-label">
               <Link to={`/album/${encodeURIComponent(a.id)}/edit`}>{a.name}</Link>
               <small>{[a.artist, a.year].filter(Boolean).join(' · ')}</small>
+              {a.releaseId && (
+                <small className="set-release-linked">
+                  <Check size={13} /> {t('settings.library.linked')}
+                </small>
+              )}
               {!a.releaseId && a.taggedReleaseId && <small>{t('settings.releases.tagged')}</small>}
             </div>
             <div className="set-inline">

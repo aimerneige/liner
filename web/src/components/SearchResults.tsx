@@ -42,8 +42,8 @@ export function useSearch(query: string) {
 /** The search field of the albums page. */
 export const SearchField = forwardRef<
   HTMLInputElement,
-  { value: string; onChange: (v: string) => void; loading: boolean; className?: string }
->(function SearchField({ value, onChange, loading, className }, ref) {
+  { value: string; onChange: (v: string) => void; loading: boolean; className?: string; placeholder?: string }
+>(function SearchField({ value, onChange, loading, className, placeholder }, ref) {
   const t = useT()
   return (
     <form noValidate
@@ -67,7 +67,7 @@ export const SearchField = forwardRef<
             onChange('')
           }
         }}
-        placeholder={t('library.search.placeholder')}
+        placeholder={placeholder ?? t('library.search.placeholder')}
         aria-label={t('common.nav.search')}
       />
       {loading && <span className="spinner" />}
