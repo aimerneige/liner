@@ -63,7 +63,7 @@ export const library = {
     title: 'Edizioni',
     hint: 'Due edizioni di un album, come il CD e un download in alta risoluzione, diventano una sola se i tag sono uguali. Dai un’etichetta a ogni cartella: etichette diverse diventano album separati, le cartelle senza etichetta restano nell’album originale. Le etichette sono salvate solo in Liner; i file musicali non cambiano.',
     label: 'Etichetta dell’edizione',
-    keep: 'Mantiene copertina e dati attuali',
+    keep: 'Edizione che mantiene copertina e dati attuali',
     saved: 'Etichette salvate',
     merged: 'Uniti in un solo album',
     merge: 'Unisci in un solo album',

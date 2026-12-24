@@ -25,6 +25,14 @@ await step('split', async () => {
   assert.ok(await page.locator('.ed-editions button[type=submit]').isDisabled(), 'nothing to save yet')
   await page.locator('.ed-edition input.input').nth(0).fill('CD')
   await page.locator('.ed-edition input.input').nth(1).fill('24bit/48kHz')
+  // one question for the album, naming the editions
+  const keep = page.locator('.ed-edition-main .select')
+  assert.equal(await keep.count(), 1)
+  for (const name of ['24bit/48kHz · STRAY SHEEP Hi-res', 'CD · STRAY SHEEP']) {
+    await keep.click()
+    await page.getByRole('option', { name, exact: true }).click()
+    assert.ok((await keep.textContent()).includes(name))
+  }
   await page.locator('.ed-editions').scrollIntoViewIfNeeded()
   await shot('1-labels')
   await save()

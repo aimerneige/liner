@@ -63,7 +63,7 @@ export const library = {
     title: 'Edições',
     hint: 'Duas edições de um álbum, como o CD e um download em alta resolução, viram uma só quando as tags são iguais. Dê um rótulo a cada pasta: rótulos diferentes viram álbuns separados, e pastas sem rótulo ficam no álbum original. Os rótulos ficam só no Liner; os arquivos de música não mudam.',
     label: 'Rótulo da edição',
-    keep: 'Mantém a capa e os dados atuais',
+    keep: 'Edição que mantém a capa e os dados atuais',
     saved: 'Rótulos salvos',
     merged: 'Reunidos em um só álbum',
     merge: 'Reunir em um só álbum',

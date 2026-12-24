@@ -63,7 +63,7 @@ export const library = {
     title: 'Phiên bản',
     hint: 'Hai phiên bản của một album, như CD và bản tải về độ phân giải cao, sẽ bị gộp làm một nếu thẻ giống nhau. Hãy đặt nhãn cho từng thư mục: nhãn khác nhau sẽ thành các album riêng, thư mục không có nhãn ở lại album gốc. Nhãn chỉ lưu trong Liner; tệp nhạc không bị thay đổi.',
     label: 'Nhãn phiên bản',
-    keep: 'Giữ bìa và thông tin hiện tại',
+    keep: 'Phiên bản giữ bìa và thông tin hiện tại',
     saved: 'Đã lưu nhãn',
     merged: 'Đã gộp thành một album',
     merge: 'Gộp thành một album',

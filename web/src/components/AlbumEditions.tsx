@@ -6,6 +6,7 @@ import { albumCache } from '../lib/cache'
 import { editionsInput } from '../lib/editions'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
+import { Select } from './Select'
 
 /**
  * Two editions of an album whose tags are alike arrive as one album. Here each
@@ -90,14 +91,20 @@ export function AlbumEditions({ album, onChanged }: { album: AlbumDetail; onChan
             aria-label={`${t('library.editions.label')}: ${g.folder || g.format}`}
             onChange={(e) => setLabels(labels.map((l, j) => (j === i ? e.target.value : l)))}
           />
-          {!data.split && (
-            <label className="ed-edition-main">
-              <input type="radio" name="edition-main" checked={main === i} onChange={() => setMain(i)} />
-              {t('library.editions.keep')}
-            </label>
-          )}
         </div>
       ))}
+      {!data.split && (
+        <div className="ed-edition-main">
+          <span>{t('library.editions.keep')}</span>
+          <Select
+            className="select"
+            aria-label={t('library.editions.keep')}
+            value={String(main)}
+            options={data.groups.map((g, i) => ({ value: String(i), label: [labels[i]?.trim(), g.folder || g.format].filter(Boolean).join(' · ') }))}
+            onChange={(v) => setMain(Number(v))}
+          />
+        </div>
+      )}
       <div className="ed-edition-actions">
         <button type="submit" className="btn sm primary" disabled={busy || !dirty || (!input.editions.length && !data.split)}>
           {t('common.actions.save')}

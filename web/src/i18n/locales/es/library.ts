@@ -63,7 +63,7 @@ export const library = {
     title: 'Ediciones',
     hint: 'Dos ediciones de un álbum, como el CD y una descarga en alta resolución, se unen si sus etiquetas son iguales. Pon un nombre a cada carpeta: los nombres distintos forman álbumes separados y las carpetas sin nombre se quedan en el álbum original. Los nombres se guardan solo en Liner; los archivos de música no cambian.',
     label: 'Nombre de la edición',
-    keep: 'Conserva la portada y los datos actuales',
+    keep: 'Edición que conserva la portada y los datos actuales',
     saved: 'Nombres guardados',
     merged: 'Unidos en un solo álbum',
     merge: 'Unir en un solo álbum',

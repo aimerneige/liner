@@ -63,7 +63,7 @@ export const library = {
     title: 'Edisi',
     hint: 'Dua edisi sebuah album, misalnya CD dan unduhan resolusi tinggi, menjadi satu bila tag-nya sama. Beri label pada setiap folder: label yang berbeda menjadi album terpisah, dan folder tanpa label tetap di album asal. Label hanya disimpan di Liner; file musik tidak diubah.',
     label: 'Label edisi',
-    keep: 'Mempertahankan sampul dan info saat ini',
+    keep: 'Edisi yang mempertahankan sampul dan info saat ini',
     saved: 'Label disimpan',
     merged: 'Digabung menjadi satu album',
     merge: 'Gabungkan menjadi satu album',

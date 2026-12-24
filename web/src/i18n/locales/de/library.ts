@@ -63,7 +63,7 @@ export const library = {
     title: 'Ausgaben',
     hint: 'Zwei Ausgaben eines Albums, etwa CD und Hi-Res-Download, werden bei gleichen Tags zu einem Album. Gib jedem Ordner eine Bezeichnung: Verschiedene Bezeichnungen werden eigene Alben, Ordner ohne bleiben beim ursprünglichen Album. Die Bezeichnungen stehen nur in Liner; die Musikdateien bleiben unverändert.',
     label: 'Bezeichnung der Ausgabe',
-    keep: 'Behält Cover und Angaben',
+    keep: 'Ausgabe, die Cover und Angaben behält',
     saved: 'Bezeichnungen gespeichert',
     merged: 'Zu einem Album zusammengeführt',
     merge: 'Zu einem Album zusammenführen',

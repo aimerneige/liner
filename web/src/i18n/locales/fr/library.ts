@@ -63,7 +63,7 @@ export const library = {
     title: 'Éditions',
     hint: 'Deux éditions d’un album, comme le CD et un téléchargement haute résolution, n’en font qu’une si leurs tags sont identiques. Donnez un libellé à chaque dossier : des libellés différents donnent des albums séparés, et les dossiers sans libellé restent dans l’album d’origine. Les libellés ne sont enregistrés que dans Liner ; les fichiers audio ne changent pas.',
     label: 'Libellé de l’édition',
-    keep: 'Garde la pochette et les infos actuelles',
+    keep: 'Édition qui garde la pochette et les infos actuelles',
     saved: 'Libellés enregistrés',
     merged: 'Réunis en un seul album',
     merge: 'Réunir en un seul album',

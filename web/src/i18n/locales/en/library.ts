@@ -63,7 +63,7 @@ export const library = {
     title: 'Editions',
     hint: 'Two editions of an album, such as the CD and a hi-res download, become one when their tags are alike. Give each folder a label: different labels become separate albums, and folders without one stay on the original album. Labels are kept in Liner only; the music files are not changed.',
     label: 'Edition label',
-    keep: 'Keeps the current cover and details',
+    keep: 'Edition that keeps the current cover and details',
     saved: 'Edition labels saved',
     merged: 'Merged into one album',
     merge: 'Merge into one album',
