@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { currentLLM, llmLabel, pickLLM, setLLMs, useLLMs } from './models'
+import { batchLLMs, currentLLM, llmLabel, pickLLM, setLLMs, useLLMs } from './models'
 
 const a = { id: 'a', endpoint: 'https://one.example/v1', model: 'm', env: false }
 const b = { id: 'b', endpoint: 'https://two.example/v1', model: 'm', env: false }
 const c = { id: 'c', endpoint: 'https://two.example/v1', model: 'n', env: true }
 
 describe('choosing an LLM', () => {
-  beforeEach(() => useLLMs.setState({ llm: undefined, picked: undefined }))
+  beforeEach(() => useLLMs.setState({ llm: undefined, picked: undefined, batch: undefined }))
 
   it('asks the default until another is chosen, and again once that is gone or the default changes', () => {
     expect(currentLLM()).toBeUndefined()
@@ -22,6 +22,17 @@ describe('choosing an LLM', () => {
     expect(currentLLM()).toBe('c')
     setLLMs({ ready: false, default: '', models: [] })
     expect(currentLLM()).toBeUndefined()
+  })
+
+  it('shares an album among all of them unless one is chosen for it', () => {
+    expect(batchLLMs()).toEqual([])
+    setLLMs({ ready: true, default: 'a', models: [a, b, c] })
+    pickLLM('b')
+    expect(batchLLMs()).toEqual(['a', 'b', 'c'])
+    useLLMs.setState({ batch: 'c' })
+    expect(batchLLMs()).toEqual(['c'])
+    setLLMs({ ready: true, default: 'a', models: [a, b] })
+    expect(batchLLMs()).toEqual(['a', 'b'])
   })
 
   it('adds the host only to names that are not enough', () => {

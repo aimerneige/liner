@@ -275,14 +275,14 @@ function LineEditor({ song, payload, shown, onShown, onSaved, onUnsaved }: {
     const before = mine(payload)
     return run('ai',
       (!!before || has(target, true)) && t('lyrics.editor.replaceColumn', { lang: translationName({ lang: target, ai: true }, locale) }),
-      (signal) => translateLines(lyrics, target, text, signal),
+      (signal) => translateLines(lyrics, target, { reply: text, signal }),
       (texts) => explainConflict(api.addAITranslation(song.id, target, payload, lineAlignedLRC(lyrics, texts), before), 'lyrics.ai.conflict'),
       (texts, p) => fill(target, texts, true, p && mine(p)))
   }
   const askRomaji = (text?: string) =>
     run('romaji',
       (!!payload.romaji || !!roman) && t('lyrics.romaji.replace'),
-      (signal) => romanizeLines(lyrics, text, signal),
+      (signal) => romanizeLines(lyrics, { reply: text, signal }),
       (texts) => explainConflict(api.addAIRomaji(song.id, payload, lineAlignedLRC(lyrics, texts), payload.romaji), 'lyrics.romaji.conflict'),
       (cells, p) => setRoman({ cells, changed: !p }))
   const toggleManual = (kind: 'ai' | 'romaji') => {

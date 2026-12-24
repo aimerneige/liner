@@ -10,7 +10,8 @@ import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
-import { useLLMs, useLoadLLMs } from '../../lyrics/models'
+import { batchLLMs, useLLMs, useLoadLLMs } from '../../lyrics/models'
+import { PER_MODEL, spread } from '../../lyrics/spread'
 import { romanizeSong, translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
 import { ModelSelect } from './ModelSelect'
@@ -79,27 +80,26 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
     setSelected(next)
   }
 
-  /** two at a time, like the server's own limit; stops when asked */
-  const run = async (kind: Job['kind'], list: LibraryLyricSong[], one: (s: LibraryLyricSong) => Promise<'ok' | 'skip'>) => {
+  /** several at a time: AI work is shared among the models, and a song one of them fails on goes to another; stops when asked */
+  const run = async (kind: Job['kind'], list: LibraryLyricSong[], one: (s: LibraryLyricSong, model: string) => Promise<'ok' | 'skip'>) => {
     stop.current = false
     let state: Job = { kind, done: 0, total: list.length, ok: 0, skipped: 0, failed: [], running: true }
-    setJob(state)
-    const queue = [...list]
-    const worker = async () => {
-      for (let s = queue.shift(); s && !stop.current; s = queue.shift()) {
-        const song = s
-        let patch: Partial<Job>
-        try {
-          patch = (await one(song)) === 'ok' ? { ok: state.ok + 1 } : { skipped: state.skipped + 1 }
-        } catch (e) {
-          if (e instanceof ApiError && e.code === 'llmNotConfigured') stop.current = true
-          patch = { failed: [...state.failed, { title: song.title, error: (e as Error).message }] }
-        }
-        state = { ...state, ...patch, done: state.done + 1 }
-        setJob(state)
-      }
-    }
-    await Promise.all([worker(), worker()])
+    const update = (patch: Partial<Job>) => setJob((state = { ...state, ...patch }))
+    update({})
+    const [workers, limit] = kind === 'match' ? [[''], 2] : [batchLLMs(), PER_MODEL]
+    await spread(list, workers, limit, {
+      run: async (s, model) => update((await one(s, model)) === 'ok' ? { ok: state.ok + 1 } : { skipped: state.skipped + 1 }),
+      settled: (s, e) => update({
+        done: state.done + 1,
+        ...(e !== undefined && { failed: [...state.failed, { title: s.title, error: (e as Error).message }] }),
+      }),
+      retry: (e) => {
+        const code = e instanceof ApiError ? e.code : undefined
+        if (code === 'llmNotConfigured') stop.current = true
+        return !!code?.startsWith('llm')
+      },
+      stopped: () => stop.current,
+    })
     setJob({ ...state, running: false })
     setSelected(undefined)
     await load()
@@ -112,18 +112,18 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
     void run('match', picked.filter(matchable), async (s) => ((await api.autoLyrics(s.id)).result.status === 'saved' ? 'ok' : 'skip'))
 
   const translate = () =>
-    void run('translate', picked.filter((s) => aiOpen(s, lang)), async (s) => {
+    void run('translate', picked.filter((s) => aiOpen(s, lang)), async (s, model) => {
       const payload = await api.lyrics(s.id)
       const lyrics = buildLyrics(payload, s.duration)
       if (!canTranslate(payload, lyrics, lang)) return 'skip'
-      return (await translateSong(s.id, payload, lyrics, lang)) ? 'ok' : 'skip'
+      return (await translateSong(s.id, payload, lyrics, lang, model)) ? 'ok' : 'skip'
     })
 
   const romanize = () =>
-    void run('romanize', picked.filter(romajiOpen), async (s) => {
+    void run('romanize', picked.filter(romajiOpen), async (s, model) => {
       const payload = await api.lyrics(s.id)
       const lyrics = buildLyrics(payload, s.duration)
-      return lyrics && (await romanizeSong(s.id, payload, lyrics)) ? 'ok' : 'skip'
+      return lyrics && (await romanizeSong(s.id, payload, lyrics, model)) ? 'ok' : 'skip'
     })
 
   const langs = TRANSLATION_LANGS.includes(lang) ? TRANSLATION_LANGS : [lang, ...TRANSLATION_LANGS]
@@ -152,7 +152,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
             <div className="faint">{title}</div>
           </div>
           <span className="spacer" />
-          <ModelSelect disabled={busy} />
+          <ModelSelect batch disabled={busy} />
           <button className="icon-btn sm" onClick={close} aria-label={t('common.actions.close')}>
             <X size={18} />
           </button>

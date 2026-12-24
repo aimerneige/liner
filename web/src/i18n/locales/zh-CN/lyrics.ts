@@ -1,5 +1,6 @@
 export const lyrics = {
   ai: {
+    allModels: '全部模型',
     title: 'AI 翻译',
     target: '译为',
     run: '翻译',

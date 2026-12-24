@@ -925,6 +925,21 @@ export interface DustyShelf {
   coverage: number
 }
 
+interface LinesRequest {
+  lines: string[]
+  reply?: string
+  promptOnly?: boolean
+  model?: string
+  /** answer with a job at once instead of holding the connection until the model is done */
+  background?: boolean
+}
+interface LinesAnswer {
+  lines?: string[]
+  prompt?: string
+  job?: string
+  running?: boolean
+}
+
 export class ApiError extends Error {
   status: number
   /** machine-readable reason, when the server gives one */
@@ -1142,11 +1157,12 @@ export const api = {
    * reply pasted back (`reply`); `promptOnly` gives the prompt to paste. Saves nothing.
    * `model` is the id of the LLM to ask, the default one if left out.
    */
-  translateLines: (body: { lines: string[]; lang: string; languageName: string; reply?: string; promptOnly?: boolean; model?: string }, signal?: AbortSignal) =>
-    request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/translate', body, signal),
+  translateLines: (body: LinesRequest & { lang: string; languageName: string }, signal?: AbortSignal) =>
+    request<LinesAnswer>('POST', '/lyrics/translate', body, signal),
   /** lyric lines in Latin letters; otherwise like translateLines */
-  romanizeLines: (body: { lines: string[]; reply?: string; promptOnly?: boolean; model?: string }, signal?: AbortSignal) =>
-    request<{ lines?: string[]; prompt?: string }>('POST', '/lyrics/romanize', body, signal),
+  romanizeLines: (body: LinesRequest, signal?: AbortSignal) => request<LinesAnswer>('POST', '/lyrics/romanize', body, signal),
+  /** how a translation or romanization in the background is doing */
+  llmJob: (id: string, signal?: AbortSignal) => request<LinesAnswer>('GET', '/lyrics/jobs/' + encodeURIComponent(id), undefined, signal),
   autoLyrics: (songId: string, overwrite = false) =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>(
       'POST',

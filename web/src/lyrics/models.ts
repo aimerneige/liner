@@ -4,7 +4,8 @@ import { api, type LLMModel, type LLMSettings } from '../api/client'
 
 // The LLMs an administrator saved, and the one chosen for now while working on
 // lyrics. The choice lasts until the page is reloaded or the default changes.
-export const useLLMs = create<{ llm?: LLMSettings; picked?: string }>(() => ({}))
+// Work on a whole album has its own choice, `batch`: all of them unless one is chosen.
+export const useLLMs = create<{ llm?: LLMSettings; picked?: string; batch?: string }>(() => ({}))
 
 export const pickLLM = (id: string) => useLLMs.setState({ picked: id })
 
@@ -15,6 +16,12 @@ export const setLLMs = (llm: LLMSettings) =>
 /** id of the LLM to ask: the one chosen, else the default */
 export const currentLLM = ({ llm, picked } = useLLMs.getState()): string | undefined =>
   (llm?.models.some((m) => m.id === picked) ? picked : llm?.default) || undefined
+
+/** ids of the LLMs that share the work on an album */
+export const batchLLMs = ({ llm, batch } = useLLMs.getState()): string[] => {
+  const ids = llm?.models.map((m) => m.id) ?? []
+  return batch && ids.includes(batch) ? [batch] : ids
+}
 
 /** reads the LLMs again whenever a page that offers them opens */
 export function useLoadLLMs() {

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -273,12 +274,14 @@ func llmFailed(c *gin.Context, err error) {
 
 // linesInput is lyric lines for the LLM. With promptOnly the answer is the
 // prompt, to send to an AI by hand; with reply it is read from a reply pasted
-// back. Otherwise the server asks the LLM with id Model, or the default one.
+// back. Otherwise the server asks the LLM with id Model, or the default one; in
+// the Background the answer is a job to ask for with llmJobState.
 type linesInput struct {
 	Lines      []string `json:"lines"`
 	PromptOnly bool     `json:"promptOnly"`
 	Reply      *string  `json:"reply"`
 	Model      string   `json:"model"`
+	Background bool     `json:"background"`
 }
 
 // check answers the request itself when the lines cannot be sent.
@@ -312,6 +315,13 @@ func (s *Server) answerLines(c *gin.Context, in linesInput, prompt string) {
 	} else {
 		cfg, ok := s.llmConfig(c, in.Model)
 		if !ok {
+			return
+		}
+		if in.Background {
+			id := s.llmJobs.start(func(ctx context.Context) ([]string, error) {
+				return s.llmClient.Lines(ctx, cfg, prompt, len(in.Lines))
+			})
+			c.JSON(202, gin.H{"job": id})
 			return
 		}
 		lines, err = s.llmClient.Lines(c.Request.Context(), cfg, prompt, len(in.Lines))

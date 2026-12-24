@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -55,10 +56,15 @@ type Error struct{ Msg string }
 
 func (e *Error) Error() string { return e.Msg }
 
-// Client calls the model; at most two calls run at once.
+// PerModel is how many calls to one model run at once. The web app hands out
+// as many songs to each (web/src/lyrics/spread.ts).
+const PerModel = 3
+
+// Client calls the models, at most PerModel calls at once to each.
 type Client struct {
 	http *http.Client
-	sem  chan struct{}
+	mu   sync.Mutex
+	sems map[[2]string]chan struct{} // by endpoint and model
 }
 
 func New() *Client {
@@ -68,8 +74,18 @@ func New() *Client {
 			// the key must not follow a redirect to another host
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		sem: make(chan struct{}, 2),
+		sems: map[[2]string]chan struct{}{},
 	}
+}
+
+func (c *Client) sem(cfg Config) chan struct{} {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	id := [2]string{cfg.Endpoint, cfg.Model}
+	if c.sems[id] == nil {
+		c.sems[id] = make(chan struct{}, PerModel)
+	}
+	return c.sems[id]
 }
 
 // Prompt asks for the lines translated into language (a BCP 47 tag) and named
@@ -163,9 +179,10 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 	if !cfg.Ready() {
 		return "", ErrNotConfigured
 	}
+	sem := c.sem(cfg)
 	select {
-	case c.sem <- struct{}{}:
-		defer func() { <-c.sem }()
+	case sem <- struct{}{}:
+		defer func() { <-sem }()
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}

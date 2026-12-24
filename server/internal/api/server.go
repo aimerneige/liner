@@ -33,6 +33,7 @@ type Server struct {
 	sub       *subsonic.Client
 	lyrics    *lyrics.Service
 	llmClient *llm.Client
+	llmJobs   llmJobs
 	artistImg *artistimg.Deezer
 	fanart    *fanart.Client
 	covers    *coverart.Finder
@@ -223,6 +224,7 @@ func (s *Server) Router() *gin.Engine {
 	e.POST("/songs/:id/lyrics/romaji/ai", s.addAIRomaji)
 	e.POST("/lyrics/translate", s.translateLines)
 	e.POST("/lyrics/romanize", s.romanizeLines)
+	e.GET("/lyrics/jobs/:id", s.llmJobState)
 	e.GET("/lyrics/library", s.lyricsLibrary)
 	e.DELETE("/songs/:id/lyrics", s.deleteLyrics)
 	e.PUT("/songs/:id/accompaniment", s.putAccompaniment)

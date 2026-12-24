@@ -107,7 +107,8 @@ try {
   await dialog.locator('.lm-actions button:has-text("翻译成")').click()
   await expect(dialog.locator('.lm-job')).toContainText('完成 3')
   await shot('album-lyrics-done')
-  assert.equal(calls.at(-1).model, 'fake-model')
+  // all the models shared the work
+  assert.deepEqual([...new Set(calls.slice(-3).map((c) => c.model))].sort(), ['fake-model', 'other-model'])
   assert.equal(await langs(0), 'en* zh-CN')
   assert.equal(await langs(1), 'en*')
   assert.equal(await langs(2), 'en*')
@@ -126,8 +127,11 @@ try {
   const rows = dialog.locator('.lm-row > button[aria-pressed]')
   for (let i = 0; i < 3; i++) await rows.nth(i).click() // only the first
   await expect(dialog.locator('.lm-actions')).toContainText('已选 1 首')
+  // or only the one chosen
+  await choose(dialog.locator('[aria-label="模型"]'), (await get('settings')).llm.models.find((m) => m.model === 'other-model').id)
   await dialog.locator('.lm-actions button:has-text("翻译成")').click()
   await expect(dialog.locator('.lm-job')).toContainText('完成 1')
+  assert.equal(calls.at(-1).model, 'other-model')
   assert.equal(await langs(0), 'en* zh-CN zh-CN*')
   assert.equal((await get(lyricsPath(0))).translations[1].content, netease)
   await dialog.locator('[aria-label="关闭"]').first().click()

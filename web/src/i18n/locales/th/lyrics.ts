@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const lyrics = {
   ai: {
+    allModels: 'ทุกโมเดล',
     title: 'การแปลด้วย AI',
     target: 'แปลเป็น',
     run: 'แปล',

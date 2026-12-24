@@ -37,7 +37,19 @@ describe('AI lyric translation', () => {
     expect(spy).toHaveBeenCalledWith({ lines: ['Hello world', 'Again', 'Again'], lang: 'zh-CN', languageName: '简体中文' }, undefined)
     expect(promptLanguageName('pt-BR')).toBe('Brazilian Portuguese')
     spy.mockRejectedValue(new ApiError(422, 'x', 'llmMisaligned'))
-    await expect(translateLines(lyrics, 'en', '[1] A')).rejects.toThrow()
+    await expect(translateLines(lyrics, 'en', { reply: '[1] A' })).rejects.toThrow()
+  })
+
+  it('asks a model in the background, again until it is done', async () => {
+    vi.useFakeTimers()
+    const spy = vi.spyOn(api, 'translateLines').mockResolvedValue({ job: 'j' })
+    const poll = vi.spyOn(api, 'llmJob').mockResolvedValueOnce({ running: true }).mockResolvedValueOnce({ lines: ['a', 'b', 'c'] })
+    const texts = translateLines(lyrics, 'en', { batch: 'm' })
+    await vi.advanceTimersByTimeAsync(5000)
+    vi.useRealTimers()
+    expect(await texts).toEqual(['a', 'b', 'c'])
+    expect(spy.mock.calls[0][0]).toMatchObject({ model: 'm', background: true })
+    expect(poll).toHaveBeenCalledTimes(2)
   })
 
   it('restores millisecond timing and keeps romanization and word timing', () => {

@@ -12,21 +12,22 @@ export const useTranslating = (id?: string) => useJobs((s) => !!id && s.pending.
 /**
  * Translate the song's lyric into `target` with the server's LLM and save it
  * beside its other translations. The server refuses (409) if the lyric changed
- * or AI's translation into the language was saved meanwhile.
+ * or AI's translation into the language was saved meanwhile. With `model`, that
+ * LLM is asked in the background, as one of many songs at once.
  */
-export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, target: string, signal?: AbortSignal) {
+export async function translateSong(id: string, source: LyricsPayload, lyrics: Lyrics, target: string, model?: string) {
   if (!canTranslate(source, lyrics, target)) return
   return job(id, 'lyrics.ai.conflict', async () => {
-    const texts = await translateLines(lyrics, target, undefined, signal)
+    const texts = await translateLines(lyrics, target, { batch: model })
     return api.addAITranslation(id, target, source, lineAlignedLRC(lyrics, texts))
   })
 }
 
 /** Romanize a lyric that has no romanization yet, and save it the same way. */
-export async function romanizeSong(id: string, source: LyricsPayload, lyrics: Lyrics, signal?: AbortSignal) {
+export async function romanizeSong(id: string, source: LyricsPayload, lyrics: Lyrics, model?: string) {
   if (lyrics.lines.some((l) => l.romanization) || !canRomanize(source, lyrics)) return
   return job(id, 'lyrics.romaji.conflict', async () =>
-    api.addAIRomaji(id, source, lineAlignedLRC(lyrics, await romanizeLines(lyrics, undefined, signal))))
+    api.addAIRomaji(id, source, lineAlignedLRC(lyrics, await romanizeLines(lyrics, { batch: model }))))
 }
 
 type Conflict = 'lyrics.ai.conflict' | 'lyrics.romaji.conflict'

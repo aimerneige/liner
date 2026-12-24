@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestPromptAndReply(t *testing.T) {
@@ -66,4 +68,46 @@ func TestLines(t *testing.T) {
 	if _, err := c.Lines(context.Background(), Config{}, Prompt([]string{"one"}, "en", "English"), 1); !errors.Is(err, ErrNotConfigured) {
 		t.Fatal(err)
 	}
+}
+
+func TestEachModelHasItsOwnLimit(t *testing.T) {
+	asked, release := make(chan string, 20), make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Model string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		asked <- body.Model
+		<-release
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"x"}}]}`))
+	}))
+	defer srv.Close()
+	c := New()
+	var wg sync.WaitGroup
+	for _, m := range []string{"a", "b", "c"} {
+		for range PerModel + 1 {
+			wg.Go(func() {
+				if _, err := c.Chat(context.Background(), Config{srv.URL, m, "k"}, "hi"); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+	}
+	count := map[string]int{}
+	for range 3 * PerModel {
+		select {
+		case m := <-asked:
+			count[m]++
+		case <-time.After(5 * time.Second):
+			t.Fatal("too few calls at once", count)
+		}
+	}
+	select {
+	case m := <-asked:
+		t.Error("one too many for", m)
+	case <-time.After(50 * time.Millisecond):
+	}
+	if count["a"] != PerModel || count["b"] != PerModel || count["c"] != PerModel {
+		t.Error(count)
+	}
+	close(release)
+	wg.Wait()
 }

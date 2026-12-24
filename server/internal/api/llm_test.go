@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"liner/internal/store"
 )
@@ -98,5 +99,43 @@ func TestSeveralLLMs(t *testing.T) {
 	m, err := store.Settings(s.db)
 	if err != nil || m[setLLMs] != "[]" {
 		t.Fatal(m, err)
+	}
+}
+
+func TestLLMInTheBackground(t *testing.T) {
+	s, r := testServer(t)
+	r.POST("/lyrics/translate", s.translateLines)
+	r.GET("/lyrics/jobs/:id", s.llmJobState)
+	answer := make(chan string)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"` + <-answer + `"}}]}`))
+	}))
+	defer srv.Close()
+	s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey = srv.URL, "m", "secret"
+
+	ask := func(reply string, code int, want string) {
+		t.Helper()
+		w := do(r, "POST", "/lyrics/translate", `{"lines":["a"],"lang":"en","background":true}`)
+		var v struct{ Job string }
+		_ = json.Unmarshal(w.Body.Bytes(), &v)
+		if w.Code != 202 || v.Job == "" {
+			t.Fatal(w.Code, w.Body)
+		}
+		if w = do(r, "GET", "/lyrics/jobs/"+v.Job, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "running") {
+			t.Fatal(w.Code, w.Body)
+		}
+		answer <- reply
+		for end := time.Now().Add(5 * time.Second); strings.Contains(w.Body.String(), "running") && time.Now().Before(end); {
+			time.Sleep(5 * time.Millisecond)
+			w = do(r, "GET", "/lyrics/jobs/"+v.Job, "")
+		}
+		if w.Code != code || !strings.Contains(w.Body.String(), want) {
+			t.Fatal(w.Code, w.Body)
+		}
+	}
+	ask("[1] x", 200, `"lines":["x"]`)
+	ask("nonsense", 422, "llmMisaligned")
+	if w := do(r, "GET", "/lyrics/jobs/gone", ""); w.Code != 404 {
+		t.Fatal(w.Code)
 	}
 }
