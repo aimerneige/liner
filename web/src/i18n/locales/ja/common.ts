@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: '管理者アカウントを作成して Liner を始めましょう',
     setupSubmit: '作成してログイン',
   },
+  color: {
+    hue: '色相',
+  },
   actions: {
     more: 'その他の操作',
     sort: '並べ替え',

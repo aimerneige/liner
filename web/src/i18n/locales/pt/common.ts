@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'Crie uma conta de administrador para começar a usar o Liner',
     setupSubmit: 'Criar e entrar',
   },
+  color: {
+    hue: 'Matiz',
+  },
   actions: {
     more: 'Mais ações',
     sort: 'Ordenar',

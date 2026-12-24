@@ -142,7 +142,7 @@ export function ReleaseTools({ album, onChanged, onApply, onImport, onFanart }: 
         refetching={busy === 'refetch'}
         busy={!!busy}
         head={
-          <form
+          <form noValidate
             className="pick-search"
             onSubmit={(e) => {
               e.preventDefault()

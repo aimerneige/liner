@@ -261,13 +261,12 @@ ul.set-note {
   gap: 4px 8px;
   overflow-wrap: anywhere;
 }
-.set-lost summary,
-.set-missing summary {
-  cursor: pointer;
+.set-lost .ui-disclosure-head,
+.set-missing .ui-disclosure-head {
   font-size: 13px;
   color: var(--text-2);
 }
-.set-missing > summary {
+.set-missing > .ui-disclosure-head {
   margin: 0 0 8px 4px;
   font-weight: 600;
 }
@@ -398,7 +397,6 @@ ul.set-note {
 }
 .llm-model input {
   flex: none;
-  accent-color: var(--accent);
 }
 .llm-model label > span:not(.chip) {
   display: grid;

@@ -87,7 +87,7 @@ export function CoverFinder({ albumId, albumName, disabled, onFetched }: Props) 
         refetching={busy === 'refetch'}
         busy={!!busy}
         head={
-          <form
+          <form noValidate
             className="pick-search"
             onSubmit={(e) => {
               e.preventDefault()

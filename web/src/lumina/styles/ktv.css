@@ -604,7 +604,7 @@
 }
 .ktv-acc-offset input[type='range'] {
   width: 100%;
-  accent-color: #35e08b;
+  background: linear-gradient(90deg, #35e08b calc(var(--v, 0) * 100%), rgba(255, 255, 255, 0.18) 0);
   cursor: pointer;
 }
 .ktv-acc-offset-btns {

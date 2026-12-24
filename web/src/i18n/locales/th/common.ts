@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'สร้างบัญชีผู้ดูแลระบบเพื่อเริ่มใช้ Liner',
     setupSubmit: 'สร้างและเข้าสู่ระบบ',
   },
+  color: {
+    hue: 'เฉดสี',
+  },
   actions: {
     more: 'การดำเนินการเพิ่มเติม',
     sort: 'เรียงลำดับ',

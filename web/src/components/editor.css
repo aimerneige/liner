@@ -48,16 +48,6 @@
   align-items: center;
   gap: 8px;
 }
-.ed-color input[type='color'] {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 3px;
-  background: transparent;
-  flex: none;
-  cursor: pointer;
-}
 /* ---------- printed sheets: panels side by side, as on the scan ---------- */
 .ed-sheets {
   display: grid;
@@ -527,7 +517,6 @@
 }
 .ed-range input[type='range'] {
   flex: 1;
-  accent-color: var(--accent);
 }
 .ed-range-num {
   width: 62px;
@@ -551,7 +540,6 @@
 }
 .ed-check input {
   margin-top: 3px;
-  accent-color: var(--accent);
 }
 .ed-check small {
   display: block;

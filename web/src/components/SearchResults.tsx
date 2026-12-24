@@ -46,7 +46,7 @@ export const SearchField = forwardRef<
 >(function SearchField({ value, onChange, loading, className }, ref) {
   const t = useT()
   return (
-    <form
+    <form noValidate
       className={'search-box' + (className ? ' ' + className : '')}
       role="search"
       onSubmit={(e) => {

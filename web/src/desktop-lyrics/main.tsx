@@ -3,13 +3,16 @@
 // whole client nor becomes a second player.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { TooltipHost } from '../components/TooltipHost'
 import { DesktopLyrics } from './DesktopLyrics'
 import '@fontsource/inter/600.css'
 import '../styles/base.css'
+import '../styles/controls.css'
 import './desktop-lyrics.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DesktopLyrics />
+    <TooltipHost />
   </StrictMode>,
 )

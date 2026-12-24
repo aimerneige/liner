@@ -133,7 +133,7 @@ function UserRow({ user: u, self, onChanged }: { user: User; self: boolean; onCh
         </div>
       )}
       {password !== null && (
-        <form className="set-inline set-user-password" onSubmit={submit}>
+        <form noValidate className="set-inline set-user-password" onSubmit={submit}>
           <input
             className="input"
             type="password"
@@ -182,7 +182,7 @@ function AddUser({ onAdded }: { onAdded: (u: User) => void }) {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)}>
+    <form noValidate onSubmit={(e) => void submit(e)}>
       <Row stacked label={t('settings.users.add')}>
         <div className="set-inline">
           <input

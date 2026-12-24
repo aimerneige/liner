@@ -19,6 +19,7 @@ import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, rollOrbit, type OrbitState } from './JewelCase'
 import './caseinspector.css'
+import { Range } from './Range'
 
 type ActiveFlight = DiscFlight & { landed?: boolean }
 
@@ -481,16 +482,13 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
             >
               <ZoomOut size={14} />
             </button>
-            <input
-              type="range"
-              className="range"
-              style={{ '--v': (orbit.zoom - 0.65) / 1.75 } as React.CSSProperties}
+            <Range
               min={0.65}
               max={2.4}
               step={0.01}
               value={orbit.zoom}
               aria-label={t('packaging.caseActions.zoomScale')}
-              onChange={(e) => setOrbit((o) => ({ ...o, zoom: Number(e.target.value) }))}
+              onChange={(zoom) => setOrbit((o) => ({ ...o, zoom }))}
             />
             <button
               type="button"

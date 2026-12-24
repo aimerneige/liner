@@ -79,7 +79,7 @@ await step('case', async () => {
   await page.waitForTimeout(2000)
   assert.deepEqual(originals(), [], 'a case taken out shows copies')
   await page.click('.cv-views button:has-text("360°")')
-  await page.click('.cv-orbit-bar button[title="打开全屏 360° 检视台"]')
+  await page.click('.cv-orbit-bar button:is([title="打开全屏 360° 检视台"], [data-tip="打开全屏 360° 检视台"])')
   await page.waitForSelector('.ci')
   await page.waitForTimeout(900)
   assert.deepEqual(originals(), [], 'so does the inspector')

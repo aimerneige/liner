@@ -53,7 +53,7 @@ await step('handle-case', async () => {
   // the 360° view
   await page.click('.cv-views button:has-text("360")')
   await page.waitForTimeout(800)
-  await page.click('button[title="打开全屏 360° 检视台"]')
+  await page.click('button:is([title="打开全屏 360° 检视台"], [data-tip="打开全屏 360° 检视台"])')
   await page.waitForSelector('.ci-stage-wrap')
   await page.waitForTimeout(1500)
   await page.keyboard.press('Escape')

@@ -39,6 +39,9 @@ export const common = {
     setupSubtitle: '创建管理员账号，开始使用 Liner',
     setupSubmit: '创建并登录',
   },
+  color: {
+    hue: '色相',
+  },
   actions: {
     more: '更多操作',
     sort: '排序',

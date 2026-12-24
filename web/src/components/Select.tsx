@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown } from 'lucide-react'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useFloating } from '../lib/floating'
 
 export interface SelectOption<V extends string = string> {
   value: V
@@ -29,54 +30,22 @@ interface Props<V extends string> {
   releaseFocus?: boolean
 }
 
-const GAP = 6
-const MARGIN = 8
-const MAX_H = 320
-
-interface Place {
-  left: number
-  width: number
-  top?: number
-  bottom?: number
-  maxHeight: number
-  up: boolean
-}
-
 /** Liner's dropdown: a button that opens a list of options in a floating panel. */
 export function Select<V extends string>(p: Props<V>) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [place, setPlace] = useState<Place | null>(null)
-  const [dark, setDark] = useState(false)
-  // a modal <dialog> covers the page and makes it inert: its lists open inside it
-  const [host, setHost] = useState<Element>(document.body)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const typed = useRef({ text: '', at: 0 })
   const id = useId()
   const chosen = p.options.findIndex((o) => o.value === p.value)
 
-  const measure = useCallback(() => {
-    const el = trigger.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const below = window.innerHeight - r.bottom - GAP - MARGIN
-    const above = r.top - GAP - MARGIN
-    const up = below < Math.min(MAX_H, 200) && above > below
-    const width = Math.max(r.width, 160)
-    const left = Math.min(Math.max(MARGIN, r.left), window.innerWidth - width - MARGIN)
-    setPlace(
-      up
-        ? { left, width, bottom: window.innerHeight - r.top + GAP, maxHeight: Math.min(MAX_H, above), up }
-        : { left, width, top: r.bottom + GAP, maxHeight: Math.min(MAX_H, below), up },
-    )
-  }, [])
+  const dismiss = useCallback(() => setOpen(false), [])
+  const { place, dark, host, prepare } = useFloating(open, trigger, list, dismiss)
 
   const show = () => {
     if (p.disabled) return
-    setDark(!!trigger.current?.closest('.np, .bk, .ed-lightbox, .ui-dark'))
-    setHost(trigger.current?.closest('dialog[open]') ?? document.body)
-    measure()
+    prepare()
     setActive(chosen >= 0 ? chosen : p.options.findIndex((o) => !o.disabled))
     setOpen(true)
   }
@@ -90,29 +59,6 @@ export function Select<V extends string>(p: Props<V>) {
     close()
     if (o.value !== p.value) p.onChange(o.value)
   }
-
-  // follow the trigger; a click anywhere else closes
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node
-      if (!trigger.current?.contains(t) && !list.current?.contains(t)) close(false)
-    }
-    const onScroll = (e: Event) => {
-      if (!list.current?.contains(e.target as Node)) measure()
-    }
-    const onBlur = () => close(false)
-    window.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', measure)
-    window.addEventListener('blur', onBlur)
-    return () => {
-      window.removeEventListener('pointerdown', onDown, true)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('blur', onBlur)
-    }
-  }, [open, measure])
 
   useLayoutEffect(() => {
     if (!open || active < 0) return

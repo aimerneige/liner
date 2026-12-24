@@ -18,6 +18,7 @@ import { Select } from '../../components/Select'
 import { useUI } from '../../store/ui'
 import { markSongLanguage } from '../../lib/songLanguage'
 import { SONG_LANGS, type SongLang } from '../core/songLang'
+import { ColorPicker } from '../../components/ColorPicker'
 
 export function Drawer({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   const t = useT()
@@ -302,10 +303,10 @@ export function SettingsPanel() {
                 <span style={{ background: c }} />
               </button>
             ))}
-            <label className="cdot custom" title={t('lyrics.lumina.settings.customColor')}>
-              <input type="color" value={s.accent ?? pal.vibrant} onChange={(e) => set('accent', e.target.value)} />
+            <ColorPicker className="cdot custom" title={t('lyrics.lumina.settings.customColor')} aria-label={t('lyrics.lumina.settings.customColor')}
+              value={s.accent ?? pal.vibrant} onChange={(v) => set('accent', v)}>
               <span>+</span>
-            </label>
+            </ColorPicker>
           </div>
         </Section>
       )}

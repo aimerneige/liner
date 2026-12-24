@@ -72,7 +72,7 @@ await step('links', async () => {
   const now = await albums()
   const [lemon] = await songs(now['STRAY SHEEP'])
   assert.equal((await call('GET', `/songs/${lemon.id}/lyrics`)).content, '[00:01.00]STRAY SHEEP', 'linked by itself')
-  await page.click('.set-missing summary')
+  await page.click('.set-missing > .ui-disclosure-head')
   await lost('only my railgun').waitFor()
   await shot('review')
 
@@ -86,7 +86,7 @@ await step('links', async () => {
 
 await step('replace-and-undo', async () => {
   const now = await albums()
-  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
+  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing > .ui-disclosure-head')
   await lost('only my railgun').locator('.set-target-more .set-link').first().click()
   await page.fill('.pick-search input', 'stray')
   const target = page.locator('.set-found .set-target', { hasText: 'STRAY SHEEP' })
@@ -104,7 +104,7 @@ await step('replace-and-undo', async () => {
 
 await step('deleted-and-undo', async () => {
   // the album was deleted on purpose: no longer asked about, the data kept
-  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
+  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing > .ui-disclosure-head')
   await lost('only my railgun').locator('.set-target-more button:has-text("已删除")').first().click()
   await toast('已标为删除')
   await lost('only my railgun').waitFor({ state: 'detached' })
@@ -116,7 +116,7 @@ await step('deleted-and-undo', async () => {
   assert.equal(await lost('only my railgun').count(), 0, 'stays dismissed')
   await row.locator('button:has-text("撤销")').click()
   await page.waitForSelector('.set-history.undone')
-  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing summary')
+  if (!(await lost('only my railgun').isVisible())) await page.click('.set-missing > .ui-disclosure-head')
   await lost('only my railgun').waitFor()
 })
 
@@ -124,8 +124,8 @@ await step('phone', async () => {
   const phone = await open({ width: 390, height: 844 })
   await login(phone)
   await phone.goto(`${base}/settings/library`)
-  await phone.waitForSelector('.set-missing summary')
-  await phone.click('.set-missing summary')
+  await phone.waitForSelector('.set-missing > .ui-disclosure-head')
+  await phone.click('.set-missing > .ui-disclosure-head')
   const over = await phone.evaluate(() => document.querySelector('#main-scroll').scrollWidth - document.querySelector('#main-scroll').clientWidth)
   assert.equal(over, 0, 'scrolls sideways')
   await shot('phone', phone)

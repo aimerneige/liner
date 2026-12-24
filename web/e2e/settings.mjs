@@ -140,13 +140,13 @@ await shot(reader, 'reader-album')
 await reader.click('.track >> nth=0')
 await reader.click('.sidebar button:has-text("正在播放")')
 await reader.waitForSelector('.dock')
-assert.equal(await reader.locator('.dock [title="编辑歌词 (L)"]').count(), 0)
+assert.equal(await reader.locator('.dock :is([title="编辑歌词 (L)"], [data-tip="编辑歌词 (L)"])').count(), 0)
 // A slow first render can leave the idle player controls hidden: wake them
 // with real movement, then click once they are shown.
 await reader.mouse.move(700, 600)
 await reader.mouse.move(720, 830, { steps: 4 })
-await reader.locator('.dock [title="设置 (S)"]').click({ trial: true })
-await reader.locator('.dock [title="设置 (S)"]').click()
+await reader.locator('.dock :is([title="设置 (S)"], [data-tip="设置 (S)"])').click({ trial: true })
+await reader.locator('.dock :is([title="设置 (S)"], [data-tip="设置 (S)"])').click()
 // the drawer holds lyric effects only; timing and karaoke live on the settings page
 assert.equal(await reader.locator('.drawer .sec-title:has-text("同步校准")').count(), 0)
 assert.equal(await reader.locator('.drawer button:has-text("优先伴奏音轨")').count(), 0)

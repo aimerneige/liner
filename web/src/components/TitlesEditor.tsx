@@ -109,7 +109,7 @@ export function TitlesEditor({ album, onChanged }: { album: AlbumDetail; onChang
   const filled = songs.filter((s) => has(s, lang))
   const allShown = filled.length > 0 && filled.every((s) => tidyNames(names(s), fileTitle(s)).main === lang)
   return (
-    <form
+    <form noValidate
       className="ed-acc-list"
       onSubmit={(e) => {
         e.preventDefault()

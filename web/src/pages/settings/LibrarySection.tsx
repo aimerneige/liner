@@ -7,6 +7,7 @@ import { fmtTime } from '../../lib/format'
 import { toast } from '../../store/ui'
 import { Group, Row } from './parts'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { Disclosure } from '../../components/Disclosure'
 
 /** Lost data a target is being chosen for. */
 interface Source {
@@ -102,11 +103,10 @@ export function LibrarySection() {
       </Group>
       {review.length > 0 && <Group title={t('settings.library.review')}>{review}</Group>}
       {missing.length > 0 && (
-        <details className="set-group set-missing">
-          <summary>{t('settings.library.missing', { count: missing.length })}</summary>
+        <Disclosure className="set-group set-missing" summary={t('settings.library.missing', { count: missing.length })}>
           <p className="set-note">{t('settings.library.missingHint')}</p>
           <div className="set-card">{missing}</div>
-        </details>
+        </Disclosure>
       )}
       {history.length > 0 && (
         <Group title={t('settings.library.history')}>
@@ -144,12 +144,11 @@ function AlbumRow({ album: a, busy, choose, search, dismiss }: { album: LostAlbu
       )}
       {a.songs.length > 0 && (
         // an album that is gone comes first: linking it usually settles its songs
-        <details open={!a.gone || !a.name}>
-          <summary>{t('settings.library.songsLost', { count: a.songs.length })}</summary>
+        <Disclosure defaultOpen={!a.gone || !a.name} summary={t('settings.library.songsLost', { count: a.songs.length })}>
           {a.songs.map((s) => (
             <SongRow key={s.id} song={s} busy={busy} choose={choose} search={search} dismiss={dismiss} />
           ))}
-        </details>
+        </Disclosure>
       )}
     </div>
   )

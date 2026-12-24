@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'Создайте учётную запись администратора, чтобы начать работу с Liner',
     setupSubmit: 'Создать и войти',
   },
+  color: {
+    hue: 'Тон',
+  },
   actions: {
     more: 'Ещё',
     sort: 'Сортировка',

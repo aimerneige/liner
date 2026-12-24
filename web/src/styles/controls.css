@@ -1,0 +1,228 @@
+/* Every control the browser would draw its own way, drawn Liner's.
+   :where() keeps these weak, so that a surface's own look still wins. */
+
+/* ---------- checkboxes and radios ---------- */
+:where(input[type='checkbox'], input[type='radio']) {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid rgb(var(--fg, 255 255 255) / 0.28);
+  border-radius: 5px;
+  background: var(--well, rgba(0, 0, 0, 0.25)) center / 100% no-repeat;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.2s var(--spring);
+}
+:where(input[type='radio']) {
+  border-radius: 50%;
+}
+:where(input[type='checkbox'], input[type='radio']):where(:hover:not(:disabled)) {
+  border-color: rgb(var(--fg, 255 255 255) / 0.5);
+}
+:where(input[type='checkbox'], input[type='radio']):where(:active:not(:disabled)) {
+  transform: scale(0.9);
+}
+:where(input[type='checkbox']:checked, input[type='checkbox']:indeterminate, input[type='radio']:checked) {
+  border-color: transparent;
+  background-color: var(--accent, #8b5cf6);
+}
+:where(input[type='checkbox']:checked) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E");
+}
+:where(input[type='checkbox']:indeterminate) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+}
+:where(input[type='radio']:checked) {
+  background-image: radial-gradient(circle, #fff 0 28%, transparent 34%);
+}
+:where(input[type='checkbox'], input[type='radio']):where(:disabled) {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ---------- text fields that no class has dressed ---------- */
+:where(input:not([type]), input[type='text'], input[type='search'], input[type='password'], input[type='url'], input[type='number'], textarea) {
+  appearance: none;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: var(--well, rgba(0, 0, 0, 0.25));
+  padding: 4px 8px;
+}
+/* no spin buttons, clear button or picker arrow of the browser's */
+input[type='number'] {
+  appearance: textfield;
+}
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button,
+input::-webkit-search-cancel-button,
+input::-webkit-search-decoration {
+  appearance: none;
+  margin: 0;
+}
+input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+/* what the browser fills in keeps the field's own colours */
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--text, #fff);
+  caret-color: var(--text, #fff);
+  transition: background-color 100000s;
+}
+textarea::-webkit-resizer {
+  background: linear-gradient(135deg, transparent 55%, rgb(var(--fg, 255 255 255) / 0.25) 55% 65%, transparent 65% 75%, rgb(var(--fg, 255 255 255) / 0.25) 75% 85%, transparent 85%);
+}
+/* Firefox has no ::-webkit-scrollbar; setting these elsewhere would switch those off */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: rgb(var(--fg, 255 255 255) / 0.15) transparent;
+  }
+}
+
+/* ---------- combobox ---------- */
+.ui-combo {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.ui-combo > input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 34px;
+}
+.ui-combo-toggle {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--text-2);
+}
+
+/* ---------- colour ---------- */
+.ui-swatch {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.ui-swatch > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.15);
+}
+.ui-color-pop {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 236px;
+  padding: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: rgb(var(--surface, 18 18 26));
+  color: var(--text, #fff);
+  box-shadow: var(--float, 0 18px 48px -20px rgb(0 0 0 / 0.75));
+}
+.ui-color-area {
+  position: relative;
+  height: 150px;
+  border-radius: 9px;
+  background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, hsl(var(--hue) 100% 50%));
+  cursor: crosshair;
+  touch-action: none;
+}
+.ui-color-area i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.ui-color-pop input.range.ui-color-hue {
+  width: 100%;
+  height: 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.ui-color-pop input.range.ui-color-hue::-webkit-slider-thumb {
+  border: 2px solid #fff;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+.ui-color-pop input.range.ui-color-hue::-moz-range-thumb {
+  border: 2px solid #fff;
+  background: transparent;
+}
+.ui-color-hex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ui-color-hex > span {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / 0.15);
+}
+.ui-color-hex .input {
+  font-family: var(--mono);
+}
+
+/* ---------- disclosure ---------- */
+.ui-disclosure-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.ui-disclosure-head > svg {
+  flex: none;
+  transition: transform 0.2s var(--ease);
+}
+.ui-disclosure.open > .ui-disclosure-head > svg {
+  transform: rotate(90deg);
+}
+
+/* ---------- tooltip ---------- */
+.ui-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  background: rgb(var(--surface, 18 18 26));
+  color: var(--text, #fff);
+  box-shadow: var(--float, 0 18px 48px -20px rgb(0 0 0 / 0.75));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  pointer-events: none;
+  animation: ui-tooltip-in 0.14s ease-out;
+}
+@keyframes ui-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip {
+    animation: none;
+  }
+  .ui-disclosure-head > svg {
+    transition: none;
+  }
+}

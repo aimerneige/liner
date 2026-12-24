@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'Tạo tài khoản quản trị viên để bắt đầu sử dụng Liner',
     setupSubmit: 'Tạo và đăng nhập',
   },
+  color: {
+    hue: 'Sắc độ',
+  },
   actions: {
     more: 'Thao tác khác',
     sort: 'Sắp xếp',

@@ -27,7 +27,7 @@ async function openDrawer() {
   await page.click('.pb-art')
   await page.waitForSelector('.lumina .stage:has-text("夜の街")')
   await page.evaluate(() => window.__engine.audio.pause())
-  await page.locator('.dock [title="设置 (S)"]').first().evaluate((el) => el.click())
+  await page.locator('.dock :is([title="设置 (S)"], [data-tip="设置 (S)"])').first().evaluate((el) => el.click())
   await page.waitForSelector('.drawer .font-picker[data-role=lyrics]')
   // folded: only the chosen font shows
   assert.equal(await page.locator('.drawer [data-role=lyrics] .font-list').count(), 0)

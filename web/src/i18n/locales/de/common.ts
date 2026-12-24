@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'Lege ein Administratorkonto an, um Liner zu verwenden',
     setupSubmit: 'Anlegen und anmelden',
   },
+  color: {
+    hue: 'Farbton',
+  },
   actions: {
     more: 'Weitere Aktionen',
     sort: 'Sortieren',

@@ -120,7 +120,7 @@ function PasswordForm() {
   )
 
   return (
-    <form onSubmit={(e) => void submit(e)}>
+    <form noValidate onSubmit={(e) => void submit(e)}>
       <Row stacked label={t('settings.account.changePassword')} hint={t('settings.account.changePasswordHint')}>
         <div className="set-inline">
           {field(t('settings.account.currentPassword'), current, setCurrent, 'current-password')}

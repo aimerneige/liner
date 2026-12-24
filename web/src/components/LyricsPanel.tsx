@@ -16,6 +16,7 @@ import { markSongKind } from '../lib/songKind'
 import { nativeTitle } from '../lib/songTitles'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
+import { Range } from './Range'
 import './lyricspanel.css'
 
 type Tab = 'search' | 'edit' | 'offset'
@@ -309,7 +310,7 @@ export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: 
 
   return (
     <div>
-      <form
+      <form noValidate
         className="lp-query"
         onSubmit={(e) => {
           e.preventDefault()
@@ -467,16 +468,7 @@ function OffsetTab({ song, payload, onSaved }: { song: Song; payload?: LyricsPay
         {(ms / 1000).toFixed(2)}s
         <span className="faint">{ms > 0 ? ` ${t('lyrics.panel.earlier')}` : ms < 0 ? ` ${t('lyrics.panel.later')}` : ''}</span>
       </div>
-      <input
-        type="range"
-        className="range lp-range"
-        style={{ '--v': (ms + range) / (2 * range) } as React.CSSProperties}
-        min={-range}
-        max={range}
-        step={10}
-        value={ms}
-        onChange={(e) => setMs(+e.target.value)}
-      />
+      <Range className="lp-range" min={-range} max={range} step={10} value={ms} onChange={setMs} />
       <div className="lp-nudges">
         {[-500, -100, 100, 500].map((d) => (
           <button key={d} className="btn sm" onClick={() => setMs(ms + d)}>

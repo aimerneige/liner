@@ -220,7 +220,7 @@ function NavidromeForm({ conn, onSaved }: { conn: NavidromeConnection; onSaved: 
       : t('settings.server.notConnected')
 
   return (
-    <form onSubmit={submit}>
+    <form noValidate onSubmit={submit}>
       <Row stacked label={t('settings.server.connection')} hint={hint}>
         <label className="field">
           {t('settings.server.address')}
@@ -294,7 +294,7 @@ function FanartForm({ settings, onSaved }: { settings: ServerSettings; onSaved: 
   }
   const state = settings.fanart
   return (
-    <form className="llm-form" onSubmit={(e) => { e.preventDefault(); void save('save') }}>
+    <form noValidate className="llm-form" onSubmit={(e) => { e.preventDefault(); void save('save') }}>
       <Row stacked label={<a href="https://fanart.tv/get-an-api-key/" target="_blank" rel="noreferrer">{t('common.fanart.getKey')} ↗</a>}
         hint={<>{t('common.fanart.guide')} {!settings.musicbrainz.value && t('common.errors.releaseLookupOff')}</>}>
         <div className="set-inline">

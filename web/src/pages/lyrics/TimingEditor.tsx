@@ -16,6 +16,7 @@ import { usePlayer } from '../../store/player'
 import { toast } from '../../store/ui'
 import { Timeline, ZOOMS } from './Timeline'
 import './timing.css'
+import { Disclosure } from '../../components/Disclosure'
 
 /** `sel` may be past the last line: everything is tapped */
 interface Snap { lines: TimedLine[]; sel: number; word: number }
@@ -391,8 +392,7 @@ export function TimingEditor({ song, payload, onSaved, onUnsaved }: {
         </div>
       </div>
 
-      <details className="tm-help faint">
-        <summary>{t('lyrics.timing.hint')}</summary>
+      <Disclosure className="tm-help faint" summary={t('lyrics.timing.hint')}>
         <dl>
           {([
             ['Space', t('lyrics.lumina.help.space')],
@@ -408,7 +408,7 @@ export function TimingEditor({ song, payload, onSaved, onUnsaved }: {
             ['Ctrl + S', t('common.actions.save')],
           ] as const).map(([key, text]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{text}</dd></div>)}
         </dl>
-      </details>
+      </Disclosure>
 
       <ol className="tm-rows">
         {lines.map((l, i) => {

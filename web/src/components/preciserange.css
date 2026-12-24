@@ -9,7 +9,6 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  accent-color: var(--accent);
 }
 .precise-stepper {
   display: flex;

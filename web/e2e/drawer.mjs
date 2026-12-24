@@ -36,7 +36,7 @@ for (const [name, [color, slider, bg, dim, spectrum, roman, pangu, beat]] of Obj
   await press('.style-btn')
   await press(`[data-style="${name}"]`)
   await page.waitForTimeout(2500)
-  await press('.dock [title="设置 (S)"]')
+  await press('.dock :is([title="设置 (S)"], [data-tip="设置 (S)"])')
   await page.waitForSelector('.drawer .sec')
   const got = [
     await has('色彩'),

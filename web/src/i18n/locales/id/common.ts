@@ -41,6 +41,9 @@ export const common = {
     setupSubtitle: 'Buat akun administrator untuk mulai memakai Liner',
     setupSubmit: 'Buat dan masuk',
   },
+  color: {
+    hue: 'Rona',
+  },
   actions: {
     more: 'Tindakan lain',
     sort: 'Urutkan',

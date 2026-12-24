@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import './preciserange.css'
+import { Range } from './Range'
 
 // 滑块 + 数字输入 + 单步加减按钮：拖动粗调，输入或点按钮按最小单位精确调节。
 export function PreciseRange({
@@ -112,8 +113,7 @@ export function PreciseRange({
   }
   return (
     <div className="precise-range">
-      <input
-        type="range"
+      <Range
         aria-label={label}
         aria-valuetext={valueText ?? `${format(value)}${unit}`}
         min={min}
@@ -121,7 +121,7 @@ export function PreciseRange({
         step={step}
         value={value}
         disabled={disabled}
-        onChange={(event) => commit(Number(event.target.value))}
+        onChange={commit}
       />
       <div className="precise-stepper">
         {stepper(-1)}

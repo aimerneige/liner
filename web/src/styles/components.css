@@ -1115,7 +1115,8 @@
   gap: 12px;
 }
 .fanart-preview img { width: min(100%, 400px); max-height: 34vh; object-fit: contain }
-.fanart-preview select { width: auto }
+.fanart-disc { display: flex; align-items: center; gap: 6px }
+.fanart-disc > .ui-select.select { width: auto }
 .artist-hero.with-art {
   position: relative;
   isolation: isolate;

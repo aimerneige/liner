@@ -18,6 +18,7 @@ import { isTitledAccompaniment, sortAccompanimentCandidates } from '../../lib/ac
 import { syncSongKinds } from '../../lib/songKind'
 import './ktv.css'
 import { Tr } from '../components/Tr'
+import { Range } from '../../components/Range'
 
 const AGENT_COLORS = { v1: '#2aa7ff', v2: '#ff4f9a', both: '#35e08b' }
 
@@ -384,13 +385,12 @@ function KtvAccompanimentPopover({
                   {offsetDraft}ms
                 </span>
               </div>
-              <input
-                type="range"
+              <Range
                 min={-3000}
                 max={3000}
                 step={10}
                 value={offsetDraft}
-                onChange={(e) => previewOffset(+e.target.value)}
+                onChange={previewOffset}
               />
               <div className="ktv-acc-offset-btns">
                 {[-100, -20, 20, 100].map((d) => (

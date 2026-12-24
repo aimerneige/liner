@@ -83,6 +83,8 @@ import { TitlesEditor } from './TitlesEditor'
 import { useCoverSwatches } from './useCoverSwatches'
 import { dataBlob, useCropper, useSheetCutter } from './useCropper'
 import { SONG_LANGS, isSongLang, type SongLang } from '../lumina/core/songLang'
+import { ColorPicker } from './ColorPicker'
+import { Range } from './Range'
 
 export interface EditorSection {
   id: string
@@ -354,7 +356,7 @@ function ColorInput({ value, onChange, defaultColor }: { value: string; onChange
   }
   return (
     <div className="ed-color">
-      <input type="color" value={value || '#444444'} onChange={(e) => change(e.target.value)} />
+      <ColorPicker aria-label={t('lyrics.lumina.settings.customColor')} value={value || '#444444'} onChange={change} />
       <input
         className="input"
         value={draft ?? value}
@@ -1497,7 +1499,7 @@ function MmRange({
 }) {
   return (
     <div className="ed-range">
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <Range min={min} max={max} step={step} value={value} onChange={onChange} />
       <input
         type="number"
         className="ed-range-num"

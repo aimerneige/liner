@@ -12,6 +12,7 @@ import { NowPlaying } from './components/NowPlaying'
 import { PlayerBar } from './components/PlayerBar'
 import { Toasts } from './components/Toasts'
 import { ConfirmHost } from './components/ConfirmDialog'
+import { TooltipHost } from './components/TooltipHost'
 import { ImportHost } from './components/ImportHost'
 import { useT } from './i18n'
 import { MusicFolderNotice } from './components/MusicFolderNotice'
@@ -76,6 +77,7 @@ export default function App() {
       </AnimatePresence>
       <Toasts />
       <ConfirmHost />
+      <TooltipHost />
     </MotionConfig>
   )
 }

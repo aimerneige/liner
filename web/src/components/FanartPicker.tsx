@@ -5,6 +5,7 @@ import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { PickDialog } from './PickDialog'
+import { Select } from './Select'
 
 type Props =
   | { album: AlbumDetail; group: string; detail?: never; onSaved: (asset: Asset) => Promise<void> }
@@ -82,7 +83,7 @@ export function FanartPicker(props: Props) {
         subtitle={album ? t('common.fanart.editions') : artist ? [artist.country, artist.disambiguation].filter(Boolean).join(' · ') : t('common.fanart.choose')}
         onClose={() => { if (!busy) setOpen(false) }} busy={busy} refetching={busy}
         onRefetch={selected || (!album && !artist && !query.trim()) ? undefined : () => void lookup(artist, 1)}
-        head={detail && !artist && <form className="pick-search" onSubmit={(e) => { e.preventDefault(); void lookup() }}>
+        head={detail && !artist && <form noValidate className="pick-search" onSubmit={(e) => { e.preventDefault(); void lookup() }}>
           <input className="input" aria-label={t('common.actions.search')} value={query} maxLength={150} onChange={(e) => setQuery(e.target.value)} />
           <button className="btn" disabled={busy || !query.trim()}><Search size={15} /> MusicBrainz</button>
         </form>}>
@@ -96,11 +97,10 @@ export function FanartPicker(props: Props) {
             {selected.copyright_link?.startsWith('https://') ? (
               <a href={selected.copyright_link} target="_blank" rel="noreferrer">© {selected.copyright || 'Fanart.tv'} ↗</a>
             ) : selected.copyright && <small>© {selected.copyright}</small>}
-            {selected.kind === 'disc' && album && <label>{t('packaging.release.place')}{' '}
-              <select className="input" value={disc} onChange={(e) => setDisc(Number(e.target.value))} disabled={busy}>
-                {album.discs.map(({ no }) => <option key={no} value={no}>{t('packaging.editor.art.slotDiscNo', { no })}</option>)}
-              </select>
-            </label>}
+            {selected.kind === 'disc' && album && <div className="fanart-disc">{t('packaging.release.place')}{' '}
+              <Select aria-label={t('packaging.release.place')} value={String(disc)} onChange={(v) => setDisc(Number(v))} disabled={busy}
+                options={album.discs.map(({ no }) => ({ value: String(no), label: t('packaging.editor.art.slotDiscNo', { no }) }))} />
+            </div>}
             <button type="button" className="btn primary" disabled={busy || (selected.kind === 'disc' && !album?.discs.length)} onClick={() => void save(selected)}>
               {busy && <span className="spinner" />}{occupied ? t('common.fanart.replace') : t('common.actions.import')}
             </button>

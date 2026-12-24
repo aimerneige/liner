@@ -1,11 +1,12 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api, ApiError, type LLMModel, type LLMSettings, type ServerSettings } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { useT } from '../../i18n'
 import { llmHost, setLLMs } from '../../lyrics/models'
 import { toast } from '../../store/ui'
 import { Row } from './parts'
+import { Combobox } from '../../components/Combobox'
 
 export const LLM_PRESETS = [
   { name: 'OpenAI', endpoint: 'https://api.openai.com/v1/chat/completions', models: [] as string[] },
@@ -120,7 +121,6 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
   onCancel?: () => void
 }) {
   const t = useT()
-  const modelsId = useId()
   const [endpoint, setEndpoint] = useState(old?.endpoint ?? LLM_PRESETS[0].endpoint)
   const [model, setModel] = useState(old?.model ?? '')
   const [key, setKey] = useState('')
@@ -146,7 +146,7 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} className="llm-edit">
+    <form noValidate onSubmit={(e) => void save(e)} className="llm-edit">
       <div className="set-inline">
         {LLM_PRESETS.map((p) => (
           <button key={p.name} type="button" className="btn sm" aria-pressed={preset?.name === p.name}
@@ -168,11 +168,8 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
       <div className="set-inline">
         <label className="field">
           {t('settings.llm.model')}
-          <input className="input" list={modelsId} spellCheck={false} autoCapitalize="none" autoComplete="off"
-            value={model} onChange={(e) => setModel(e.target.value)} />
-          <datalist id={modelsId}>
-            {preset?.models.map((m) => <option key={m} value={m} />)}
-          </datalist>
+          <Combobox spellCheck={false} autoCapitalize="none" autoComplete="off" options={preset?.models ?? []}
+            value={model} onChange={setModel} />
         </label>
         <label className="field">
           {t('settings.llm.key')}

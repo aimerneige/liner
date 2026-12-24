@@ -19,7 +19,7 @@ export function ServerForm() {
     setBusy(false)
   }
   return (
-    <form className="server-form" onSubmit={(e) => void submit(e)}>
+    <form noValidate className="server-form" onSubmit={(e) => void submit(e)}>
       <div>
         <input
           className="input"

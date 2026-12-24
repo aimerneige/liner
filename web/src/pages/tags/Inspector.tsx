@@ -211,7 +211,7 @@ function AddTag({ onAdd }: { onAdd: (key: string, values: FileTags[string]) => v
   const [key, setKey] = useState('')
   const [value, setValue] = useState('')
   return (
-    <form
+    <form noValidate
       className="te-add"
       onSubmit={(e) => {
         e.preventDefault()
