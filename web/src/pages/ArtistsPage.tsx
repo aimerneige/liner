@@ -159,16 +159,28 @@ export default function ArtistsPage() {
     return () => io.disconnect()
   }, [count, shown.length])
 
+  // beside what is picked while picking, where it stays in view
+  const picking = !!picked || splitting
+  const search = (
+    <label className="cab-search">
+      <Search size={15} />
+      <input
+        className="input"
+        placeholder={t('library.artists.filterPlaceholder')}
+        autoFocus={picking && !mobile}
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+    </label>
+  )
+
   return (
     <div className="page">
       {mobile && <LibraryHeader />}
       <div className="page-head artists-head">
         {!mobile && <h1 className="page-title">{t('library.artists.title')}</h1>}
         <span className="spacer" />
-        <label className="cab-search">
-          <Search size={15} />
-          <input className="input" placeholder={t('library.artists.filterPlaceholder')} value={filter} onChange={(e) => setFilter(e.target.value)} />
-        </label>
+        {!picking && search}
         <label className="artists-only">
           <Switch
             label={t('library.artists.albumArtistsOnly')}
@@ -180,7 +192,7 @@ export default function ArtistsPage() {
           />
           <span aria-hidden="true">{t('library.artists.albumArtistsOnly')}</span>
         </label>
-        {canEdit && !picked && !splitting && (
+        {canEdit && !picking && (
           <>
             <button
               className="btn ghost sm"
@@ -217,6 +229,7 @@ export default function ArtistsPage() {
       {splitting && (
         <div className="merge-bar">
           <div className="merge-picked muted">{t('library.artists.splitPick')}</div>
+          {search}
           <button className="btn sm" onClick={() => setSplitting(false)}>
             {t('common.actions.cancel')}
           </button>
@@ -244,6 +257,7 @@ export default function ArtistsPage() {
             ))}
             {picked.length > 1 && <small className="faint">{t('library.artists.mergeHint')}</small>}
           </div>
+          {search}
           <button className="btn sm" disabled={merging} onClick={() => setPicked(null)}>
             {t('common.actions.cancel')}
           </button>
