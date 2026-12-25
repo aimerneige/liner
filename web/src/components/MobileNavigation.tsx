@@ -1,10 +1,13 @@
-import { Archive, ChartNoAxesColumn, ChevronLeft, Library, Settings } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, ChevronLeft, Library, MonitorSpeaker, Settings } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useT } from '../i18n'
 import { isDesktop } from '../lib/desktop'
 import { useUI } from '../store/ui'
 import { Avatar } from './Avatar'
+import { DevicesPanel } from './DevicesPanel'
+import { MobileSheet } from './MobileSheet'
 
 export function MobileNavigation() {
   const t = useT()
@@ -61,6 +64,7 @@ export function MobileBack({ fallback = '/' }: { fallback?: string }) {
 export function LibraryHeader({ actions, children }: { actions?: ReactNode; children?: ReactNode }) {
   const t = useT()
   const me = useUI((s) => s.me)!
+  const [devices, setDevices] = useState(false)
   return (
     <header className="library-head">
       <div className="mobile-heading">
@@ -69,6 +73,11 @@ export function LibraryHeader({ actions, children }: { actions?: ReactNode; chil
           Liner
         </h1>
         {actions}
+        {!isDesktop && (
+          <button className="icon-btn" aria-label={t('player.devices.title')} onClick={() => setDevices(true)}>
+            <MonitorSpeaker size={22} />
+          </button>
+        )}
         <Link to="/stats" className="icon-btn" aria-label={t('common.nav.stats')}>
           <ChartNoAxesColumn size={22} />
         </Link>
@@ -88,6 +97,13 @@ export function LibraryHeader({ actions, children }: { actions?: ReactNode; chil
         <span className="spacer" />
         {children}
       </div>
+      <AnimatePresence>
+        {devices && (
+          <MobileSheet panel title={t('player.devices.title')} onClose={() => setDevices(false)}>
+            <DevicesPanel onClose={() => setDevices(false)} />
+          </MobileSheet>
+        )}
+      </AnimatePresence>
     </header>
   )
 }

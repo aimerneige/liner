@@ -8,6 +8,7 @@ import { Group, Row } from './parts'
 
 const SCOPES = [
   ['library', 'settings.account.scopeLibrary'],
+  ['history', 'settings.account.scopeHistory'],
   ['playback', 'settings.account.scopePlayback'],
   ['control', 'settings.account.scopeControl'],
 ] as const satisfies readonly (readonly [TokenScope, string])[]

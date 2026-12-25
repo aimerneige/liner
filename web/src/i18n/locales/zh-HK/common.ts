@@ -75,6 +75,11 @@ export const common = {
     errorDetail: '詳細錯誤資訊',
   },
   errors: {
+    noDevice: '這個裝置已不在線',
+    deviceTimeout: '裝置沒有回應，請稍後再試',
+    nothingToPlay: '這個裝置上沒有可以播放的內容',
+    autoplayBlocked: '瀏覽器不允許那個頁面自動播放，請先在上面點擊一下',
+    commandFailed: '裝置無法完成這個操作',
     tooManyTokens: 'API 權杖太多了，請先刪除一個',
     importGone: '這次匯入已經失效，請重新拖曳檔案',
     diskFull: '磁碟空間不足',

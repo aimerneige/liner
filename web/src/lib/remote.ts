@@ -1,12 +1,15 @@
-import { api, ApiError } from '../api/client'
+import { useEffect } from 'react'
+import { create } from 'zustand'
+import { api, ApiError, type PlayingDevice, type Song } from '../api/client'
 import { engine } from '../audio/engine'
 import { findLineIndex } from '../lumina/core/lines'
-import { usePlayer } from '../store/player'
+import { usePlayer, type Repeat } from '../store/player'
+import type { PlaySource } from './history'
 import { describeUserAgent } from './userAgent'
 
 /**
  * This page as a device: it tells the server what it plays and does what
- * others ask (the public API). See server/internal/api/devices.go.
+ * others ask (other pages, the public API). See server/internal/api/devices.go.
  */
 
 export interface Command {
@@ -16,6 +19,8 @@ export interface Command {
   albumId?: string
   songId?: string
   value?: number
+  name?: string
+  data?: unknown
 }
 
 /** why a command was not done; '' when it was */
@@ -24,6 +29,74 @@ type Outcome = '' | 'nothingToPlay' | 'autoplayBlocked' | 'notFound' | 'commandF
 /** close code: another page has this one's id, as after duplicating a tab */
 const REPLACED = 4000
 const ID_KEY = 'liner.device'
+/** the name somebody gave this browser */
+const NAME_KEY = 'liner.deviceName'
+
+interface DevicesState {
+  /** this page's id among the devices */
+  self: string
+  connected: boolean
+  /** the user's devices, known while something watches them */
+  devices?: PlayingDevice[]
+}
+export const useDevices = create<DevicesState>(() => ({ self: '', connected: false }))
+
+let watchers = 0
+let sendWatch: (() => void) | undefined
+/** keeps useDevices' list up to date while mounted */
+export function useWatchDevices() {
+  useEffect(() => {
+    watchers++
+    sendWatch?.()
+    return () => {
+      watchers--
+      sendWatch?.()
+      if (!watchers) useDevices.setState({ devices: undefined })
+    }
+  }, [])
+}
+
+const deviceName = () => localStorage.getItem(NAME_KEY) || describeUserAgent(navigator.userAgent).name
+
+/** what a device tells the one that goes on with its music */
+interface Handover {
+  albumId: string
+  /** in the order they play, and in the album's when that is another */
+  songs: string[]
+  unshuffled: string[] | null
+  index: number
+  position: number
+  albums: { ids: string[]; at: number } | null
+  repeat: Repeat
+  source: PlaySource
+}
+
+function handover(): Handover | null {
+  const P = usePlayer.getState()
+  const s = P.current()
+  if (!s) return null
+  const ids = (list: Song[]) => list.map((x) => x.id)
+  return {
+    albumId: s.albumId,
+    songs: ids(P.queue),
+    unshuffled: P.unshuffled && ids(P.unshuffled),
+    index: P.index,
+    position: playerState().position,
+    albums: P.albums,
+    repeat: P.repeat,
+    source: P.source,
+  }
+}
+
+async function take(h: Handover): Promise<Outcome> {
+  const tracks = new Map((await api.album(h.albumId)).discs.flatMap((d) => d.tracks).map((s) => [s.id, s]))
+  const pick = (ids: string[]) => ids.flatMap((id) => tracks.get(id) ?? [])
+  const songs = pick(h.songs)
+  const index = songs.findIndex((s) => s.id === h.songs[h.index])
+  if (index < 0) return 'notFound'
+  usePlayer.getState().takeOver(songs, index, h.position, { unshuffled: h.unshuffled && pick(h.unshuffled), albums: h.albums, repeat: h.repeat, source: h.source })
+  return sounds()
+}
 
 /** kept while the tab is open, reloads included */
 function deviceId(fresh = false) {
@@ -100,6 +173,7 @@ export async function runCommand(c: Command): Promise<Outcome> {
       P.setVolume(c.value!)
       return ''
     }
+    if (c.command === 'take') return await take(c.data as Handover)
     if (!P.current()) return 'nothingToPlay'
     const { paused } = engine.audio
     switch (c.command) {
@@ -153,6 +227,11 @@ export function startRemote() {
     sentAt = Date.now()
     send({ type: 'state', state })
   }
+  const sayName = () => send({ type: 'name', name: deviceName() })
+  // another tab of this browser was renamed
+  const onStorage = (e: StorageEvent) => e.key === NAME_KEY && sayName()
+  const watch = () => void send({ type: 'watch', on: watchers > 0 })
+  sendWatch = watch
   // one action changes several things at once
   const soon = () => {
     if (queued) return
@@ -176,13 +255,28 @@ export function startRemote() {
     let opened = 0
     socket.onopen = () => {
       opened = Date.now()
-      const { name, mobile } = describeUserAgent(navigator.userAgent)
-      send({ type: 'hello', id, name, mobile })
+      send({ type: 'hello', id, name: deviceName(), mobile: describeUserAgent(navigator.userAgent).mobile })
       report(true)
+      useDevices.setState({ self: id, connected: true })
+      if (watchers) sendWatch?.()
     }
     socket.onmessage = async (e: MessageEvent<string>) => {
-      const c = JSON.parse(e.data) as Command
+      const c = JSON.parse(e.data) as Command | { type: 'devices'; devices: PlayingDevice[] }
+      if (c.type === 'devices') {
+        if (watchers) useDevices.setState({ devices: c.devices })
+        return
+      }
       if (c.type !== 'command') return
+      if (c.command === 'handover') {
+        const data = handover()
+        return void send({ type: 'answer', id: c.id, code: data ? '' : 'nothingToPlay', data })
+      }
+      if (c.command === 'rename') {
+        if (c.name) localStorage.setItem(NAME_KEY, c.name)
+        else localStorage.removeItem(NAME_KEY)
+        sayName()
+        return void send({ type: 'answer', id: c.id, code: '' })
+      }
       const code = await runCommand(c)
       report(true) // before the answer, which shows it
       send({ type: 'answer', id: c.id, code })
@@ -190,6 +284,7 @@ export function startRemote() {
     socket.onclose = (e) => {
       if (ws !== socket) return
       ws = undefined
+      useDevices.setState({ connected: false, devices: undefined })
       if (e.code === SESSION_ENDED) stopped = true // logging in again starts all this anew
       if (stopped) return
       if (opened && Date.now() - opened > 10_000) retry = 0
@@ -211,6 +306,7 @@ export function startRemote() {
   audio.addEventListener('timeupdate', tick)
   const unsubscribe = usePlayer.subscribe(soon)
   window.addEventListener('online', again)
+  window.addEventListener('storage', onStorage)
   document.addEventListener('visibilitychange', again)
   connect()
   return () => {
@@ -220,6 +316,9 @@ export function startRemote() {
     audio.removeEventListener('timeupdate', tick)
     unsubscribe()
     window.removeEventListener('online', again)
+    window.removeEventListener('storage', onStorage)
+    if (sendWatch === watch) sendWatch = undefined
+    useDevices.setState({ connected: false, devices: undefined })
     document.removeEventListener('visibilitychange', again)
     ws?.close()
   }

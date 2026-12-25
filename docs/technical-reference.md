@@ -286,7 +286,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
 | `cabinet-fixture` · `sideways-fixture` · `booklet-fixture` | 唱片柜、横印正面与歌词本翻阅的细节，接口全部模拟 |
-| `remote` | 公开 API 的播放部分：两个页面同时播放、指定设备控制、刷新后保留设备、浏览器禁止自动播放 |
+| `remote` | 设备、公开 API 的播放部分和 MCP：两个页面同时播放、指定设备控制、刷新后保留设备、在设备面板里控制 / 转移播放 / 改名、MCP 工具、浏览器禁止自动播放 |
 | `import` | 导入音乐：选择文件和 zip（含旧编码文件名）、检查与放弃、两种存放方式、跳过已有文件、手机布局 |
 | `folder-pictures` | 从只读的音乐文件夹选择扫描图：分组列出、全选、复制为原图、已添加的不能重复选、手机布局 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
@@ -455,7 +455,10 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET / DELETE | `/api/auth/me/sessions` | | 自己的登录设备 / 退出其他所有设备 |
 | DELETE | `/api/auth/me/sessions/:id` | | 退出自己的一个设备 |
 | GET / POST / DELETE | `/api/auth/me/tokens` · `/api/auth/me/tokens/:id` | | 自己的 API 令牌；POST（`{"name", "scopes"}`）创建并返回 `token`，只此一次 |
-| GET | `/api/devices/connect` | | 页面的 WebSocket 连接：报告播放状态、接收命令，见「公开 API」 |
+| GET | `/api/devices/connect` | | 页面的 WebSocket 连接：报告播放状态、接收命令，见「公开 API」；设备面板打开时也推送设备列表 |
+| POST | `/api/devices/:id/player/:command` | | 控制自己的另一个设备：命令与 `/api/v1/player` 相同，另有 `rename`（`{"name"}`，留空恢复自动名称） |
+| POST | `/api/devices/:id/transfer` | | `{"from": 设备 id}`：把那个设备正在播放的内容转到这个设备，从同一位置继续；这边出声后那边才暂停 |
+| POST | `/api/mcp` | API 令牌 | MCP 服务，见「MCP」 |
 | GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
@@ -529,8 +532,8 @@ curl -H 'Authorization: Bearer liner_…' 'http://localhost:8080/api/v1/albums?t
 ```
 
 - 令牌属于创建它的用户，只显示一次；数据库只保存哈希。删除后立即失效，每人最多 50 个。
-- 创建时选择权限（`scopes`）：`library` 读取曲库，`playback` 查看正在播放，`control` 控制播放（包含 `playback`）。权限不足时返回 403（`tokenScope`）。
-- 令牌不能修改内容，也不能访问 `/api/v1` 以外的接口；反过来，登录会话不能用于 `/api/v1`。
+- 创建时选择权限（`scopes`）：`library` 读取曲库，`history` 查看听歌记录（目前只用于 MCP），`playback` 查看正在播放，`control` 控制播放（包含 `playback`）。权限不足时返回 403（`tokenScope`）。
+- 令牌不能修改内容，也不能访问 `/api/v1` 和 `/api/mcp` 以外的接口；反过来，登录会话不能用于这两处。
 - 自己修改密码不影响令牌；管理员重设密码、`reset-admin` 和删除用户会一并删除该用户的令牌。
 - 令牌无效时返回 401（`invalidToken`）。错误的格式为 `{"error", "code"}`，按 `code` 判断。
 
@@ -580,6 +583,27 @@ location / {
 # 放在 http 块中
 map $http_upgrade $connection_upgrade { default upgrade; '' ''; }
 ```
+
+### MCP
+
+`/api/mcp` 是一个 [MCP](https://modelcontextprotocol.io) 服务（Streamable HTTP），让 Claude Code 等 AI 智能体查找专辑、阅读歌词、查看听歌记录和控制播放，只在网页版提供。认证与公开 API 相同，使用 API 令牌。在 Claude Code 中添加：
+
+```bash
+claude mcp add --transport http liner http://localhost:8080/api/mcp --header "Authorization: Bearer liner_…"
+```
+
+其他客户端填写同样的地址，并设置 `Authorization` 请求头。客户端须能访问 Liner；从云端连接的客户端需要公网可以访问的 HTTPS 地址。
+
+令牌有哪些权限，就提供哪些工具：
+
+| 权限 | 工具 |
+| --- | --- |
+| `library` | `search_library`、`list_albums`、`get_album`、`get_artist`、`get_lyrics` |
+| `history` | `listening_stats` 听歌统计，`neglected_albums` 最久没听的专辑 |
+| `playback` | `list_devices`、`now_playing` |
+| `control` | `play` 播放专辑或歌曲，`control_playback` 暂停、切歌、跳转、音量；包含 `playback` 的工具 |
+
+没有修改曲库、歌词或标签的工具。曲名、简介和歌词来自音乐文件和网络，会原样交给智能体。服务不保存会话，令牌删除后立即失效。
 
 ## 目录
 

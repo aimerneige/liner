@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: '瀏覽器經系統混音器輸出（共享模式），無法獨佔音效卡，因此不是逐位元一致（bit-perfect）的輸出。',
   },
+  devices: {
+    title: '播放裝置',
+    thisDevice: '本機',
+    idle: '沒有播放',
+    toHere: '轉到本機播放',
+    toThere: '轉到這裏播放',
+    rename: '重新命名',
+    name: '裝置名稱',
+    hint: '在其他裝置或分頁開啟 Liner，就會出現在這裏。',
+    offline: '無法連接播放裝置。如果使用反向代理，請讓它轉發 WebSocket。',
+  },
   queue: {
     title: '曲目列表',
     count: '{count} 首',

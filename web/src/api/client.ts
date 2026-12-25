@@ -70,8 +70,19 @@ export interface WebFontStatus {
   job: WebFontJob | null
 }
 
-/** what a token may do: read the library, see what plays, control it */
-export type TokenScope = 'library' | 'playback' | 'control'
+/** an open Liner page and what it plays, see lib/remote.ts */
+export interface PlayingDevice {
+  id: string
+  name: string
+  mobile: boolean
+  playing: boolean
+  song: { id: string; title: string; artist: string; album: string; albumId: string } | null
+  volume: number
+}
+export type DeviceCommand = 'play' | 'pause' | 'next' | 'previous' | 'volume' | 'rename'
+
+/** what a token may do: read the library or the listening history, see what plays, control it */
+export type TokenScope = 'library' | 'history' | 'playback' | 'control'
 
 /** lets a program or device use the public API; the token itself is only told once */
 export interface ApiToken {
@@ -1137,6 +1148,10 @@ export const api = {
   sessions: () => request<{ sessions: LoginSession[] }>('GET', '/auth/me/sessions').then((r) => r.sessions),
   endSession: (id: string) => request<void>('DELETE', '/auth/me/sessions/' + encodeURIComponent(id)),
   endOtherSessions: () => request<void>('DELETE', '/auth/me/sessions'),
+  commandDevice: (id: string, command: DeviceCommand, body: { volume?: number; name?: string } = {}) =>
+    request<PlayingDevice>('POST', `/devices/${id}/player/${command}`, body),
+  /** `to` goes on with what `from` plays, which stops */
+  transferPlayback: (from: string, to: string) => request<PlayingDevice>('POST', `/devices/${to}/transfer`, { from }),
   /** the newest first */
   tokens: () => request<{ tokens: ApiToken[] }>('GET', '/auth/me/tokens').then((r) => r.tokens),
   createToken: (name: string, scopes: TokenScope[]) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name, scopes }),

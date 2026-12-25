@@ -57,8 +57,8 @@ func openPage(t *testing.T, srv *httptest.Server, b *browser, id, name, code str
 			var c deviceCommand
 			_ = json.Unmarshal(data, &c)
 			p.got <- c
-			if code != "silent" {
-				answer, _ := json.Marshal(gin.H{"type": "answer", "id": c.ID, "code": code})
+			if c.Type == "command" {
+				answer, _ := json.Marshal(gin.H{"type": "answer", "id": c.ID, "code": code, "data": gin.H{"from": name}})
 				_ = conn.Write(context.Background(), websocket.MessageText, answer)
 			}
 		}
@@ -173,6 +173,41 @@ func TestDevices(t *testing.T) {
 	if len(other.got) != 0 {
 		t.Error("another user's page got a command")
 	}
+
+	// pages control and rename each other, and hand over what they play
+	at := func(id, what string) string { return "/api/devices/" + strings.Repeat(id, 32) + "/" + what }
+	root.want(200, "POST", at("a", "player/rename"), gin.H{"name": " Living room "})
+	if c := <-a.got; c.Command != "rename" || c.Name != "Living room" {
+		t.Errorf("rename: %+v", c)
+	}
+	a.send(t, gin.H{"type": "name", "name": "Living room"})
+	until(t, "the new name", func() bool { return call(watch, 200, "GET", "/now-playing", "")["name"] == "Living room" })
+	root.want(404, "POST", at("a", "player/handover"), nil)
+	bob.want(404, "POST", at("b", "player/pause"), nil)
+	<-b.got
+	root.want(400, "POST", at("a", "transfer"), gin.H{"from": strings.Repeat("a", 32)})
+	root.want(409, "POST", at("b", "transfer"), gin.H{"from": strings.Repeat("a", 32)})
+	if x, y := <-a.got, <-b.got; x.Command != "handover" || y.Command != "take" || string(y.Data) != `{"from":"Desk"}` || len(a.got) != 0 {
+		t.Errorf("refused transfer: %+v, %+v %s", x, y, y.Data)
+	}
+	c := openPage(t, srv, root, "c", "Kitchen", "")
+	until(t, "three devices", func() bool { return devices() == 3 })
+	root.want(200, "POST", at("c", "transfer"), gin.H{"from": strings.Repeat("a", 32)})
+	if x, y, z := <-a.got, <-c.got, <-a.got; x.Command != "handover" || y.Command != "take" || z.Command != "pause" {
+		t.Errorf("transfer: %+v, %+v, %+v", x, y, z)
+	}
+
+	// a page that watches is told of the devices, and of each change
+	c.send(t, gin.H{"type": "watch", "on": true})
+	if m := <-c.got; m.Type != "devices" {
+		t.Errorf("watching: %+v", m)
+	}
+	b.plays(t, "2", false)
+	if m := <-c.got; m.Type != "devices" {
+		t.Errorf("watching: %+v", m)
+	}
+	_ = c.conn.CloseNow()
+	until(t, "c gone", func() bool { return devices() == 2 })
 
 	// the event stream follows, until its token is deleted
 	req, _ := http.NewRequest("GET", srv.URL+"/api/v1/events", nil)

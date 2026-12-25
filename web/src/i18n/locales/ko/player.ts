@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: '브라우저는 시스템 믹서(공유 모드)를 거쳐 출력하며 장치를 독점할 수 없으므로 비트 퍼펙트 출력이 아닙니다.',
   },
+  devices: {
+    title: '재생 기기',
+    thisDevice: '이 기기',
+    idle: '재생 중 아님',
+    toHere: '이 기기에서 재생',
+    toThere: '여기로 재생 옮기기',
+    rename: '이름 바꾸기',
+    name: '기기 이름',
+    hint: '다른 기기나 탭에서 Liner를 열면 여기에 표시됩니다.',
+    offline: '재생 기기에 연결할 수 없습니다. 리버스 프록시를 쓴다면 WebSocket을 전달하도록 설정하세요.',
+  },
   queue: {
     title: '트랙 목록',
     count: '{count}곡',

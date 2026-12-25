@@ -7,6 +7,7 @@ import {
   Languages,
   ListMusic,
   Maximize,
+  MonitorSpeaker,
   MicVocal,
   Palette,
   Pause,
@@ -24,11 +25,13 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { sized } from '../api/client'
 import { useT } from '../i18n'
+import { isDesktop } from '../lib/desktop'
 import { useSwipe } from '../lib/mobile'
 import { toggleFullscreen } from '../lumina/components/Controls'
 import { useStore } from '../lumina/core/store'
 import { usePlayer } from '../store/player'
 import { Cover } from './Cover'
+import { DevicesPanel } from './DevicesPanel'
 import { MobileSheet } from './MobileSheet'
 import { Select } from './Select'
 import { Progress, Volume } from './PlayerBar'
@@ -87,6 +90,7 @@ export function MobileControls({
   const navigate = useNavigate()
   const location = useLocation()
   const [tools, setTools] = useState(false)
+  const [devices, setDevices] = useState(false)
   const deck = !artwork && !bookletOpen && song && (style === 'cd' || style === 'vinyl')
   const collapse = () => P.setNowPlaying(false)
   const swipe = useSwipe({ down: collapse })
@@ -210,6 +214,18 @@ export function MobileControls({
               }
             />
           )}
+          {!isDesktop && (
+            <button
+              className="sheet-action"
+              onClick={() => {
+                setTools(false)
+                setDevices(true)
+              }}
+            >
+              <MonitorSpeaker />
+              {t('player.devices.title')}
+            </button>
+          )}
           <button className="sheet-action" onClick={() => open('settings')}>
             <Settings />
             {t('common.nav.settings')}
@@ -228,6 +244,13 @@ export function MobileControls({
           )}
         </MobileSheet>
       )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {devices && (
+          <MobileSheet panel title={t('player.devices.title')} onClose={() => setDevices(false)}>
+            <DevicesPanel onClose={() => setDevices(false)} />
+          </MobileSheet>
+        )}
       </AnimatePresence>
     </>
   )

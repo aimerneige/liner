@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: 'Trình duyệt phát qua bộ trộn của hệ thống (chế độ chia sẻ) và không thể độc chiếm thiết bị, nên đầu ra không bit-perfect.',
   },
+  devices: {
+    title: 'Thiết bị phát',
+    thisDevice: 'Thiết bị này',
+    idle: 'Không phát gì',
+    toHere: 'Phát trên thiết bị này',
+    toThere: 'Chuyển phát sang đây',
+    rename: 'Đổi tên',
+    name: 'Tên thiết bị',
+    hint: 'Mở Liner trên thiết bị hoặc thẻ khác và nó sẽ xuất hiện ở đây.',
+    offline: 'Không thể kết nối với các thiết bị. Nếu dùng proxy ngược, hãy để nó chuyển tiếp WebSocket.',
+  },
   queue: {
     title: 'Danh sách bài hát',
     count: '{count} bài',

@@ -73,6 +73,11 @@ export const common = {
     errorDetail: '详细错误信息',
   },
   errors: {
+    noDevice: '这个设备已不在线',
+    deviceTimeout: '设备没有回应，请稍后再试',
+    nothingToPlay: '这个设备上没有可以播放的内容',
+    autoplayBlocked: '浏览器不允许那个页面自动播放，请先在上面点击一下',
+    commandFailed: '设备无法完成这个操作',
     tooManyTokens: 'API 令牌太多了，请先删除一个',
     importGone: '这次导入已经失效，请重新拖入文件',
     diskFull: '磁盘空间不足',

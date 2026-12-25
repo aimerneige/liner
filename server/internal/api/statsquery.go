@@ -320,8 +320,17 @@ func (s *Server) getStats(c *gin.Context) {
 		bad(c, "from must be before to")
 		return
 	}
-	loc := statsLocation(c.Query("tz"))
+	res, err := s.statsOf(work(c), user, from, to, statsLocation(c.Query("tz")))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	s.artistPictures(work(c), res.Artists)
+	c.JSON(200, res)
+}
 
+// statsOf are the user's statistics of the time from from to to.
+func (s *Server) statsOf(ctx context.Context, user string, from, to time.Time, loc *time.Location) (statsResult, error) {
 	var plays []store.Play
 	// a little before the range too: a whole album may start before it
 	q := s.db.Where("user_key = ? AND started_at < ?", user, to)
@@ -329,20 +338,18 @@ func (s *Server) getStats(c *gin.Context) {
 		q = q.Where("started_at >= ?", from.Add(-24*time.Hour))
 	}
 	if err := q.Order("started_at, id").Find(&plays).Error; err != nil {
-		fail(c, err)
-		return
+		return statsResult{}, err
 	}
 	var looks []store.CaseLook
 	if err := s.db.Where("user_key = ? AND at >= ? AND at < ?", user, from, to).Find(&looks).Error; err != nil {
-		fail(c, err)
-		return
+		return statsResult{}, err
 	}
 	var first store.Play
 	var firstPlay *time.Time
 	if s.db.Where("user_key = ?", user).Order("started_at").Limit(1).Find(&first).RowsAffected > 0 {
 		firstPlay = &first.StartedAt
 	}
-	_, views, err := s.statsAlbums(work(c))
+	_, views, err := s.statsAlbums(ctx)
 	if err != nil {
 		views = nil // Navidrome away: the names stored with the plays will do
 	}
@@ -351,8 +358,7 @@ func (s *Server) getStats(c *gin.Context) {
 	if from.IsZero() && firstPlay != nil {
 		res.From = *firstPlay
 	}
-	s.artistPictures(work(c), res.Artists)
-	c.JSON(200, res)
+	return res, nil
 }
 
 // summarize works out the statistics of the plays and looks in [from, to).
@@ -738,22 +744,31 @@ type dustyAlbum struct {
 func (s *Server) getDusty(c *gin.Context) {
 	user := session(c).Username
 	n, _ := strconv.Atoi(c.DefaultQuery("limit", "24"))
-	n = min(max(n, 1), 200)
-	list, _, err := s.statsAlbums(work(c))
+	out, played, err := s.dusty(work(c), user)
 	if err != nil {
 		fail(c, err)
 		return
 	}
+	total := len(out)
+	c.JSON(200, gin.H{"albums": out[:min(max(n, 1), 200, total)], "total": total, "played": played, "never": total - played,
+		"coverage": math.Round(float64(played)/float64(max(total, 1))*1000) / 1000})
+}
+
+// dusty has all albums, the one longest without a play first, and how many of
+// them the user has played.
+func (s *Server) dusty(ctx context.Context, user string) (out []dustyAlbum, played int, err error) {
+	list, _, err := s.statsAlbums(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
 	var plays []store.Play
 	if err := s.db.Select("album_id", "album", "album_artist", "started_at", "counted").
 		Where("user_key = ? AND counted = ?", user, true).Find(&plays).Error; err != nil {
-		fail(c, err)
-		return
+		return nil, 0, err
 	}
 	var looks []store.CaseLook
 	if err := s.db.Select("album_id", "album", "artist", "at").Where("user_key = ?", user).Find(&looks).Error; err != nil {
-		fail(c, err)
-		return
+		return nil, 0, err
 	}
 	keys := s.loadPlayKeys()
 	type seen struct {
@@ -780,8 +795,7 @@ func (s *Server) getDusty(c *gin.Context) {
 			x.looked = looks[i].At
 		}
 	}
-	out := make([]dustyAlbum, 0, len(list))
-	played := 0
+	out = make([]dustyAlbum, 0, len(list))
 	for _, a := range list {
 		d := dustyAlbum{Album: a}
 		if x := by[a.ID]; x != nil {
@@ -815,10 +829,5 @@ func (s *Server) getDusty(c *gin.Context) {
 		}
 		return a.Since.Compare(*b.Since)
 	})
-	total := len(out)
-	if len(out) > n {
-		out = out[:n]
-	}
-	c.JSON(200, gin.H{"albums": out, "total": total, "played": played, "never": total - played,
-		"coverage": math.Round(float64(played)/float64(max(total, 1))*1000) / 1000})
+	return out, played, nil
 }

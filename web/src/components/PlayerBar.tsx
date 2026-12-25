@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronUp,
   ListMusic,
+  MonitorSpeaker,
   Pause,
   Play,
   Repeat,
@@ -21,8 +22,10 @@ import { sized } from '../api/client'
 import { engine } from '../audio/engine'
 import { useFrame } from '../audio/hooks'
 import { useT } from '../i18n'
+import { isDesktop } from '../lib/desktop'
 import { fmtTime } from '../lib/format'
 import { usePlayer } from '../store/player'
+import { DevicesPanel } from './DevicesPanel'
 import { Disc } from './Disc'
 import { Pop } from './Pop'
 import { QueuePanel } from './QueuePanel'
@@ -37,7 +40,7 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
   const P = usePlayer.getState()
-  const [panel, setPanel] = useState<'queue' | 'chain' | null>(null)
+  const [panel, setPanel] = useState<'queue' | 'chain' | 'devices' | null>(null)
   const queueOpen = panel === 'queue'
   const chain = useAudioChain(song)
   const closePanel = useCallback(() => setPanel(null), [])
@@ -132,10 +135,20 @@ export function PlayerBar() {
         <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setPanel((p) => (p === 'queue' ? null : 'queue'))} aria-label={t('player.bar.queue')}>
           <ListMusic size={18} />
         </button>
+        {!isDesktop && (
+          <button
+            className={'icon-btn' + (panel === 'devices' ? ' on' : '')}
+            onClick={() => setPanel((p) => (p === 'devices' ? null : 'devices'))}
+            aria-label={t('player.devices.title')}
+          >
+            <MonitorSpeaker size={18} />
+          </button>
+        )}
         <Volume />
       </div>
       <AnimatePresence>
         {queueOpen && <QueuePanel key="queue" onClose={closePanel} />}
+        {panel === 'devices' && <DevicesPanel key="devices" onClose={closePanel} />}
         {panel === 'chain' && chain && <AudioChainPanel key="chain" chain={chain} onClose={closePanel} />}
       </AnimatePresence>
     </footer>

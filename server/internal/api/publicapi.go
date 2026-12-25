@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/url"
 
 	"github.com/gin-gonic/gin"
@@ -30,7 +31,7 @@ func (s *Server) publicAPI(v1 *gin.RouterGroup) {
 	play.GET("/events", s.v1Events)
 
 	ctl := v1.Group("/player", s.requireToken(scopeControl))
-	for _, command := range []string{"play", "pause", "toggle", "next", "previous", "seek", "volume"} {
+	for _, command := range playerCommands {
 		ctl.POST("/"+command, s.v1Command(command))
 	}
 }
@@ -135,22 +136,32 @@ func (s *Server) v1Albums(c *gin.Context) {
 }
 
 func (s *Server) v1Album(c *gin.Context) {
-	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
+	d, err := s.v1AlbumDetail(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	d := s.albumDetail(c.Param("id"), a)
-	c.JSON(200, struct {
-		v1AlbumView
-		Notes string   `json:"notes,omitempty"`
-		Discs []v1Disc `json:"discs"`
-	}{v1AlbumOf(d.AlbumView), d.Notes, each(d.Discs, func(x DiscView) v1Disc {
+	c.JSON(200, d)
+}
+
+type v1AlbumFull struct {
+	v1AlbumView
+	Notes string   `json:"notes,omitempty"`
+	Discs []v1Disc `json:"discs"`
+}
+
+func (s *Server) v1AlbumDetail(ctx context.Context, id string) (v1AlbumFull, error) {
+	a, err := s.sub.Album(ctx, s.creds(), id)
+	if err != nil {
+		return v1AlbumFull{}, err
+	}
+	d := s.albumDetail(id, a)
+	return v1AlbumFull{v1AlbumOf(d.AlbumView), d.Notes, each(d.Discs, func(x DiscView) v1Disc {
 		return v1Disc{No: x.No, Title: x.Title, Songs: each(x.Tracks, func(so SongView) v1SongView {
 			so.Album = d.Name // as set in Liner
 			return v1SongOf(so)
 		})}
-	})})
+	})}, nil
 }
 
 // v1Cover is the album's cover as Liner shows it: the uploaded one, else
@@ -199,20 +210,29 @@ func (s *Server) v1Artists(c *gin.Context) {
 }
 
 func (s *Server) v1Artist(c *gin.Context) {
-	a, err := s.findArtist(work(c), c.Param("id"))
+	a, err := s.v1ArtistDetail(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	albums, _, err := s.artistAlbumViews(work(c), a)
+	c.JSON(200, a)
+}
+
+type v1ArtistFull struct {
+	v1ArtistView
+	Albums []v1AlbumView `json:"albums"`
+}
+
+func (s *Server) v1ArtistDetail(ctx context.Context, id string) (v1ArtistFull, error) {
+	a, err := s.findArtist(ctx, id)
 	if err != nil {
-		fail(c, err)
-		return
+		return v1ArtistFull{}, err
 	}
-	c.JSON(200, struct {
-		v1ArtistView
-		Albums []v1AlbumView `json:"albums"`
-	}{v1ArtistOf(a.view()), each(albums, v1AlbumOf)})
+	albums, _, err := s.artistAlbumViews(ctx, a)
+	if err != nil {
+		return v1ArtistFull{}, err
+	}
+	return v1ArtistFull{v1ArtistOf(a.view()), each(albums, v1AlbumOf)}, nil
 }
 
 func (s *Server) v1Song(c *gin.Context) {
@@ -225,25 +245,42 @@ func (s *Server) v1Song(c *gin.Context) {
 }
 
 func (s *Server) v1Lyrics(c *gin.Context) {
-	v := s.shownLyrics(c, c.Param("id"))
-	c.JSON(200, v1LyricsView{
+	c.JSON(200, v1LyricsOf(s.shownLyrics(work(c), c.Param("id"))))
+}
+
+func v1LyricsOf(v LyricsView) v1LyricsView {
+	return v1LyricsView{
 		Found: v.Found, Instrumental: v.Instrumental, Format: v.Format, Content: v.Content, OffsetMs: v.OffsetMs, Romaji: v.Romaji,
 		Translations: each(v.Translations, func(t TranslationView) v1Translation {
 			return v1Translation{Lang: t.Lang, AI: t.AI, Content: t.Content}
 		}),
-	})
+	}
 }
 
 func (s *Server) v1Search(c *gin.Context) {
+	r, err := s.v1Find(work(c), c.Query("q"))
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(200, r)
+}
+
+type v1Found struct {
+	Artists []v1ArtistView `json:"artists"`
+	Albums  []v1AlbumView  `json:"albums"`
+	Songs   []v1SongView   `json:"songs"`
+}
+
+func (s *Server) v1Find(ctx context.Context, q string) (v1Found, error) {
 	var artists []ArtistView
 	var albums []AlbumView
 	var songs []SongView
-	if q := c.Query("q"); q != "" {
+	if q != "" {
 		var err error
-		if artists, albums, songs, err = s.searchLibrary(c, q); err != nil {
-			fail(c, err)
-			return
+		if artists, albums, songs, err = s.searchLibrary(ctx, q); err != nil {
+			return v1Found{}, err
 		}
 	}
-	c.JSON(200, gin.H{"artists": each(artists, v1ArtistOf), "albums": each(albums, v1AlbumOf), "songs": each(songs, v1SongOf)})
+	return v1Found{each(artists, v1ArtistOf), each(albums, v1AlbumOf), each(songs, v1SongOf)}, nil
 }

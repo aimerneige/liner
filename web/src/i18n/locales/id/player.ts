@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: 'Browser memutar melalui mixer sistem (mode bersama) dan tidak dapat memakai perangkat secara eksklusif, jadi keluarannya tidak bit-perfect.',
   },
+  devices: {
+    title: 'Perangkat',
+    thisDevice: 'Perangkat ini',
+    idle: 'Tidak ada yang diputar',
+    toHere: 'Putar di sini',
+    toThere: 'Pindahkan pemutaran ke sini',
+    rename: 'Ganti nama',
+    name: 'Nama perangkat',
+    hint: 'Buka Liner di perangkat atau tab lain dan akan muncul di sini.',
+    offline: 'Tidak dapat terhubung ke perangkat. Jika memakai proksi balik, pastikan WebSocket diteruskan.',
+  },
   queue: {
     title: 'Daftar trek',
     count: '{count} trek',

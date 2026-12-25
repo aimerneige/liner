@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: 'Der Browser gibt über den Systemmixer (geteilter Modus) aus und kann das Gerät nicht exklusiv nutzen, daher ist die Ausgabe nicht bitgenau.',
   },
+  devices: {
+    title: 'Geräte',
+    thisDevice: 'Dieses Gerät',
+    idle: 'Keine Wiedergabe',
+    toHere: 'Stattdessen hier abspielen',
+    toThere: 'Wiedergabe hierher verschieben',
+    rename: 'Umbenennen',
+    name: 'Gerätename',
+    hint: 'Öffne Liner auf einem anderen Gerät oder in einem anderen Tab, dann erscheint es hier.',
+    offline: 'Keine Verbindung zu den Geräten. Ein Reverse-Proxy muss WebSockets weiterleiten.',
+  },
   queue: {
     title: 'Titelliste',
     count: '{count} Titel',

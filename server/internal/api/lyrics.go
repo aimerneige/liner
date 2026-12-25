@@ -121,13 +121,15 @@ func structuredToLRC(sl subsonic.StructuredLyrics) string {
 	return strings.TrimSpace(b.String())
 }
 
-func (s *Server) getLyrics(c *gin.Context) { c.JSON(200, s.shownLyrics(c, c.Param("id"))) }
+func (s *Server) getLyrics(c *gin.Context) {
+	c.JSON(200, s.shownLyrics(work(c), c.Param("id")))
+}
 
 // shownLyrics are those shown while the song plays.
-func (s *Server) shownLyrics(c *gin.Context, id string) LyricsView {
+func (s *Server) shownLyrics(ctx context.Context, id string) LyricsView {
 	// an accompaniment set to show the lyrics of the song it is bound to
 	if link, ok := s.vocalLink(id); ok && link.ShowLyrics {
-		if v := s.songLyrics(c, link.SongID); v.Found {
+		if v := s.songLyrics(ctx, link.SongID); v.Found {
 			// accompaniment time = song time + link offset
 			v.OffsetMs -= link.OffsetMs
 			v.Stored = false
@@ -139,15 +141,15 @@ func (s *Server) shownLyrics(c *gin.Context, id string) LyricsView {
 	if kind := s.songKind(id); kind != "" {
 		return LyricsView{Found: false, Instrumental: true, Kind: kind}
 	}
-	return s.songLyrics(c, id)
+	return s.songLyrics(ctx, id)
 }
 
 // songLyrics is the song's saved lyric, else the one Navidrome has.
-func (s *Server) songLyrics(c *gin.Context, id string) LyricsView {
+func (s *Server) songLyrics(ctx context.Context, id string) LyricsView {
 	if v, err := s.storedLyrics(id); err == nil {
 		return v
 	}
-	v, _ := s.embeddedLyrics(work(c), id)
+	v, _ := s.embeddedLyrics(ctx, id)
 	return v
 }
 
@@ -378,7 +380,7 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		conflict()
 		return
 	}
-	v := s.songLyrics(c, id)
+	v := s.songLyrics(work(c), id)
 	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content {
 		conflict()
 		return
@@ -448,7 +450,7 @@ func (s *Server) addAITranslation(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	c.JSON(200, s.songLyrics(c, id))
+	c.JSON(200, s.songLyrics(work(c), id))
 }
 
 // addAIRomaji adds romanization by AI to a lyric that has none, or in place of
@@ -473,7 +475,7 @@ func (s *Server) addAIRomaji(c *gin.Context) {
 		conflict()
 		return
 	}
-	v := s.songLyrics(c, id)
+	v := s.songLyrics(work(c), id)
 	if !v.Found || v.Instrumental || v.Stored != in.Stored || v.Content != in.Content || v.Romaji != in.Replaces {
 		conflict()
 		return
@@ -507,7 +509,7 @@ func (s *Server) addAIRomaji(c *gin.Context) {
 		conflict()
 		return
 	}
-	c.JSON(200, s.songLyrics(c, id))
+	c.JSON(200, s.songLyrics(work(c), id))
 }
 
 func (s *Server) deleteLyrics(c *gin.Context) {

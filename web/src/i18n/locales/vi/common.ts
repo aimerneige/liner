@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'Chi tiết lỗi',
   },
   errors: {
+    noDevice: 'Thiết bị này không còn trực tuyến',
+    deviceTimeout: 'Thiết bị không phản hồi; hãy thử lại sau',
+    nothingToPlay: 'Không có gì để phát trên thiết bị này',
+    autoplayBlocked: 'Trình duyệt không cho trang đó tự phát; hãy nhấp vào trang một lần trước',
+    commandFailed: 'Thiết bị không thực hiện được việc này',
     tooManyTokens: 'Quá nhiều token API; hãy xóa bớt một token trước',
     importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',
     diskFull: 'Ổ đĩa đã đầy',

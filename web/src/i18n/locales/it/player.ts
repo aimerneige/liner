@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: 'Il browser esce tramite il mixer di sistema (modalità condivisa) e non può usare il dispositivo in esclusiva, quindi l’uscita non è bit-perfect.',
   },
+  devices: {
+    title: 'Dispositivi',
+    thisDevice: 'Questo dispositivo',
+    idle: 'Nessuna riproduzione',
+    toHere: 'Riproduci qui',
+    toThere: 'Sposta qui la riproduzione',
+    rename: 'Rinomina',
+    name: 'Nome del dispositivo',
+    hint: 'Apri Liner su un altro dispositivo o in un’altra scheda e comparirà qui.',
+    offline: 'Impossibile connettersi ai dispositivi. Un eventuale reverse proxy deve inoltrare i WebSocket.',
+  },
   queue: {
     title: 'Elenco brani',
     count: '{count} brani',

@@ -58,6 +58,8 @@ interface PlayerState {
   playList: (songs: Song[], start?: number, opts?: { shuffle?: boolean; source?: PlaySource }) => void
   /** Play whole albums one after another; `shuffle` puts the albums, not their songs, in random order. */
   playAlbums: (ids: string[], opts?: { shuffle?: boolean; source?: PlaySource }) => Promise<void>
+  /** goes on with what another device played, see lib/remote.ts */
+  takeOver: (songs: Song[], index: number, position: number, more: Pick<PlayerState, 'unshuffled' | 'albums' | 'repeat' | 'source'>) => void
   jump: (i: number) => void
   next: (auto?: boolean) => void
   prev: () => void
@@ -305,6 +307,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
     async playAlbums(ids, opts) {
       if (ids.length) await startAlbum(opts?.shuffle ? shuffled(ids) : ids, 0, 1, false, { source: opts?.source ?? 'album' })
+    },
+    takeOver(songs, index, position, more) {
+      takeTurn()
+      start(songs, index, false, more)
+      const { src } = engine.audio
+      if (position > 0) engine.audio.addEventListener('loadedmetadata', () => engine.audio.src === src && engine.seek(position), { once: true })
     },
     jump(i) {
       if (i < 0 || i >= get().queue.length) return

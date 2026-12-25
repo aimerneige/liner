@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'Dettagli dell’errore',
   },
   errors: {
+    noDevice: 'Questo dispositivo non è più online',
+    deviceTimeout: 'Il dispositivo non ha risposto; riprova più tardi',
+    nothingToPlay: 'Non c’è nulla da riprodurre su questo dispositivo',
+    autoplayBlocked: 'Il browser non consente a quella pagina di avviare la riproduzione; prima fai clic al suo interno',
+    commandFailed: 'Il dispositivo non è riuscito a eseguire l’operazione',
     tooManyTokens: 'Troppi token API; eliminane prima uno',
     importGone: 'Questa importazione non è più disponibile; trascina di nuovo i file',
     diskFull: 'Il disco è pieno',

@@ -75,6 +75,11 @@ export const common = {
     errorDetail: '오류 세부 정보',
   },
   errors: {
+    noDevice: '이 기기는 더 이상 온라인이 아닙니다',
+    deviceTimeout: '기기가 응답하지 않습니다. 잠시 후 다시 시도하세요',
+    nothingToPlay: '이 기기에는 재생할 내용이 없습니다',
+    autoplayBlocked: '브라우저가 그 페이지의 자동 재생을 허용하지 않습니다. 먼저 페이지를 한 번 클릭하세요',
+    commandFailed: '기기에서 이 작업을 할 수 없습니다',
     tooManyTokens: 'API 토큰이 너무 많습니다. 먼저 하나를 삭제하세요',
     importGone: '이 가져오기는 더 이상 사용할 수 없습니다. 파일을 다시 끌어다 놓으세요',
     diskFull: '디스크 공간이 부족합니다',

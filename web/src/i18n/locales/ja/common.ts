@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'エラーの詳細',
   },
   errors: {
+    noDevice: 'このデバイスはオフラインです',
+    deviceTimeout: 'デバイスから応答がありません。しばらくしてからお試しください',
+    nothingToPlay: 'このデバイスには再生できるものがありません',
+    autoplayBlocked: 'ブラウザがそのページの自動再生を許可していません。先にページを一度クリックしてください',
+    commandFailed: 'デバイスで操作を実行できませんでした',
     tooManyTokens: 'API トークンが多すぎます。先に 1 つ削除してください',
     importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',
     diskFull: 'ディスクの空き容量が足りません',

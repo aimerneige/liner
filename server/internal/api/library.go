@@ -1,8 +1,10 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"slices"
 	"sort"
@@ -307,50 +309,72 @@ func (s *Server) listAlbums(c *gin.Context) {
 // albumList is the page of albums the query asks for, or answers the request
 // itself and returns false.
 func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) {
-	typ := c.DefaultQuery("type", "alphabeticalByName")
-	if !listTypes[typ] {
-		bad(c, "unknown list type")
-		return nil, false, false
+	q := albumQuery{typ: c.Query("type"), order: c.Query("order"), size: 60, extra: url.Values{}}
+	if v, has := c.GetQuery("size"); has {
+		q.size, _ = strconv.Atoi(v)
 	}
-	size, _ := strconv.Atoi(c.DefaultQuery("size", "60"))
-	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
-	size = min(max(size, 1), 500)
-	extra := url.Values{}
+	q.offset, _ = strconv.Atoi(c.Query("offset"))
 	for _, k := range []string{"fromYear", "toYear", "genre"} {
 		if v := c.Query(k); v != "" {
-			extra.Set(k, v)
+			q.extra.Set(k, v)
 		}
 	}
-	order := c.DefaultQuery("order", listOrder(typ))
-	if order != "asc" && order != "desc" {
-		bad(c, "order must be asc or desc")
-		return nil, false, false
+	list, hasMore, err := s.albumPageOf(work(c), q)
+	if errors.Is(err, errListType) || errors.Is(err, errListOrder) {
+		bad(c, err.Error())
+	} else if err != nil {
+		fail(c, err)
 	}
+	return list, hasMore, err == nil
+}
+
+// albumQuery asks for a page of the albums. No type is by name, no order the
+// type's usual one.
+type albumQuery struct {
+	typ, order   string
+	size, offset int
+	extra        url.Values
+}
+
+var (
+	errListType  = errors.New("unknown list type")
+	errListOrder = errors.New("order must be asc or desc")
+)
+
+func (s *Server) albumPageOf(ctx context.Context, q albumQuery) ([]AlbumView, bool, error) {
+	typ := cmp.Or(q.typ, "alphabeticalByName")
+	if !listTypes[typ] {
+		return nil, false, errListType
+	}
+	order := cmp.Or(q.order, listOrder(typ))
+	if order != "asc" && order != "desc" {
+		return nil, false, errListOrder
+	}
+	size, offset, extra := min(max(q.size, 1), 500), max(q.offset, 0), q.extra
 	var albums []subsonic.Album
 	var err error
 	if typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
-		albums, err = s.albumsByDate(work(c), typ, order, size, max(offset, 0))
+		albums, err = s.albumsByDate(ctx, typ, order, size, offset)
 	} else if typ == "random" {
-		albums, err = s.sub.AlbumList(work(c), s.creds(), typ, size, max(offset, 0), extra)
+		albums, err = s.sub.AlbumList(ctx, s.creds(), typ, size, offset, extra)
 		if err == nil {
-			albums, err = s.sub.Expand(work(c), s.creds(), albums)
+			albums, err = s.sub.Expand(ctx, s.creds(), albums)
 			albums = albums[:min(size, len(albums))]
 		}
 	} else if order != listOrder(typ) && typ != byYear {
-		albums, err = s.reversedAlbums(work(c), typ, size, max(offset, 0), extra)
+		albums, err = s.reversedAlbums(ctx, typ, size, offset, extra)
 	} else {
 		if order != listOrder(typ) {
 			// Navidrome turns the years around when the first is the later one
 			extra["fromYear"], extra["toYear"] = extra["toYear"], extra["fromYear"]
 		}
-		albums, err = s.albumPage(work(c), typ, size, max(offset, 0), extra)
+		albums, err = s.albumPage(ctx, typ, size, offset, extra)
 	}
 	if err != nil {
-		fail(c, err)
-		return nil, false, false
+		return nil, false, err
 	}
 	// the page counts Navidrome's albums; offsets stay Navidrome's too
-	hasMore = len(albums) == size
+	hasMore := len(albums) == size
 	albums = knownAlbums(albums)
 	ids := make([]string, len(albums))
 	for i, a := range albums {
@@ -361,7 +385,7 @@ func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) 
 	for i, a := range albums {
 		out[i] = x.view(a)
 	}
-	return out, hasMore, true
+	return out, hasMore, nil
 }
 
 func (s *Server) getAlbum(c *gin.Context) {
@@ -619,7 +643,7 @@ func (s *Server) search(c *gin.Context) {
 		c.JSON(200, gin.H{"artists": []any{}, "albums": []any{}, "songs": []any{}})
 		return
 	}
-	artists, albums, songs, err := s.searchLibrary(c, q)
+	artists, albums, songs, err := s.searchLibrary(work(c), q)
 	if err != nil {
 		fail(c, err)
 		return
@@ -627,14 +651,14 @@ func (s *Server) search(c *gin.Context) {
 	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
 }
 
-func (s *Server) searchLibrary(c *gin.Context, q string) ([]ArtistView, []AlbumView, []SongView, error) {
+func (s *Server) searchLibrary(ctx context.Context, q string) ([]ArtistView, []AlbumView, []SongView, error) {
 	const limit = 20
-	r, err := s.sub.Search(work(c), s.creds(), q, limit)
+	r, err := s.sub.Search(ctx, s.creds(), q, limit)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	r.Album, r.Song, r.Artist = knownAlbums(r.Album), knownSongs(r.Song), knownArtists(r.Artist)
-	artists, err := s.artistHits(work(c), q, r.Artist)
+	artists, err := s.artistHits(ctx, q, r.Artist)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -648,7 +672,7 @@ func (s *Server) searchLibrary(c *gin.Context, q string) ([]ArtistView, []AlbumV
 	for i, a := range r.Album {
 		albums[i] = x.view(a)
 	}
-	r.Song = knownSongs(s.mergeTitleMatches(c.Request.Context(), q, r.Song, limit))
+	r.Song = knownSongs(s.mergeTitleMatches(ctx, q, r.Song, limit))
 	songs := make([]SongView, len(r.Song))
 	for i, so := range r.Song {
 		songs[i] = songView(so)

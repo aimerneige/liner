@@ -38,6 +38,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: 'ブラウザはシステムのミキサー（共有モード）を通して出力し、デバイスを占有できないため、ビットパーフェクトではありません。',
   },
+  devices: {
+    title: '再生デバイス',
+    thisDevice: 'このデバイス',
+    idle: '再生していません',
+    toHere: 'このデバイスで再生',
+    toThere: 'ここに再生を移す',
+    rename: '名前を変更',
+    name: 'デバイス名',
+    hint: 'ほかのデバイスやタブで Liner を開くと、ここに表示されます。',
+    offline: '再生デバイスに接続できません。リバースプロキシを使っている場合は WebSocket を転送してください。',
+  },
   queue: {
     title: 'トラックリスト',
     count: '{count} 曲',

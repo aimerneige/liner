@@ -30,20 +30,24 @@ const (
 	scopeLibrary = "library"
 	// scopePlayback: see what the user's open pages play
 	scopePlayback = "playback"
+	// scopeHistory: the user's listening history and statistics
+	scopeHistory = "history"
 	// scopeControl: tell those pages what to play; comes with scopePlayback
 	scopeControl = "control"
 )
+
+var allScopes = []string{scopeLibrary, scopeHistory, scopePlayback, scopeControl}
 
 // tokenScopes puts the scopes asked for in order; false when one is unknown or
 // there is none.
 func tokenScopes(asked []string) ([]string, bool) {
 	var out []string
 	for _, x := range asked {
-		if !slices.Contains([]string{scopeLibrary, scopePlayback, scopeControl}, x) {
+		if !slices.Contains(allScopes, x) {
 			return nil, false
 		}
 	}
-	for _, x := range []string{scopeLibrary, scopePlayback, scopeControl} {
+	for _, x := range allScopes {
 		if slices.Contains(asked, x) || x == scopePlayback && slices.Contains(asked, scopeControl) {
 			out = append(out, x)
 		}
@@ -92,7 +96,7 @@ func (s *Server) createToken(c *gin.Context) {
 	}
 	scopes, ok := tokenScopes(body.Scopes)
 	if !ok {
-		bad(c, "scopes must name at least one of library, playback and control")
+		bad(c, "scopes must name at least one of library, history, playback and control")
 		return
 	}
 	// not while the account is deleted or its password is reset
@@ -144,7 +148,7 @@ func (s *Server) tokenLives(id string) bool {
 
 // requireToken admits requests with an API token that has one of the scopes. Neither
 // a cookie nor a session's token will do, and an API token is no session: it
-// opens nothing outside the public API. Tokens are read from the database each
+// opens nothing outside the public API and MCP. Tokens are read from the database each
 // time, so a deleted one stops working at once.
 func (s *Server) requireToken(scopes ...string) gin.HandlerFunc {
 	refuse := func(c *gin.Context) {
@@ -188,6 +192,7 @@ func (s *Server) requireToken(scopes ...string) gin.HandlerFunc {
 			}
 		}
 		c.Set("session", as)
+		c.Set("scopes", has)
 		c.Next()
 	}
 }

@@ -154,7 +154,10 @@ func (s *Server) Router() *gin.Engine {
 		a.POST("/auth/me/tokens", s.createToken)
 		a.DELETE("/auth/me/tokens/:id", s.deleteToken)
 		a.GET("/devices/connect", s.connectDevice)
+		a.POST("/devices/:id/player/:command", s.commandDevice)
+		a.POST("/devices/:id/transfer", s.transferPlayback)
 		s.publicAPI(api.Group("/v1"))
+		api.Any("/mcp", s.requireToken(allScopes...), s.mcp())
 	}
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)
@@ -368,7 +371,7 @@ func requestLogger() gin.HandlerFunc {
 		Skip: func(c *gin.Context) bool {
 			// Media requests are numerous, as are those of devices; only log failures.
 			p := c.Request.URL.Path
-			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/") || strings.HasPrefix(p, "/api/webfonts") || strings.HasPrefix(p, "/api/v1/")) && c.Writer.Status() < 400
+			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/") || strings.HasPrefix(p, "/api/webfonts") || strings.HasPrefix(p, "/api/v1/") || p == "/api/mcp") && c.Writer.Status() < 400
 		},
 	})
 }

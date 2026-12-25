@@ -11,8 +11,10 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -38,6 +40,8 @@ const (
 	deviceAnswer = 12 * time.Second
 	// maxDevices is how many one user may have open
 	maxDevices = 100
+	// maxDeviceName in bytes
+	maxDeviceName = 160
 )
 
 // signal wakes everybody who waits for it, again and again.
@@ -101,7 +105,12 @@ type device struct {
 	started time.Time // when it last began to play
 	stopped time.Time // when it last stopped
 	version uint64
-	answers map[string]chan string
+	answers map[string]chan deviceAnswerData
+
+	// watching: the page shows the devices and wants to be told of changes;
+	// poke wakes serveDevice when that has changed.
+	watching atomic.Bool
+	poke     chan struct{}
 }
 
 type deviceHub struct {
@@ -169,6 +178,14 @@ func (h *deviceHub) update(d *device, st playerState) {
 	d.state, d.at, d.version = st, now, h.versions
 }
 
+func (h *deviceHub) rename(d *device, name string) {
+	defer h.changed.fire()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.versions++
+	d.name, d.version = name, h.versions
+}
+
 // view is the device as the public API shows it; the caller holds mu.
 func (d *device) view() v1DeviceView {
 	st := d.state
@@ -221,10 +238,17 @@ func (h *deviceHub) find(user, id string) *device {
 	return nil
 }
 
-func (h *deviceHub) views(user string) []v1DeviceView {
+// views also returns a key that differs whenever something was said or a
+// device came or went.
+func (h *deviceHub) views(user string) ([]v1DeviceView, string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return each(h.list(user), (*device).view)
+	list := h.list(user)
+	var key strings.Builder
+	for _, d := range list {
+		key.WriteString(d.key.id + strconv.FormatUint(d.version, 10) + " ")
+	}
+	return each(list, (*device).view), key.String()
 }
 
 // current is the device meant by id, see find, and the version of its state.
@@ -239,6 +263,13 @@ func (h *deviceHub) current(user, id string) (*v1DeviceView, uint64) {
 	return &v, d.version
 }
 
+// deviceAnswerData is how a command ended: with a key of commandErrors, or ""
+// and what it was to find out.
+type deviceAnswerData struct {
+	code string
+	data json.RawMessage
+}
+
 // deviceCommand is what a page is asked to do.
 type deviceCommand struct {
 	Type    string   `json:"type"` // "command"
@@ -247,6 +278,9 @@ type deviceCommand struct {
 	AlbumID string   `json:"albumId,omitempty"`
 	SongID  string   `json:"songId,omitempty"`
 	Value   *float64 `json:"value,omitempty"`
+	Name    string   `json:"name,omitempty"`
+	// Data is what one page tells another, see transferPlayback
+	Data json.RawMessage `json:"data,omitempty"`
 }
 
 var (
@@ -260,17 +294,16 @@ var (
 	}
 )
 
-// run has a device carry out the command. The answer is "" or a key of
-// commandErrors.
-func (h *deviceHub) run(ctx context.Context, user, id string, cmd deviceCommand) (view *v1DeviceView, code string, err error) {
+// run has a device carry out the command.
+func (h *deviceHub) run(ctx context.Context, user, id string, cmd deviceCommand) (view *v1DeviceView, res deviceAnswerData, err error) {
 	h.mu.Lock()
 	d := h.find(user, id)
 	if d == nil {
 		h.mu.Unlock()
-		return nil, "", errNoDevice
+		return nil, res, errNoDevice
 	}
 	cmd.Type, cmd.ID = "command", randomID()
-	answer := make(chan string, 1)
+	answer := make(chan deviceAnswerData, 1)
 	d.answers[cmd.ID] = answer
 	h.mu.Unlock()
 	defer func() {
@@ -281,30 +314,30 @@ func (h *deviceHub) run(ctx context.Context, user, id string, cmd deviceCommand)
 	select {
 	case d.out <- cmd:
 	default: // it has long stopped listening
-		return nil, "", errNoAnswer
+		return nil, res, errNoAnswer
 	}
 	ctx, cancel := context.WithTimeout(ctx, deviceAnswer)
 	defer cancel()
 	select {
-	case code = <-answer:
+	case res = <-answer:
 	case <-ctx.Done():
-		return nil, "", errNoAnswer
+		return nil, res, errNoAnswer
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	v := d.view()
-	return &v, code, nil
+	return &v, res, nil
 }
 
-func (h *deviceHub) answered(d *device, id, code string) {
-	if _, ok := commandErrors[code]; code != "" && !ok {
-		code = "commandFailed"
+func (h *deviceHub) answered(d *device, id string, res deviceAnswerData) {
+	if _, ok := commandErrors[res.code]; res.code != "" && !ok {
+		res.code = "commandFailed"
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if ch := d.answers[id]; ch != nil {
 		delete(d.answers, id)
-		ch <- code
+		ch <- res
 	}
 }
 
@@ -329,14 +362,16 @@ func (s *Server) sessionLives(sess *store.Session) bool {
 
 // pageMessage is anything a page sends.
 type pageMessage struct {
-	Type string `json:"type"` // hello, state or answer
-	// hello
+	Type string `json:"type"` // hello, state, answer, name or watch
+	// hello; name has the name only
 	ID     string `json:"id"` // also the command's, in an answer
 	Name   string `json:"name"`
 	Mobile bool   `json:"mobile"`
 
-	State playerState `json:"state"`
-	Code  string      `json:"code"`
+	State playerState     `json:"state"`
+	Code  string          `json:"code"`
+	Data  json.RawMessage `json:"data"`
+	On    bool            `json:"on"`
 }
 
 var deviceID = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -377,7 +412,7 @@ func (s *Server) connectDevice(c *gin.Context) {
 		return // answered
 	}
 	defer conn.CloseNow()
-	conn.SetReadLimit(32 << 10)
+	conn.SetReadLimit(128 << 10) // an artist's albums, handed over, are many ids
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.Request.Context()))
 	defer cancel()
 
@@ -390,8 +425,8 @@ func (s *Server) connectDevice(c *gin.Context) {
 		return
 	}
 	d := &device{
-		key: deviceKey{store.UserKey(sess.Username), m.ID}, name: limit(m.Name, 100), mobile: m.Mobile, connected: time.Now(),
-		out: make(chan any, 16), gone: make(chan struct{}), answers: map[string]chan string{},
+		key: deviceKey{store.UserKey(sess.Username), m.ID}, name: limit(m.Name, maxDeviceName), mobile: m.Mobile, connected: time.Now(),
+		out: make(chan any, 16), gone: make(chan struct{}), answers: map[string]chan deviceAnswerData{}, poke: make(chan struct{}, 1),
 	}
 	d.state.clean()
 	if !s.devices.add(d) {
@@ -410,15 +445,34 @@ func (s *Server) connectDevice(c *gin.Context) {
 			m.State.clean()
 			s.devices.update(d, m.State)
 		case "answer":
-			s.devices.answered(d, m.ID, m.Code)
+			s.devices.answered(d, m.ID, deviceAnswerData{m.Code, m.Data})
+		case "name":
+			s.devices.rename(d, limit(m.Name, maxDeviceName))
+		case "watch":
+			d.watching.Store(m.On)
+			select {
+			case d.poke <- struct{}{}:
+			default:
+			}
 		}
 	}
 }
 
 // serveDevice sends the page its commands until the connection has to end.
 func (s *Server) serveDevice(ctx context.Context, conn *websocket.Conn, d *device, sess *store.Session) {
+	send := func(msg any) bool {
+		data, err := json.Marshal(msg)
+		if err != nil {
+			log.Printf("message to a device: %v", err)
+			return true
+		}
+		w, cancel := context.WithTimeout(ctx, deviceWrite)
+		defer cancel()
+		return conn.Write(w, websocket.MessageText, data) == nil
+	}
 	tick := time.NewTicker(deviceCheck)
 	defer tick.Stop()
+	shown := "" // the key of the devices last sent
 	for {
 		ended := s.sessions.ended.wait()
 		if !s.sessionLives(sess) {
@@ -427,17 +481,22 @@ func (s *Server) serveDevice(ctx context.Context, conn *websocket.Conn, d *devic
 		}
 	idle:
 		for {
-			select {
-			case msg := <-d.out:
-				data, err := json.Marshal(msg)
-				if err != nil {
-					log.Printf("message to a device: %v", err)
-					continue
+			var changed <-chan struct{}
+			if !d.watching.Load() {
+				shown = ""
+			} else {
+				changed = s.devices.changed.wait()
+				views, key := s.devices.views(d.key.user)
+				if key != shown && !send(gin.H{"type": "devices", "devices": views}) {
+					return
 				}
-				w, cancel := context.WithTimeout(ctx, deviceWrite)
-				err = conn.Write(w, websocket.MessageText, data)
-				cancel()
-				if err != nil {
+				shown = key
+			}
+			select {
+			case <-changed:
+			case <-d.poke:
+			case msg := <-d.out:
+				if !send(msg) {
 					return
 				}
 			case <-tick.C:

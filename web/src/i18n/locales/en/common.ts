@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'Error details',
   },
   errors: {
+    noDevice: 'This device is no longer online',
+    deviceTimeout: 'The device did not answer; try again later',
+    nothingToPlay: 'There is nothing to play on this device',
+    autoplayBlocked: 'The browser does not let that page start playing; click in it once first',
+    commandFailed: 'The device could not do this',
     tooManyTokens: 'Too many API tokens; delete one first',
     importGone: 'This import is no longer available; please drop the files again',
     diskFull: 'The disk is full',

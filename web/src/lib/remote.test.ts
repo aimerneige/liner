@@ -96,6 +96,19 @@ describe('commands from elsewhere', () => {
     expect(await run(cmd('pause'))).toBe('')
     expect(playerState().playing).toBe(false)
   })
+  it('goes on with what another device played', async () => {
+    const h = { albumId: 'al', songs: ['2', '1', 'gone'], unshuffled: ['1', '2'], index: 0, position: 42, albums: { ids: ['al', 'b'], at: 0 }, repeat: 'all', source: 'artist' }
+    const p = runCommand(cmd('take', { data: h }))
+    await vi.advanceTimersByTimeAsync(50)
+    engine.audio.dispatchEvent(new Event('loadedmetadata'))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(await p).toBe('')
+    const P = usePlayer.getState()
+    expect([P.queue.map((s) => s.id), P.unshuffled?.map((s) => s.id), P.repeat, P.albums]).toEqual([['2', '1'], ['1', '2'], 'all', h.albums])
+    expect(playerState()).toMatchObject({ playing: true, position: 42, song: { id: '2' } })
+    expect(await run(cmd('take', { data: { ...h, index: 2 } }))).toBe('notFound')
+    usePlayer.setState({ repeat: 'off' })
+  })
   it('says why nothing plays', async () => {
     expect(await run(cmd('play'))).toBe('nothingToPlay')
     expect(await run(cmd('play', { albumId: 'gone' }))).toBe('notFound')

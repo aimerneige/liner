@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'Detail kesalahan',
   },
   errors: {
+    noDevice: 'Perangkat ini tidak lagi daring',
+    deviceTimeout: 'Perangkat tidak merespons; coba lagi nanti',
+    nothingToPlay: 'Tidak ada yang bisa diputar di perangkat ini',
+    autoplayBlocked: 'Browser tidak mengizinkan halaman itu mulai memutar; klik halaman itu sekali dahulu',
+    commandFailed: 'Perangkat tidak dapat melakukannya',
     tooManyTokens: 'Terlalu banyak token API; hapus salah satu dahulu',
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
     diskFull: 'Ruang disk penuh',

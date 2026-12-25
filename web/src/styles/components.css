@@ -431,6 +431,54 @@
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
+/* the user's devices, in a panel like the queue */
+.dev {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.dev + .dev {
+  margin-top: 2px;
+}
+.dev.self {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.dev-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dev-head > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.dev-head .input {
+  flex: 1;
+  min-width: 0;
+}
+.dev-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dev-acts .range {
+  flex: 1;
+  min-width: 60px;
+  margin: 0 8px;
+}
+.dev-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dev-note {
+  padding: 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
 /* equaliser bars */
 .eq {
   display: inline-flex;

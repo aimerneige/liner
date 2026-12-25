@@ -75,6 +75,11 @@ export const common = {
     errorDetail: 'Détails de l’erreur',
   },
   errors: {
+    noDevice: 'Cet appareil n’est plus en ligne',
+    deviceTimeout: 'L’appareil n’a pas répondu ; réessayez plus tard',
+    nothingToPlay: 'Il n’y a rien à lire sur cet appareil',
+    autoplayBlocked: 'Le navigateur empêche cette page de lancer la lecture ; cliquez-y d’abord une fois',
+    commandFailed: 'L’appareil n’a pas pu effectuer cette action',
     tooManyTokens: 'Trop de jetons d’API ; supprimez-en un d’abord',
     importGone: 'Cet import n’est plus disponible ; veuillez déposer les fichiers à nouveau',
     diskFull: 'Le disque est plein',

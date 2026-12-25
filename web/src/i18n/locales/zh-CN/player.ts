@@ -36,6 +36,17 @@ export const player = {
     outputRate: '{rate} kHz',
     mixer: '浏览器经系统混音器输出（共享模式），无法独占声卡，因此不是逐位一致（bit-perfect）的输出。',
   },
+  devices: {
+    title: '播放设备',
+    thisDevice: '本机',
+    idle: '没有播放',
+    toHere: '转到本机播放',
+    toThere: '转到这里播放',
+    rename: '重命名',
+    name: '设备名称',
+    hint: '在其他设备或标签页打开 Liner，就会出现在这里。',
+    offline: '无法连接播放设备。如果使用反向代理，请让它转发 WebSocket。',
+  },
   queue: {
     title: '曲目列表',
     count: '{count} 首',
