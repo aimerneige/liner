@@ -35,6 +35,11 @@ const open = async () => {
   await page.waitForSelector('.st-tiles .st-tile-value')
 }
 
+const unfold = async () => {
+  await expect(card.locator('.ui-disclosure-head')).toHaveAttribute('aria-expanded', 'false')
+  await card.locator('.ui-disclosure-head').click()
+}
+
 const album = (await get('albums')).albums.find((a) => a.songCount === 3)
 const song = (await get('albums/' + album.id)).discs[0].tracks[0]
 const play = async (n, from) => {
@@ -55,6 +60,7 @@ await step('too-few', async () => {
 await step('without-a-model', async () => {
   await play(20, 5)
   await open()
+  await unfold()
   await expect(button('手动')).toBeVisible()
   await expect(button('写小结')).toHaveCount(0)
   await shot('01-no-model')
@@ -64,6 +70,10 @@ await step('write', async () => {
   const data = { endpoint: `http://127.0.0.1:${llm.address().port}/v1/chat/completions`, model: 'fake-model', key: 'sk-e2e-not-a-real-key' }
   assert.ok((await page.request.put(base + '/api/settings/llm', { data })).ok())
   await open()
+  await expect(card).toBeVisible()
+  await page.waitForTimeout(800)
+  await shot('00-closed')
+  await unfold()
   await expect(card).toContainText('会发给 fake-model (127.0.0.1')
   await shot('02-empty')
   assert.equal(calls.length, 0, 'nothing is sent unasked')
@@ -120,6 +130,7 @@ await step('by-hand', async () => {
 await step('narrow', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open()
+  await unfold()
   await expect(card.locator('.st-digest-text')).toBeVisible()
   await page.waitForTimeout(800)
   await shot('05-phone')

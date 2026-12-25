@@ -5,6 +5,7 @@ import { api, ApiError, sized, type Digest, type DigestList } from '../api/clien
 import { playAlbum } from '../components/AlbumCard'
 import { confirmDialog } from '../components/ConfirmDialog'
 import { Cover } from '../components/Cover'
+import { Disclosure } from '../components/Disclosure'
 import { Select } from '../components/Select'
 import { useI18n } from '../i18n'
 import { promptLanguageName } from '../lyrics/ai'
@@ -158,11 +159,9 @@ export function ListeningDigest() {
   }
 
   return (
-    <section className="st-card st-digest">
+    // closed, but for coming back to one that is being written
+    <Disclosure className="st-card st-digest" summary={t('stats.digest.title')} defaultOpen={!!pending}>
       <div className="st-digest-head">
-        <h2 className="st-h">
-          <Sparkles size={16} /> {t('stats.digest.title')}
-        </h2>
         <Select<string>
           value={period}
           aria-label={t('stats.digest.period')}
@@ -224,7 +223,7 @@ export function ListeningDigest() {
           {error}
         </div>
       )}
-    </section>
+    </Disclosure>
   )
 }
 

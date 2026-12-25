@@ -97,16 +97,22 @@
 }
 
 /* ---------- the digest ---------- */
+.st-card.st-digest {
+  padding: 0;
+}
+.st-digest > .ui-disclosure-head {
+  width: 100%;
+  padding: 11px 22px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.st-digest .ui-disclosure-body {
+  padding: 4px 22px 20px;
+}
 .st-digest-head {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
   margin-bottom: 12px;
-}
-.st-digest-head .st-h {
-  flex: 1;
-  margin: 0;
 }
 .st-digest-head > .select {
   width: auto;
@@ -898,6 +904,12 @@ li:first-child > .st-rank-row .st-rank-no {
   }
   .st-card {
     padding: 16px;
+  }
+  .st-digest > .ui-disclosure-head {
+    padding: 11px 16px;
+  }
+  .st-digest .ui-disclosure-body {
+    padding: 4px 16px 16px;
   }
   .st-recent-when {
     display: none;
