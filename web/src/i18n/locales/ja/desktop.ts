@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'キーはこのパソコンにだけ保存され、保存後は表示されません。翻訳時に Liner が歌詞を 1 行ずつこの API に送ります。' },
       server: {
-        title: 'オンライン情報',
+        title: 'サービス',
         scanArchive: 'スキャン画像をこのパソコンに保管',
         fonts: { hint: 'サイズが大きいため、Liner には同梱していません。jsDelivr などの公開ミラーから一度だけダウンロードして、このパソコンに保存します。ない場合、歌詞はシステムのフォントで表示されます。' },
       },

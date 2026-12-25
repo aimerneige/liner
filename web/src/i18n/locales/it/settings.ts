@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Impostazioni',
+  libraryGroup: 'Libreria',
   thisBrowser: 'Salvato solo in questo browser',
   roles: {
     admin: 'Amministratore',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Interfaccia',
     theme: 'Tema',
-    themeHint: 'Salvato solo in questo browser. In riproduzione e il libretto sono sempre scuri.',
+    themeHint: 'In riproduzione e il libretto sono sempre scuri.',
     themeSystem: 'Sistema',
     themeLight: 'Chiaro',
     themeDark: 'Scuro',
     printStyle: 'Stampati generati',
-    printStyleHint: 'Aspetto di retro, dorsi, etichette dei dischi ecc. senza scansione. Ogni album può scegliere un altro stile nelle impostazioni della confezione. Salvato solo in questo browser.',
+    printStyleHint: 'Aspetto di retro, dorsi, etichette dei dischi ecc. senza scansione. Ogni album può scegliere un altro stile nelle impostazioni della confezione.',
     secondTitle: 'Titoli in altre lingue',
-    secondTitleHint: 'Mostrati in piccolo sotto il titolo nelle pagine degli album e durante la riproduzione. Salvato solo in questo browser.',
+    secondTitleHint: 'Mostrati in piccolo sotto il titolo nelle pagine degli album e durante la riproduzione.',
     secondTitleAuto: 'Automatico',
     secondTitleOff: 'Non mostrare',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Riproduzione',
     quality: 'Qualità visiva',
     qualityHint: 'Sfondo e animazioni di In riproduzione. Abbassala se il dispositivo si scalda o perde fotogrammi.',
-    karaoke: 'Karaoke',
     ktvMode: 'Base predefinita',
     ktvModeHint: 'Usata quando lo stile KTV classico passa al karaoke. I brani senza una base contrassegnata usano sempre la rimozione della voce.',
     lyrics: 'Testi',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Cliccare o toccare una riga del testo porta la riproduzione lì. Disattiva per evitare salti accidentali.',
     hoyoFonts: 'Scritture HoYoverse',
     hoyoFontsHint: 'Mostra la scheda HoYoverse nell’elenco dei caratteri del testo. Disattivarla nasconde solo la voce; un carattere in uso resta.',
-    lyricsSync: 'Sincronizzazione del testo',
     personalOffsets: 'Scarti personali del testo',
     personalOffsetsHint: 'Si impostano in In riproduzione con [ / ], la sincronizzazione col tocco (Y) o il ± nel dock. Salvati per brano, in aggiunta allo scarto proprio del testo. Se è la temporizzazione del testo a essere sbagliata, salvala in «Modifica testo → Scarto» perché valga per tutti.',
     noOffsets: 'Nessuno scarto personale',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · dall’ambiente',
     notConfigured: 'Non configurato: la traduzione IA è disattivata.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Fonti online',
+  },
+  lyrics: {
+    title: 'Testi',
+  },
   server: {
     title: 'Server',
     connection: 'Connessione',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Usa predefinito ({value})',
     on: 'attivo',
     off: 'disattivo',
-    online: 'Fonti online',
     netease: 'Testi NetEase',
     neteaseHint: 'Includi nelle ricerche di testi quelli, le traduzioni e i romaji di NetEase Cloud Music.',
     lyricsFirst: 'Fonte dei testi preferita',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Mostra altro',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Edizioni',
     intro: 'Quando un album è collegato alla sua edizione MusicBrainz, sono disponibili numero di catalogo, crediti e scansioni.',
     all: 'Tutti {count}',
     unlinked: 'Non collegati {count}',

@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'La clé reste sur cet ordinateur et n’est plus affichée. Lors d’une traduction, Liner envoie les paroles ligne par ligne à ce service.' },
       server: {
-        title: 'Sources en ligne',
+        title: 'Services',
         scanArchive: 'Archiver les scans sur cet ordinateur',
         fonts: { hint: 'Trop volumineuses pour être fournies avec Liner. Elles sont téléchargées une seule fois depuis des miroirs publics comme jsDelivr et conservées sur cet ordinateur. Sans elles, les paroles utilisent les polices du système.' },
       },

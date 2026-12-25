@@ -154,7 +154,7 @@ export const tags = {
     found: 'Navidrome が返すファイルパスは音楽フォルダ内のファイルと対応しています',
     madeUp: 'Navidrome が実際のファイルパスを返していないため、Liner はアルバムの音楽ファイルを見つけられません（書き戻しや編集ページからフォルダを開く機能が使えません）。次のどちらかで有効にしてください：',
     elsewhere: 'Navidrome が返すファイルパスが音楽フォルダ {folder} に見つかりません。Liner と Navidrome が同じ音楽フォルダをマウントしているか確認してください。',
-    password: '「設定 › サーバー」で Navidrome のパスワードを入力し直して保存すると、Liner が自動で有効にします。',
+    password: '「設定 › Navidrome」で Navidrome のパスワードを入力し直して保存すると、Liner が自動で有効にします。',
     openServer: 'サーバー設定を開く',
     player: 'または Navidrome の Web 画面の「プレイヤー」（Players）ページで、クライアントが Liner のプレイヤーの「Report Real Path」をオンにして保存します。',
   },

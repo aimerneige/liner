@@ -74,9 +74,10 @@ await ndPass.fill(env.ND_PASS)
 await Promise.all([admin.waitForEvent('load'), admin.click('button:has-text("验证并保存")')])
 await admin.waitForSelector('button:has-text("恢复默认")')
 assert.equal(await addr.inputValue(), env.ND_URL)
+await admin.click('.settings-nav a:has-text("歌词")')
 await admin.click('[role=switch][aria-label="网易云歌词"]')
 await admin.waitForSelector('.set-link')
-await shot(admin, 'server')
+await shot(admin, 'lyrics')
 await admin.click('.set-link')
 await admin.waitForSelector('.set-link', { state: 'detached' })
 await admin.click('.sidebar a:has-text("专辑")')
@@ -243,7 +244,7 @@ await open('MIKA', READER + '3')
 // --- interface / playback ---
 await admin.click('.settings-nav a:has-text("播放")')
 await admin.waitForSelector('.seg button:has-text("均衡")')
-assert.equal(await admin.locator('text=AI 翻译').count(), 0) // the model lives under Server now
+assert.equal(await admin.locator('.settings-body >> text=AI 翻译').count(), 0) // the model has a section of its own
 await admin.click('.seg button:has-text("均衡")')
 assert.equal(await admin.evaluate(() => JSON.parse(localStorage.getItem('lumina-settings')).state.settings.perf), 'balanced')
 await admin.click('.seg button:has-text("算法消除人声")')
@@ -268,7 +269,7 @@ await choose(admin.locator('.settings-body .lang-switch-select'), 'zh-CN')
 // --- phone ---
 const phone = await open('admin', ADMIN, { width: 390, height: 844 })
 await phone.click('.sidebar a:has-text("设置")')
-for (const s of ['account', 'server', 'users', 'export']) {
+for (const s of ['account', 'server', 'online', 'lyrics', 'ai', 'users', 'export']) {
   await phone.goto(`${base}/settings/${s}`)
   await phone.waitForSelector('.set-card .set-row, .set-card .set-user')
   const over = await phone.evaluate(() => document.querySelector('#main-scroll').scrollWidth - document.querySelector('#main-scroll').clientWidth)

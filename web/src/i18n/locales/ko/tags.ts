@@ -154,7 +154,7 @@ export const tags = {
     found: 'Navidrome가 알려주는 파일 경로가 음악 폴더의 파일과 일치합니다',
     madeUp: 'Navidrome가 실제 파일 경로를 알려주지 않아 Liner가 앨범의 음악 파일을 찾지 못합니다. 되쓰기와 편집 페이지에서 폴더 열기를 쓸 수 없습니다. 다음 중 한 가지 방법으로 켜세요:',
     elsewhere: 'Navidrome가 알려주는 파일 경로를 음악 폴더 {folder}에서 찾을 수 없습니다. Liner와 Navidrome가 같은 음악 폴더를 마운트했는지 확인하세요.',
-    password: '「설정 › 서버」에서 Navidrome 비밀번호를 다시 입력하고 저장하면 Liner가 자동으로 켭니다.',
+    password: '「설정 › Navidrome」에서 Navidrome 비밀번호를 다시 입력하고 저장하면 Liner가 자동으로 켭니다.',
     openServer: '서버 설정 열기',
     player: '또는 Navidrome 웹 화면의 「플레이어」(Players) 페이지에서 클라이언트가 Liner인 플레이어의 「Report Real Path」를 켜고 저장하세요.',
   },

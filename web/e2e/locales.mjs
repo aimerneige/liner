@@ -33,7 +33,7 @@ for (const locale of LOCALES) {
     ['artists', '/artists'],
     ['stats', '/stats'],
     ['settings', '/settings'],
-    ['settings-server', '/settings/server'],
+    ...['server', 'online', 'lyrics', 'ai'].map((s) => ['settings-' + s, '/settings/' + s]),
     ...(album ? [['album', album], ['album-edit', album + '/edit']] : []),
   ]
   for (const [name, path] of pages) {

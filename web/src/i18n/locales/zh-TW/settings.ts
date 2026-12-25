@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: '設定',
+  libraryGroup: '曲庫',
   thisBrowser: '僅儲存在這個瀏覽器中',
   roles: {
     admin: '管理員',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: '介面',
     theme: '主題',
-    themeHint: '僅儲存在這個瀏覽器中。「正在播放」與歌詞本始終為深色。',
+    themeHint: '「正在播放」與歌詞本始終為深色。',
     themeSystem: '跟隨系統',
     themeLight: '淺色',
     themeDark: '深色',
     printStyle: '自動產生的紙品',
-    printStyleHint: '沒有上傳掃描圖的封底、側標、碟面等如何設計。可在專輯的包裝設定中個別指定。僅儲存在這個瀏覽器。',
+    printStyleHint: '沒有上傳掃描圖的封底、側標、碟面等如何設計。可在專輯的包裝設定中個別指定。',
     secondTitle: '其他語言的歌名',
-    secondTitleHint: '在專輯頁和正在播放頁的歌名下方以小字顯示。僅儲存在這個瀏覽器。',
+    secondTitleHint: '在專輯頁和正在播放頁的歌名下方以小字顯示。',
     secondTitleAuto: '自動選擇',
     secondTitleOff: '不顯示',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: '播放',
     quality: '畫面品質',
     qualityHint: '正在播放頁的背景與動畫。裝置發燙或掉幀時可調低。',
-    karaoke: 'KTV',
     ktvMode: '預設伴唱方式',
     ktvModeHint: '經典 KTV 風格切換到伴唱時使用。歌曲未標記伴奏音軌時，一律使用演算法消除人聲。',
     lyrics: '歌詞',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: '點擊或輕觸某行歌詞時跳到該處播放。關閉可防止誤觸快轉或倒轉。',
     hoyoFonts: '米哈遊架空文字字型',
     hoyoFontsHint: '在歌詞字型清單裡顯示「米哈遊」分類。關閉只會隱藏入口，使用中的字型照常顯示。',
-    lyricsSync: '歌詞同步',
     personalOffsets: '個人歌詞偏移',
     personalOffsetsHint: '在正在播放頁用 [ / ]、敲擊對齊（Y）或底部控制列的 ± 調整，依曲目個別儲存，疊加在歌詞原有的偏移上。若歌詞本身時間不準，請在「編輯歌詞 → 時間校準」裡儲存，對所有人生效。',
     noOffsets: '沒有個人偏移',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · 來自環境變數',
     notConfigured: '未設定，AI 翻譯無法使用。',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: '線上資料',
+  },
+  lyrics: {
+    title: '歌詞',
+  },
   server: {
     title: '伺服器',
     connection: '連線',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: '恢復預設值（{value}）',
     on: '開啟',
     off: '關閉',
-    online: '線上來源',
     netease: '網易雲歌詞',
     neteaseHint: '搜尋歌詞時包含網易雲音樂的歌詞、翻譯與羅馬拼音。',
     lyricsFirst: '歌詞來源優先順序',
@@ -243,7 +250,7 @@ export const settings = {
     more: '顯示更多',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: '發行版本',
     intro: '專輯連結到 MusicBrainz 的發行版本後，才有品番、製作人員和掃描圖。',
     all: '全部 {count}',
     unlinked: '未連結 {count}',

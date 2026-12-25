@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'A chave fica neste computador e não é mostrada de novo. Ao traduzir, o Liner envia a letra linha por linha a este serviço.' },
       server: {
-        title: 'Fontes on-line',
+        title: 'Serviços',
         scanArchive: 'Arquivar digitalizações neste computador',
         fonts: { hint: 'São grandes demais para acompanhar o Liner. São baixadas uma única vez de espelhos públicos como o jsDelivr e guardadas neste computador. Sem elas, as letras usam as fontes do sistema.' },
       },

@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'The key stays on this computer and is never shown again. When translating, Liner sends the lyrics to this endpoint line by line.' },
       server: {
-        title: 'Online sources',
+        title: 'Services',
         scanArchive: 'Archive scans on this computer',
         fonts: { hint: 'Too large to ship with Liner. They are downloaded once from public mirrors such as jsDelivr and kept on this computer. Without them, lyrics use the system’s fonts.' },
       },

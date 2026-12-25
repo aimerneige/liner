@@ -222,7 +222,7 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
 
             {llmReady === false && (
               <div className="lm-note">
-                {t('lyrics.ai.notConfigured')} <Link to="/settings/server">{t('lyrics.manager.configure')}</Link>
+                {t('lyrics.ai.notConfigured')} <Link to="/settings/ai">{t('lyrics.manager.configure')}</Link>
               </div>
             )}
 

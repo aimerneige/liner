@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'Der Schlüssel bleibt auf diesem Computer und wird nicht mehr angezeigt. Beim Übersetzen sendet Liner den Liedtext Zeile für Zeile an diesen Endpunkt.' },
       server: {
-        title: 'Onlinequellen',
+        title: 'Dienste',
         scanArchive: 'Scans auf diesem Computer archivieren',
         fonts: { hint: 'Zu groß, um Liner beizuliegen. Sie werden einmal von öffentlichen Spiegelservern wie jsDelivr geladen und auf diesem Computer behalten. Ohne sie erscheinen Liedtexte in Systemschriften.' },
       },

@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: '設定',
+  libraryGroup: 'ライブラリ',
   thisBrowser: 'このブラウザにのみ保存されます',
   roles: {
     admin: '管理者',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: '表示',
     theme: 'テーマ',
-    themeHint: 'このブラウザにのみ保存されます。「再生中」とブックレットは常にダークです。',
+    themeHint: '「再生中」とブックレットは常にダークです。',
     themeSystem: 'システムに合わせる',
     themeLight: 'ライト',
     themeDark: 'ダーク',
     printStyle: '自動生成の印刷物',
-    printStyleHint: 'スキャンのない裏表紙・背・盤面などのデザインです。アルバムごとにパッケージ設定で変更できます。このブラウザーにのみ保存されます。',
+    printStyleHint: 'スキャンのない裏表紙・背・盤面などのデザインです。アルバムごとにパッケージ設定で変更できます。',
     secondTitle: '他の言語の曲名',
-    secondTitleHint: 'アルバムページと再生画面で、曲名の下に小さく表示します。このブラウザーにのみ保存されます。',
+    secondTitleHint: 'アルバムページと再生画面で、曲名の下に小さく表示します。',
     secondTitleAuto: '自動',
     secondTitleOff: '表示しない',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: '再生',
     quality: '画質',
     qualityHint: '再生中画面の背景とアニメーション。端末が熱くなる、コマ落ちする場合は下げてください。',
-    karaoke: 'カラオケ',
     ktvMode: 'デフォルトの伴奏モード',
     ktvModeHint: 'クラシック KTV スタイルで伴奏に切り替えたときに使います。伴奏トラックが未設定の曲は常にボーカルキャンセルになります。',
     lyrics: '歌詞',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: '歌詞の行をクリック・タップするとその位置へ移動します。誤操作を防ぐにはオフにしてください。',
     hoyoFonts: 'HoYoverse の架空文字フォント',
     hoyoFontsHint: '歌詞フォントの一覧に「HoYoverse」タブを表示します。オフにしても入口が隠れるだけで、使用中のフォントはそのままです。',
-    lyricsSync: '歌詞の同期',
     personalOffsets: '個人の歌詞オフセット',
     personalOffsetsHint: '再生中画面で [ / ]、タップ同期（Y）、下部バーの ± で調整します。曲ごとに保存され、歌詞自体のオフセットに上乗せされます。歌詞データ自体がずれている場合は「歌詞を編集 → タイミング調整」で保存すると全員に反映されます。',
     noOffsets: '個人オフセットなし',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · 環境変数から',
     notConfigured: '未設定のため AI 翻訳は使えません。',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'オンライン情報',
+  },
+  lyrics: {
+    title: '歌詞',
+  },
   server: {
     title: 'サーバー',
     connection: '接続',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'デフォルト（{value}）に戻す',
     on: 'オン',
     off: 'オフ',
-    online: 'オンラインソース',
     netease: 'NetEase の歌詞',
     neteaseHint: '歌詞検索に NetEase Cloud Music の歌詞・翻訳・ローマ字を含めます。',
     lyricsFirst: '歌詞ソースの優先順位',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'さらに表示',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'リリース',
     intro: 'アルバムを MusicBrainz のリリースに関連付けると、品番・クレジット・スキャン画像を利用できます。',
     all: 'すべて {count}',
     unlinked: '未設定 {count}',

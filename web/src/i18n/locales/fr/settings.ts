@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Réglages',
+  libraryGroup: 'Bibliothèque',
   thisBrowser: 'Enregistré dans ce navigateur uniquement',
   roles: {
     admin: 'Administrateur',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Interface',
     theme: 'Thème',
-    themeHint: 'Enregistré dans ce navigateur uniquement. La lecture en cours et le livret sont toujours sombres.',
+    themeHint: 'La lecture en cours et le livret sont toujours sombres.',
     themeSystem: 'Système',
     themeLight: 'Clair',
     themeDark: 'Sombre',
     printStyle: 'Imprimés générés',
-    printStyleHint: 'Aspect des dos, tranches, étiquettes de disque, etc. sans numérisation. Chaque album peut choisir un autre style dans ses réglages d’emballage. Enregistré dans ce navigateur uniquement.',
+    printStyleHint: 'Aspect des dos, tranches, étiquettes de disque, etc. sans numérisation. Chaque album peut choisir un autre style dans ses réglages d’emballage.',
     secondTitle: 'Titres dans d’autres langues',
-    secondTitleHint: 'Affichés en petit sous le titre sur les pages d’album et pendant la lecture. Conservé uniquement dans ce navigateur.',
+    secondTitleHint: 'Affichés en petit sous le titre sur les pages d’album et pendant la lecture.',
     secondTitleAuto: 'Automatique',
     secondTitleOff: 'Ne pas afficher',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Lecture',
     quality: 'Qualité visuelle',
     qualityHint: 'Arrière-plan et animation de la lecture en cours. Baissez-la si l’appareil chauffe ou saccade.',
-    karaoke: 'Karaoké',
     ktvMode: 'Accompagnement par défaut',
     ktvModeHint: 'Utilisé quand le style KTV classique passe en karaoké. Les titres sans piste d’accompagnement marquée utilisent toujours la suppression de voix.',
     lyrics: 'Paroles',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Cliquer ou toucher une ligne de paroles y fait sauter la lecture. Désactivez pour éviter les sauts accidentels.',
     hoyoFonts: 'Écritures HoYoverse',
     hoyoFontsHint: 'Affiche l’onglet HoYoverse dans la liste des polices des paroles. Le désactiver ne fait que masquer l’entrée ; une police utilisée reste.',
-    lyricsSync: 'Synchronisation des paroles',
     personalOffsets: 'Décalages personnels des paroles',
     personalOffsetsHint: 'Réglés dans la lecture en cours avec [ / ], la synchronisation par tapotement (Y) ou le ± du dock. Enregistrés par titre, en plus du décalage propre aux paroles. Si le minutage des paroles lui-même est faux, enregistrez-le dans « Modifier les paroles → Décalage » pour qu’il s’applique à tous.',
     noOffsets: 'Aucun décalage personnel',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · depuis l’environnement',
     notConfigured: 'Non configuré : la traduction IA est désactivée.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Sources en ligne',
+  },
+  lyrics: {
+    title: 'Paroles',
+  },
   server: {
     title: 'Serveur',
     connection: 'Connexion',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Utiliser la valeur par défaut ({value})',
     on: 'activé',
     off: 'désactivé',
-    online: 'Sources en ligne',
     netease: 'Paroles NetEase',
     neteaseHint: 'Inclure les paroles, traductions et romaji de NetEase Cloud Music dans les recherches de paroles.',
     lyricsFirst: 'Source de paroles préférée',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Afficher plus',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Éditions',
     intro: 'Une fois l’album associé à son édition MusicBrainz, la référence, les crédits et les scans sont disponibles.',
     all: 'Tous {count}',
     unlinked: 'Non associés {count}',

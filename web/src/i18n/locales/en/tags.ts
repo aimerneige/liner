@@ -154,7 +154,7 @@ export const tags = {
     found: 'The file paths Navidrome reports lead to the music folder',
     madeUp: 'Navidrome does not report the files’ real paths, so Liner cannot find an album’s music files: writing back and opening the folder from the edit page do not work. Turn it on either way:',
     elsewhere: 'The file paths Navidrome reports are not in the music folder {folder}: make sure Liner and Navidrome mount the same music folder.',
-    password: 'Enter the Navidrome password again in Settings › Server and save; Liner turns it on.',
+    password: 'Enter the Navidrome password again in Settings › Navidrome and save; Liner turns it on.',
     openServer: 'Go to server settings',
     player: 'Or open the Players page in Navidrome’s web interface, pick the player whose client is Liner, turn on Report Real Path and save.',
   },

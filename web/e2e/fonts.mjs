@@ -164,7 +164,7 @@ await step('font downloaded to the server', async () => {
   await shot('downloaded')
 
   // the settings list it, and remove it for everyone
-  await page.goto(base + '/settings/server')
+  await page.goto(base + '/settings/lyrics')
   const group = page.locator('.set-group:has(h3:text-is("歌词字体"))')
   await group.locator('.ui-disclosure-head').click()
   assert.match(await group.textContent(), /已下载 1 \/ 23 款/)

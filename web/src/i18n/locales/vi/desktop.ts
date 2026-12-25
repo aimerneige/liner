@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'Khóa chỉ ở trên máy tính này và không hiện lại. Khi dịch, Liner gửi lời bài hát từng dòng tới dịch vụ này.' },
       server: {
-        title: 'Nguồn trực tuyến',
+        title: 'Dịch vụ',
         scanArchive: 'Lưu trữ ảnh quét trên máy tính này',
         fonts: { hint: 'Các phông chữ này quá lớn để đi kèm Liner. Chúng được tải một lần từ các máy chủ công cộng như jsDelivr và lưu trên máy tính này. Khi chưa có, lời bài hát dùng phông chữ hệ thống.' },
       },

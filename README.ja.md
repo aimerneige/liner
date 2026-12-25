@@ -82,7 +82,7 @@ docker compose up -d
 
 1. http://localhost:4533 を開き、Navidrome の管理者を作成して、スキャンが終わるのを待ちます。
 2. http://localhost:8080 を開き、Liner の管理者を作成します。最初にページを開いた人が作成できるため、設置後すぐに済ませてください。
-3. 「設定 → サーバー」で `http://navidrome:4533` に接続します。アカウントは手順 1 で作成したものを使います。
+3. 「設定 → Navidrome」で `http://navidrome:4533` に接続します。アカウントは手順 1 で作成したものを使います。
 
 更新するには `docker compose pull && docker compose up -d` を実行します。
 

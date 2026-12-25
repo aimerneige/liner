@@ -50,7 +50,7 @@ const langs = async (i) => ((await get(lyricsPath(i))).translations ?? []).map((
 
 try {
   // --- the administrator sets the model up once, on the server ---
-  await page.goto(base + '/settings/server')
+  await page.goto(base + '/settings/ai')
   const llms = page.locator('.llm-form')
   const form = llms.locator('.llm-edit')
   const model = (name) => llms.locator(`.llm-model:has(strong:text-is("${name}"))`)

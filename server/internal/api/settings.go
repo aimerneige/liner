@@ -23,8 +23,8 @@ import (
 // Server settings an administrator can change at runtime. The environment
 // (compose file, .env) gives the default; a value saved in the database wins.
 //
-// To add a switch: add its key and an entry in switches, then a control in
-// web/src/pages/settings/ServerSection.tsx.
+// To add a switch: add its key and an entry in switches, then a ServerToggle in
+// the section it belongs to (web/src/pages/settings/OnlineSection.tsx, …).
 const (
 	setNetEase      = "netease"
 	setAutoLyrics   = "autoLyrics"

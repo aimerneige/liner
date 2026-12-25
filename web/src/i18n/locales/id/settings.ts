@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Pengaturan',
+  libraryGroup: 'Pustaka',
   thisBrowser: 'Hanya disimpan di browser ini',
   roles: {
     admin: 'Administrator',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Antarmuka',
     theme: 'Tema',
-    themeHint: 'Hanya disimpan di browser ini. Sedang Diputar dan buklet selalu gelap.',
+    themeHint: 'Sedang Diputar dan buklet selalu gelap.',
     themeSystem: 'Sistem',
     themeLight: 'Terang',
     themeDark: 'Gelap',
     printStyle: 'Cetakan buatan',
-    printStyleHint: 'Desain sampul belakang, punggung, label cakram, dan lainnya tanpa pindaian. Tiap album dapat memilih gaya lain di pengaturan kemasannya. Hanya disimpan di browser ini.',
+    printStyleHint: 'Desain sampul belakang, punggung, label cakram, dan lainnya tanpa pindaian. Tiap album dapat memilih gaya lain di pengaturan kemasannya.',
     secondTitle: 'Judul dalam bahasa lain',
-    secondTitleHint: 'Ditampilkan kecil di bawah judul pada halaman album dan halaman sedang diputar. Hanya disimpan di peramban ini.',
+    secondTitleHint: 'Ditampilkan kecil di bawah judul pada halaman album dan halaman sedang diputar.',
     secondTitleAuto: 'Otomatis',
     secondTitleOff: 'Jangan tampilkan',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Pemutaran',
     quality: 'Kualitas visual',
     qualityHint: 'Latar dan animasi di Sedang Diputar. Turunkan jika perangkat ini panas atau patah-patah.',
-    karaoke: 'Karaoke',
     ktvMode: 'Iringan bawaan',
     ktvModeHint: 'Dipakai saat gaya KTV Klasik beralih ke karaoke. Lagu tanpa trek iringan yang ditandai selalu memakai penghapusan vokal.',
     lyrics: 'Lirik',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Mengeklik atau mengetuk baris lirik akan melompat ke sana. Matikan agar tidak melompat tanpa sengaja.',
     hoyoFonts: 'Font Aksara HoYoverse',
     hoyoFontsHint: 'Tampilkan tab HoYoverse di daftar font lirik. Mematikannya hanya menyembunyikan entri; font yang sedang dipakai tetap.',
-    lyricsSync: 'Sinkronisasi lirik',
     personalOffsets: 'Offset lirik pribadi',
     personalOffsetsHint: 'Diatur di Sedang Diputar dengan [ / ], sinkron ketuk (Y) atau ± di dok. Disimpan per lagu, ditambahkan pada offset lirik itu sendiri. Jika waktu liriknya sendiri meleset, simpan di “Edit Lirik → Offset Sinkron” agar berlaku untuk semua orang.',
     noOffsets: 'Tidak ada offset pribadi',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · dari lingkungan',
     notConfigured: 'Belum diatur: terjemahan AI mati.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Sumber daring',
+  },
+  lyrics: {
+    title: 'Lirik',
+  },
   server: {
     title: 'Server',
     connection: 'Koneksi',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Pakai bawaan ({value})',
     on: 'aktif',
     off: 'mati',
-    online: 'Sumber online',
     netease: 'Lirik NetEase',
     neteaseHint: 'Sertakan lirik, terjemahan, dan romaji dari NetEase Cloud Music dalam pencarian lirik.',
     lyricsFirst: 'Sumber lirik utama',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Tampilkan lainnya',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Rilisan',
     intro: 'Setelah album ditautkan ke rilisannya di MusicBrainz, nomor katalog, kredit, dan pindaian tersedia.',
     all: 'Semua {count}',
     unlinked: 'Belum tertaut {count}',

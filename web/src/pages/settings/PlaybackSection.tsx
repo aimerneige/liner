@@ -32,11 +32,6 @@ export function PlaybackSection() {
             onChange={(v) => set('perf', v)}
           />
         </Row>
-        <Row label={t('lyrics.lumina.settings.latencyComp')} hint={t('lyrics.lumina.settings.latencyCompHint')}>
-          <Switch label={t('lyrics.lumina.settings.latencyComp')} on={s.latencyComp} onChange={(v) => set('latencyComp', v)} />
-        </Row>
-      </Group>
-      <Group title={t('settings.playback.karaoke')}>
         <Row label={t('settings.playback.ktvMode')} hint={t('settings.playback.ktvModeHint')}>
           <Choice
             value={s.ktvMode}
@@ -52,6 +47,14 @@ export function PlaybackSection() {
         <Row label={t('settings.playback.lyricSeek')} hint={t('settings.playback.lyricSeekHint')}>
           <Switch label={t('settings.playback.lyricSeek')} on={s.lyricSeek} onChange={(v) => set('lyricSeek', v)} />
         </Row>
+        <Row label={t('lyrics.lumina.settings.latencyComp')} hint={t('lyrics.lumina.settings.latencyCompHint')}>
+          <Switch label={t('lyrics.lumina.settings.latencyComp')} on={s.latencyComp} onChange={(v) => set('latencyComp', v)} />
+        </Row>
+        <Row label={t('settings.playback.personalOffsets')} hint={t('settings.playback.personalOffsetsHint')}>
+          <button className="btn sm" disabled={offsetCount === 0} onClick={() => void clearOffsets()}>
+            {offsetCount === 0 ? t('settings.playback.noOffsets') : t('settings.playback.clearOffsets', { count: offsetCount })}
+          </button>
+        </Row>
         <Row
           label={t('settings.playback.hoyoFonts')}
           hint={
@@ -64,13 +67,6 @@ export function PlaybackSection() {
           }
         >
           <Switch label={t('settings.playback.hoyoFonts')} on={s.hoyoFonts} onChange={(v) => set('hoyoFonts', v)} />
-        </Row>
-      </Group>
-      <Group title={t('settings.playback.lyricsSync')}>
-        <Row label={t('settings.playback.personalOffsets')} hint={t('settings.playback.personalOffsetsHint')}>
-          <button className="btn sm" disabled={offsetCount === 0} onClick={() => void clearOffsets()}>
-            {offsetCount === 0 ? t('settings.playback.noOffsets') : t('settings.playback.clearOffsets', { count: offsetCount })}
-          </button>
         </Row>
       </Group>
       <p className="set-note">{t('settings.thisBrowser')}</p>

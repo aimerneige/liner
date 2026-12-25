@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { ChevronRight, ChartNoAxesColumn } from 'lucide-react'
 import { useMobile } from '../../lib/mobile'
 import { Avatar } from '../../components/Avatar'
@@ -9,14 +9,15 @@ import { useT } from '../../i18n'
 import { isDesktop } from '../../lib/desktop'
 import { useUI } from '../../store/ui'
 import { springs } from '../../lib/motion'
-import { visibleSections } from './sections'
+import { visibleGroups } from './sections'
 import './settings.css'
 
 export default function SettingsPage() {
   const t = useT()
   const me = useUI((s) => s.me)!
   const { section } = useParams()
-  const sections = visibleSections(me)
+  const groups = visibleGroups(me)
+  const sections = groups.flatMap((g) => g.sections)
   const current = sections.find((s) => s.id === section)
   const mobile = useMobile()
   // the page itself comes in with the first section; later ones move alone
@@ -55,15 +56,20 @@ export default function SettingsPage() {
                 <ChevronRight />
               </Link>
             )}
-            {sections
-              .filter((s) => s.id !== 'account')
-              .map((s) => (
-                <Link key={s.id} to={`/settings/${s.id}`}>
-                  <s.icon />
-                  {t(s.labelKey)}
-                  <ChevronRight />
-                </Link>
-              ))}
+            {groups.map((g) => (
+              <Fragment key={g.sections[0].id}>
+                {g.labelKey && <h2>{t(g.labelKey)}</h2>}
+                {g.sections
+                  .filter((s) => s.id !== 'account')
+                  .map((s) => (
+                    <Link key={s.id} to={`/settings/${s.id}`}>
+                      <s.icon />
+                      {t(s.labelKey)}
+                      <ChevronRight />
+                    </Link>
+                  ))}
+              </Fragment>
+            ))}
           </nav>
         )}
       </div>
@@ -78,11 +84,16 @@ export default function SettingsPage() {
       </div>
       <div className="settings-cols">
         <nav className="settings-nav" aria-label={t('settings.title')}>
-          {sections.map((s) => (
-            <NavLink key={s.id} to={`/settings/${s.id}`} replace className={({ isActive }) => (isActive ? 'on' : '')}>
-              {s.id === current.id && <motion.span layoutId="settings-pill" className="settings-pill" transition={springs.snap} />}
-              <s.icon size={16} /> {t(s.labelKey)}
-            </NavLink>
+          {groups.map((g) => (
+            <div className="settings-nav-group" key={g.sections[0].id}>
+              {g.labelKey && <h3>{t(g.labelKey)}</h3>}
+              {g.sections.map((s) => (
+                <NavLink key={s.id} to={`/settings/${s.id}`} replace className={({ isActive }) => (isActive ? 'on' : '')}>
+                  {s.id === current.id && <motion.span layoutId="settings-pill" className="settings-pill" transition={springs.snap} />}
+                  <s.icon size={16} /> {t(s.labelKey)}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <motion.section

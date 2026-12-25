@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: '키는 이 컴퓨터에만 저장되고 다시 표시되지 않습니다. 번역할 때 Liner가 가사를 한 줄씩 이 API로 보냅니다.' },
       server: {
-        title: '온라인 정보',
+        title: '서비스',
         scanArchive: '이 컴퓨터에 스캔 이미지 보관',
         fonts: { hint: '크기가 커서 Liner에 포함되어 있지 않습니다. jsDelivr 등 공개 미러에서 한 번만 내려받아 이 컴퓨터에 저장합니다. 없으면 가사는 시스템 글꼴로 표시됩니다.' },
       },

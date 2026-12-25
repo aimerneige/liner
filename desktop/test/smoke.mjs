@@ -155,7 +155,7 @@ try {
       assert.equal(await page.locator('.avatar, .side-foot, [href="/settings/account"]').count(), 0)
       await page.screenshot({ path: join(shots, `2-library-${w === width ? 'wide' : 'narrow'}.png`) })
     }
-    for (const section of ['server', 'files', 'playback', 'client', 'about']) {
+    for (const section of ['online', 'lyrics', 'ai', 'files', 'playback', 'client', 'about']) {
       await page.evaluate((s) => (history.pushState({}, '', '/settings/' + s), dispatchEvent(new PopStateEvent('popstate'))), section)
       await page.waitForSelector('.settings-body .set-group')
       await page.waitForTimeout(800)

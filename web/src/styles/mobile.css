@@ -221,7 +221,8 @@
     border: 1px solid var(--line);
     border-radius: 14px;
   }
-  .settings-menu a:first-child { margin-bottom: 8px }
+  .settings-menu a:has(.avatar) { margin-bottom: 8px }
+  .settings-menu h2 { margin: 14px 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2) }
   .settings-menu a:active { background: var(--panel-2) }
   .settings-menu strong { font-size: 19px; overflow-wrap: anywhere }
   .settings-menu small { display: block; color: var(--text-2); font-size: 13px; margin-top: 4px }

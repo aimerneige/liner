@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Cài đặt',
+  libraryGroup: 'Thư viện',
   thisBrowser: 'Chỉ lưu trên trình duyệt này',
   roles: {
     admin: 'Quản trị viên',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Giao diện',
     theme: 'Giao diện màu',
-    themeHint: 'Chỉ lưu trên trình duyệt này. Màn hình Đang phát và sách lời nhạc luôn ở chế độ tối.',
+    themeHint: 'Màn hình Đang phát và sách lời nhạc luôn ở chế độ tối.',
     themeSystem: 'Theo hệ thống',
     themeLight: 'Sáng',
     themeDark: 'Tối',
     printStyle: 'Bản in tạo tự động',
-    printStyleHint: 'Thiết kế mặt sau, gáy, nhãn đĩa, v.v. khi không có bản quét. Mỗi album có thể chọn kiểu khác trong cài đặt bao bì. Chỉ lưu trong trình duyệt này.',
+    printStyleHint: 'Thiết kế mặt sau, gáy, nhãn đĩa, v.v. khi không có bản quét. Mỗi album có thể chọn kiểu khác trong cài đặt bao bì.',
     secondTitle: 'Tên bằng ngôn ngữ khác',
-    secondTitleHint: 'Hiển thị bằng chữ nhỏ dưới tên bài hát ở trang album và trang đang phát. Chỉ lưu trong trình duyệt này.',
+    secondTitleHint: 'Hiển thị bằng chữ nhỏ dưới tên bài hát ở trang album và trang đang phát.',
     secondTitleAuto: 'Tự động',
     secondTitleOff: 'Không hiển thị',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Phát nhạc',
     quality: 'Chất lượng đồ họa',
     qualityHint: 'Hiệu ứng nền và chuyển động trên màn hình Đang phát. Giảm mức này nếu thiết bị nóng hoặc tụt khung hình.',
-    karaoke: 'Karaoke',
     ktvMode: 'Chế độ nhạc đệm mặc định',
     ktvModeHint: 'Dùng khi phong cách KTV cổ điển chuyển sang chế độ karaoke. Các bài chưa liên kết bản nhạc đệm sẽ luôn dùng thuật toán khử giọng hát.',
     lyrics: 'Lời bài hát',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Nhấp hoặc chạm vào một dòng lời bài hát để phát từ vị trí đó. Tắt để tránh chạm nhầm.',
     hoyoFonts: 'Phông chữ viết giả tưởng HoYoverse',
     hoyoFontsHint: 'Hiển thị mục “HoYoverse” trong danh sách phông chữ lời bài hát. Tắt tùy chọn này chỉ ẩn mục chọn; phông chữ đang dùng vẫn giữ nguyên.',
-    lyricsSync: 'Đồng bộ lời bài hát',
     personalOffsets: 'Độ lệch lời bài hát cá nhân',
     personalOffsetsHint: 'Điều chỉnh trên màn hình Đang phát bằng phím [ / ], gõ nhịp (Y) hoặc nút ± ở thanh dưới. Lưu riêng cho từng bài hát và cộng dồn lên độ lệch gốc của lời. Nếu bản thân thời gian lời bị lệch, hãy lưu trong “Chỉnh sửa lời bài hát → Căn chỉnh thời gian” để áp dụng cho mọi người.',
     noOffsets: 'Chưa có độ lệch cá nhân nào',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · từ biến môi trường',
     notConfigured: 'Chưa thiết lập: không thể dịch bằng AI.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Nguồn trực tuyến',
+  },
+  lyrics: {
+    title: 'Lời bài hát',
+  },
   server: {
     title: 'Máy chủ',
     connection: 'Kết nối',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Dùng mặc định ({value})',
     on: 'bật',
     off: 'tắt',
-    online: 'Nguồn trực tuyến',
     netease: 'Lời bài hát NetEase',
     neteaseHint: 'Bao gồm lời bài hát, bản dịch và phiên âm Romaji từ NetEase Cloud Music khi tìm kiếm lời.',
     lyricsFirst: 'Nguồn lời bài hát ưu tiên',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Hiện thêm',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Bản phát hành',
     intro: 'Khi album được liên kết với bản phát hành trên MusicBrainz, bạn sẽ có số catalog, danh sách thực hiện và ảnh scan.',
     all: 'Tất cả {count}',
     unlinked: 'Chưa liên kết {count}',

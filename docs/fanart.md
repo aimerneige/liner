@@ -11,7 +11,7 @@
 
 ## 2. 在 Liner 保存
 
-1. 用 Liner 管理员账号打开 **设置 → 服务器**，确认「在线来源」里的 **MusicBrainz** 已开启。
+1. 用 Liner 管理员账号打开 **设置 → 在线资料**，确认 **MusicBrainz** 已开启。
 2. 找到 **Fanart.tv**，把刚复制的密钥粘贴到 **Personal API Key**，首次配置时将 **Project API Key** 留空。
 3. 点 **保存**，立即生效。输入框会清空并提示已保存，密钥不会回显。
 
@@ -47,6 +47,6 @@
 LINER_FANART_CLIENT_KEY=替换为你的个人密钥
 ```
 
-在同一目录执行 `docker compose up -d liner` 让环境变量生效。如果之前在设置页保存或清除过密钥，再到 **设置 → 服务器 → Fanart.tv** 点 **恢复默认**，让 Liner 读取环境变量。
+在同一目录执行 `docker compose up -d liner` 让环境变量生效。如果之前在设置页保存或清除过密钥，再到 **设置 → 在线资料 → Fanart.tv** 点 **恢复默认**，让 Liner 读取环境变量。
 
 开发者已有项目密钥时可以用 `LINER_FANART_API_KEY` 配置。两把密钥同时提供时，[Fanart.tv 以个人密钥确定访问等级](https://api.fanart.tv/)。

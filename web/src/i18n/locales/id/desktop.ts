@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'Kunci hanya ada di komputer ini dan tidak ditampilkan lagi. Saat menerjemahkan, Liner mengirim lirik baris demi baris ke layanan ini.' },
       server: {
-        title: 'Sumber daring',
+        title: 'Layanan',
         scanArchive: 'Arsipkan pindaian di komputer ini',
         fonts: { hint: 'Terlalu besar untuk disertakan dengan Liner. Font diunduh sekali dari mirror publik seperti jsDelivr dan disimpan di komputer ini. Tanpa font ini, lirik memakai font sistem.' },
       },

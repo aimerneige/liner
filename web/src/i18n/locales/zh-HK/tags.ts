@@ -154,7 +154,7 @@ export const tags = {
     found: 'Navidrome 回報的檔案路徑能對應到音樂資料夾',
     madeUp: 'Navidrome 沒有回報檔案的真實路徑，Liner 找不到專輯對應的音樂檔案，寫回和從編輯頁開啟資料夾都用不了。任選一種方式開啟：',
     elsewhere: 'Navidrome 回報的檔案路徑在音樂資料夾 {folder} 裡找不到：請確認 Liner 和 Navidrome 掛載的是同一個音樂資料夾。',
-    password: '在「設定 › 伺服器」中重新輸入 Navidrome 密碼並儲存，Liner 會自動開啟。',
+    password: '在「設定 › Navidrome」中重新輸入 Navidrome 密碼並儲存，Liner 會自動開啟。',
     openServer: '前往伺服器設定',
     player: '或者開啟 Navidrome 網頁的「播放器」（Players）頁面，找到用戶端為 Liner 的播放器，開啟「回報真實路徑」（Report Real Path）並儲存。',
   },

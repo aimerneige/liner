@@ -154,7 +154,7 @@ export const tags = {
     found: 'Die von Navidrome gemeldeten Dateipfade führen in den Musikordner',
     madeUp: 'Navidrome meldet nicht die echten Dateipfade, daher findet Liner die Musikdateien eines Albums nicht: Zurückschreiben und das Öffnen des Ordners auf der Bearbeitungsseite funktionieren nicht. So schalten Sie es ein:',
     elsewhere: 'Die von Navidrome gemeldeten Dateipfade liegen nicht im Musikordner {folder}: Prüfen Sie, ob Liner und Navidrome denselben Musikordner einbinden.',
-    password: 'Geben Sie unter Einstellungen › Server das Navidrome-Passwort erneut ein und speichern Sie; Liner schaltet es ein.',
+    password: 'Geben Sie unter Einstellungen › Navidrome das Navidrome-Passwort erneut ein und speichern Sie; Liner schaltet es ein.',
     openServer: 'Zu den Servereinstellungen',
     player: 'Oder öffnen Sie in der Weboberfläche von Navidrome die Seite Players, wählen den Player mit dem Client Liner, schalten Report Real Path ein und speichern.',
   },

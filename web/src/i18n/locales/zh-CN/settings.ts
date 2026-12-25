@@ -1,5 +1,7 @@
 export const settings = {
   title: '设置',
+  /** heading above the sections that work on the albums */
+  libraryGroup: '曲库',
   thisBrowser: '仅保存在这个浏览器中',
   roles: {
     admin: '管理员',
@@ -44,14 +46,14 @@ export const settings = {
   interface: {
     title: '界面',
     theme: '主题',
-    themeHint: '仅保存在这个浏览器中。「正在播放」与歌词本始终为深色。',
+    themeHint: '「正在播放」与歌词本始终为深色。',
     themeSystem: '跟随系统',
     themeLight: '亮色',
     themeDark: '深色',
     printStyle: '自动生成的纸品',
-    printStyleHint: '没有上传扫描图的封底、侧脊、盘面等怎么设计。可在专辑的包装设置里单独指定。仅保存在这个浏览器中。',
+    printStyleHint: '没有上传扫描图的封底、侧脊、盘面等怎么设计。可在专辑的包装设置里单独指定。',
     secondTitle: '其他语言的歌名',
-    secondTitleHint: '在专辑页和正在播放页的歌名下方用小字显示。仅保存在这个浏览器中。',
+    secondTitleHint: '在专辑页和正在播放页的歌名下方用小字显示。',
     secondTitleAuto: '自动选择',
     secondTitleOff: '不显示',
   },
@@ -59,7 +61,6 @@ export const settings = {
     title: '播放',
     quality: '画面质量',
     qualityHint: '正在播放页的背景与动画。设备发热或掉帧时可调低。',
-    karaoke: 'KTV',
     ktvMode: '默认伴唱方式',
     ktvModeHint: '经典 KTV 风格切到伴唱时使用。歌曲没有标记伴奏音轨时总是用算法消除人声。',
     lyrics: '歌词',
@@ -67,7 +68,6 @@ export const settings = {
     lyricSeekHint: '点击或轻触某行歌词时跳到该处播放。关闭可防止误触快进快退。',
     hoyoFonts: '米哈游架空文字字体',
     hoyoFontsHint: '在歌词字体列表里显示「米哈游」分类。关闭只隐藏入口，正在用的字体照常显示。',
-    lyricsSync: '歌词同步',
     personalOffsets: '个人歌词偏移',
     personalOffsetsHint: '在正在播放页用 [ / ]、敲击对齐（Y）或底栏的 ± 调整，按曲目分别保存，叠加在歌词自带的偏移上。歌词本身不准时，请在「编辑歌词 → 时间校准」里保存，对所有人生效。',
     noOffsets: '没有个人偏移',
@@ -95,6 +95,15 @@ export const settings = {
     fromEnv: '{model} · 来自环境变量',
     notConfigured: '未设置，AI 翻译不可用。',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: '在线资料',
+  },
+  lyrics: {
+    title: '歌词',
+  },
   server: {
     title: '服务器',
     connection: '连接',
@@ -116,7 +125,6 @@ export const settings = {
     useDefaultOf: '恢复默认（{value}）',
     on: '开启',
     off: '关闭',
-    online: '在线来源',
     netease: '网易云歌词',
     neteaseHint: '搜索歌词时包含网易云音乐的歌词、翻译与罗马音。',
     lyricsFirst: '歌词来源优先级',
@@ -241,7 +249,7 @@ export const settings = {
     more: '显示更多',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: '发行版本',
     intro: '专辑关联到 MusicBrainz 的发行版本后，才有品番、制作人员和扫描图。',
     all: '全部 {count}',
     unlinked: '未关联 {count}',

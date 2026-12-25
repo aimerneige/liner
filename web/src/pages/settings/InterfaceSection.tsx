@@ -14,37 +14,40 @@ export function InterfaceSection() {
   const { pref, setPref } = useSecondTitle()
   const { locale } = useI18n()
   return (
-    <Group>
-      <Row label={t('settings.interface.theme')} hint={t('settings.interface.themeHint')}>
-        <Choice
-          value={choice}
-          options={[
-            ['system', t('settings.interface.themeSystem')],
-            ['light', t('settings.interface.themeLight')],
-            ['dark', t('settings.interface.themeDark')],
-          ]}
-          onChange={setTheme}
-        />
-      </Row>
-      <Row label={t('settings.interface.printStyle')} hint={t('settings.interface.printStyleHint')} stacked>
-        <PrintStylePicker value={style} onChange={setStyle} />
-      </Row>
-      <Row label={t('settings.interface.secondTitle')} hint={t('settings.interface.secondTitleHint')}>
-        <Select
-          className="select"
-          aria-label={t('settings.interface.secondTitle')}
-          value={pref}
-          onChange={setPref}
-          options={[
-            { value: 'auto', label: t('settings.interface.secondTitleAuto') },
-            { value: 'off', label: t('settings.interface.secondTitleOff') },
-            ...TITLE_LANGS.map((value) => ({ value, label: titleLangName(value, locale) })),
-          ]}
-        />
-      </Row>
-      <Row label={t('common.nav.language')} hint={t('settings.thisBrowser')}>
-        <LanguageSwitcher />
-      </Row>
-    </Group>
+    <>
+      <Group>
+        <Row label={t('common.nav.language')}>
+          <LanguageSwitcher />
+        </Row>
+        <Row label={t('settings.interface.theme')} hint={t('settings.interface.themeHint')}>
+          <Choice
+            value={choice}
+            options={[
+              ['system', t('settings.interface.themeSystem')],
+              ['light', t('settings.interface.themeLight')],
+              ['dark', t('settings.interface.themeDark')],
+            ]}
+            onChange={setTheme}
+          />
+        </Row>
+        <Row label={t('settings.interface.secondTitle')} hint={t('settings.interface.secondTitleHint')}>
+          <Select
+            className="select"
+            aria-label={t('settings.interface.secondTitle')}
+            value={pref}
+            onChange={setPref}
+            options={[
+              { value: 'auto', label: t('settings.interface.secondTitleAuto') },
+              { value: 'off', label: t('settings.interface.secondTitleOff') },
+              ...TITLE_LANGS.map((value) => ({ value, label: titleLangName(value, locale) })),
+            ]}
+          />
+        </Row>
+        <Row label={t('settings.interface.printStyle')} hint={t('settings.interface.printStyleHint')} stacked>
+          <PrintStylePicker value={style} onChange={setStyle} />
+        </Row>
+      </Group>
+      <p className="set-note">{t('settings.thisBrowser')}</p>
+    </>
   )
 }

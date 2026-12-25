@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: 'La chiave resta su questo computer e non viene più mostrata. Durante la traduzione Liner invia il testo riga per riga a questo servizio.' },
       server: {
-        title: 'Fonti online',
+        title: 'Servizi',
         scanArchive: 'Archivia le scansioni su questo computer',
         fonts: { hint: 'Troppo grandi per essere inclusi in Liner. Vengono scaricati una sola volta da mirror pubblici come jsDelivr e conservati su questo computer. Senza di essi, i testi usano i caratteri di sistema.' },
       },

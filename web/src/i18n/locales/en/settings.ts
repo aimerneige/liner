@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Settings',
+  libraryGroup: 'Library',
   thisBrowser: 'Saved in this browser only',
   roles: {
     admin: 'Administrator',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Interface',
     theme: 'Theme',
-    themeHint: 'Saved in this browser only. Now Playing and the booklet are always dark.',
+    themeHint: 'Now Playing and the booklet are always dark.',
     themeSystem: 'System',
     themeLight: 'Light',
     themeDark: 'Dark',
     printStyle: 'Generated sheets',
-    printStyleHint: 'How back covers, spines, disc labels and the like are designed when there is no scan. An album’s packaging settings can choose another style. Kept in this browser only.',
+    printStyleHint: 'How back covers, spines, disc labels and the like are designed when there is no scan. An album’s packaging settings can choose another style.',
     secondTitle: 'Titles in other languages',
-    secondTitleHint: 'Shown small below the title on album pages and while playing. Kept in this browser only.',
+    secondTitleHint: 'Shown small below the title on album pages and while playing.',
     secondTitleAuto: 'Automatic',
     secondTitleOff: 'Don’t show',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Playback',
     quality: 'Visual quality',
     qualityHint: 'Background and animation in Now Playing. Lower it if this device runs hot or drops frames.',
-    karaoke: 'Karaoke',
     ktvMode: 'Default accompaniment',
     ktvModeHint: 'Used when the Classic KTV style switches to karaoke. Songs without a marked backing track always use vocal cancellation.',
     lyrics: 'Lyrics',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Clicking or tapping a lyric line seeks to it. Turn off to avoid jumping by accident.',
     hoyoFonts: 'HoYoverse Script Fonts',
     hoyoFontsHint: 'Show the HoYoverse tab in the lyrics font list. Turning it off only hides the entry; a font in use stays.',
-    lyricsSync: 'Lyrics sync',
     personalOffsets: 'Personal lyric offsets',
     personalOffsetsHint: 'Set in Now Playing with [ / ], tap sync (Y) or the ± in the dock. Saved per song, on top of the lyrics\' own offset. If the lyrics timing itself is off, save it under "Edit Lyrics → Sync Offset" so it applies for everyone.',
     noOffsets: 'No personal offsets',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · from the environment',
     notConfigured: 'Not set up: AI translation is off.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Online sources',
+  },
+  lyrics: {
+    title: 'Lyrics',
+  },
   server: {
     title: 'Server',
     connection: 'Connection',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Use default ({value})',
     on: 'on',
     off: 'off',
-    online: 'Online sources',
     netease: 'NetEase lyrics',
     neteaseHint: 'Include lyrics, translations and romaji from NetEase Cloud Music in lyric searches.',
     lyricsFirst: 'Preferred lyrics source',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Show more',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Releases',
     intro: 'Once an album is linked to its MusicBrainz release, its catalogue number, credits and scans are available.',
     all: 'All {count}',
     unlinked: 'Not linked {count}',

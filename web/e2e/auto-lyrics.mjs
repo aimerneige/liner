@@ -28,7 +28,7 @@ await login(page)
 const stage = page.locator('.lumina .stage')
 
 await step('settings', async () => {
-  await page.goto(base + '/settings/server')
+  await page.goto(base + '/settings/lyrics')
   await choose(page.getByLabel('歌词来源优先级'), 'netease')
   const toggle = page.getByRole('switch', { name: '自动补充歌词' })
   assert.equal(await toggle.getAttribute('aria-checked'), 'false') // LINER_AUTO_LYRICS in scripts/e2e.sh

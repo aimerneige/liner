@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Configurações',
+  libraryGroup: 'Biblioteca',
   thisBrowser: 'Salvo apenas neste navegador',
   roles: {
     admin: 'Administrador',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Interface',
     theme: 'Tema',
-    themeHint: 'Salvo apenas neste navegador. Tocando agora e o encarte são sempre escuros.',
+    themeHint: 'Tocando agora e o encarte são sempre escuros.',
     themeSystem: 'Sistema',
     themeLight: 'Claro',
     themeDark: 'Escuro',
     printStyle: 'Impressos gerados',
-    printStyleHint: 'Aparência de contracapas, lombadas, rótulos de disco etc. sem digitalização. Cada álbum pode escolher outro estilo nas configurações da embalagem. Salvo apenas neste navegador.',
+    printStyleHint: 'Aparência de contracapas, lombadas, rótulos de disco etc. sem digitalização. Cada álbum pode escolher outro estilo nas configurações da embalagem.',
     secondTitle: 'Títulos em outros idiomas',
-    secondTitleHint: 'Em letras pequenas abaixo do título nas páginas de álbum e durante a reprodução. Salvo apenas neste navegador.',
+    secondTitleHint: 'Em letras pequenas abaixo do título nas páginas de álbum e durante a reprodução.',
     secondTitleAuto: 'Automático',
     secondTitleOff: 'Não mostrar',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Reprodução',
     quality: 'Qualidade visual',
     qualityHint: 'Fundo e animação em Tocando agora. Reduza se este dispositivo esquentar ou perder quadros.',
-    karaoke: 'Karaokê',
     ktvMode: 'Acompanhamento padrão',
     ktvModeHint: 'Usado quando o estilo KTV Clássico muda para karaokê. Músicas sem faixa de acompanhamento marcada sempre usam o cancelamento de voz.',
     lyrics: 'Letras',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Clicar ou tocar numa linha da letra pula até ela. Desative para evitar pulos acidentais.',
     hoyoFonts: 'Fontes de escrita HoYoverse',
     hoyoFontsHint: 'Mostra a aba HoYoverse na lista de fontes da letra. Desativar apenas oculta a entrada; uma fonte em uso continua.',
-    lyricsSync: 'Sincronia das letras',
     personalOffsets: 'Deslocamentos pessoais da letra',
     personalOffsetsHint: 'Ajustados em Tocando agora com [ / ], sincronia por toque (Y) ou o ± no dock. Salvos por música, somados ao deslocamento da própria letra. Se o tempo da letra estiver errado, salve em “Editar letra → Deslocamento” para valer para todos.',
     noOffsets: 'Nenhum deslocamento pessoal',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · do ambiente',
     notConfigured: 'Não configurado: a tradução por IA está desativada.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Fontes on-line',
+  },
+  lyrics: {
+    title: 'Letras',
+  },
   server: {
     title: 'Servidor',
     connection: 'Conexão',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Usar padrão ({value})',
     on: 'ativado',
     off: 'desativado',
-    online: 'Fontes online',
     netease: 'Letras do NetEase',
     neteaseHint: 'Incluir letras, traduções e romaji do NetEase Cloud Music nas buscas de letras.',
     lyricsFirst: 'Fonte de letras preferida',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Mostrar mais',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Edições',
     intro: 'Ao vincular um álbum à sua edição no MusicBrainz, você tem número de catálogo, créditos e digitalizações.',
     all: 'Todos {count}',
     unlinked: 'Não vinculados {count}',

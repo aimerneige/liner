@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: '설정',
+  libraryGroup: '라이브러리',
   thisBrowser: '이 브라우저에만 저장됩니다',
   roles: {
     admin: '관리자',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: '인터페이스',
     theme: '테마',
-    themeHint: '이 브라우저에만 저장됩니다. \'재생 중\' 화면과 북클릿은 항상 다크 모드로 표시됩니다.',
+    themeHint: '\'재생 중\' 화면과 북클릿은 항상 다크 모드로 표시됩니다.',
     themeSystem: '시스템 설정 따름',
     themeLight: '라이트',
     themeDark: '다크',
     printStyle: '자동 생성 인쇄물',
-    printStyleHint: '스캔이 없는 뒷면, 책등, 디스크 라벨 등의 디자인입니다. 앨범의 패키지 설정에서 따로 지정할 수 있습니다. 이 브라우저에만 저장됩니다.',
+    printStyleHint: '스캔이 없는 뒷면, 책등, 디스크 라벨 등의 디자인입니다. 앨범의 패키지 설정에서 따로 지정할 수 있습니다.',
     secondTitle: '다른 언어의 제목',
-    secondTitleHint: '앨범 페이지와 재생 화면의 제목 아래에 작게 표시합니다. 이 브라우저에만 저장됩니다.',
+    secondTitleHint: '앨범 페이지와 재생 화면의 제목 아래에 작게 표시합니다.',
     secondTitleAuto: '자동',
     secondTitleOff: '표시 안 함',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: '재생',
     quality: '그래픽 품질',
     qualityHint: '재생 중 화면의 배경과 애니메이션 품질입니다. 기기가 발열되거나 프레임이 떨어지면 낮추세요.',
-    karaoke: '노래방',
     ktvMode: '기본 반주 방식',
     ktvModeHint: '클래식 노래방 스타일에서 반주로 전환할 때 사용합니다. 반주 트랙이 지정되지 않은 곡은 항상 보컬 제거를 사용합니다.',
     lyrics: '가사',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: '가사 줄을 클릭하거나 탭하면 해당 위치로 이동합니다. 실수로 건너뛰는 것을 방지하려면 끄세요.',
     hoyoFonts: '호요버스 가공 문자 글꼴',
     hoyoFontsHint: '가사 글꼴 목록에 \'HoYoverse\' 분류를 표시합니다. 꺼도 목록에서만 숨겨지며 현재 사용 중인 글꼴은 그대로 표시됩니다.',
-    lyricsSync: '가사 싱크',
     personalOffsets: '개인 가사 오프셋',
     personalOffsetsHint: '재생 중 화면에서 [ / ], 탭 싱크(Y) 또는 하단 바의 ±로 조정하며 곡별로 저장되어 가사 자체 오프셋에 더해집니다. 가사 싱크 자체가 맞지 않는 경우 \'가사 편집 → 싱크 보정\'에서 저장하면 모든 사용자에게 반영됩니다.',
     noOffsets: '개인 오프셋 없음',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · 환경 변수',
     notConfigured: '설정되지 않아 AI 번역을 쓸 수 없습니다.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: '온라인 정보',
+  },
+  lyrics: {
+    title: '가사',
+  },
   server: {
     title: '서버',
     connection: '연결',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: '기본값 복원 ({value})',
     on: '켜짐',
     off: '꺼짐',
-    online: '온라인 소스',
     netease: 'NetEase 가사',
     neteaseHint: '가사 검색 시 NetEase Cloud Music의 가사, 번역, 로마자 발음을 포함합니다.',
     lyricsFirst: '가사 출처 우선순위',
@@ -243,7 +250,7 @@ export const settings = {
     more: '더 보기',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: '발매반',
     intro: '앨범을 MusicBrainz 발매반에 연결하면 카탈로그 번호, 제작진, 스캔 이미지를 쓸 수 있습니다.',
     all: '전체 {count}',
     unlinked: '연결 안 됨 {count}',

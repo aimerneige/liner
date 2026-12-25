@@ -71,8 +71,8 @@ export function ReleasesSection() {
       {!lib.enabled && (
         <p className="set-note set-export-intro" role="note">
           {t('common.errors.releaseLookupOff')}
-          <Link className="set-link" to="/settings/server">
-            {t('settings.server.title')}
+          <Link className="set-link" to="/settings/online">
+            {t('settings.online.title')}
           </Link>
         </p>
       )}

@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Ajustes',
+  libraryGroup: 'Biblioteca',
   thisBrowser: 'Guardado solo en este navegador',
   roles: {
     admin: 'Administrador',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Interfaz',
     theme: 'Tema',
-    themeHint: 'Guardado solo en este navegador. Sonando y el libreto son siempre oscuros.',
+    themeHint: 'Sonando y el libreto son siempre oscuros.',
     themeSystem: 'Sistema',
     themeLight: 'Claro',
     themeDark: 'Oscuro',
     printStyle: 'Impresos generados',
-    printStyleHint: 'Diseño de contraportadas, lomos, etiquetas de disco, etc. sin escaneo. Cada álbum puede elegir otro estilo en sus ajustes de embalaje. Se guarda solo en este navegador.',
+    printStyleHint: 'Diseño de contraportadas, lomos, etiquetas de disco, etc. sin escaneo. Cada álbum puede elegir otro estilo en sus ajustes de embalaje.',
     secondTitle: 'Títulos en otros idiomas',
-    secondTitleHint: 'En pequeño bajo el título en las páginas de álbum y durante la reproducción. Se guarda solo en este navegador.',
+    secondTitleHint: 'En pequeño bajo el título en las páginas de álbum y durante la reproducción.',
     secondTitleAuto: 'Automático',
     secondTitleOff: 'No mostrar',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Reproducción',
     quality: 'Calidad visual',
     qualityHint: 'Fondo y animación de Sonando. Bájala si el dispositivo se calienta o pierde fotogramas.',
-    karaoke: 'Karaoke',
     ktvMode: 'Acompañamiento predeterminado',
     ktvModeHint: 'Se usa cuando el estilo KTV clásico cambia a karaoke. Las canciones sin pista de acompañamiento marcada usan siempre la supresión de voz.',
     lyrics: 'Letras',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Al hacer clic o tocar una línea de la letra, la reproducción salta allí. Desactívalo para evitar saltos accidentales.',
     hoyoFonts: 'Escrituras de HoYoverse',
     hoyoFontsHint: 'Muestra la pestaña HoYoverse en la lista de fuentes de la letra. Desactivarla solo oculta la entrada; una fuente en uso se mantiene.',
-    lyricsSync: 'Sincronización de letras',
     personalOffsets: 'Desfases personales de la letra',
     personalOffsetsHint: 'Se ajustan en Sonando con [ / ], la sincronización con toque (Y) o el ± del dock. Se guardan por canción, además del desfase propio de la letra. Si es la temporización de la letra la que falla, guárdala en «Editar letra → Desfase» para que valga para todos.',
     noOffsets: 'Sin desfases personales',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · del entorno',
     notConfigured: 'Sin configurar: la traducción con IA está desactivada.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Fuentes en línea',
+  },
+  lyrics: {
+    title: 'Letras',
+  },
   server: {
     title: 'Servidor',
     connection: 'Conexión',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Usar predeterminado ({value})',
     on: 'activado',
     off: 'desactivado',
-    online: 'Fuentes en línea',
     netease: 'Letras de NetEase',
     neteaseHint: 'Incluir letras, traducciones y romaji de NetEase Cloud Music en las búsquedas de letras.',
     lyricsFirst: 'Fuente de letras preferida',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Mostrar más',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Ediciones',
     intro: 'Al vincular un álbum con su edición de MusicBrainz, tendrás su número de catálogo, créditos y escaneos.',
     all: 'Todos {count}',
     unlinked: 'Sin vincular {count}',

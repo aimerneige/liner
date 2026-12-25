@@ -2,6 +2,7 @@ import type { TranslationSchema } from '../../types'
 
 export const settings = {
   title: 'Einstellungen',
+  libraryGroup: 'Bibliothek',
   thisBrowser: 'Nur in diesem Browser gespeichert',
   roles: {
     admin: 'Administrator',
@@ -46,14 +47,14 @@ export const settings = {
   interface: {
     title: 'Oberfläche',
     theme: 'Design',
-    themeHint: 'Nur in diesem Browser gespeichert. Wiedergabe und Booklet sind immer dunkel.',
+    themeHint: 'Wiedergabe und Booklet sind immer dunkel.',
     themeSystem: 'System',
     themeLight: 'Hell',
     themeDark: 'Dunkel',
     printStyle: 'Erzeugte Drucksachen',
-    printStyleHint: 'Gestaltung von Rückseiten, Rücken, Disc-Labels usw. ohne Scan. Ein Album kann in seinen Verpackungseinstellungen einen anderen Stil wählen. Nur in diesem Browser gespeichert.',
+    printStyleHint: 'Gestaltung von Rückseiten, Rücken, Disc-Labels usw. ohne Scan. Ein Album kann in seinen Verpackungseinstellungen einen anderen Stil wählen.',
     secondTitle: 'Titel in anderen Sprachen',
-    secondTitleHint: 'Klein unter dem Titel auf Albumseiten und beim Abspielen. Wird nur in diesem Browser gespeichert.',
+    secondTitleHint: 'Klein unter dem Titel auf Albumseiten und beim Abspielen.',
     secondTitleAuto: 'Automatisch',
     secondTitleOff: 'Nicht anzeigen',
   },
@@ -61,7 +62,6 @@ export const settings = {
     title: 'Wiedergabe',
     quality: 'Darstellungsqualität',
     qualityHint: 'Hintergrund und Animation in der Wiedergabe. Verringere sie, wenn das Gerät heiß wird oder ruckelt.',
-    karaoke: 'Karaoke',
     ktvMode: 'Standard-Begleitung',
     ktvModeHint: 'Wird verwendet, wenn der Stil „Klassisches KTV“ auf Karaoke umschaltet. Titel ohne markierte Begleitspur verwenden immer die Stimmunterdrückung.',
     lyrics: 'Songtext',
@@ -69,7 +69,6 @@ export const settings = {
     lyricSeekHint: 'Ein Klick oder Tippen auf eine Songtextzeile springt dorthin. Ausschalten, um versehentliche Sprünge zu vermeiden.',
     hoyoFonts: 'HoYoverse-Schriftzeichen',
     hoyoFontsHint: 'Zeigt den Reiter „HoYoverse“ in der Schriftliste des Songtexts. Ausschalten blendet nur den Eintrag aus; eine verwendete Schrift bleibt.',
-    lyricsSync: 'Songtext-Synchronisation',
     personalOffsets: 'Persönliche Songtext-Versätze',
     personalOffsetsHint: 'In der Wiedergabe mit [ / ], Antipp-Synchronisation (Y) oder dem ± im Dock einstellen. Pro Titel gespeichert, zusätzlich zum Versatz des Songtexts selbst. Ist das Timing des Songtexts selbst falsch, speichere es unter „Songtext bearbeiten → Versatz“, damit es für alle gilt.',
     noOffsets: 'Keine persönlichen Versätze',
@@ -97,6 +96,15 @@ export const settings = {
     fromEnv: '{model} · aus der Umgebung',
     notConfigured: 'Nicht eingerichtet: KI-Übersetzung ist aus.',
   },
+  navidrome: {
+    title: 'Navidrome',
+  },
+  online: {
+    title: 'Onlinequellen',
+  },
+  lyrics: {
+    title: 'Songtext',
+  },
   server: {
     title: 'Server',
     connection: 'Verbindung',
@@ -118,7 +126,6 @@ export const settings = {
     useDefaultOf: 'Standard verwenden ({value})',
     on: 'an',
     off: 'aus',
-    online: 'Online-Quellen',
     netease: 'NetEase-Songtexte',
     neteaseHint: 'Songtexte, Übersetzungen und Romaji von NetEase Cloud Music in die Songtextsuche einbeziehen.',
     lyricsFirst: 'Bevorzugte Songtextquelle',
@@ -243,7 +250,7 @@ export const settings = {
     more: 'Mehr anzeigen',
   },
   releases: {
-    title: 'MusicBrainz',
+    title: 'Veröffentlichungen',
     intro: 'Sobald ein Album mit seiner MusicBrainz-Veröffentlichung verknüpft ist, gibt es Katalognummer, Mitwirkende und Scans.',
     all: 'Alle {count}',
     unlinked: 'Nicht verknüpft {count}',

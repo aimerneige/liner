@@ -154,7 +154,7 @@ export const tags = {
     found: 'Les chemins de fichiers indiqués par Navidrome mènent au dossier de musique',
     madeUp: 'Navidrome n’indique pas les vrais chemins des fichiers, Liner ne trouve donc pas les fichiers musicaux d’un album : la réécriture et l’ouverture du dossier depuis la page de modification ne fonctionnent pas. Activez-le d’une de ces façons :',
     elsewhere: 'Les chemins indiqués par Navidrome ne sont pas dans le dossier de musique {folder} : vérifiez que Liner et Navidrome montent le même dossier de musique.',
-    password: 'Saisissez de nouveau le mot de passe Navidrome dans Réglages › Serveur et enregistrez ; Liner l’active.',
+    password: 'Saisissez de nouveau le mot de passe Navidrome dans Réglages › Navidrome et enregistrez ; Liner l’active.',
     openServer: 'Ouvrir les réglages du serveur',
     player: 'Ou ouvrez la page Players de l’interface web de Navidrome, choisissez le lecteur dont le client est Liner, activez Report Real Path et enregistrez.',
   },

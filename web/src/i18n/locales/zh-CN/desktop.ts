@@ -143,7 +143,7 @@ export const desktop = {
     settings: {
       llm: { privacy: '密钥只保存在这台电脑，保存后不再显示。翻译时，Liner 把歌词逐行发给这个接口。' },
       server: {
-        title: '在线资料',
+        title: '服务',
         scanArchive: '在这台电脑上存档扫描图',
         fonts: { hint: '这些字体体积较大，没有随 Liner 附带。从 jsDelivr 等公共镜像下载一次，保存在这台电脑上。没有下载时，歌词用系统字体显示。' },
       },
