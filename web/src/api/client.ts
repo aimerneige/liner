@@ -14,6 +14,8 @@ export interface Me {
   autoLyrics?: boolean
   /** editors may keep Cover Art Archive scans on the server */
   scanArchive?: boolean
+  /** Liner can read the music files */
+  musicFolder?: boolean
   /** a Navidrome account is configured; without one there is no library */
   connected: boolean
 }
@@ -465,6 +467,19 @@ export interface Original {
   width: number
   height: number
   uses: OriginalUse[]
+}
+
+/** a picture beside the album's music files */
+export interface FolderPicture {
+  /** in the music folder */
+  path: string
+  /** the path within the album's folder */
+  name: string
+  size: number
+  /** a small copy */
+  url: string
+  /** it is among the album's originals */
+  added: boolean
 }
 
 export interface OriginalUse {
@@ -1294,6 +1309,10 @@ export const api = {
     f.set('file', file)
     return request<Original>('POST', `/albums/${encodeURIComponent(albumId)}/originals`, f)
   },
+  folderPictures: (albumId: string) =>
+    request<{ folder: string; pictures: FolderPicture[] }>('GET', `/albums/${encodeURIComponent(albumId)}/folder-pictures`),
+  /** copies one to the album's originals; the file stays as it is */
+  addFolderPicture: (albumId: string, path: string) => request<Original>('POST', `/albums/${encodeURIComponent(albumId)}/folder-pictures`, { path }),
   uploadArtistImage: (artistId: string, file: Blob) => {
     const f = new FormData()
     f.set('file', file)

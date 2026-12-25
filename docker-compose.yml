@@ -45,7 +45,8 @@ services:
       # LINER_DB_DSN: liner:liner@tcp(mysql:3306)/liner
     volumes:
       - ./liner-data:/data
-      # for the tag editor, with LINER_MUSIC_DIR; not :ro
+      # for the tag editor, with LINER_MUSIC_DIR; not :ro (:ro is enough to only
+      # pick scans that lie beside the music)
       # - ./music:/music
       # Fonts for Liner's users only (e.g. commercial ones): TTF / OTF / WOFF / WOFF2
       - ./fonts:/fonts:ro

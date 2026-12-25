@@ -75,6 +75,8 @@ type Server struct {
 	tags *tagEditor
 	// imports holds staged music imports before they are copied into the music folder
 	imports *importStore
+	// folderPictures: the pictures beside the music, of albums asked for lately
+	folderPictures folderPictureCache
 	// musicFiles is used by the desktop client only
 	musicFiles fileGate
 	folder     folderCheck
@@ -194,6 +196,10 @@ func (s *Server) Router() *gin.Engine {
 	e.DELETE("/assets/:id", s.deleteAsset)
 	e.GET("/albums/:id/originals", s.listOriginals)
 	e.POST("/albums/:id/originals", s.uploadOriginal)
+	// scans beside the music: read, never changed
+	e.GET("/albums/:id/folder-pictures", s.requireTags, s.listFolderPictures)
+	e.GET("/albums/:id/folder-pictures/thumb", s.requireTags, s.serveFolderThumb)
+	e.POST("/albums/:id/folder-pictures", s.requireTags, s.addFolderPicture)
 	e.GET("/albums/:id/cover/candidates", s.albumCoverCandidates)
 	e.POST("/albums/:id/cover/fetch", s.fetchAlbumCover)
 	e.GET("/album-covers/remote", s.serveRemoteCover)

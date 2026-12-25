@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize, Minimize, Pencil, Scissors, Trash2, Upload, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, FolderSearch, Maximize, Minimize, Pencil, Scissors, Trash2, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type AlbumDetail, type Original } from '../api/client'
 import { confirmDialog } from '../components/ConfirmDialog'
+import { FolderPictures } from '../components/FolderPictures'
 import { PickDialog } from '../components/PickDialog'
 import { useT } from '../i18n'
 import { usePartNames, withoutOriginal } from '../lib/originals'
@@ -12,7 +13,7 @@ import { filledTargets, scanTargets, type ScanTarget } from '../lib/release'
 import { getCaseSpec } from '../packaging/album'
 import { packAlbum } from '../packaging/liner'
 import { checkArtwork } from '../packaging/readArtwork'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
 import '../components/originals.css'
 import './albumedit.css'
 
@@ -90,18 +91,20 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null)
   const [over, setOver] = useState(false)
   const [viewing, setViewing] = useState<number | null>(null)
+  const hasFolder = useUI((s) => s.me?.musicFolder ?? false)
+  const [browsing, setBrowsing] = useState(false)
   const [placing, setPlacing] = useState<Original | null>(null)
   const targets = useMemo(() => scanTargets(getCaseSpec(packAlbum(album)).hasPlasticShell, album.discs.map((d) => d.no)), [album])
   const filled = filledTargets(album)
   const old = withoutOriginal(album)
 
-  const upload = async (files: File[]) => {
+  /** adds pictures one after another; one that fails does not stop the others */
+  const add = async <T extends { name: string }>(files: T[], send: (f: T) => Promise<unknown>, done: 'uploaded' | 'added') => {
     if (!files.length || busy) return
     for (const [i, f] of files.entries()) {
       setBusy({ done: i, total: files.length })
       try {
-        checkArtwork(f)
-        await api.uploadOriginal(album.id, f, f.name)
+        await send(f)
       } catch (e) {
         toast(`${f.name}: ${(e as Error).message}`, 'error')
       }
@@ -111,12 +114,21 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
       onChanged(list)
       // a file that was there already is not kept twice
       const added = list.length - originals.length
-      if (added > 0) toast(t('packaging.prints.uploaded', { count: added }), 'success')
+      if (added > 0) toast(t(`packaging.prints.${done}`, { count: added }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     }
     setBusy(null)
   }
+  const upload = (files: File[]) =>
+    add(
+      files,
+      async (f) => {
+        checkArtwork(f)
+        await api.uploadOriginal(album.id, f, f.name)
+      },
+      'uploaded',
+    )
 
   const remove = async (o: Original) => {
     if (!(await confirmDialog(t('packaging.prints.deleteConfirm', { name: o.name }), { danger: true }))) return
@@ -128,10 +140,17 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
     }
   }
 
-  const uploadButton = (
-    <button type="button" className="btn primary sm" disabled={!!busy} onClick={() => input.current?.click()}>
-      {busy ? <span className="spinner" /> : <Upload size={14} />} {busy ? `${busy.done} / ${busy.total}` : t('packaging.prints.upload')}
-    </button>
+  const addButtons = (
+    <div className="ed-row">
+      <button type="button" className="btn primary sm" disabled={!!busy} onClick={() => input.current?.click()}>
+        {busy ? <span className="spinner" /> : <Upload size={14} />} {busy ? `${busy.done} / ${busy.total}` : t('packaging.prints.upload')}
+      </button>
+      {hasFolder && (
+        <button type="button" className="btn sm" disabled={!!busy} onClick={() => setBrowsing(true)}>
+          <FolderSearch size={14} /> {t('packaging.prints.fromFolder')}
+        </button>
+      )}
+    </div>
   )
 
   return (
@@ -158,9 +177,7 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
       </p>
       {originals.length ? (
         <>
-          <div className="ed-row" style={{ marginBottom: 14 }}>
-            {uploadButton}
-          </div>
+          <div style={{ marginBottom: 14 }}>{addButtons}</div>
           <div className="orig-grid">
             {originals.map((o) => (
               <article key={o.id} className="orig-card" data-original={o.id}>
@@ -206,7 +223,7 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
       ) : (
         <div className="orig-empty">
           <span>{t('packaging.prints.empty')}</span>
-          {uploadButton}
+          {addButtons}
         </div>
       )}
       <input
@@ -241,6 +258,15 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
           </button>
         ))}
       </PickDialog>
+      <FolderPictures
+        albumId={album.id}
+        open={browsing}
+        onClose={() => setBrowsing(false)}
+        onPick={(list) => {
+          setBrowsing(false)
+          void add(list, (p) => api.addFolderPicture(album.id, p.path), 'added')
+        }}
+      />
       <OriginalViewer originals={originals} id={viewing} onPick={setViewing} />
     </div>
   )

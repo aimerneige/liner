@@ -354,10 +354,16 @@ func (s *Server) readOriginal(c *gin.Context, fh *multipart.FileHeader) (a *stor
 	if a.Name == "" {
 		a.Name = fh.Filename
 	}
-	if name := []rune(a.Name); len(name) > 200 {
-		a.Name = string(name[:200])
-	}
+	a.Name = originalName(a.Name)
 	return a, data, true
+}
+
+// originalName keeps a name to the length there is room for.
+func originalName(name string) string {
+	if r := []rune(name); len(r) > 200 {
+		return string(r[:200])
+	}
+	return name
 }
 
 // uploadOriginal keeps a scan as it is. The same picture uploaded again is the
@@ -373,7 +379,13 @@ func (s *Server) uploadOriginal(c *gin.Context) {
 		return
 	}
 	a.AlbumID = c.Param("id")
-	err = s.assetTransaction(a, data, func(tx *assetTx) error {
+	s.keepOriginal(c, a, data)
+}
+
+// keepOriginal adds an original to its album, unless it is there already, and
+// answers with it.
+func (s *Server) keepOriginal(c *gin.Context, a *store.Asset, data []byte) {
+	err := s.assetTransaction(a, data, func(tx *assetTx) error {
 		var same store.Asset
 		q := tx.Where("album_id = ? AND kind = ? AND sha256 = ?", a.AlbumID, store.KindOriginal, a.SHA256).Limit(1).Find(&same)
 		if q.Error != nil {

@@ -338,13 +338,19 @@ func (s *Server) openPicture(sum string) (data []byte, img image.Image, release 
 	if data, err = s.files.Assets.Read(sum); err != nil {
 		return nil, nil, nil, err
 	}
+	img, release, err = s.decodePicture(data)
+	return data, img, release, err
+}
+
+// decodePicture is openPicture for a picture that is read already.
+func (s *Server) decodePicture(data []byte) (img image.Image, release func(), err error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	n := int64(cfg.Width) * int64(cfg.Height)
 	if n > maxPicturePixels {
-		return nil, nil, nil, errTooLarge
+		return nil, nil, errTooLarge
 	}
 	release = func() {}
 	if n > largePixels {
@@ -353,9 +359,9 @@ func (s *Server) openPicture(sum string) (data []byte, img image.Image, release 
 	}
 	if img, _, err = image.Decode(bytes.NewReader(data)); err != nil {
 		release()
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
-	return data, oriented(img, orientation(data)), release, nil
+	return oriented(img, orientation(data)), release, nil
 }
 
 // copyQuality keeps small print clean; the original is there for a closer look.

@@ -130,6 +130,43 @@
   justify-content: flex-end;
   padding-bottom: 12px;
 }
+.orig-pick-bar.folder {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  margin-top: -12px;
+  background: rgb(var(--surface));
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orig-pick-bar.folder .faint {
+  min-width: 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.orig-pick-bar .btn {
+  flex: none;
+}
+.orig-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orig-folder span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.orig-folder label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  cursor: pointer;
+}
 .orig-pick {
   position: relative;
   display: flex;
@@ -148,6 +185,11 @@
 .orig-pick:hover,
 .orig-pick.on {
   border-color: var(--accent);
+}
+.orig-pick:disabled {
+  border-color: var(--line);
+  opacity: 0.55;
+  cursor: default;
 }
 .orig-pick img {
   width: 100%;

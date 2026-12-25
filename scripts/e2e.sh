@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names editions library-links controls sleeve-hover disc-pick drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags import stale-build)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names editions library-links controls sleeve-hover disc-pick drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats audio-chain locales tags import folder-pictures stale-build)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} ND4_PORT=${ND4_PORT:-24536} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
@@ -37,6 +37,7 @@ stop_liner() {
 cleanup() {
   stop_liner
   docker rm -f "$TAG-nd" "$TAG-nd2" "$TAG-nd3" "$TAG-nd4" "$TAG-pw" >/dev/null 2>&1 || true
+  [ ! -d "$WORK/scans-music" ] || chmod -R u+w "$WORK/scans-music"
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -111,6 +112,17 @@ for t in "${TESTS[@]}"; do
   if [ "$t" = tags ] || [ "$t" = import ]; then
     rm -rf "$WORK/tags-music" && cp -r dev/music "$WORK/tags-music"
     PRESET+=(LINER_MUSIC_DIR="$WORK/tags-music")
+  fi
+  if [ "$t" = folder-pictures ]; then
+    # scans beside the music, in a folder Liner may only read
+    cp -r dev/music "$WORK/scans-music"
+    d=$WORK/scans-music/周杰倫/范特西/Scans
+    mkdir -p "$d/BOX SCAN"
+    cp docs/images/jewel-case.jpg "$d/2.jpg"
+    cp docs/images/fanart-settings.png "$d/10.png"
+    cp docs/images/cd-player.jpg "$d/BOX SCAN/1.jpg"
+    chmod -R a-w "$WORK/scans-music"
+    PRESET+=(LINER_MUSIC_DIR="$WORK/scans-music")
   fi
   url=$ND
   [ "$t" != artist-names ] || url=http://127.0.0.1:$ND3_PORT
