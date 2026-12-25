@@ -44,10 +44,12 @@ type Server struct {
 	scans scanArchive
 	// releaseScan looks all albums up in MusicBrainz
 	releaseScan releaseScan
-	vgmdb       *vgmdb.Client
-	fonts       *fonts.Dir
-	webFonts    *webfonts.Store
-	sessions    *sessionCache
+	// lyricsScan finds the lyrics songs of the library lack
+	lyricsScan lyricsScan
+	vgmdb      *vgmdb.Client
+	fonts      *fonts.Dir
+	webFonts   *webfonts.Store
+	sessions   *sessionCache
 	// devices are the open pages, see devices.go
 	devices *deviceHub
 	users   *userCache
@@ -302,6 +304,9 @@ func (s *Server) Router() *gin.Engine {
 	adm.GET("/settings/release-scan", s.releaseScanStatus)
 	adm.POST("/settings/release-scan", s.startReleaseScan)
 	adm.DELETE("/settings/release-scan", s.stopReleaseScan)
+	adm.GET("/settings/lyrics-scan", s.lyricsScanStatus)
+	adm.POST("/settings/lyrics-scan", s.startLyricsScan)
+	adm.DELETE("/settings/lyrics-scan", s.stopLyricsScan)
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.PUT("/settings/llm/default", s.putDefaultLLM)
 	adm.DELETE("/settings/llm/:id", s.deleteLLM)

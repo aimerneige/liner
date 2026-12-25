@@ -101,6 +101,8 @@ export const common = {
     scanArchiveFailed: 'Cover Art Archive nhiều lần liên tiếp không phản hồi nên việc lưu trữ đã dừng. Hãy thử lại sau.',
     releaseScanBusy: 'Đang tìm toàn bộ thư viện. Hãy chờ hoàn tất hoặc dừng lại trước.',
     releaseScanFailed: 'Nhiều lần tìm liên tiếp thất bại nên đã dừng. Hãy thử lại sau.',
+    lyricsScanBusy: 'Đang tìm lời cho toàn bộ thư viện. Hãy chờ hoàn tất hoặc dừng lại trước.',
+    lyricsScanFailed: 'Nhiều lần tìm lời liên tiếp thất bại nên đã dừng. Hãy thử lại sau.',
     vgmdbOff: 'VGMdb đang tắt trong phần cài đặt',
     vgmdbFailed: 'VGMdb không phản hồi bình thường. Hãy thử lại sau.',
     discIncomplete: 'VGMdb tìm theo thời lượng của mọi bài trên đĩa. Đĩa này thiếu bài hoặc số thứ tự bài.',

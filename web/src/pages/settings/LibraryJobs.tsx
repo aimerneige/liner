@@ -1,6 +1,6 @@
 import { HardDriveDownload, Search, Square } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { api, type ReleaseScanJob, type ScanArchiveJob } from '../../api/client'
+import { api, type ScanArchiveJob } from '../../api/client'
 import { ErrorDetail } from '../../components/ErrorDetail'
 import { serverErrorMessage, useT } from '../../i18n'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
@@ -82,11 +82,10 @@ function JobRow({ label, hint, icon, startLabel, ready, job, progress, start, st
   )
 }
 
-/** Looks every album up in MusicBrainz, for the answers to be there when one is linked. */
-function ReleaseScan() {
-  const t = useT()
-  const [job, setJob] = useState<ReleaseScanJob | null>()
-  const refresh = useCallback(() => api.releaseScan().then(setJob, () => {}), [])
+/** The job load() tells of, asked for again while it runs; undefined until known. */
+function useJob<T extends Job>(load: () => Promise<T | null>) {
+  const [job, setJob] = useState<T | null>()
+  const refresh = useCallback(() => load().then(setJob, () => {}), [load])
   useEffect(() => void refresh(), [refresh])
   const running = !!job?.running
   useEffect(() => {
@@ -94,6 +93,13 @@ function ReleaseScan() {
     const id = window.setInterval(() => void refresh(), 2000)
     return () => window.clearInterval(id)
   }, [running, refresh])
+  return { job, setJob, refresh }
+}
+
+/** Looks every album up in MusicBrainz, for the answers to be there when one is linked. */
+function ReleaseScan() {
+  const t = useT()
+  const { job, setJob, refresh } = useJob(api.releaseScan)
   return (
     <JobRow
       label={t('settings.releases.scan')}
@@ -105,6 +111,25 @@ function ReleaseScan() {
       progress={job ? t('settings.releases.scanProgress', { done: job.done, total: job.albums, found: job.found, failed: job.failed }) : ''}
       start={() => api.startReleaseScan().then(setJob)}
       stop={() => api.stopReleaseScan().then(setJob).then(refresh)}
+    />
+  )
+}
+
+/** Finds lyrics for all songs without any; under Lyrics, next to the sources it asks. */
+export function LyricsScan() {
+  const t = useT()
+  const { job, setJob, refresh } = useJob(api.lyricsScan)
+  return (
+    <JobRow
+      label={t('settings.server.lyricsScan')}
+      hint={t('settings.server.lyricsScanHint')}
+      icon={<Search size={15} />}
+      startLabel={t('settings.releases.scanStart')}
+      ready={job !== undefined}
+      job={job}
+      progress={job ? t('settings.server.lyricsScanProgress', { done: job.done, total: job.songs, saved: job.saved, failed: job.failed }) : ''}
+      start={() => api.startLyricsScan().then(setJob)}
+      stop={() => api.stopLyricsScan().then(setJob).then(refresh)}
     />
   )
 }

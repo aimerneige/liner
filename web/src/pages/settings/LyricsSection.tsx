@@ -2,6 +2,7 @@ import { api } from '../../api/client'
 import { Select } from '../../components/Select'
 import { useT } from '../../i18n'
 import { lyricsFirstOptions } from '../../lyrics/first'
+import { LyricsScan } from './LibraryJobs'
 import { Group, Row } from './parts'
 import { PrecedenceNote, ServerToggle, useServerSettings } from './serverSettings'
 import { WebFontsGroup } from './WebFontsGroup'
@@ -29,6 +30,9 @@ export function LyricsSection() {
             />
           </Row>
         )}
+      </Group>
+      <Group>
+        <LyricsScan />
       </Group>
       <WebFontsGroup />
       <PrecedenceNote />

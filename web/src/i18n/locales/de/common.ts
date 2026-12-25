@@ -101,6 +101,8 @@ export const common = {
     scanArchiveFailed: 'Das Cover Art Archive hat mehrmals hintereinander nicht geantwortet, daher wurde das Archivieren gestoppt. Versuche es später erneut.',
     releaseScanBusy: 'Die Bibliothek wird bereits durchsucht. Warte, bis die Suche fertig ist, oder stoppe sie zuerst.',
     releaseScanFailed: 'Mehrere Suchen sind hintereinander fehlgeschlagen, daher wurde gestoppt. Versuche es später erneut.',
+    lyricsScanBusy: 'Songtexte für die Bibliothek werden bereits gesucht. Warte, bis die Suche fertig ist, oder stoppe sie zuerst.',
+    lyricsScanFailed: 'Mehrere Songtextsuchen sind hintereinander fehlgeschlagen, daher wurde gestoppt. Versuche es später erneut.',
     vgmdbOff: 'VGMdb ist in den Einstellungen ausgeschaltet',
     vgmdbFailed: 'VGMdb hat nicht richtig geantwortet. Versuche es später noch einmal.',
     discIncomplete: 'VGMdb wird nach den Längen aller Titel einer Disc durchsucht. Bei dieser fehlen Titel oder Titelnummern.',

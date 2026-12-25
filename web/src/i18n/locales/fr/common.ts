@@ -101,6 +101,8 @@ export const common = {
     scanArchiveFailed: 'Le Cover Art Archive n’a pas répondu plusieurs fois de suite, l’archivage s’est arrêté. Réessayez plus tard.',
     releaseScanBusy: 'La recherche dans la bibliothèque est déjà en cours. Attendez la fin ou arrêtez-la d’abord.',
     releaseScanFailed: 'Plusieurs recherches de suite ont échoué, d’où l’arrêt. Réessayez plus tard.',
+    lyricsScanBusy: 'Les paroles de la bibliothèque sont déjà en cours de recherche. Attendez la fin ou arrêtez-la d’abord.',
+    lyricsScanFailed: 'Plusieurs recherches de paroles de suite ont échoué, d’où l’arrêt. Réessayez plus tard.',
     vgmdbOff: 'VGMdb est désactivé dans les réglages',
     vgmdbFailed: 'VGMdb n’a pas répondu correctement. Réessayez plus tard.',
     discIncomplete: 'La recherche VGMdb utilise la durée de tous les morceaux d’un disque. Il manque à celui-ci des morceaux ou des numéros de piste.',

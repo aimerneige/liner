@@ -612,6 +612,23 @@ export interface ReleaseScanJob {
   finishedAt?: string
 }
 
+/** finding lyrics for every song that has none */
+export interface LyricsScanJob {
+  /** songs without saved lyrics when it began */
+  songs: number
+  /** songs gone through */
+  done: number
+  saved: number
+  failed: number
+  running: boolean
+  stopped?: boolean
+  /** an error code, see common.errors */
+  error?: string
+  lastFailure?: string
+  startedAt: string
+  finishedAt?: string
+}
+
 export interface ScanArchiveStatus {
   job: ScanArchiveJob | null
   kept: { releases: number; scans: number; bytes: number }
@@ -1433,6 +1450,9 @@ export const api = {
   releaseScan: () => request<{ job: ReleaseScanJob | null }>('GET', '/settings/release-scan').then((r) => r.job),
   startReleaseScan: () => request<{ job: ReleaseScanJob }>('POST', '/settings/release-scan').then((r) => r.job),
   stopReleaseScan: () => request<{ job: ReleaseScanJob | null }>('DELETE', '/settings/release-scan').then((r) => r.job),
+  lyricsScan: () => request<{ job: LyricsScanJob | null }>('GET', '/settings/lyrics-scan').then((r) => r.job),
+  startLyricsScan: () => request<{ job: LyricsScanJob }>('POST', '/settings/lyrics-scan').then((r) => r.job),
+  stopLyricsScan: () => request<{ job: LyricsScanJob | null }>('DELETE', '/settings/lyrics-scan').then((r) => r.job),
   /** all albums, with their releases; does not ask MusicBrainz */
   releaseLibrary: () => request<ReleaseLibrary>('GET', '/releases'),
   /** '' takes the match back */

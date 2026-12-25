@@ -582,6 +582,8 @@ type autoResult struct {
 	Source string  `json:"source,omitempty"`
 	Score  float64 `json:"score,omitempty"`
 	Error  string  `json:"error,omitempty"`
+	// incomplete: a source did not answer, so it may have what was not found.
+	incomplete bool
 }
 
 // autoOne finds and saves one song's lyrics. first is the source to prefer this
@@ -652,7 +654,7 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 			return r
 		}
 	}
-	r.Status = "nomatch"
+	r.Status, r.incomplete = "nomatch", len(errs) > 0
 	if rematch && errs[*first] != "" { // the source asked for did not answer
 		r.Status, r.Error = "error", *first+": "+errs[*first]
 	} else if !found && len(errs) > 0 {

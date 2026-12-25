@@ -101,6 +101,8 @@ export const common = {
     scanArchiveFailed: 'Cover Art Archive tidak menjawab beberapa kali berturut-turut, jadi pengarsipan dihentikan. Coba lagi nanti.',
     releaseScanBusy: 'Pustaka sedang dicari. Tunggu sampai selesai atau hentikan dahulu.',
     releaseScanFailed: 'Beberapa pencarian gagal berturut-turut sehingga dihentikan. Coba lagi nanti.',
+    lyricsScanBusy: 'Lirik untuk pustaka sedang dicari. Tunggu sampai selesai atau hentikan dahulu.',
+    lyricsScanFailed: 'Beberapa pencarian lirik gagal berturut-turut sehingga dihentikan. Coba lagi nanti.',
     vgmdbOff: 'VGMdb dimatikan di pengaturan',
     vgmdbFailed: 'VGMdb tidak menjawab dengan benar. Coba lagi nanti.',
     discIncomplete: 'VGMdb mencari berdasarkan durasi semua lagu di disk. Disk ini kekurangan lagu atau nomor trek.',

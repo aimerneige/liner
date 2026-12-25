@@ -101,6 +101,8 @@ export const common = {
     scanArchiveFailed: 'Cover Art Archive 連續多次沒有正常回應，封存已暫停，請稍後再試。',
     releaseScanBusy: '正在尋找整個音樂庫，請等它完成或先停止。',
     releaseScanFailed: '連續多次尋找失敗，已停止，請稍後再試。',
+    lyricsScanBusy: '正在為整個音樂庫尋找歌詞，請等它完成或先停止。',
+    lyricsScanFailed: '連續多次尋找歌詞失敗，已停止，請稍後再試。',
     vgmdbOff: '設定中沒有開啟 VGMdb',
     vgmdbFailed: 'VGMdb 沒有正常回應，請稍後再試。',
     discIncomplete: 'VGMdb 依整張碟片的曲目長度尋找，這張碟片缺少曲目或音軌號。',

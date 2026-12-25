@@ -39,6 +39,25 @@ await step('settings', async () => {
   await page.getByLabel('歌词来源优先级').filter({ hasText: '网易云优先' }).waitFor()
 })
 
+await step('the whole library, slowly in the background', async () => {
+  // stubbed: it takes hours, on purpose; lyricsscan_test.go goes through with it
+  let job = null
+  await page.route('**/api/settings/lyrics-scan', (route) => {
+    const method = route.request().method()
+    if (method === 'POST') job = { songs: 40, done: 3, saved: 2, failed: 0, running: true, startedAt: new Date().toISOString() }
+    if (method === 'DELETE') job = { ...job, running: false, stopped: true }
+    return route.fulfill({ status: method === 'POST' ? 202 : 200, json: { job } })
+  })
+  await page.goto(base + '/settings/lyrics')
+  const row = page.locator('.set-row', { hasText: '为整个曲库查找歌词' })
+  await row.getByRole('button', { name: '开始查找' }).click()
+  await row.getByRole('status').filter({ hasText: '3/40 首，已保存 2 首' }).waitFor()
+  await shot('library')
+  await row.getByRole('button', { name: '停止' }).click()
+  await row.getByRole('button', { name: '开始查找' }).waitFor()
+  await page.unroute('**/api/settings/lyrics-scan')
+})
+
 await step('another source first in a search by hand', async () => {
   const searches = []
   const candidate = (provider) => ({ key: provider + ':1', provider, id: '1', title: provider + ' の歌', artist: 'Someone', album: 'A', duration: 0, instrumental: false, synced: '[00:01.00]歌詞', wordSynced: false, score: 90 })
