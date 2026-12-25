@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Diviso in {names}',
     joint: 'Crediti congiunti',
     restore: 'Ripristina “{name}” come un solo artista',
+    restoreConfirm: 'Gli album e i brani di “{name}” compariranno solo sotto questo credito congiunto e non più nei singoli artisti. Potrai dividerlo di nuovo in seguito.',
+    restoreDo: 'Ripristina',
     restored: '“{name}” è di nuovo un solo artista',
     tools: {
       upload: 'Carica foto',

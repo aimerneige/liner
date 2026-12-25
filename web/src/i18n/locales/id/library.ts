@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Dipisahkan menjadi {names}',
     joint: 'Kredit bersama',
     restore: 'Kembalikan “{name}” sebagai satu artis',
+    restoreConfirm: 'Album dan lagu atas nama “{name}” hanya akan tampil di kredit bersama ini, tidak lagi di tiap artis. Anda dapat memisahkannya lagi nanti.',
+    restoreDo: 'Kembalikan',
     restored: '“{name}” kembali menjadi satu artis',
     tools: {
       upload: 'Unggah foto',

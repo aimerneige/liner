@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Divisé en {names}',
     joint: 'Crédits communs',
     restore: 'Rétablir « {name} » comme un seul artiste',
+    restoreConfirm: 'Les albums et morceaux de « {name} » n’apparaîtront plus que sous ce crédit commun, et non plus chez chaque artiste. Vous pourrez le séparer de nouveau plus tard.',
+    restoreDo: 'Rétablir',
     restored: '« {name} » est de nouveau un seul artiste',
     tools: {
       upload: 'Importer une photo',

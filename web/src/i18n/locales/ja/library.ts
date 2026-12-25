@@ -146,6 +146,8 @@ export const library = {
     splitInto: '{names} に分割しました',
     joint: '連名',
     restore: '「{name}」を 1 組のアーティストに戻す',
+    restoreConfirm: '「{name}」名義のアルバムと曲は、この連名だけにまとまり、それぞれのアーティストには表示されなくなります。あとでもう一度分割できます。',
+    restoreDo: '元に戻す',
     restored: '「{name}」を元に戻しました',
     tools: {
       upload: '画像をアップロード',

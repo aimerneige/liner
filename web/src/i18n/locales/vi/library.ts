@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Đã tách thành {names}',
     joint: 'Tên ghi chung',
     restore: 'Khôi phục “{name}” thành một nghệ sĩ',
+    restoreConfirm: 'Album và bài hát ghi tên “{name}” sẽ chỉ hiện dưới tên ghi chung này, không còn hiện ở từng nghệ sĩ. Bạn có thể tách lại sau.',
+    restoreDo: 'Khôi phục',
     restored: '“{name}” đã trở lại là một nghệ sĩ',
     tools: {
       upload: 'Tải ảnh lên',

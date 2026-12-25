@@ -1,13 +1,15 @@
 import { MobileBack } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
-import { Play, Shuffle, Split, Undo2, X } from 'lucide-react'
+import { Play, Shuffle, Split, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Artist, type ArtistDetail } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { FanartPicker } from '../components/FanartPicker'
 import { ArtistImageTools } from '../components/ArtistImageTools'
+import { confirmDialog } from '../components/ConfirmDialog'
 import { Cover } from '../components/Cover'
+import { JointCredits } from '../components/JointCredits'
 import { PhotoManager } from '../components/PhotoManager'
 import { SongRows } from '../components/SongRows'
 import { SplitArtistDialog } from '../components/SplitArtistDialog'
@@ -69,6 +71,11 @@ export default function ArtistPage() {
     else setData(await api.artist(id))
   }
   const restore = async (joint: { id: string; name: string }) => {
+    const sure = await confirmDialog(t('library.artists.restoreConfirm', { name: joint.name }), {
+      title: t('library.artists.restore', { name: joint.name }),
+      confirmLabel: t('library.artists.restoreDo'),
+    })
+    if (!sure) return
     setRenaming(true)
     try {
       await showInstead(await api.splitArtist(joint.id, []))
@@ -134,24 +141,6 @@ export default function ArtistPage() {
               )}
             </div>
           )}
-          {canEdit && !!a?.joint?.length && (
-            <div className="artist-aliases">
-              <span className="faint">{t('library.artists.joint')}</span>
-              {a.joint.map((j) => (
-                <span key={j.id} className="name-chip">
-                  <button
-                    disabled={renaming}
-                    title={t('library.artists.restore', { name: j.name })}
-                    aria-label={t('library.artists.restore', { name: j.name })}
-                    onClick={() => void restore(j)}
-                  >
-                    {j.name}
-                    <Undo2 size={14} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
           <div className="faint">{a ? artistCount(t, a) : ''}</div>
           <div className="album-actions">
             <button className="btn primary" onClick={() => void playAll(false)} disabled={!albumIds.length}>
@@ -165,6 +154,7 @@ export default function ArtistPage() {
                 <Split size={16} /> {t('library.artists.split')}
               </button>
             )}
+            {canEdit && !!a?.joint?.length && <JointCredits joint={a.joint} disabled={renaming} onRestore={(j) => void restore(j)} />}
           </div>
           {canEdit && a && data && <FanartPicker key={a.id} detail={data} onSaved={refreshArt} />}
           {canEdit && a && (

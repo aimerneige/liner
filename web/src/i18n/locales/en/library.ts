@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Split into {names}',
     joint: 'Joint credits',
     restore: 'Restore “{name}” as one artist',
+    restoreConfirm: 'Albums and songs credited to “{name}” will be listed only under this joint credit, no longer under each artist. You can split it again later.',
+    restoreDo: 'Restore',
     restored: '“{name}” is one artist again',
     tools: {
       upload: 'Upload photo',

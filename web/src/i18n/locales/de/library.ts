@@ -146,6 +146,8 @@ export const library = {
     splitInto: 'Aufgeteilt in {names}',
     joint: 'Gemeinsame Nennungen',
     restore: '„{name}“ wieder als einen Künstler führen',
+    restoreConfirm: 'Alben und Titel von „{name}“ erscheinen dann nur noch unter dieser gemeinsamen Nennung, nicht mehr bei den einzelnen Künstlern. Du kannst sie später wieder aufteilen.',
+    restoreDo: 'Wiederherstellen',
     restored: '„{name}“ ist wieder ein Künstler',
     tools: {
       upload: 'Foto hochladen',

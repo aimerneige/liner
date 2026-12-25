@@ -146,6 +146,8 @@ export const library = {
     splitInto: '已拆分為 {names}',
     joint: '聯名',
     restore: '將「{name}」恢復為一位藝人',
+    restoreConfirm: '署名為「{name}」的專輯和歌曲會只歸到這個聯名下，不再歸到其中每一位名下。之後可以重新拆分。',
+    restoreDo: '恢復',
     restored: '已恢復「{name}」',
     tools: {
       upload: '上傳圖片',

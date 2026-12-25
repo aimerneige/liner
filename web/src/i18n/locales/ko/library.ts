@@ -146,6 +146,8 @@ export const library = {
     splitInto: '{names}(으)로 분리했습니다',
     joint: '공동 명의',
     restore: '“{name}”을(를) 한 아티스트로 되돌리기',
+    restoreConfirm: '“{name}” 명의의 앨범과 곡이 이 공동 명의에만 표시되고 각 아티스트에게는 더 이상 표시되지 않습니다. 나중에 다시 나눌 수 있습니다.',
+    restoreDo: '되돌리기',
     restored: '“{name}”을(를) 되돌렸습니다',
     tools: {
       upload: '사진 업로드',

@@ -60,8 +60,22 @@ await step('split', async () => {
   assert.deepEqual((await get('search?q=Mili')).artists.map((a) => a.name), ['Mili'])
 })
 
+const restore = async (sure) => {
+  await page.locator('.album-actions button', { hasText: '联名' }).click()
+  await page.locator('.joint-pop button', { hasText: 'YOASOBI × Mili' }).click()
+  await page.locator('.confirm-modal .btn', { hasText: sure ? '恢复' : '取消' }).click()
+}
+
 await step('undo', async () => {
-  await page.getByRole('button', { name: '把「YOASOBI × Mili」恢复为一位艺术家' }).click()
+  await page.locator('.album-actions button', { hasText: '联名' }).click()
+  await page.waitForTimeout(400)
+  await shot('joint')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.joint-pop')).toHaveCount(0)
+  await restore(false)
+  await expect(page.locator('.confirm-modal')).toHaveCount(0)
+  await expect(title).toHaveText('YOASOBI')
+  await restore(true)
   await expect(title).toHaveText('YOASOBI × Mili')
   await expect(page.locator('.agrid > *')).toHaveCount(1)
   // and from the artist's own page
@@ -69,7 +83,7 @@ await step('undo', async () => {
   await box.fill('Mili\nYOASOBI')
   await dialog.locator('.btn.primary').click()
   await expect(title).toHaveText(/^(Mili|YOASOBI)$/)
-  await page.getByRole('button', { name: '把「YOASOBI × Mili」恢复为一位艺术家' }).click()
+  await restore(true)
   await expect(title).toHaveText('YOASOBI × Mili')
   await page.goto(base + `/album/${joint.id}/edit`)
   await expect(page.locator('#ed-meta')).not.toContainText('包含的艺术家')
