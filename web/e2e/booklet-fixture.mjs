@@ -40,6 +40,7 @@ try {
     if (path === '/api/fine-print.svg') return route.fulfill({ contentType: 'image/svg+xml', body: finePrintSvg })
     const json = path === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
       : path === '/api/albums' ? { albums: [album], hasMore: false }
+      : path.endsWith('/editions') ? { base: '', split: false, groups: [] }
       : path === '/api/albums/1' ? {
         ...album, original: album, canEdit: true, notes: '', obiText: '', photos: [], extras: [],
         assets: [{ kind: 'booklet_back', url: '/api/back.svg' }], booklet, discs: [{ no: 1, tracks: [] }],

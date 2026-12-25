@@ -51,6 +51,7 @@ const open = async () => {
   }
   const json = path === '/api/auth/me' ? { username: 'test', isAdmin: true, canEdit: true, connected: true }
     : path === '/api/albums' ? { albums: [...details.values()], hasMore: false }
+    : path.endsWith('/editions') ? { base: '', split: false, groups: [] }
     : path.startsWith('/api/albums/') ? details.get(decodeURIComponent(path.split('/')[3])) ?? {}
     : {}
   return route.fulfill({ json })
