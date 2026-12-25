@@ -57,11 +57,12 @@
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  width: min(1180px, calc(100vw - 28px));
+  width: min(var(--dock-w), calc(100vw - 28px));
 }
 .dock {
   display: grid;
-  grid-template-columns: minmax(150px, 240px) 1fr auto;
+  /* the transport stays in the middle unless the tools need the room */
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 520px) minmax(max-content, 1fr);
   align-items: center;
   gap: 18px;
   padding: 10px 14px;
@@ -111,22 +112,26 @@
 }
 .dock-center {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
 }
 .dock-btns {
   display: flex;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 8px;
+}
+.dock .ib:disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 .ib.play {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: #fff;
   color: #000;
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .ib.play:hover {
   background: #fff;
@@ -134,7 +139,6 @@
   transform: scale(1.06);
 }
 .tl {
-  flex: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -153,7 +157,7 @@
 .tl-bar {
   position: relative;
   flex: 1;
-  height: 26px;
+  height: 24px;
   cursor: pointer;
   touch-action: none;
 }
@@ -171,15 +175,16 @@
     height 0.2s,
     margin 0.2s;
 }
-.tl-bar:hover .tl-track {
+.tl-bar:is(:hover, .drag, :focus-visible) .tl-track {
   height: 8px;
   margin-top: -4px;
 }
 .tl-fill {
   position: absolute;
   inset: 0;
+  transform: scaleX(var(--prog, 0));
   transform-origin: left;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff), #fff);
+  background: #fff;
 }
 .tl-mark {
   position: absolute;
@@ -190,6 +195,12 @@
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.55);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+/* where the lines start, for aiming a seek */
+.tl-bar:is(:hover, .drag) .tl-mark {
+  opacity: 1;
 }
 .tl-knob {
   position: absolute;
@@ -204,12 +215,12 @@
   transform: scale(0);
   transition: transform 0.2s var(--spring);
 }
-.tl-bar:hover .tl-knob {
+.tl-bar:is(:hover, .drag, :focus-visible) .tl-knob {
   transform: scale(1);
 }
 .tl-tip {
   position: absolute;
-  bottom: 30px;
+  bottom: 82px; /* above the bar, clear of the buttons */
   transform: translateX(-50%);
   background: rgba(10, 10, 14, 0.9);
   border: 1px solid var(--glass-b);
@@ -231,36 +242,100 @@
 .dock-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 2px;
 }
-.offset {
+.offset,
+.vol {
+  position: relative;
   display: flex;
   align-items: center;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 0.74rem;
-  font-variant-numeric: tabular-nums;
-  margin-right: 4px;
 }
-.offset button {
-  width: 24px;
-  height: 30px;
+.offset-now {
+  padding: 0 7px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dock-pop,
+.vol-slider {
+  border-radius: 14px;
+  background: rgba(22, 22, 28, 0.96);
+  border: 1px solid var(--glass-b);
+}
+.dock-pop {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  /* the button's right edge stays put when the offset replaces its icon */
+  right: -99px;
+  width: 236px;
+  padding: 10px 12px;
+}
+.dock-pop small {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.74rem;
+  line-height: 1.45;
   opacity: 0.7;
 }
-.offset button:hover {
-  opacity: 1;
+.offset-row {
+  display: flex;
+  align-items: center;
 }
-.offset span {
-  min-width: 48px;
+.offset-row output {
+  flex: 1;
   text-align: center;
-  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.vol {
+.vol-slider {
   display: flex;
   align-items: center;
 }
 .vol input {
-  width: 70px;
+  width: 84px;
+}
+@media (min-width: 1500px) {
+  .vol-slider {
+    background: none;
+    border: 0;
+    margin: 0 10px 0 2px;
+  }
+}
+/* no room beside the icon: the slider opens above it */
+@media (max-width: 1499px) {
+  .vol-slider {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    height: 40px;
+    padding: 0 14px;
+    transform: translateX(-50%);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s, visibility 0.15s;
+  }
+  .vol input {
+    width: 120px;
+  }
+  .vol:is(:hover, :has(:focus-visible)) .vol-slider {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+/* the bar has no room for the name; its tooltip and panel tell the style */
+.dock-wrap:not(.deck-tools) .style-btn {
+  padding: 0;
+  justify-content: center;
+}
+.dock-wrap:not(.deck-tools) .style-btn .lbl {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .dock-wrap:not(.deck-tools) .dt-meta {
+    display: none;
+  }
 }
 .style-btn {
   display: flex;
@@ -1307,8 +1382,6 @@
   .dock-right {
     grid-area: right;
   }
-  .vol,
-  .offset,
   .style-btn .lbl {
     display: none;
   }
@@ -1371,8 +1444,14 @@
 .app.light-ui .tl-fill {
   background: #1d1b19;
 }
-.app.light-ui .offset {
-  background: rgba(0, 0, 0, 0.05);
+.app.light-ui :is(.dock-pop, .vol-slider) {
+  background: rgba(250, 247, 240, 0.97);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+@media (min-width: 1500px) {
+  .app.light-ui .vol-slider {
+    background: none;
+  }
 }
 .app.light-ui input[type='range'] {
   background: linear-gradient(90deg, #1d1b19 calc(var(--v, 0.5) * 100%), rgba(0, 0, 0, 0.15) calc(var(--v, 0.5) * 100%));

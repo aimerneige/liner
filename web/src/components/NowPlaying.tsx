@@ -213,11 +213,13 @@ export function NowPlaying() {
     const wake = () => {
       setIdle(false)
       clearTimeout(idleTimer.current)
+      // the dock stays longer while the mouse rests on it
+      const delay = document.querySelector('.np .dock:hover') ? 8000 : 2800
       idleTimer.current = window.setTimeout(() => {
         // a dropdown open on the dock keeps it there
-        if (document.querySelector('.np .ui-select.open')) wake()
+        if (document.querySelector('.np :is(.ui-select.open, .dock-pop)')) wake()
         else setIdle(true)
-      }, 2800)
+      }, delay)
     }
     wake()
     window.addEventListener('pointermove', wake)
@@ -270,7 +272,7 @@ export function NowPlaying() {
         st.set({ panel: st.panel === 'lyrics' ? null : 'lyrics' })
       else if (k === 'p' || k === 'P') st.set({ panel: st.panel === 'queue' ? null : 'queue' })
       else if (k === 'h' || k === '?') st.set({ panel: st.panel === 'help' ? null : 'help' })
-      else if (k === 'm' || k === 'M') P.setVolume(P.volume > 0 ? 0 : 0.9)
+      else if (k === 'm' || k === 'M') P.toggleMute()
       else if (k === 'y' || k === 'Y') {
         const tap = tapSync(lines, engine.time)
         const songId = st.currentKey

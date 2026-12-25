@@ -214,18 +214,12 @@ export function Volume() {
   const t = useT()
   const volume = usePlayer((s) => s.volume)
   const setVolume = usePlayer((s) => s.setVolume)
-  const last = useRef(1)
   const Icon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   return (
     <div className="volume">
       <button
         className="icon-btn sm"
-        onClick={() => {
-          if (volume > 0) {
-            last.current = volume
-            setVolume(0)
-          } else setVolume(last.current || 1)
-        }}
+        onClick={usePlayer.getState().toggleMute}
         aria-label={t('player.bar.mute')}
       >
         <Icon size={17} />

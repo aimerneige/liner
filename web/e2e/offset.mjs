@@ -98,7 +98,7 @@ await step('next song', async () => {
     }
     return route.fulfill({ json: { found: true, stored: true, source: 'manual', format: 'lrc', content: `[00:01.00]words of ${id}`, offsetMs: 0, instrumental: false } })
   })
-  const skip = () => page.evaluate(() => document.querySelector('.dock-btns button:last-child').click())
+  const skip = () => page.evaluate(() => document.querySelector('.dock-btns .next').click())
   const text = page.locator('.lp-edit textarea').first()
   const shown = async () => (await text.inputValue()).split('words of ')[1]
 

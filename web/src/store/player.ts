@@ -66,6 +66,8 @@ interface PlayerState {
   toggle: () => void
   seek: (t: number) => void
   setVolume: (v: number) => void
+  /** mutes, or goes back to the volume before muting */
+  toggleMute: () => void
   toggleShuffle: () => void
   cycleRepeat: () => void
   clear: () => void
@@ -126,6 +128,9 @@ function albumSongs(id: string) {
   })
   return songs
 }
+
+/** the volume before muting */
+let unmuted = 1
 
 export const usePlayer = create<PlayerState>((set, get) => {
   const init = persisted()
@@ -359,6 +364,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
       v = Math.max(0, Math.min(1, v))
       engine.setVolume(v)
       set({ volume: v })
+    },
+    toggleMute() {
+      const { volume, setVolume } = get()
+      if (volume > 0) unmuted = volume
+      setVolume(volume > 0 ? 0 : unmuted)
     },
     toggleShuffle() {
       const { queue, index, unshuffled } = get()
