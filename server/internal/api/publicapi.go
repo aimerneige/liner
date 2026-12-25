@@ -16,12 +16,23 @@ func (s *Server) publicAPI(v1 *gin.RouterGroup) {
 	lib := v1.Group("", s.requireToken(scopeLibrary))
 	lib.GET("/albums", s.v1Albums)
 	lib.GET("/albums/:id", s.v1Album)
-	lib.GET("/albums/:id/cover", s.v1Cover)
 	lib.GET("/artists", s.v1Artists)
 	lib.GET("/artists/:id", s.v1Artist)
 	lib.GET("/songs/:id", s.v1Song)
 	lib.GET("/songs/:id/lyrics", s.v1Lyrics)
 	lib.GET("/search", s.v1Search)
+	// a display of what plays needs the cover too
+	v1.GET("/albums/:id/cover", s.requireToken(scopeLibrary, scopePlayback), s.v1Cover)
+
+	play := v1.Group("", s.requireToken(scopePlayback))
+	play.GET("/devices", s.v1Devices)
+	play.GET("/now-playing", s.v1NowPlaying)
+	play.GET("/events", s.v1Events)
+
+	ctl := v1.Group("/player", s.requireToken(scopeControl))
+	for _, command := range []string{"play", "pause", "toggle", "next", "previous", "seek", "volume"} {
+		ctl.POST("/"+command, s.v1Command(command))
+	}
 }
 
 type v1AlbumView struct {
@@ -143,12 +154,17 @@ func (s *Server) v1Album(c *gin.Context) {
 }
 
 // v1Cover is the album's cover as Liner shows it: the uploaded one, else
-// Navidrome's.
+// Navidrome's. ?format=jpeg makes it a JPEG.
 func (s *Server) v1Cover(c *gin.Context) {
 	id := c.Param("id")
 	var up []uint
 	if err := s.db.Model(&store.Asset{}).Where("album_id = ? AND kind = ?", id, store.KindCover).Limit(1).Pluck("id", &up).Error; err != nil {
 		fail(c, err)
+		return
+	}
+	asJPEG := c.Query("format") == "jpeg"
+	if len(up) > 0 && asJPEG {
+		s.sendJPEGCover(c, up[0], "")
 		return
 	}
 	if len(up) > 0 {
@@ -163,6 +179,10 @@ func (s *Server) v1Cover(c *gin.Context) {
 	}
 	if a.CoverArt == "" {
 		c.AbortWithStatusJSON(404, gin.H{"error": "not found", "code": "notFound"})
+		return
+	}
+	if asJPEG {
+		s.sendJPEGCover(c, 0, a.CoverArt)
 		return
 	}
 	s.sendCover(c, a.CoverArt)

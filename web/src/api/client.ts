@@ -70,10 +70,14 @@ export interface WebFontStatus {
   job: WebFontJob | null
 }
 
+/** what a token may do: read the library, see what plays, control it */
+export type TokenScope = 'library' | 'playback' | 'control'
+
 /** lets a program or device use the public API; the token itself is only told once */
 export interface ApiToken {
   id: string
   name: string
+  scopes: TokenScope[]
   createdAt: string
   /** a few minutes exact; missing until it is used */
   lastUsedAt?: string
@@ -1135,7 +1139,7 @@ export const api = {
   endOtherSessions: () => request<void>('DELETE', '/auth/me/sessions'),
   /** the newest first */
   tokens: () => request<{ tokens: ApiToken[] }>('GET', '/auth/me/tokens').then((r) => r.tokens),
-  createToken: (name: string) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name }),
+  createToken: (name: string, scopes: TokenScope[]) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name, scopes }),
   deleteToken: (id: string) => request<void>('DELETE', '/auth/me/tokens/' + encodeURIComponent(id)),
   /** whether the first administrator has yet to be created */
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),

@@ -39,10 +39,10 @@ export default defineConfig({
   // the desktop client's lyrics window is a page of its own
   build: { rollupOptions: { input: ['index.html', 'desktop-lyrics.html'] } },
   server: {
-    proxy: { '/api': { target: API, changeOrigin: false } },
+    proxy: { '/api': { target: API, changeOrigin: false, ws: true } },
   },
   preview: {
-    proxy: { '/api': { target: API, changeOrigin: false } },
+    proxy: { '/api': { target: API, changeOrigin: false, ws: true } },
   },
   test: {
     environment: 'jsdom',

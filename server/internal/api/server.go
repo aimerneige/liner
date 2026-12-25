@@ -46,8 +46,10 @@ type Server struct {
 	fonts    *fonts.Dir
 	webFonts *webfonts.Store
 	sessions *sessionCache
-	users    *userCache
-	limiter  *failLimiter
+	// devices are the open pages, see devices.go
+	devices *deviceHub
+	users   *userCache
+	limiter *failLimiter
 	// hashing limits how many passwords are checked at once.
 	hashing chan struct{}
 
@@ -103,6 +105,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		fonts:      fonts.NewDir(cfg.FontDir),
 		webFonts:   webfonts.New(filepath.Join(cfg.DataDir, "webfonts"), cfg.FontMirror),
 		sessions:   newSessionCache(),
+		devices:    newDeviceHub(),
 		users:      newUserCache(),
 		limiter:    newFailLimiter(10, 100),
 		hashing:    make(chan struct{}, runtime.GOMAXPROCS(0)),
@@ -150,6 +153,7 @@ func (s *Server) Router() *gin.Engine {
 		a.GET("/auth/me/tokens", s.listTokens)
 		a.POST("/auth/me/tokens", s.createToken)
 		a.DELETE("/auth/me/tokens/:id", s.deleteToken)
+		a.GET("/devices/connect", s.connectDevice)
 		s.publicAPI(api.Group("/v1"))
 	}
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
@@ -362,9 +366,9 @@ func requestLogger() gin.HandlerFunc {
 	return gin.LoggerWithConfig(gin.LoggerConfig{
 		SkipPaths: []string{"/api/health"},
 		Skip: func(c *gin.Context) bool {
-			// Media requests are numerous; only log failures.
+			// Media requests are numerous, as are those of devices; only log failures.
 			p := c.Request.URL.Path
-			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/") || strings.HasPrefix(p, "/api/webfonts")) && c.Writer.Status() < 400
+			return (strings.HasPrefix(p, "/api/cover/") || strings.HasPrefix(p, "/api/stream/") || strings.HasPrefix(p, "/api/assets/") || strings.HasPrefix(p, "/api/fonts/") || strings.HasPrefix(p, "/api/webfonts") || strings.HasPrefix(p, "/api/v1/")) && c.Writer.Status() < 400
 		},
 	})
 }

@@ -195,6 +195,17 @@ ul.set-note {
   flex: none;
   width: 130px;
 }
+.set-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 13px;
+}
+.set-scopes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .set-token {
   font-family: ui-monospace, monospace;
 }

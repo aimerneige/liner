@@ -286,6 +286,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cd` | CD 机按键、出仓、功放、频谱、VFD 点阵歌词屏和手机布局 |
 | `alac` | 在 Chromium 和 Firefox 中播放与拖动进度；针对 ALAC / AAC 曲库编写，测试音乐库只有 WAV |
 | `cabinet-fixture` · `sideways-fixture` · `booklet-fixture` | 唱片柜、横印正面与歌词本翻阅的细节，接口全部模拟 |
+| `remote` | 公开 API 的播放部分：两个页面同时播放、指定设备控制、刷新后保留设备、浏览器禁止自动播放 |
 | `import` | 导入音乐：选择文件和 zip（含旧编码文件名）、检查与放弃、两种存放方式、跳过已有文件、手机布局 |
 | `folder-pictures` | 从只读的音乐文件夹选择扫描图：分组列出、全选、复制为原图、已添加的不能重复选、手机布局 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
@@ -453,7 +454,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST | `/api/auth/login` · `/api/auth/logout` | 公开 | 登录 / 退出 |
 | GET / DELETE | `/api/auth/me/sessions` | | 自己的登录设备 / 退出其他所有设备 |
 | DELETE | `/api/auth/me/sessions/:id` | | 退出自己的一个设备 |
-| GET / POST / DELETE | `/api/auth/me/tokens` · `/api/auth/me/tokens/:id` | | 自己的 API 令牌；POST（`{"name"}`）创建并返回 `token`，只此一次 |
+| GET / POST / DELETE | `/api/auth/me/tokens` · `/api/auth/me/tokens/:id` | | 自己的 API 令牌；POST（`{"name", "scopes"}`）创建并返回 `token`，只此一次 |
+| GET | `/api/devices/connect` | | 页面的 WebSocket 连接：报告播放状态、接收命令，见「公开 API」 |
 | GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
@@ -527,20 +529,57 @@ curl -H 'Authorization: Bearer liner_…' 'http://localhost:8080/api/v1/albums?t
 ```
 
 - 令牌属于创建它的用户，只显示一次；数据库只保存哈希。删除后立即失效，每人最多 50 个。
-- 令牌目前只能读取曲库，不能修改内容，也不能访问 `/api/v1` 以外的接口；反过来，登录会话不能用于 `/api/v1`。
+- 创建时选择权限（`scopes`）：`library` 读取曲库，`playback` 查看正在播放，`control` 控制播放（包含 `playback`）。权限不足时返回 403（`tokenScope`）。
+- 令牌不能修改内容，也不能访问 `/api/v1` 以外的接口；反过来，登录会话不能用于 `/api/v1`。
 - 自己修改密码不影响令牌；管理员重设密码、`reset-admin` 和删除用户会一并删除该用户的令牌。
 - 令牌无效时返回 401（`invalidToken`）。错误的格式为 `{"error", "code"}`，按 `code` 判断。
 
-| 路径（均为 GET） | 说明 |
+`library` 权限，均为 GET：
+
+| 路径 | 说明 |
 | --- | --- |
 | `/api/v1/albums?type=&order=&size=&offset=` | 专辑列表 `{albums, hasMore}`，参数与 `/api/albums` 相同，`size` 最多 500 |
 | `/api/v1/albums/:id` | 专辑及其曲目（`discs[].songs`） |
-| `/api/v1/albums/:id/cover?size=` | 专辑封面，优先使用在 Liner 上传的；`size` 为长边像素。格式不固定，以 `Content-Type` 为准 |
+| `/api/v1/albums/:id/cover?size=` | 专辑封面，优先使用在 Liner 上传的；`size` 为长边像素。格式不固定，以 `Content-Type` 为准；加 `format=jpeg` 固定返回基线 JPEG（长边不超过 `size`，默认 512，最大 2048），适合小型硬件。`playback` 权限也可以读取 |
 | `/api/v1/artists` · `/api/v1/artists/:id` | 艺术家；单个艺术家带 `albums` |
 | `/api/v1/songs/:id` · `/api/v1/songs/:id/lyrics` | 歌曲；歌词原文（`format` 为 `lrc` 等带时间轴的格式或 `text`）、罗马音和译文 |
 | `/api/v1/search?q=` | 搜索 `{artists, albums, songs}`，各最多 20 条 |
 
 时长以秒为单位；`coverUrl` 是相对地址，读取时同样需要令牌。
+
+`playback` 与 `control` 权限：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/devices` | 自己账号下打开着的 Liner 页面，每个页面是一个设备 |
+| GET | `/api/v1/now-playing` | 一个设备的状态：`song`、`playing`、`position`、`duration`、`volume`、`repeat`、`shuffle`，以及正在唱的一行 `lyric`（`text`、`translation`、`romaji`，没有时为 `null`） |
+| GET | `/api/v1/events` | 同样的内容，以 Server-Sent Events 推送（`event: player`）：连接时发一次，之后在切歌、暂停、跳转、换行时发送；没有设备时为 `null`。两次之间可按 `position` 自行计时 |
+| POST | `/api/v1/player/play` | 继续播放；带 `{"albumId"}` 播放一张专辑，带 `{"songId"}` 从这首歌开始播放它所在的专辑 |
+| POST | `/api/v1/player/pause` · `toggle` · `next` · `previous` | 暂停、播放 / 暂停、下一首、上一首（播放超过 3 秒时回到开头） |
+| POST | `/api/v1/player/seek` · `volume` | `{"position": 秒}`；`{"volume": 0 到 1}` |
+
+```bash
+curl -X POST -H 'Authorization: Bearer liner_…' http://localhost:8080/api/v1/player/toggle
+```
+
+- 除 `/devices` 外都可以用 `?device=<id>` 指定设备；不指定时是最近开始播放的那个，都没有播放时是最近停下的。多个设备可以同时播放。
+- 设备的 `id` 在标签页关闭前不变，刷新也保留；页面关闭后设备随即消失。没有设备时返回 404（`noDevice`）。
+- 命令在页面执行后才返回设备的新状态。页面没有回应时返回 504（`deviceTimeout`）；没有可播放的内容时返回 409（`nothingToPlay`）。
+- 浏览器可能不允许没有点击过的页面出声，这时返回 409（`autoplayBlocked`）：在那个页面上点一下再试。
+
+播放发生在浏览器里，页面通过 WebSocket（`/api/devices/connect`）报告状态和接收命令。使用反向代理时需要转发 WebSocket，否则看不到设备，其他功能不受影响。Caddy 默认就会转发；nginx 需要：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+}
+# 放在 http 块中
+map $http_upgrade $connection_upgrade { default upgrade; '' ''; }
+```
 
 ## 目录
 

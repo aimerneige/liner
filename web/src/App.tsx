@@ -20,6 +20,7 @@ import { startClientLink } from './lib/clientLink'
 import { isDesktop } from './lib/desktop'
 import { confirmLeave } from './lib/leaveGuard'
 import { startHistory } from './lib/history'
+import { startRemote } from './lib/remote'
 import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
 import ChooseFolderPage from './pages/ChooseFolderPage'
@@ -139,6 +140,8 @@ function Shell() {
 
   // the listening history is sent while logged in
   useEffect(() => startHistory(), [])
+  // others can see and control what plays here
+  useEffect(() => (isDesktop ? undefined : startRemote()), [])
   const go = useRef(navigate)
   useEffect(() => void (go.current = navigate))
   useEffect(() => startClientLink(() => go.current('/settings')), [])

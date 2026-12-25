@@ -136,6 +136,12 @@ func querySize(c *gin.Context) int {
 	if err != nil || want <= 0 {
 		return 0
 	}
+	return assetSize(want)
+}
+
+// assetSize is the smallest size copies come in that is no less than want, 0
+// for the full size.
+func assetSize(want int) int {
 	for _, n := range assetSizes {
 		if n >= want {
 			return n

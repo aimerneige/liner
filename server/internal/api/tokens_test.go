@@ -1,6 +1,7 @@
 package api
 
 import (
+	"image"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -22,9 +23,12 @@ func withToken(h http.Handler, token, method, path string) *httptest.ResponseRec
 	return w
 }
 
-func newToken(b *browser, name string) (token, id string) {
+func newToken(b *browser, name string, scopes ...string) (token, id string) {
 	b.t.Helper()
-	m := b.want(201, "POST", "/api/auth/me/tokens", gin.H{"name": name})
+	if scopes == nil {
+		scopes = []string{scopeLibrary}
+	}
+	m := b.want(201, "POST", "/api/auth/me/tokens", gin.H{"name": name, "scopes": scopes})
 	return m["token"].(string), m["info"].(map[string]any)["id"].(string)
 }
 
@@ -43,8 +47,10 @@ func TestTokens(t *testing.T) {
 	root.want(201, "POST", "/api/users", gin.H{"username": "Bob", "password": "bob-pass", "role": "readonly"})
 	bob := login(t, h, "bob", "bob-pass")
 	for _, name := range []string{"", "  ", strings.Repeat("x", 61), "a\nb"} {
-		bob.want(400, "POST", "/api/auth/me/tokens", gin.H{"name": name})
+		bob.want(400, "POST", "/api/auth/me/tokens", gin.H{"name": name, "scopes": []string{"library"}})
 	}
+	bob.want(400, "POST", "/api/auth/me/tokens", gin.H{"name": "x"})
+	bob.want(400, "POST", "/api/auth/me/tokens", gin.H{"name": "x", "scopes": []string{"library", "admin"}})
 	token, id := newToken(bob, " Display ")
 	mine, _ := newToken(root, "mine")
 
@@ -93,7 +99,7 @@ func TestTokens(t *testing.T) {
 	for range maxTokens - 1 {
 		newToken(root, "more")
 	}
-	root.want(409, "POST", "/api/auth/me/tokens", gin.H{"name": "one too many"})
+	root.want(409, "POST", "/api/auth/me/tokens", gin.H{"name": "one too many", "scopes": []string{"library"}})
 }
 
 func TestDesktopHasNoPublicAPI(t *testing.T) {
@@ -138,5 +144,10 @@ func TestPublicLibrary(t *testing.T) {
 	w := withToken(h, token, "GET", "/api/v1/albums/al/cover?size=128")
 	if w.Code != 200 || w.Body.String() == "cover" || w.Header().Get("Cache-Control") != "private, no-cache" {
 		t.Errorf("cover: %d %v", w.Code, w.Header())
+	}
+	w = withToken(h, token, "GET", "/api/v1/albums/al/cover?format=jpeg&size=4")
+	cfg, format, err := image.DecodeConfig(w.Body)
+	if w.Code != 200 || err != nil || format != "jpeg" || cfg.Width != 4 || w.Header().Get("Content-Type") != "image/jpeg" {
+		t.Errorf("JPEG cover: %d %v %v %s %v", w.Code, w.Header(), cfg, format, err)
 	}
 }

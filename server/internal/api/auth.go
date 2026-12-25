@@ -301,6 +301,9 @@ type sessionCache struct {
 	// gen counts removals: a session read from the database before one must
 	// not be cached after it.
 	gen uint64
+	// ended fires when sessions or API tokens may have ended, for the
+	// connections that stay open.
+	ended signal
 }
 
 type cachedSession struct {
@@ -329,6 +332,7 @@ func (sc *sessionCache) clear() {
 	defer sc.mu.Unlock()
 	sc.m = map[string]cachedSession{}
 	sc.gen++
+	sc.ended.fire()
 }
 
 func (sc *sessionCache) put(s *store.Session, gen uint64) {
@@ -348,6 +352,7 @@ func (sc *sessionCache) drop(id string) {
 	defer sc.mu.Unlock()
 	delete(sc.m, id)
 	sc.gen++
+	sc.ended.fire()
 }
 
 const failWindow = 15 * time.Minute

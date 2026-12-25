@@ -24,8 +24,32 @@ const (
 	maxTokenName = 60
 )
 
-// scopeLibrary lets a token read albums, artists, songs, lyrics and covers.
-const scopeLibrary = "library"
+// What a token may do.
+const (
+	// scopeLibrary: read albums, artists, songs, lyrics and covers
+	scopeLibrary = "library"
+	// scopePlayback: see what the user's open pages play
+	scopePlayback = "playback"
+	// scopeControl: tell those pages what to play; comes with scopePlayback
+	scopeControl = "control"
+)
+
+// tokenScopes puts the scopes asked for in order; false when one is unknown or
+// there is none.
+func tokenScopes(asked []string) ([]string, bool) {
+	var out []string
+	for _, x := range asked {
+		if !slices.Contains([]string{scopeLibrary, scopePlayback, scopeControl}, x) {
+			return nil, false
+		}
+	}
+	for _, x := range []string{scopeLibrary, scopePlayback, scopeControl} {
+		if slices.Contains(asked, x) || x == scopePlayback && slices.Contains(asked, scopeControl) {
+			out = append(out, x)
+		}
+	}
+	return out, len(out) > 0
+}
 
 type tokenView struct {
 	ID         string     `json:"id"` // not the token itself
@@ -57,12 +81,18 @@ func (s *Server) listTokens(c *gin.Context) {
 func (s *Server) createToken(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
 	var body struct {
-		Name string `json:"name"`
+		Name   string   `json:"name"`
+		Scopes []string `json:"scopes"`
 	}
 	err := c.ShouldBindJSON(&body)
 	name := strings.TrimSpace(body.Name)
 	if err != nil || name == "" || utf8.RuneCountInString(name) > maxTokenName || !utf8.ValidString(name) || strings.ContainsFunc(name, unicode.IsControl) {
 		bad(c, "a name of 1 to 60 characters is required")
+		return
+	}
+	scopes, ok := tokenScopes(body.Scopes)
+	if !ok {
+		bad(c, "scopes must name at least one of library, playback and control")
 		return
 	}
 	// not while the account is deleted or its password is reset
@@ -87,7 +117,7 @@ func (s *Server) createToken(c *gin.Context) {
 		return
 	}
 	token := tokenPrefix + randomID()
-	row := store.APIToken{ID: store.SessionID(token), Username: key, Name: name, Scopes: scopeLibrary}
+	row := store.APIToken{ID: store.SessionID(token), Username: key, Name: name, Scopes: strings.Join(scopes, " ")}
 	if err := s.db.Create(&row).Error; err != nil {
 		fail(c, err)
 		return
@@ -102,14 +132,21 @@ func (s *Server) deleteToken(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	s.sessions.ended.fire() // event streams opened with it end
 	c.Status(http.StatusNoContent)
 }
 
-// requireToken admits requests with an API token that has the scope. Neither
+func (s *Server) tokenLives(id string) bool {
+	var n int64
+	err := s.db.Model(&store.APIToken{}).Where("id = ?", id).Count(&n).Error
+	return err != nil || n > 0
+}
+
+// requireToken admits requests with an API token that has one of the scopes. Neither
 // a cookie nor a session's token will do, and an API token is no session: it
 // opens nothing outside the public API. Tokens are read from the database each
 // time, so a deleted one stops working at once.
-func (s *Server) requireToken(scope string) gin.HandlerFunc {
+func (s *Server) requireToken(scopes ...string) gin.HandlerFunc {
 	refuse := func(c *gin.Context) {
 		c.Header("WWW-Authenticate", `Bearer realm="Liner"`)
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "a valid API token is required", "code": "invalidToken"})
@@ -139,8 +176,9 @@ func (s *Server) requireToken(scope string) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
-		if !slices.Contains(strings.Fields(row.Scopes), scope) {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "this API token lacks the scope " + scope, "code": "tokenScope"})
+		has := strings.Fields(row.Scopes)
+		if !slices.ContainsFunc(scopes, func(x string) bool { return slices.Contains(has, x) }) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "this API token lacks the scope " + strings.Join(scopes, " or "), "code": "tokenScope"})
 			return
 		}
 		if now := time.Now().UTC(); row.LastUsedAt == nil || now.Sub(*row.LastUsedAt) > sessionSeenEvery {

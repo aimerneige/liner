@@ -3,6 +3,7 @@ module liner
 go 1.26.0
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/deepteams/webp v1.2.9
 	github.com/gin-gonic/gin v1.12.0
 	github.com/glebarez/sqlite v1.11.0

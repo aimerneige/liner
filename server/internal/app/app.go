@@ -41,6 +41,7 @@ func Serve(ctx context.Context, s *api.Server, ln net.Listener) error {
 		ReadHeaderTimeout: 15 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
+	srv.RegisterOnShutdown(s.CloseConnections)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
 	select {
