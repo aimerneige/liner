@@ -1,6 +1,6 @@
-# Liner 技术参考（归档）
+# Liner 技术参考
 
-> 这是 2026-12-17 之前的项目 README，按当时的实现写成，之后不再逐项更新。产品介绍见 [README](../README.md)；接口、配置和测试以代码为准。
+> 部署、配置、接口和开发细节，由早期的项目 README 整理而来，个别说明可能落后于实现，以代码为准。产品介绍见 [README](../README.zh-CN.md)，功能说明见[功能详解](features.md)。
 
 自部署的流媒体音乐平台：音乐库来自 **Navidrome**（Subsonic API），Liner 自己保存唱片的「实体感」数据——封面 / 背面 / 侧脊 / 碟面 / OBI 图片、歌词本（liner notes）、歌词（含翻译、罗马音、时间偏移）以及元数据覆盖，以及自己的用户与设置。
 
@@ -58,6 +58,26 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 ```
 
 表结构由 GORM 自动迁移。SQLite 使用纯 Go 驱动（无需 CGO），开启 WAL。
+
+### 让 Liner 访问音乐文件夹
+
+标签编辑、导入音乐、写回，以及选用音乐文件夹里的扫描图，都需要 Liner 能访问音乐文件夹。桌面版选好文件夹就能用，不需要这一步。
+
+想用标签编辑器时，把音乐文件夹也以可写方式交给 Liner（Navidrome 仍然只读），并让 `PUID` / `PGID` 与音乐文件的所有者一致（rootless Docker 下用 `0`）：
+
+```yaml
+  liner:
+    environment:
+      LINER_MUSIC_DIR: /music
+    volumes:
+      - ./music:/music
+```
+
+只想在「纸品管理」里选用音乐文件夹中的扫描图时，同样设置 `LINER_MUSIC_DIR`，但可以只读挂载（`./music:/music:ro`），这时标签编辑器无法写入。
+
+标签编辑器从「设置 → 音乐文件」进入；管理员在专辑的编辑页「音乐文件」点「打开标签编辑器」，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。Liner 靠 Navidrome 报告的文件路径找到专辑的文件，所以要让 Navidrome 为 Liner 的播放器打开「报告真实路径」（Report Real Path）。在「设置 → 服务器」保存连接时 Liner 会自动打开；用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 连接时在启动时打开。旧版本保存的连接没有打开这一项：重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面手动打开。「设置 → 音乐文件」会显示路径能否对应上。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
+
+原因与排查见[报告真实路径](#报告真实路径)。
 
 ### 图片与备份
 
@@ -638,6 +658,6 @@ web/src
   pages/               专辑、唱片柜、艺术家、搜索、登录、设置
 web/e2e/               端到端测试（Playwright）
 desktop/               桌面版：Electron 外壳、打包配置、冒烟测试
-docs/                  术语规范
+docs/                  功能详解、技术参考、术语规范
 scripts/               端到端测试、数据库冒烟测试、压力测试、测试音乐库生成
 ```

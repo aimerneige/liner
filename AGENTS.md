@@ -91,6 +91,11 @@
 - **服务端错误**：面向用户展示的固定后端错误必须返回稳定的错误 `code`，由前端通过 `common.errors.<code>` 翻译，不要把未编码的硬编码文本直接暴露给用户。
 - **歌词翻译语言列表**：AI 翻译目标、新增翻译、批量翻译及显示偏好中的语言选择器，必须严格复用 UI locale 列表（`web/src/lyrics/langs.ts` 中的 `TRANSLATION_LANGS`），不单独硬编码额外语言列表。
 
+## 项目文档
+
+- README 有三种语言：`README.md`（英文，默认）、`README.zh-CN.md`、`README.ja.md`，内容和结构一致，修改时三份同步。
+- README 只写产品介绍、功能概览和安装步骤，保持简短。功能细节写入 `docs/features.md`，部署、配置、API 和开发写入 `docs/technical-reference.md`（均为中文）。
+
 ## 维护本文件
 
 - 本文件是跨 Agent 共享的项目唯一规范入口，保持精炼、结构清晰、与当前代码事实一致。

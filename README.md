@@ -1,169 +1,77 @@
 # Liner
 
-**给数字音乐找回唱片的手感。**
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-Liner 有[桌面版](#桌面版windows--macos--linux)和[自部署的服务器版](#服务器版docker)。桌面版装好就能用；服务器版接上你的 [Navidrome](https://www.navidrome.org/) 音乐库，在浏览器和手机上听。它把每张专辑还原成一张可以拿在手里的 CD：从唱片柜里抽出来，打开珠宝盒，翻歌词本，把碟片放进机器——然后跟着逐字滚动的歌词一起听。
+**Bring back the feel of holding a record.**
 
-<p align="center">
-  <img src="docs/images/jewel-case.jpg" alt="打开的 3D 珠宝盒：左侧是歌词本封面，右侧是碟片，旁边是曲目与播放按钮" width="860">
-</p>
+Liner turns every album in your digital library into a CD you can handle: pull it off the shelf, open the jewel case, leaf through the booklet, put the disc in, and follow the lyrics word by word.
 
-## 为什么是 Liner
-
-流媒体让音乐触手可及，却也把唱片变成了一张小小的缩略图。封底的曲目表、侧脊上的字、OBI 腰封、夹在盒子里的歌词本，这些是很多人买 CD 的理由，却在数字音乐库里全都消失了。
-
-Liner 想把它们找回来：
-
-- **唱片是一个物件**，不是一张图。它有正面、背面、侧脊和碟面，可以打开、翻转、360° 查看。
-- **歌词是一场演出**，不是一段文本。它逐字高亮，带翻译和罗马音，有十二种舞台可选。
-- **音乐库还是你的**。音乐文件留在原处，Liner 只在旁边保存属于「唱片」的那一部分；只有管理员打开标签编辑器并确认写入时，才会改动文件里的标签。
-
-## 功能一览
-
-### 🗄 唱片柜与 3D 珠宝盒
-
-- 唱片按侧脊排在木质唱片柜里，侧脊颜色从封面自动取色。可以查找唱片、按流派筛选，管理员还能拖动侧脊整理摆放顺序。
-- 整理时开启「批量移动」，点选多张唱片或按住 Shift 连选，拖动其中一张就能按柜中原有顺序整组移动。也可以按住 Ctrl 或 ⌘ 点击侧脊直接进入多选。
-- 一套实体盒在曲库里是好几张专辑时，可以把它们装进一个套装盒：柜中是一个大盒子，掀开盒盖再从里面挑一张，每张仍是独立的专辑。盒面可以印上实体盒自己的图案。
-- 点一张唱片，封面飞入 3D 珠宝盒：倾斜、开盖，盒盖内侧是歌词本首页。点碟片开始播放，碟片带着惯性旋转。
-- 支持多碟专辑、OBI 腰封、纸质外壳（Digipak / 纸套）、横印封面，以及 360° 自由查看。
-- 歌词本可以按骑马钉小册子双页翻阅，也支持风琴折和折叠海报。
-- 写真本、卡片、抽选券这些附赠物料也收在一起：写真本能翻页，卡片能翻面。
-
-### 🖨 把你手里的实体唱片扫描进来
-
-- 整张扫描一次，拖动对齐线到纸边和折痕，就能切出歌词本、封底背卡、OBI 的每一个面；没上传的面会自动生成。
-- 扫描图已经在音乐文件夹里（比如 `Scans/`）？在「纸品管理」里直接勾选，不用下载再上传（需要设置 `LINER_MUSIC_DIR`，见「服务器版（Docker）」）。
-- 手边没有扫描仪？在 MusicBrainz 里找到这张专辑的发行版本，就能导入 Cover Art Archive 的封面、背卡、歌词本、碟面和 OBI 扫描图，专辑页还会显示品番、厂牌和词曲编人员。
-- 歌名可以存日文、罗马字、英文等多种语言，选一种作为主要语言，另一种用小字显示；也能从 VGMdb 或 MusicBrainz 查找。
-- 缺封面的专辑可以一键从 Deezer、iTunes 补全；艺术家照片可以上传或自动获取。
-- [申请并配置 Fanart.tv 免费个人密钥](docs/fanart.md)，保持 MusicBrainz 开启。关联发行版本后，在「专辑 → 编辑 → 发行版本」挑选透明碟面或封面，核对版本和目标碟号再导入。艺术家页也能挑选头像、Logo 和背景。密钥由服务器保存，同一实例的编辑者共用。
-- MusicBrainz 提供 Discogs 链接时，可在专辑制作信息中打开对应发行页。没有链接时可在编辑页按条码或品番前往 Discogs 搜索。
-- 图片默认只存在 Liner 里；只有管理员「写回音乐文件」时，才会把封面嵌入文件、把扫描图放进专辑文件夹（见下文「导出与写回」）。
+Use it as a [desktop app](#desktop-app) that works as soon as it is installed, or [host it yourself](#self-hosting-with-docker) on top of [Navidrome](https://www.navidrome.org/) and listen from any browser or phone.
 
 <p align="center">
-  <img src="docs/images/now-playing.jpg" alt="「流光」风格的正在播放：左侧封面，右侧逐字高亮的日文歌词，附罗马音和中文翻译" width="860">
+  <img src="docs/images/jewel-case.jpg" alt="An open 3D jewel case: the booklet on the left, the disc on the right, next to the track list and play button" width="860">
 </p>
 
-### 🎤 会演出的歌词
+## Why Liner
 
-- 逐字歌词、翻译、罗马音同屏显示，支持 LRC、增强 LRC、TTML、YRC、SRT、VTT。
-- **十二种视觉风格**：流光、经典 KTV、卡片、深空、银幕、巨蛋、Livehouse、月潮、黑胶、花间、棱镜、CD 机。巨蛋和 Livehouse 有 WebGL 3D 舞台和随节拍摆动的荧光棒。
-- 没有歌词的纯音乐会换成音乐可视化：绸光、星仪、花序、光海，或分段柱、环形、声谱图等频谱。
-- 字体可以自由选：22 款开源字体（中日韩字体在设置中一键下载到服务器）、服务器上的商业字体，或者你电脑上的本机字体。
-- 关联伴奏音轨后，可以在 KTV 风格里一键切换原唱和伴奏。
+Streaming put all music within reach, and shrank the record to a thumbnail. The track list on the back, the lettering on the spine, the OBI strip and the booklet are why many people buy CDs, and a digital library has none of them.
+
+- **A record is an object**, not a picture. It has a front, a back, a spine and a disc, and you can open it and turn it around.
+- **Lyrics are a performance**, not a block of text. They light up word by word, with translations and romanization.
+- **Your library stays yours.** Music files stay where they are. Liner changes them only when an administrator reviews an edit and confirms it.
+
+## Features
+
+- **CD cabinet and 3D cases**: spines on wooden shelves, multi-disc albums, box sets, OBI strips, Digipaks and slipcases, all viewable from any angle.
+- **Your own scans**: crop booklets, back inserts, discs and OBI strips from your scans, or import them from the Cover Art Archive. Parts without a scan are designed automatically.
+- **Lyrics on stage**: twelve visual styles, from Classic KTV to a 3D dome concert, plus visualizers for instrumentals.
+- **Turntable and CD player**: drag the stylus to seek, press the buttons on the machine, turn the volume knob.
+- **Lyrics tools**: search LRCLIB and NetEase Cloud Music, time lyrics by hand, and translate or romanize them with an AI model of your choice.
+- **Library care**: a spreadsheet-like tag editor with undo, garbled text repair, drag-and-drop import, and album export.
+- **Listening history**: what you really listened to, which albums you played from start to finish, and which are gathering dust.
+- **For the household**: separate administrator and read-only accounts, a proper phone layout, and 15 interface languages.
+- **Several devices** (self-hosted only): control or move playback between open Liner pages, or connect scripts and AI agents through the API and MCP.
+
+Each feature is described in full in the [feature guide](docs/features.md) (Chinese).
 
 <p align="center">
-  <img src="docs/images/cd-player.jpg" alt="「CD 机」风格：一组拟物 CD 机、功放和频谱仪，右侧是同步显示歌词的点阵屏" width="860">
+  <img src="docs/images/now-playing.jpg" alt="Now Playing in the Flow style: the cover on the left, Japanese lyrics lit word by word on the right, with romaji and a Chinese translation" width="860">
 </p>
-
-### 📀 黑胶唱机与 CD 机
-
-- **黑胶**：唱头随进度从外圈移向内圈，拖动唱头就能定位；停止时唱臂自动收回。
-- **CD 机**：机身按键播放、切歌、出仓，转动功放旋钮调音量；VU 表和频谱仪随音乐跳动，单色 VFD 点阵屏同步显示歌词（字体可选 [方舟像素](https://github.com/TakWolf/ark-pixel-font)、[缝合像素](https://github.com/TakWolf/fusion-pixel-font) 或 [GNU Unifont](https://unifoundry.com/unifont/index.html)，SIL OFL 1.1）。
-
-### 🌐 歌词的获取、编辑与翻译
-
-- 从 LRCLIB 和网易云在线搜索歌词（含人工翻译和罗马音），按歌名、歌手、专辑和时长打分；整张专辑可以一键自动匹配，也可以选一个来源，把已有的歌词重新匹配成它的。选用 LRCLIB 同步歌词时，Liner 会尝试将网易云同一录音的人工翻译和罗马音对齐到原有时间轴，保留逐字时间和来源署名。
-- 可以指定优先的歌词来源（例如网易云优先）。播放页显示歌词时，正在播放的歌没有歌词会自动查找并保存可靠的结果，可在设置中关闭。
-- 歌词可以先在舞台上预览再保存，也可以导入文件（自动识别 UTF-8 / GB18030 / Shift-JIS / Big5）、手动编辑、校准时间偏移。
-- 逐行对照编辑器：原词和各语言译文并排，改单元格即可，不用碰时间戳。
-- **AI 翻译**：接入 Google Gemini 官方 API 或任意兼容 OpenAI 的模型（内置 OpenAI、DeepSeek、Gemini 预设），可以保存多个模型并随时切换，整张专辑批量翻译时由所有模型同时分担；没有配置模型时，也可以复制提示词给任何 AI，再把回复粘贴回来。也能用 AI 为日文等歌词标注罗马音。
-
-### 📊 听歌档案
-
-每个人都有一份只属于自己的听歌档案：真正听了多久、听完了几次、哪些专辑被从头到尾完整听过，甚至打开过几次珠宝盒、翻了几页歌词本。还有一张「吃灰榜」，提醒你曲库里那些很久没放过的唱片。
-
 <p align="center">
-  <img src="docs/images/mobile-lyrics.jpg" alt="手机上的歌词页面：逐字高亮的歌词与底部播放控制" width="300">
+  <img src="docs/images/cd-player.jpg" alt="The CD Player style: a CD player, amplifier and spectrum analyzer, with lyrics on a dot-matrix display" width="860">
+</p>
+<p align="center">
+  <img src="docs/images/mobile-lyrics.jpg" alt="Lyrics on a phone, with playback controls at the bottom" width="300">
 </p>
 
-### 🖥️ 多设备播放
+## Desktop app
 
-- 同一账号打开的每个 Liner 页面都是一个播放设备。点播放条上的设备按钮，可以看到各个设备正在播放什么，控制它们播放、切歌和音量，或把音乐转到另一个设备，从同一位置继续。多个设备可以同时播放，也可以各自起名。
-- **API 与 MCP**：创建 API 令牌后，脚本、自制硬件和 Claude Code 等 AI 智能体也可以查找曲库、控制播放。用法见[技术参考](docs/technical-reference.md#公开-api)。
+The easiest choice if you listen on one computer. No account or server needed.
 
-以上功能目前只在网页版提供。
+1. Download the installer for your system from [Releases](https://github.com/aimerneige/liner/releases):
 
-### 🎤 艺术家
-
-- 艺术家页同时列出专辑艺术家和只在合辑等专辑中演唱单曲的艺术家；打开「仅专辑艺术家」就只看前者。
-- 同一位艺术家有几个名字（如 majiko、まじ娘、majiko (まじ娘)）时，管理员可以把它们合并，专辑、歌曲、照片和听歌统计都归到一起；随时可以更换主要名字或取消合并。音乐文件和唱片上的署名不变。
-- 联名（如 H△G × Mili）被当成一位艺术家时，管理员可以在艺术家页点「拆分艺术家」，逐行填写每一位，这个署名的专辑和歌曲就会归到每一位名下；之后可以在其中任何一位的页面点「联名」恢复。只想给某一张专辑增加艺术家，请修改音乐文件的标签。
-
-### 📱 手机上同样好用
-
-窄屏下有专门的底部导航：在唱片柜沿侧脊横滑挑唱片，上滑展开播放器，左右滑动封面切歌，点封面进入歌词。支持系统媒体控制和横竖屏切换。
-
-### 👥 一家人一起用
-
-- Liner 有自己的账号体系，分为管理员和只读用户。家人朋友可以一起听，但只有管理员能修改唱片资料。
-- Navidrome 的账号密码只保存在服务器上，浏览器永远看不到。
-- 界面支持 15 种语言：简体中文、繁體中文（台灣 / 香港）、日本語、한국어、English、Français、Deutsch、Español、Italiano、Português、Русский、Tiếng Việt、ภาษาไทย、Bahasa Indonesia。
-
-### 🏷 修正文件里的标签
-
-Navidrome 只读取音乐文件里的标签。标签错了（乱码、一张专辑被拆成几张、缺少专辑艺术家），就得改文件本身。管理员可以在「设置 → 音乐文件」打开标签编辑器：
-
-- **像表格一样直接输入**：每首歌的曲号、碟号、标题、艺术家、专辑、专辑艺术家、年份、流派都是现成的输入框，点哪改哪；文件名完整显示在上方。最上面一行批量填写全部或勾选的歌曲，还能重新编号、标记合辑；各首不一致时会列出现有写法，点一下就统一。其余标签在「其他标签」面板里。
-- **不用离开键盘**：Enter 和 ↑ ↓ 上下移动，Tab 到下一格，Ctrl+Enter 把当前值填到全部或勾选的歌曲，Ctrl+D 复制上一行，可以粘贴多行文字或表格，Ctrl+Z 撤销，Alt+↑ ↓ 换到相邻文件夹，Ctrl+S 检查修改、再按一次写入。
-- **问题一眼可见**：乱码、缺标题、专辑名写法不一致、缺专辑艺术家，会列在表格上方，点一下就去处理。
-- **修复乱码**：自动识别用 CP949、Shift_JIS、EUC-JP、GBK、Big5、Windows-1251 写入却被当成西文读取的标签，选一种编码，修复结果直接显示在表格里；写标签时就已丢失、显示为「?」的字也会指出来。
-- **从文件名提取**：用 `%track% - %title%_%artist%` 这样的模式从文件名和文件夹名读出标签，结果同样实时显示在表格里，满意再应用。
-- **补全没有标签的文件**：Navidrome 会把所有缺少专辑或艺术家标签的文件归进同一个「[Unknown Album]」/「[Unknown Artist]」。Liner 不把它们当成专辑或艺术家显示，而是在专辑页和标签编辑器首页按文件夹列出，一键打开对应文件夹；编辑没有标题的文件时，曲号和标题会从文件名（如 `01. 曲名`）自动填好。
-- **导出专辑**：编辑者在专辑的编辑页「音乐文件」或「设置 → 导出与整理文件名」点「导出」，下载一个 zip：带完整标签的音乐文件副本、`.lrc` 歌词（含翻译和罗马音）、`Scans/` 扫描图，以及记录内页、包装和多语言歌名的 `liner.json`。源文件不动。
-- **写回音乐文件**：管理员在专辑的编辑页「音乐文件」或「设置 → 导出与整理文件名」把 Liner 里的信息写进这张专辑的文件：标签、封面、歌词文件和扫描图，并把文件夹和文件名整理成 `艺人/专辑 (年份)/曲号 标题`。先预览全部改动，有冲突就不执行；整次写回可以在历史里一次撤销。
-- 修改先留在编辑器里，换文件夹、去别的页面都不会丢，可以撤销和重做；写入前在底部逐条检查新旧内容，也可以单独还原某一条。每次写入都记下修改前后的标签，**任何一次都可以撤销**；写入后自动请 Navidrome 重新扫描。
-
-写入只改标签：先写到文件旁的副本，确认音频完全不变后再一次性替换原文件，中途断电也不会留下损坏的文件。这个功能需要把音乐文件夹以可写方式挂载给 Liner，见下面的「快速开始」。
-
-### 📥 导入音乐
-
-管理员把文件夹、音乐文件或 zip 压缩包拖进 Liner 的窗口（或在专辑页点导入按钮），Liner 先列出找到了哪些专辑、会放到哪里，确认后才复制进音乐文件夹。可以按 `艺人/专辑 (年份)` 存放，也可以沿用原来的文件夹名；一起带上歌词、封面、CUE 和抓轨日志。旧压缩包里乱码的日文、中文文件名会自动修复。已经存在的文件会跳过，绝不覆盖。
-
-### 🔗 换服务器、改标签都不怕
-
-改了专辑名、重建了 Navidrome，甚至换了一台服务器，Liner 都会自动把你整理过的封面、歌词本和歌词对应到新的专辑上。拿不准的交给你确认，所有关联都可以撤销，数据从不删除。
-
-## 桌面版（Windows / macOS / Linux）
-
-自己一个人听，用桌面版最省事：不用注册账号，也不用懂服务器。
-
-1. 到 [Releases](https://github.com/aimerneige/liner/releases) 下载对应系统的安装包：
-
-   | 系统 | 下载 |
+   | System | File |
    | --- | --- |
    | Windows 10 / 11 | `Liner-…-Windows-x64.exe` |
-   | Windows 11，ARM 芯片（骁龙等） | `Liner-…-Windows-arm64.exe` |
-   | macOS 13 及以后，Apple 芯片（M1 及以后） | `Liner-…-macOS-arm64.dmg` |
-   | macOS 13 及以后，Intel 芯片 | `Liner-…-macOS-x64.dmg` |
-   | Debian、Ubuntu 等 | `Liner-…-Linux-amd64.deb`（ARM：`arm64.deb`） |
-   | Fedora、openSUSE 等 | `Liner-…-Linux-x86_64.rpm`（ARM：`aarch64.rpm`） |
+   | Windows 11 on ARM | `Liner-…-Windows-arm64.exe` |
+   | macOS 13 or later, Apple silicon | `Liner-…-macOS-arm64.dmg` |
+   | macOS 13 or later, Intel | `Liner-…-macOS-x64.dmg` |
+   | Debian, Ubuntu | `Liner-…-Linux-amd64.deb` (ARM: `arm64.deb`) |
+   | Fedora, openSUSE | `Liner-…-Linux-x86_64.rpm` (ARM: `aarch64.rpm`) |
 
-2. 安装并打开 Liner；
-3. 选择存放音乐的文件夹，等它读完就能听了。以后往文件夹里加歌，会自动出现；也可以把专辑文件夹或 zip 直接拖进窗口。
+2. Install and open Liner.
+3. Choose your music folder. Albums you add to it later appear by themselves.
 
-除了网页版的全部功能，桌面版还有：
+The installers are **not code-signed yet**, so your system warns you the first time. Download them only from the page above.
 
-- **桌面歌词**：在其他窗口上方显示正在播放的歌词，可以调整大小、锁定位置。
-- **关闭窗口后继续播放**，从系统托盘控制。
-- **选择音频输出设备**，只影响 Liner。
-- **备份与还原**：封面、歌词、播放记录和设置存成一个文件，换电脑时带走。
-- **连接 Liner 服务器**：听装在 NAS 或其他电脑上的 Liner，随时切回本机的音乐。
-- 有新版本时提示下载（每天向 GitHub 查询一次，可以关闭）。
+- **Windows**: click "More info", then "Run anyway".
+- **macOS**: click "Done", then "Open Anyway" at the bottom of System Settings → Privacy & Security.
 
-安装包目前**没有代码签名**，第一次打开时系统会提醒，请只从上面的 Releases 页面下载：
+The desktop app also has floating desktop lyrics, tray controls, audio output selection, and backup and restore. It can connect to a Liner server too.
 
-- **Windows** 提示「Windows 已保护你的电脑」：点「更多信息」，再点「仍要运行」。
-- **macOS** 提示无法验证开发者：先点「完成」，再到「系统设置 → 隐私与安全性」底部点「仍要打开」。
+## Self-hosting with Docker
 
-音乐文件不会被移动或上传。Liner 自己的数据（歌词、扫描图、设置）保存在本机，卸载后仍会保留；在「设置 → 关于」可以打开数据文件夹。
-
-遇到问题时，请在 [Issues](https://github.com/aimerneige/liner/issues) 反馈，并附上「设置 → 关于」里的版本号和日志。
-
-## 服务器版（Docker）
-
-想在手机和其他电脑上听，或和家人一起用，就装在服务器上。只需要 Docker：
+Images are available for x86-64 and ARM64.
 
 ```bash
 mkdir liner && cd liner
@@ -172,37 +80,28 @@ mkdir music && cp -r /path/to/albums music/
 docker compose up -d
 ```
 
-镜像支持 x86-64 和 ARM64（树莓派、部分 NAS），发布在 [GitHub](https://github.com/aimerneige/liner/pkgs/container/liner)。更新时执行 `docker compose pull && docker compose up -d`。想自己构建，就克隆仓库后执行 `docker compose up -d --build`。
+1. Open http://localhost:4533, create the Navidrome administrator and wait for the scan to finish.
+2. Open http://localhost:8080 and create the Liner administrator. Do this right away: whoever opens the page first can create it.
+3. In Settings → Server, connect to `http://navidrome:4533` with the account from step 1.
 
-1. 打开 http://localhost:4533，创建 Navidrome 管理员并等待扫描完成；
-2. 打开 http://localhost:8080，创建 Liner 管理员账号（第一个打开页面的人可以创建，请在部署后立即完成）；
-3. 在「设置 → 服务器」中连接 Navidrome：地址填 `http://navidrome:4533`，账号用第 1 步创建的。
+To update, run `docker compose pull && docker compose up -d`.
 
-然后去唱片柜里抽一张唱片吧。
+Editing tags, importing music and writing back to files are off by default, because Liner needs write access to your music folder. To turn them on, uncomment `LINER_MUSIC_DIR` and the `./music:/music` volume in `docker-compose.yml`, and set `PUID` / `PGID` to the owner of the music files.
 
-想用标签编辑器时，把音乐文件夹也以可写方式交给 Liner（Navidrome 仍然只读），并让 `PUID` / `PGID` 与音乐文件的所有者一致（rootless Docker 下用 `0`）：
+Backups, databases, reverse proxies and every setting are covered in the [technical reference](docs/technical-reference.md) (Chinese).
 
-```yaml
-  liner:
-    environment:
-      LINER_MUSIC_DIR: /music
-    volumes:
-      - ./music:/music
-```
+## Documentation
 
-只想在「纸品管理」里选用音乐文件夹中的扫描图时，同样设置 `LINER_MUSIC_DIR`，但可以只读挂载（`./music:/music:ro`），这时标签编辑器无法写入。
+These documents are in Chinese.
 
-标签编辑器从「设置 → 音乐文件」进入；管理员在专辑的编辑页「音乐文件」点「打开标签编辑器」，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。Liner 靠 Navidrome 报告的文件路径找到专辑的文件，所以要让 Navidrome 为 Liner 的播放器打开「报告真实路径」（Report Real Path）。在「设置 → 服务器」保存连接时 Liner 会自动打开；用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 连接时在启动时打开。旧版本保存的连接没有打开这一项：重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面手动打开。「设置 → 音乐文件」会显示路径能否对应上。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
+- [Feature guide](docs/features.md)
+- [Technical reference](docs/technical-reference.md): deployment, configuration, API and MCP, development and testing
+- [Setting up a Fanart.tv key](docs/fanart.md)
+- [Jewel case terminology](docs/jewel-case-terminology.md)
+- [Interface translations](web/src/i18n/README.md)
 
-默认使用 SQLite，也可以换成 PostgreSQL 或 MySQL。备份、字体、环境变量、反向代理等部署细节见 [技术参考](docs/technical-reference.md)。
+Found a bug or have an idea? Open an [issue](https://github.com/aimerneige/liner/issues). For the desktop app, include the version and logs from Settings → About.
 
-## 许可证
+## License
 
-Liner 以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）开源。把修改过的 Liner 部署成网络服务给别人用时，也需要向这些用户提供修改后的源代码。
-
-## 文档
-
-- [Fanart.tv 个人密钥申请、配置与验证](docs/fanart.md)
-- [技术参考（归档）](docs/technical-reference.md)：架构、配置项、API、本地开发与测试
-- [珠宝盒术语规范](docs/jewel-case-terminology.md)
-- [界面多语言说明](web/src/i18n/README.md)
+[GNU Affero General Public License v3.0](LICENSE). If you run a modified Liner as a network service, you must offer its users the modified source code.
