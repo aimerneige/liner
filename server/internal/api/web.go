@@ -39,6 +39,10 @@ func (s *Server) mountWeb(r *gin.Engine) {
 			if strings.HasSuffix(p, ".html") || p == "/theme-init.js" {
 				c.Header("Cache-Control", "no-cache") // unhashed: revalidate on each load
 			}
+			if strings.HasSuffix(p, ".webmanifest") {
+				c.Header("Cache-Control", "no-cache")
+				c.Header("Content-Type", "application/manifest+json") // not a type every system knows
+			}
 			c.File(f)
 			return
 		}

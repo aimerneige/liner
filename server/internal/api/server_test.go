@@ -134,6 +134,7 @@ func TestSecurityHeaders(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "index.html"), "<html>app")
 	writeFile(t, filepath.Join(dir, "theme-init.js"), "/* theme */")
+	writeFile(t, filepath.Join(dir, "manifest.webmanifest"), "{}")
 	writeFile(t, filepath.Join(dir, "assets", "app-1.js"), "js")
 	h := New(config.Config{WebDir: dir}, openTestDB(t), testFiles(t)).Router()
 	get := func(path string) *httptest.ResponseRecorder {
@@ -167,6 +168,9 @@ func TestSecurityHeaders(t *testing.T) {
 	// Unhashed theme-init.js must not be served with immutable long-term caching.
 	if cc := get("/theme-init.js").Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Errorf("theme-init.js Cache-Control = %q, want no-cache", cc)
+	}
+	if hd := get("/manifest.webmanifest").Header(); hd.Get("Cache-Control") != "no-cache" || hd.Get("Content-Type") != "application/manifest+json" {
+		t.Errorf("manifest headers: %v", hd)
 	}
 }
 
