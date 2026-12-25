@@ -188,12 +188,20 @@ function Details({ album, release, onApply }: { album: AlbumDetail; release: Rel
       setBusy(false)
     }
   }
+  const keys = [...fields.map(([key]) => key), ...(digital ? ['digital'] : []), ...(songs.length ? ['songs'] : [])]
+  const all = keys.every((key) => on[key])
   const box = (key: string) => <input type="checkbox" checked={!!on[key]} disabled={busy} onChange={(e) => setOn({ ...on, [key]: e.target.checked })} />
 
   return (
     <div className="rel-part">
       <div className="section-title">{t('packaging.release.details')}</div>
       <p className="faint ed-hint">{t('packaging.release.detailsHint')}</p>
+      {keys.length > 1 && (
+        <label className="ed-check rel-all">
+          <input type="checkbox" checked={all} disabled={busy} onChange={() => setOn(all ? {} : Object.fromEntries(keys.map((key) => [key, true])))} />
+          <span>{t('tags.selectAll')}</span>
+        </label>
+      )}
       {fields.map(([key, label, mine, theirs]) => (
         <label key={key} className="ed-check rel-diff">
           {box(key)}

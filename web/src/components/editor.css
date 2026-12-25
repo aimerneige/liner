@@ -815,6 +815,10 @@
   font-weight: 600;
   color: var(--ok);
 }
+.rel-all {
+  align-self: flex-start;
+  color: var(--text-2);
+}
 .rel-songs {
   max-height: 220px;
   margin: 0;

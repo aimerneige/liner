@@ -56,13 +56,25 @@ await step('details', async () => {
   // the first year comes from the release group, the date from the release
   const release = await page.evaluate((id) => fetch(`/api/albums/${id}/release`).then((r) => r.json()).then((r) => r.release), id)
   check(release.firstYear === 2009, 'first year ' + release.firstYear)
+  // another name for the album: more than the date to take over
+  const put = await page.request.put(`${base}/api/albums/${id}/meta`, { data: { title: 'Railgun' } })
+  check(put.ok(), 'album not renamed: ' + put.status())
+  await page.reload()
   const boxes = card.locator('.rel-diff input')
-  if (await boxes.count()) {
-    for (const b of await boxes.all()) await b.check()
-    await card.locator('button:has-text("应用所选")').click()
-    await page.waitForSelector('text=已保存')
-    await page.waitForFunction(() => !document.querySelector('#ed-release .rel-diff'))
-  }
+  const all = card.locator('.rel-all input')
+  const ticked = () => boxes.evaluateAll((l) => l.map((b) => b.checked))
+  await all.check()
+  check((await ticked()).length > 1 && (await ticked()).every(Boolean), 'not all selected')
+  await shot('r2-details')
+  await all.uncheck()
+  check(!(await ticked()).some(Boolean), 'still selected')
+  await all.check()
+  await card.locator('button:has-text("应用所选")').click()
+  await page.waitForSelector('text=已保存')
+  await page.waitForFunction(() => !document.querySelector('#ed-release .rel-diff'))
+  check((await album()).name === release.title, 'title not taken over')
+  await card.locator('button:has-text("获取扫描图")').click() // again, after the reload
+  await card.locator('.rel-scan').first().waitFor({ timeout: 60000 })
 })
 
 await step('import', async () => {
