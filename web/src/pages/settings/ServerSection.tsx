@@ -6,6 +6,7 @@ import { isDesktop } from '../../lib/desktop'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { ErrorDetail } from '../../components/ErrorDetail'
+import { lyricsFirstOptions } from '../../lyrics/first'
 import { toast, useUI } from '../../store/ui'
 import { Select } from '../../components/Select'
 import { LLMForm } from './LLMForm'
@@ -43,6 +44,7 @@ export function ServerSection() {
     setBusy('lyricsFirst')
     try {
       setSettings(await api.saveLyricsFirst(source))
+      void useUI.getState().refreshMe()
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -87,11 +89,7 @@ export function ServerSection() {
               value={settings.lyricsFirst}
               disabled={!!busy}
               onChange={(v) => void saveLyricsFirst(v)}
-              options={[
-                { value: '', label: t('settings.server.lyricsFirstScore') },
-                { value: 'netease', label: t('settings.server.lyricsFirstOne', { source: t('lyrics.panel.providerNetease') }) },
-                { value: 'lrclib', label: t('settings.server.lyricsFirstOne', { source: 'LRCLIB' }) },
-              ]}
+              options={lyricsFirstOptions(t)}
             />
           </Row>
         )}

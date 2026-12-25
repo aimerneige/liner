@@ -56,14 +56,23 @@ type SearchResult struct {
 	Errors     map[string]string `json:"errors,omitempty"`
 }
 
+// Search ranks what the sources have, in the order set by Prefer.
 func (s *Service) Search(ctx context.Context, q Query) SearchResult {
+	s.mu.Lock()
+	first := s.first
+	s.mu.Unlock()
+	return s.SearchFirst(ctx, q, first)
+}
+
+// SearchFirst is Search with another source to prefer, this time only.
+func (s *Service) SearchFirst(ctx context.Context, q Query, first string) SearchResult {
 	q.Title = strings.TrimSpace(q.Title)
 	q.Artist = strings.TrimSpace(q.Artist)
 	q.Album = strings.TrimSpace(q.Album)
 	key := fmt.Sprintf("%s\x00%s\x00%s", strings.ToLower(q.Title), strings.ToLower(q.Artist), strings.ToLower(q.Album))
 
 	s.mu.Lock()
-	providers, first := s.providers, s.first
+	providers := s.providers
 	if e, ok := s.cache[key]; ok && time.Since(e.at) < s.ttl {
 		s.mu.Unlock()
 		// Re-rank: duration may differ between callers.

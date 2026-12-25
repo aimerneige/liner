@@ -223,13 +223,14 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		u = &store.User{Name: sess.Username}
 	}
 	return gin.H{
-		"username":   u.Name,
-		"avatarUrl":  avatarURL(u),
-		"isAdmin":    u.Admin(),
-		"canEdit":    s.canEdit(sess),
-		"fanart":     s.fanartOn(),
-		"netease":    s.settingOn(setNetEase),
-		"autoLyrics": s.settingOn(setAutoLyrics),
+		"username":    u.Name,
+		"avatarUrl":   avatarURL(u),
+		"isAdmin":     u.Admin(),
+		"canEdit":     s.canEdit(sess),
+		"fanart":      s.fanartOn(),
+		"netease":     s.settingOn(setNetEase),
+		"lyricsFirst": s.lyricsFirst(),
+		"autoLyrics":  s.settingOn(setAutoLyrics),
 		// scanArchive: editors may keep scans on the server
 		"scanArchive": s.scanArchiveOn(),
 		// musicFolder: Liner can read the music files

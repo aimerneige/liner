@@ -530,7 +530,19 @@ func (s *Server) searchLyrics(c *gin.Context) {
 		bad(c, "title required")
 		return
 	}
-	c.JSON(200, s.lyrics.Search(work(c), q))
+	first, chosen := c.GetQuery("first")
+	if !chosen {
+		c.JSON(200, s.lyrics.Search(work(c), q))
+		return
+	}
+	if first == "score" {
+		first = ""
+	}
+	if !lyrics.ValidSource(first) {
+		bad(c, "unknown lyric source")
+		return
+	}
+	c.JSON(200, s.lyrics.SearchFirst(work(c), q, first))
 }
 
 func candidateInput(cand lyrics.Candidate) lyricsInput {

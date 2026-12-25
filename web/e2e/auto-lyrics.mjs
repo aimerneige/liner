@@ -1,5 +1,6 @@
 // Now Playing looks for the lyrics of the playing song when it has none, and
-// only of that one; the settings choose the lyric source that goes first.
+// only of that one; the settings choose the lyric source that goes first, and
+// a search by hand can choose another.
 //   LINER_PASS=... node e2e/auto-lyrics.mjs out/   (see lib.mjs)
 import assert from 'node:assert/strict'
 import { base, choose, login, start } from './lib.mjs'
@@ -36,6 +37,38 @@ await step('settings', async () => {
   await shot('settings')
   await page.reload()
   await page.getByLabel('歌词来源优先级').filter({ hasText: '网易云优先' }).waitFor()
+})
+
+await step('another source first in a search by hand', async () => {
+  const searches = []
+  const candidate = (provider) => ({ key: provider + ':1', provider, id: '1', title: provider + ' の歌', artist: 'Someone', album: 'A', duration: 0, instrumental: false, synced: '[00:01.00]歌詞', wordSynced: false, score: 90 })
+  await page.route('**/api/lyrics/search?*', (route) => {
+    const first = new URL(route.request().url()).searchParams.get('first')
+    searches.push(first)
+    const order = first === 'netease' ? ['netease', 'lrclib'] : ['lrclib', 'netease']
+    return route.fulfill({ json: { candidates: order.map(candidate) } })
+  })
+  const { albums } = await (await page.request.get(base + '/api/albums?type=alphabeticalByName&size=50')).json()
+  const album = await (await page.request.get(`${base}/api/albums/${albums.find((a) => a.songCount === 3).id}`)).json()
+  const [song] = album.discs.flatMap((d) => d.tracks)
+  const top = (text) => page.locator('.lp-card').first().filter({ hasText: text }).waitFor()
+  await page.goto(`${base}/lyrics/${song.id}`)
+  await page.locator('.le-bar .seg button', { hasText: '在线搜索' }).click()
+  await top('netease の歌')
+  const select = page.locator('.lp-first .select')
+  await select.filter({ hasText: '网易云优先' }).waitFor()
+  await choose(select, 'lrclib')
+  await top('lrclib の歌')
+  await shot('search-first')
+  await choose(select, '')
+  await select.filter({ hasText: '按匹配度' }).waitFor()
+  await page.waitForTimeout(300)
+  assert.equal(searches.at(-1), 'score')
+  const saved = await (await page.request.get(base + '/api/settings')).json()
+  assert.equal(saved.lyricsFirst, 'netease', 'the setting changed')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('search-first-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
 })
 
 await step('fills in the playing song', async () => {

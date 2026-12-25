@@ -10,6 +10,8 @@ export interface Me {
   canEdit: boolean
   fanart?: boolean
   netease: boolean
+  /** the lyric source set to go first; '' = by score alone */
+  lyricsFirst?: LyricsSource | ''
   /** Now Playing looks for the lyrics of a song without any */
   autoLyrics?: boolean
   /** editors may keep Cover Art Archive scans on the server */
@@ -1245,7 +1247,8 @@ export const api = {
   setSongLanguage: (songId: string, language: string) =>
     request<{ songId: string; language: string }>('PUT', `/songs/${encodeURIComponent(songId)}/language`, { language }),
   deleteAccompaniment: (songId: string) => request<{ kinds: SongKinds }>('DELETE', `/songs/${encodeURIComponent(songId)}/accompaniment`),
-  searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number }, signal?: AbortSignal) =>
+  /** first: the source to prefer this time; without it, the one in the settings */
+  searchLyrics: (p: { title: string; artist?: string; album?: string; duration?: number; first?: LyricsSource | 'score' }, signal?: AbortSignal) =>
     request<{ candidates: LyricsCandidate[]; errors?: Record<string, string> }>(
       'GET',
       '/lyrics/search' + q(p),

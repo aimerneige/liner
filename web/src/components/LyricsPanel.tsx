@@ -15,8 +15,10 @@ import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
 import { nativeTitle } from '../lib/songTitles'
 import { usePlayer } from '../store/player'
-import { toast } from '../store/ui'
+import { lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../lyrics/first'
+import { toast, useUI } from '../store/ui'
 import { Range } from './Range'
+import { Select } from './Select'
 import './lyricspanel.css'
 
 type Tab = 'search' | 'edit' | 'offset'
@@ -265,13 +267,18 @@ export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: 
   const [previewKey, setPreviewKey] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
 
-  const run = async () => {
+  const netease = useUI((s) => !!s.me?.netease) // else there is only one source
+  const first = useLyricsFirst()
+  const asked = useRef(q)
+
+  const run = async (query = q, source = first) => {
+    asked.current = query
     abort.current?.abort()
     const ctrl = new AbortController()
     abort.current = ctrl
     setLoading(true)
     try {
-      const r = await api.searchLyrics({ ...q, duration: song.duration }, ctrl.signal)
+      const r = await api.searchLyrics({ ...query, duration: song.duration, first: source || 'score' }, ctrl.signal)
       setResults(r.candidates)
       setErrors(r.errors)
     } catch (e) {
@@ -324,6 +331,21 @@ export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: 
           {loading ? <span className="spinner" /> : <Search size={16} />} {t('common.actions.search')}
         </button>
       </form>
+      {netease && (
+        <div className="lp-first">
+          <span className="muted">{t('settings.server.lyricsFirst')}</span>
+          <Select
+            className="select"
+            aria-label={t('settings.server.lyricsFirst')}
+            value={first}
+            onChange={(v) => {
+              pickLyricsFirst(v)
+              void run(asked.current, v) // the same search in the new order
+            }}
+            options={lyricsFirstOptions(t)}
+          />
+        </div>
+      )}
       {errors && (
         <div className="lp-errors">
           {Object.entries(errors).map(([k, v]) => (

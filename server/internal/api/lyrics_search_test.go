@@ -62,6 +62,24 @@ func TestSearchAndAutoAlbumAnnotations(t *testing.T) {
 	if c.Provider != "lrclib" || c.Translation != "[00:01.000]一\n[00:04.000]二" || c.Romaji != "[00:01.000]ichi\n[00:04.000]ni" || !strings.Contains(c.Credits, "Test") {
 		t.Fatalf("search candidate: %+v", c)
 	}
+	// another source can go first for one search, whatever the setting
+	for _, c := range []struct{ setting, query, want string }{
+		{"", "&first=netease", "netease"},
+		{"netease", "", "netease"},
+		{"netease", "&first=lrclib", "lrclib"},
+		{"netease", "&first=score", "lrclib"},
+		{"", "", "lrclib"},
+	} {
+		s.lyrics.Prefer(c.setting)
+		w := do(r, "GET", "/search?title=Song&artist=Artist&duration=180"+c.query, "")
+		var out lyrics.SearchResult
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || len(out.Candidates) != 2 || out.Candidates[0].Provider != c.want {
+			t.Errorf("setting %q, search %q: %d %s", c.setting, c.query, w.Code, w.Body)
+		}
+	}
+	if w := do(r, "GET", "/search?title=Song&first=elsewhere", ""); w.Code != 400 {
+		t.Errorf("unknown source: %d", w.Code)
+	}
 	// The album request reuses the cached query with a known duration.
 	for _, status := range []string{"saved", "exists"} {
 		w = do(r, "POST", "/albums/a/auto", "")
