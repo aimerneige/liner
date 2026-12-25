@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api, type ServerSettings } from '../../api/client'
 import { useT } from '../../i18n'
 import { isDesktop } from '../../lib/desktop'
@@ -40,7 +40,7 @@ export function useServerSettings() {
 export function ServerToggle({ name, label, hint, settings, busy, save }: {
   name: ServerSwitch
   label: string
-  hint: string
+  hint: ReactNode
   settings: ServerSettings
   busy: boolean
   save: (change: () => Promise<ServerSettings>) => Promise<void>

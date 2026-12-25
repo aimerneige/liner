@@ -67,7 +67,7 @@ func fake(t *testing.T, answer func(r *http.Request) any) (c *Client, asked *[]s
 	}))
 	t.Cleanup(srv.Close)
 	c = New(1 << 20)
-	c.API, c.Archive, c.pace = srv.URL, srv.URL, &pace.Pace{Every: time.Microsecond, Burst: 10}
+	c.API, c.Archive, c.Pace = srv.URL, srv.URL, &pace.Pace{Every: time.Microsecond, Burst: 10}
 	return c, asked
 }
 

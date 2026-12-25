@@ -595,6 +595,23 @@ export interface ScanArchiveJob {
   finishedAt?: string
 }
 
+/** looking all albums up in MusicBrainz ahead of time, without linking any */
+export interface ReleaseScanJob {
+  albums: number
+  /** albums gone through */
+  done: number
+  /** have a release to pick, or are linked already */
+  found: number
+  failed: number
+  running: boolean
+  stopped?: boolean
+  /** an error code, see common.errors */
+  error?: string
+  lastFailure?: string
+  startedAt: string
+  finishedAt?: string
+}
+
 export interface ScanArchiveStatus {
   job: ScanArchiveJob | null
   kept: { releases: number; scans: number; bytes: number }
@@ -1413,6 +1430,9 @@ export const api = {
   /** the same for every release albums are linked to, slowly; admins only */
   archiveLibraryScans: () => request<{ job: ScanArchiveJob }>('POST', '/settings/scan-archive').then((r) => r.job),
   stopScanArchive: () => request<{ job: ScanArchiveJob | null }>('DELETE', '/scan-archive/job').then((r) => r.job),
+  releaseScan: () => request<{ job: ReleaseScanJob | null }>('GET', '/settings/release-scan').then((r) => r.job),
+  startReleaseScan: () => request<{ job: ReleaseScanJob }>('POST', '/settings/release-scan').then((r) => r.job),
+  stopReleaseScan: () => request<{ job: ReleaseScanJob | null }>('DELETE', '/settings/release-scan').then((r) => r.job),
   /** all albums, with their releases; does not ask MusicBrainz */
   releaseLibrary: () => request<ReleaseLibrary>('GET', '/releases'),
   /** '' takes the match back */

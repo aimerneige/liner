@@ -22,22 +22,21 @@ import (
 
 // Every request says it comes from a program, so MusicBrainz and the Cover
 // Art Archive can tell it from people and, should it misbehave, block it.
-// Archiving scans in bulk says so as well, and can be blocked on its own.
-const (
-	userAgent     = "music-library-client/1.0 (bot)"
-	bulkUserAgent = "music-library-client/1.0 (bot; scan-archive)"
-)
+// Work on a whole library says which it is as well, and can be blocked on its own.
+const client = "music-library-client/1.0"
 
 type bulkKey struct{}
 
-// Bulk marks the requests made with ctx as part of archiving scans in bulk.
-func Bulk(ctx context.Context) context.Context { return context.WithValue(ctx, bulkKey{}, true) }
+// Bulk marks the requests made with ctx as part of such work, e.g. "scan-archive".
+func Bulk(ctx context.Context, what string) context.Context {
+	return context.WithValue(ctx, bulkKey{}, what)
+}
 
 func agent(ctx context.Context) string {
-	if ctx.Value(bulkKey{}) == true {
-		return bulkUserAgent
+	if what, ok := ctx.Value(bulkKey{}).(string); ok {
+		return client + " (bot; " + what + ")"
 	}
-	return userAgent
+	return client + " (bot)"
 }
 
 // tries is how often a request is sent while MusicBrainz is busy.
@@ -53,7 +52,8 @@ type Client struct {
 	API, Archive string
 	// MaxBytes caps a downloaded scan.
 	MaxBytes int64
-	pace     *pace.Pace
+	// Pace spaces the requests to MusicBrainz out.
+	Pace *pace.Pace
 }
 
 func New(maxBytes int64) *Client {
@@ -71,7 +71,7 @@ func New(maxBytes int64) *Client {
 		Archive:  "https://coverartarchive.org",
 		MaxBytes: maxBytes,
 		// MusicBrainz blocks clients that ask more than once a second
-		pace: &pace.Pace{Every: 1100 * time.Millisecond, Burst: 1},
+		Pace: &pace.Pace{Every: 1100 * time.Millisecond, Burst: 1},
 	}
 }
 
@@ -350,7 +350,7 @@ func (c *Client) api(ctx context.Context, path string, q url.Values, v any) erro
 	// When busy it answers many requests with 503, whoever asks, and the next
 	// one may well succeed.
 	for range tries {
-		if err = c.pace.Wait(ctx); err != nil {
+		if err = c.Pace.Wait(ctx); err != nil {
 			return err
 		}
 		var res *http.Response

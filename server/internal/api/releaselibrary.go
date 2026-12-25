@@ -22,6 +22,14 @@ type releaseAlbumView struct {
 	TaggedReleaseID string `json:"taggedReleaseId,omitempty"`
 }
 
+// taggedRelease is the release the files' tags name, "" if none.
+func taggedRelease(a store.AlbumRef) string {
+	if id := strings.ToLower(strings.TrimSpace(a.MusicBrainzID)); musicbrainz.IsID(id) {
+		return id
+	}
+	return ""
+}
+
 // releaseLibrary lists all albums with the MusicBrainz release of each, if any.
 // It reads Liner's database only and never asks MusicBrainz.
 func (s *Server) releaseLibrary(c *gin.Context) {
@@ -66,9 +74,7 @@ func (s *Server) releaseLibrary(c *gin.Context) {
 			v.Year = m.Year
 		}
 		v.ReleaseID = m.ReleaseID
-		if id := strings.ToLower(strings.TrimSpace(a.MusicBrainzID)); musicbrainz.IsID(id) {
-			v.TaggedReleaseID = id
-		}
+		v.TaggedReleaseID = taggedRelease(a)
 		out = append(out, v)
 	}
 	c.JSON(200, gin.H{"enabled": s.settingOn(setReleases), "albums": out})

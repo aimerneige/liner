@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'Edições',
     intro: 'Ao vincular um álbum à sua edição no MusicBrainz, você tem número de catálogo, créditos e digitalizações.',
+    scan: 'Buscar toda a biblioteca',
+    scanHint: 'Busca cada álbum no MusicBrainz e guarda só os resultados; nada é vinculado. Depois, “Encontrar edição” os mostra na hora. Leva cerca de 5 a 10 segundos por álbum; ao recomeçar, os álbuns já buscados são pulados.',
+    scanStart: 'Iniciar busca',
+    scanProgress: '{done}/{total} álbuns, {found} com resultados, {failed} com falha.',
     all: 'Todos {count}',
     unlinked: 'Não vinculados {count}',
     linked: 'Vinculados {count}',

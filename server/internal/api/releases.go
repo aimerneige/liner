@@ -56,6 +56,25 @@ func releaseFailed(c *gin.Context, err error) {
 	c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 }
 
+// askedReleases is what MusicBrainz itself answered, if it was asked.
+type askedReleases struct {
+	// partial is what was found in spite of err.
+	partial []musicbrainz.Candidate
+	err     error
+}
+
+// findReleases lists the releases the album may be, from the cache if it can.
+func (s *Server) findReleases(ctx context.Context, a *subsonic.Album, text string) (cs []musicbrainz.Candidate, asked askedReleases, err error) {
+	al := s.releaseAlbum(a)
+	// the answer depends on all of the album
+	key, _ := json.Marshal([]any{text, al})
+	cs, err = cachedSearch(ctx, s, "mb-find", string(key), func() ([]musicbrainz.Candidate, error) {
+		asked.partial, asked.err = s.releases.Find(ctx, al, text)
+		return asked.partial, asked.err
+	})
+	return cs, asked, err
+}
+
 func (s *Server) releaseCandidates(c *gin.Context) {
 	if !s.releasesOn(c) {
 		return
@@ -70,19 +89,11 @@ func (s *Server) releaseCandidates(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	al := s.releaseAlbum(a)
-	// the answer depends on all of the album
-	key, _ := json.Marshal([]any{text, al})
-	var partial []musicbrainz.Candidate
-	cs, err := cachedSearch(work(c), s, "mb-find", string(key), func() (found []musicbrainz.Candidate, err error) {
-		found, err = s.releases.Find(work(c), al, text)
-		partial = found
-		return found, err
-	})
-	if err != nil && len(partial) > 0 && !refetching(work(c)) {
+	cs, asked, err := s.findReleases(work(c), a, text)
+	if err != nil && len(asked.partial) > 0 && !refetching(work(c)) {
 		// good enough to pick from, but not to be kept
-		log.Printf("release search for %q: %v (showing the other results)", al.Title, err)
-		cs, err = partial, nil
+		log.Printf("release search for %q: %v (showing the other results)", a.Name, err)
+		cs, err = asked.partial, nil
 	}
 	if err != nil {
 		releaseFailed(c, err)

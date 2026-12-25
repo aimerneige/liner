@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'Edizioni',
     intro: 'Quando un album è collegato alla sua edizione MusicBrainz, sono disponibili numero di catalogo, crediti e scansioni.',
+    scan: 'Cerca tutta la libreria',
+    scanHint: 'Cerca ogni album su MusicBrainz e conserva solo i risultati; non collega nulla. Poi «Trova edizione» li mostra subito. Richiede circa 5-10 secondi per album; riavviando si saltano gli album già cercati.',
+    scanStart: 'Avvia la ricerca',
+    scanProgress: '{done}/{total} album, {found} con risultati, {failed} non riusciti.',
     all: 'Tutti {count}',
     unlinked: 'Non collegati {count}',
     linked: 'Collegati {count}',

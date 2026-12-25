@@ -99,6 +99,8 @@ export const common = {
     scanArchiveOff: '設定でスキャン画像のアーカイブがオフになっています',
     scanArchiveBusy: 'すでにアーカイブ中です。完了するか停止してください。',
     scanArchiveFailed: 'Cover Art Archive が続けて応答しなかったため、アーカイブを中止しました。しばらくしてからお試しください。',
+    releaseScanBusy: 'ライブラリ全体を検索中です。完了を待つか、先に停止してください。',
+    releaseScanFailed: '検索に続けて失敗したため停止しました。しばらくしてからもう一度お試しください。',
     vgmdbOff: 'VGMdb は設定でオフになっています',
     vgmdbFailed: 'VGMdb から正常な応答がありません。後でもう一度お試しください。',
     discIncomplete: 'VGMdb はディスク全体の曲の長さで検索します。このディスクは曲またはトラック番号が欠けています。',

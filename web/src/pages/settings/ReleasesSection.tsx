@@ -7,6 +7,7 @@ import { useReleasePicker } from '../../components/ReleasePicker'
 import { SearchField } from '../../components/SearchResults'
 import { useI18n, useT } from '../../i18n'
 import { toast } from '../../store/ui'
+import { LibraryJobs } from './LibraryJobs'
 import { Choice, Group } from './parts'
 
 const PAGE = 50
@@ -76,6 +77,7 @@ export function ReleasesSection() {
           </Link>
         </p>
       )}
+      {lib.enabled && <LibraryJobs />}
       <div className="set-releases-filter">
         <Choice<Show>
           value={show}

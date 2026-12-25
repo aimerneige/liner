@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'Rilisan',
     intro: 'Setelah album ditautkan ke rilisannya di MusicBrainz, nomor katalog, kredit, dan pindaian tersedia.',
+    scan: 'Cari seluruh pustaka',
+    scanHint: 'Mencari setiap album di MusicBrainz dan hanya menyimpan hasilnya; tidak ada yang ditautkan. Setelah itu, “Cari rilisan” langsung menampilkannya. Perlu sekitar 5 sampai 10 detik per album; jika dimulai lagi, album yang sudah dicari dilewati.',
+    scanStart: 'Mulai mencari',
+    scanProgress: '{done}/{total} album, {found} ada hasil, {failed} gagal.',
     all: 'Semua {count}',
     unlinked: 'Belum tertaut {count}',
     linked: 'Tertaut {count}',

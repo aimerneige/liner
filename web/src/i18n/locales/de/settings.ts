@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'Veröffentlichungen',
     intro: 'Sobald ein Album mit seiner MusicBrainz-Veröffentlichung verknüpft ist, gibt es Katalognummer, Mitwirkende und Scans.',
+    scan: 'Ganze Bibliothek nachschlagen',
+    scanHint: 'Sucht jedes Album bei MusicBrainz und behält nur die Ergebnisse; verknüpft wird nichts. „Veröffentlichung suchen“ zeigt sie danach sofort. Dauert etwa 5 bis 10 Sekunden pro Album; ein erneuter Start überspringt bereits gesuchte Alben.',
+    scanStart: 'Suche starten',
+    scanProgress: '{done}/{total} Alben, {found} mit Ergebnissen, {failed} fehlgeschlagen.',
     all: 'Alle {count}',
     unlinked: 'Nicht verknüpft {count}',
     linked: 'Verknüpft {count}',

@@ -269,7 +269,7 @@ await choose(admin.locator('.settings-body .lang-switch-select'), 'zh-CN')
 // --- phone ---
 const phone = await open('admin', ADMIN, { width: 390, height: 844 })
 await phone.click('.sidebar a:has-text("设置")')
-for (const s of ['account', 'server', 'online', 'lyrics', 'ai', 'users', 'export']) {
+for (const s of ['account', 'server', 'online', 'lyrics', 'ai', 'users', 'releases', 'export']) {
   await phone.goto(`${base}/settings/${s}`)
   await phone.waitForSelector('.set-card .set-row, .set-card .set-user')
   const over = await phone.evaluate(() => document.querySelector('#main-scroll').scrollWidth - document.querySelector('#main-scroll').clientWidth)

@@ -1,9 +1,7 @@
-import { HardDriveDownload, Square } from 'lucide-react'
 import { useState } from 'react'
-import { api, type ScanArchiveJob, type ServerSettings } from '../../api/client'
-import { serverErrorMessage, useT } from '../../i18n'
-import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
-import { ErrorDetail } from '../../components/ErrorDetail'
+import { Link } from 'react-router-dom'
+import { api, type ServerSettings } from '../../api/client'
+import { useT } from '../../i18n'
 import { toast, useUI } from '../../store/ui'
 import { Group, Row } from './parts'
 import { PrecedenceNote, ServerToggle, useServerSettings } from './serverSettings'
@@ -19,9 +17,22 @@ export function OnlineSection() {
       <Group>
         <ServerToggle name="musicbrainz" label="MusicBrainz" hint={t('settings.server.musicbrainzHint')} {...rest} />
         {settings.musicbrainz.value && (
-          <ServerToggle name="scanArchive" label={t('settings.server.scanArchive')} hint={t('settings.server.scanArchiveHint')} {...rest} />
+          <ServerToggle
+            name="scanArchive"
+            label={t('settings.server.scanArchive')}
+            hint={
+              <>
+                {t('settings.server.scanArchiveHint')}
+                {settings.scanArchive.value && (
+                  <Link className="set-link" to="/settings/releases">
+                    {t('settings.server.archiveLibrary')}
+                  </Link>
+                )}
+              </>
+            }
+            {...rest}
+          />
         )}
-        {settings.musicbrainz.value && settings.scanArchive.value && <LibraryArchive />}
         <ServerToggle name="vgmdb" label="VGMdb" hint={t('settings.server.vgmdbHint')} {...rest} />
       </Group>
       <Group>
@@ -33,67 +44,6 @@ export function OnlineSection() {
       </Group>
       <PrecedenceNote />
     </>
-  )
-}
-
-/** Keeps the scans of every linked release on the server, one request every 20 seconds or so. */
-function LibraryArchive() {
-  const t = useT()
-  const [busy, setBusy] = useState(false)
-  const { status, refresh, setJob } = useScanArchive(true)
-  const job = status?.job
-  const run = async (action: () => Promise<ScanArchiveJob | null>) => {
-    setBusy(true)
-    try {
-      setJob(await action())
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(false)
-      void refresh()
-    }
-  }
-  const progress = (j: ScanArchiveJob) =>
-    t('settings.server.archiveProgress', { done: j.done, total: j.releases, saved: j.saved, failed: j.failed })
-  const kept = status?.kept
-  return (
-    <Row
-      stacked
-      label={t('settings.server.archiveLibrary')}
-      hint={
-        <>
-          {t('settings.server.archiveLibraryHint')}{' '}
-          {kept && t('settings.server.archiveKept', { releases: kept.releases, scans: kept.scans, size: kept.bytes ? formatBytes(kept.bytes) : '0 KB' })}
-        </>
-      }
-    >
-      <div className="set-inline">
-        {job?.running ? (
-          <>
-            <span role="status">
-              <span className="spinner" /> {job.scope === 'library' ? progress(job) : t('settings.server.archiveAlbumRunning')}
-            </span>
-            <button className="btn" disabled={busy} onClick={() => void run(api.stopScanArchive)}>
-              <Square size={14} /> {t('packaging.release.keepStop')}
-            </button>
-          </>
-        ) : (
-          <button className="btn" disabled={busy || !status} onClick={() => void run(api.archiveLibraryScans)}>
-            {busy ? <span className="spinner" /> : <HardDriveDownload size={15} />} {t('settings.server.archiveStart')}
-          </button>
-        )}
-      </div>
-      {job && !job.running && job.scope === 'library' && (
-        <small>
-          {[
-            t(job.stopped ? 'settings.server.archiveStopped' : 'settings.server.archiveDone'),
-            progress(job),
-            serverErrorMessage(job.error),
-          ].filter(Boolean).join(' ')}
-        </small>
-      )}
-      {job && !job.running && job.scope === 'library' && <ErrorDetail text={job.lastFailure} />}
-    </Row>
   )
 }
 

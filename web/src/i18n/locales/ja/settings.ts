@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'リリース',
     intro: 'アルバムを MusicBrainz のリリースに関連付けると、品番・クレジット・スキャン画像を利用できます。',
+    scan: 'ライブラリ全体を検索',
+    scanHint: '各アルバムを MusicBrainz で順に検索し、結果だけを保存します。自動では関連付けません。その後「リリースを探す」を押すと、すぐに結果が表示されます。1 枚あたり 5～10 秒ほどかかります。中断しても、次回は検索済みのアルバムを飛ばします。',
+    scanStart: '検索を開始',
+    scanProgress: '{done}/{total} 枚、結果あり {found} 枚、失敗 {failed} 枚。',
     all: 'すべて {count}',
     unlinked: '未設定 {count}',
     linked: '関連付け済み {count}',

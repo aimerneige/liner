@@ -252,6 +252,10 @@ export const settings = {
   releases: {
     title: 'Releases',
     intro: 'Once an album is linked to its MusicBrainz release, its catalogue number, credits and scans are available.',
+    scan: 'Look up the whole library',
+    scanHint: 'Looks each album up in MusicBrainz and only keeps the results; nothing is linked. “Find release” then shows them at once. Takes about 5 to 10 seconds per album; starting again skips albums already looked up.',
+    scanStart: 'Start looking up',
+    scanProgress: '{done}/{total} albums, {found} with results, {failed} failed.',
     all: 'All {count}',
     unlinked: 'Not linked {count}',
     linked: 'Linked {count}',

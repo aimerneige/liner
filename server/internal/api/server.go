@@ -41,11 +41,13 @@ type Server struct {
 	covers    *coverart.Finder
 	releases  *musicbrainz.Client
 	// scans keeps Cover Art Archive scans when an editor asks
-	scans    scanArchive
-	vgmdb    *vgmdb.Client
-	fonts    *fonts.Dir
-	webFonts *webfonts.Store
-	sessions *sessionCache
+	scans scanArchive
+	// releaseScan looks all albums up in MusicBrainz
+	releaseScan releaseScan
+	vgmdb       *vgmdb.Client
+	fonts       *fonts.Dir
+	webFonts    *webfonts.Store
+	sessions    *sessionCache
 	// devices are the open pages, see devices.go
 	devices *deviceHub
 	users   *userCache
@@ -297,6 +299,9 @@ func (s *Server) Router() *gin.Engine {
 	adm.PUT("/settings/switch/:key", s.putSwitch)
 	adm.PUT("/settings/lyrics-first", s.putLyricsFirst)
 	adm.POST("/settings/scan-archive", s.archiveLibrary)
+	adm.GET("/settings/release-scan", s.releaseScanStatus)
+	adm.POST("/settings/release-scan", s.startReleaseScan)
+	adm.DELETE("/settings/release-scan", s.stopReleaseScan)
 	adm.PUT("/settings/llm", s.putLLM)
 	adm.PUT("/settings/llm/default", s.putDefaultLLM)
 	adm.DELETE("/settings/llm/:id", s.deleteLLM)

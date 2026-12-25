@@ -123,7 +123,7 @@ func (s *Server) startScanJob(c *gin.Context, job *scanJob, releases map[string]
 		return
 	}
 	// it outlives the request, and says it is a bulk download
-	ctx, cancel := context.WithCancel(musicbrainz.Bulk(context.Background()))
+	ctx, cancel := context.WithCancel(musicbrainz.Bulk(context.Background(), "scan-archive"))
 	job.Releases, job.Running, job.StartedAt, job.cancel = len(releases), true, time.Now().UTC(), cancel
 	s.scans.job = job
 	go s.runScanJob(ctx, job, releases, gap)

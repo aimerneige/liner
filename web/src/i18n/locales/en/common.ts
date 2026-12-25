@@ -99,6 +99,8 @@ export const common = {
     scanArchiveOff: 'Archiving scans is turned off in the settings',
     scanArchiveBusy: 'Scans are being archived already. Wait for it to finish or stop it first.',
     scanArchiveFailed: 'The Cover Art Archive failed to answer several times in a row, so archiving stopped. Try again later.',
+    releaseScanBusy: 'The library is being looked up already. Wait for it to finish or stop it first.',
+    releaseScanFailed: 'Several lookups failed in a row, so it stopped. Try again later.',
     vgmdbOff: 'VGMdb is turned off in the settings',
     vgmdbFailed: 'VGMdb did not answer properly. Try again later.',
     discIncomplete: 'VGMdb is searched by the lengths of all tracks on a disc. This one lacks tracks or track numbers.',

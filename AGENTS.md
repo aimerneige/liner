@@ -67,7 +67,8 @@
   - 前后端按同一定义解释裁切参数（`web/src/packaging/pictureCut.ts` 与 `server/internal/api/cuts.go`），修改时须同步。
 - **外部数据源边界**：
   - 发行元数据与实体扫图主来源为 **MusicBrainz + Cover Art Archive (CAA)**；其他来源评估见 `docs/artwork-sources.md` 与 `docs/fanart.md`。
-  - **CAA 原图只在编辑者主动点击时下载**，下载后就是该专辑的原图（见上文；`Asset.Source` 为 `coverartarchive`，`SourceInfo` 记录是哪一张），不受开关影响；下载前只显示缩略图，不转发未保存的原图。「扫描图存档」开关只控制批量下载（一个发行版本的全部、整库）。整库批量下载必须保守限速（请求间隔约 20 秒，失败后退避，连续失败即停）。关闭开关只隐藏入口，**绝不删除已下载的图片**。所有对 MusicBrainz / CAA 的请求在 User-Agent 中标明 `bot`，批量存档另带 `scan-archive` 标记。
+  - **CAA 原图只在编辑者主动点击时下载**，下载后就是该专辑的原图（见上文；`Asset.Source` 为 `coverartarchive`，`SourceInfo` 记录是哪一张），不受开关影响；下载前只显示缩略图，不转发未保存的原图。「扫描图存档」开关只控制批量下载（一个发行版本的全部、整库）。整库批量下载必须保守限速（请求间隔约 20 秒，失败后退避，连续失败即停）。关闭开关只隐藏入口，**绝不删除已下载的图片**。所有对 MusicBrainz / CAA 的请求在 User-Agent 中标明 `bot`，批量存档另带 `scan-archive` 标记，整库查找另带 `library-scan`。
+  - **整库查找发行版本**（`server/internal/api/releasescan.go`）：由管理员主动开始，只把结果写入编辑者查找时所用的同一份缓存，**绝不自动关联**，也不访问 Cover Art Archive。整库任务的入口都在「设置 → 发行版本」。
   - **VGMdb**：仅通过 CDDB 网关按曲目时长查询多语言曲目标题，且必须满足：仅编辑者主动搜索时单张查询、遵守 `robots.txt` 限速并缓存、默认关闭（`LINER_VGMDB` / 设置页开启）。**禁止**抓取 VGMdb 网页、绕过 Cloudflare 或抓取图片，也不要在测试中对 VGMdb 发起批量查询。
 
 ## UI、包装与 3D 交互规范

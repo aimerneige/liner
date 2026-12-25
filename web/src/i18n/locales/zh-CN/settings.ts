@@ -251,6 +251,10 @@ export const settings = {
   releases: {
     title: '发行版本',
     intro: '专辑关联到 MusicBrainz 的发行版本后，才有品番、制作人员和扫描图。',
+    scan: '查找整个曲库',
+    scanHint: '依次在 MusicBrainz 查找每张专辑，只保存查找结果，不会自动关联。之后点「查找发行版本」可以马上看到结果。每张约需 5 到 10 秒；中断后再次开始会跳过已查过的专辑。',
+    scanStart: '开始查找',
+    scanProgress: '{done}/{total} 张专辑，{found} 张有结果，失败 {failed} 张。',
     all: '全部 {count}',
     unlinked: '未关联 {count}',
     linked: '已关联 {count}',
