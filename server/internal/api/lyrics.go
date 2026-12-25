@@ -121,8 +121,10 @@ func structuredToLRC(sl subsonic.StructuredLyrics) string {
 	return strings.TrimSpace(b.String())
 }
 
-func (s *Server) getLyrics(c *gin.Context) {
-	id := c.Param("id")
+func (s *Server) getLyrics(c *gin.Context) { c.JSON(200, s.shownLyrics(c, c.Param("id"))) }
+
+// shownLyrics are those shown while the song plays.
+func (s *Server) shownLyrics(c *gin.Context, id string) LyricsView {
 	// an accompaniment set to show the lyrics of the song it is bound to
 	if link, ok := s.vocalLink(id); ok && link.ShowLyrics {
 		if v := s.songLyrics(c, link.SongID); v.Found {
@@ -131,15 +133,13 @@ func (s *Server) getLyrics(c *gin.Context) {
 			v.Stored = false
 			v.BorrowedFrom = link.SongID
 			v.Kind = s.songKind(id)
-			c.JSON(200, v)
-			return
+			return v
 		}
 	}
 	if kind := s.songKind(id); kind != "" {
-		c.JSON(200, LyricsView{Found: false, Instrumental: true, Kind: kind})
-		return
+		return LyricsView{Found: false, Instrumental: true, Kind: kind}
 	}
-	c.JSON(200, s.songLyrics(c, id))
+	return s.songLyrics(c, id)
 }
 
 // songLyrics is the song's saved lyric, else the one Navidrome has.

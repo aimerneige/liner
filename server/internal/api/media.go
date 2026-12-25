@@ -89,8 +89,11 @@ func (s *Server) proxy(c *gin.Context, endpoint string, params url.Values, cache
 	}
 }
 
-func (s *Server) coverArt(c *gin.Context) {
-	q := url.Values{"id": {c.Param("id")}}
+func (s *Server) coverArt(c *gin.Context) { s.sendCover(c, c.Param("id")) }
+
+// sendCover relays the picture Navidrome has for id.
+func (s *Server) sendCover(c *gin.Context, id string) {
+	q := url.Values{"id": {id}}
 	if sz, err := strconv.Atoi(c.Query("size")); err == nil && sz > 0 {
 		q.Set("size", strconv.Itoa(min(sz, 2000)))
 	}

@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Detalhes do erro',
   },
   errors: {
+    tooManyTokens: 'Tokens de API demais; exclua um primeiro',
     importGone: 'Esta importação não está mais disponível; solte os arquivos novamente',
     diskFull: 'O disco está cheio',
     webFontUnreachable: 'Não foi possível baixar a fonte. Verifique a rede e tente novamente.',

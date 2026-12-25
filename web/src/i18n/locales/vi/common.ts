@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Chi tiết lỗi',
   },
   errors: {
+    tooManyTokens: 'Quá nhiều token API; hãy xóa bớt một token trước',
     importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',
     diskFull: 'Ổ đĩa đã đầy',
     webFontUnreachable: 'Không thể tải phông chữ. Hãy kiểm tra mạng rồi thử lại.',

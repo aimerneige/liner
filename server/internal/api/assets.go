@@ -168,6 +168,11 @@ func (s *Server) serveAsset(c *gin.Context) {
 		bad(c, "bad id")
 		return
 	}
+	// Asset ids are never reused for different content, so they can be cached forever.
+	s.sendAsset(c, uint(id), "private, max-age=31536000, immutable")
+}
+
+func (s *Server) sendAsset(c *gin.Context, id uint, cacheControl string) {
 	var a store.Asset
 	if err := s.db.Select("id", "mime", "sha256", "width", "height", "cut").First(&a, id).Error; err != nil {
 		fail(c, err)
@@ -187,8 +192,7 @@ func (s *Server) serveAsset(c *gin.Context) {
 		name = copied.name
 	}
 	c.Header("ETag", `"`+name+`"`)
-	// Asset ids are never reused for different content, so they can be cached forever.
-	c.Header("Cache-Control", "private, max-age=31536000, immutable")
+	c.Header("Cache-Control", cacheControl)
 	if c.GetHeader("If-None-Match") == `"`+name+`"` {
 		c.Status(http.StatusNotModified)
 		return

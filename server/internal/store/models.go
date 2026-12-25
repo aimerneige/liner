@@ -18,6 +18,20 @@ type Session struct {
 	LastSeenAt *time.Time
 }
 
+// APIToken lets a program or device use the public API as its user, within
+// Scopes.
+type APIToken struct {
+	ID       string `gorm:"primaryKey;size:64"` // SessionID(token)
+	Username string `gorm:"size:191;index"`     // User.Key
+	Name     string `gorm:"size:191"`
+	// Scopes the token was made with, separated by spaces: what later versions
+	// add needs a new token.
+	Scopes    string `gorm:"size:191"`
+	CreatedAt time.Time
+	// LastUsedAt is up to a few minutes old; nil until it is used.
+	LastUsedAt *time.Time
+}
+
 // AlbumMeta holds Liner-side metadata for a Navidrome album. Empty override
 // fields mean "use Navidrome's value".
 type AlbumMeta struct {

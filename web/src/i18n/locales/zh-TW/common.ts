@@ -75,6 +75,7 @@ export const common = {
     errorDetail: '詳細錯誤資訊',
   },
   errors: {
+    tooManyTokens: 'API 權杖太多了，請先刪除一個',
     importGone: '這次匯入已經失效，請重新拖曳檔案',
     diskFull: '磁碟空間不足',
     webFontUnreachable: '字型下載失敗，請檢查網路後重試',

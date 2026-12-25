@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Détails de l’erreur',
   },
   errors: {
+    tooManyTokens: 'Trop de jetons d’API ; supprimez-en un d’abord',
     importGone: 'Cet import n’est plus disponible ; veuillez déposer les fichiers à nouveau',
     diskFull: 'Le disque est plein',
     webFontUnreachable: 'Impossible de télécharger la police. Vérifiez le réseau et réessayez.',

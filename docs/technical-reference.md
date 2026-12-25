@@ -159,7 +159,7 @@ Liner 有自己的账号系统，与 Navidrome 账号无关。密码至少 8 个
 | 收藏；编辑元数据、图片、歌词、歌词本、唱片柜顺序 | ✓ | — |
 | 连接 Navidrome、服务器设置、管理用户 | ✓ | — |
 
-只读用户的界面不显示编辑入口，接口也会拒绝（403）。管理员在「设置 → 用户」中添加或删除用户、重设密码、修改权限；权限修改对已登录的用户立即生效，重设密码会让该用户重新登录。管理员不能修改自己的权限或删除自己，因此始终至少有一位管理员。
+只读用户的界面不显示编辑入口，接口也会拒绝（403）。管理员在「设置 → 用户」中添加或删除用户、重设密码、修改权限；权限修改对已登录的用户立即生效，重设密码会让该用户重新登录，并删除他们的 API 令牌。管理员不能修改自己的权限或删除自己，因此始终至少有一位管理员。
 
 每个人都可以在「设置 → 个人 → 登录设备」中查看自己在哪些浏览器登录，并退出其中一个或其他所有设备，立即生效；修改密码也会让其他设备退出。「最近使用」时间约有 5 分钟误差。
 
@@ -453,6 +453,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | POST | `/api/auth/login` · `/api/auth/logout` | 公开 | 登录 / 退出 |
 | GET / DELETE | `/api/auth/me/sessions` | | 自己的登录设备 / 退出其他所有设备 |
 | DELETE | `/api/auth/me/sessions/:id` | | 退出自己的一个设备 |
+| GET / POST / DELETE | `/api/auth/me/tokens` · `/api/auth/me/tokens/:id` | | 自己的 API 令牌；POST（`{"name"}`）创建并返回 `token`，只此一次 |
 | GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
@@ -514,6 +515,32 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`autoLyrics`、`artistImages` 等；`value: null` 恢复默认 |
 | PUT | `/api/settings/lyrics-first` | 管理员 | 优先的歌词来源：`{"source": "netease"}`、`"lrclib"`，空字符串为按匹配度 |
 | GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |
+
+### 公开 API
+
+`/api/v1` 供脚本、自制硬件等程序使用，只在网页版提供。上面的其他接口是 Liner 网页自用的，随时可能变化；`/api/v1` 则保持兼容，只会增加字段。
+
+先在「设置 → 个人 → API 令牌」创建令牌，然后放在请求头里：
+
+```bash
+curl -H 'Authorization: Bearer liner_…' 'http://localhost:8080/api/v1/albums?type=newest&size=10'
+```
+
+- 令牌属于创建它的用户，只显示一次；数据库只保存哈希。删除后立即失效，每人最多 50 个。
+- 令牌目前只能读取曲库，不能修改内容，也不能访问 `/api/v1` 以外的接口；反过来，登录会话不能用于 `/api/v1`。
+- 自己修改密码不影响令牌；管理员重设密码、`reset-admin` 和删除用户会一并删除该用户的令牌。
+- 令牌无效时返回 401（`invalidToken`）。错误的格式为 `{"error", "code"}`，按 `code` 判断。
+
+| 路径（均为 GET） | 说明 |
+| --- | --- |
+| `/api/v1/albums?type=&order=&size=&offset=` | 专辑列表 `{albums, hasMore}`，参数与 `/api/albums` 相同，`size` 最多 500 |
+| `/api/v1/albums/:id` | 专辑及其曲目（`discs[].songs`） |
+| `/api/v1/albums/:id/cover?size=` | 专辑封面，优先使用在 Liner 上传的；`size` 为长边像素。格式不固定，以 `Content-Type` 为准 |
+| `/api/v1/artists` · `/api/v1/artists/:id` | 艺术家；单个艺术家带 `albums` |
+| `/api/v1/songs/:id` · `/api/v1/songs/:id/lyrics` | 歌曲；歌词原文（`format` 为 `lrc` 等带时间轴的格式或 `text`）、罗马音和译文 |
+| `/api/v1/search?q=` | 搜索 `{artists, albums, songs}`，各最多 20 条 |
+
+时长以秒为单位；`coverUrl` 是相对地址，读取时同样需要令牌。
 
 ## 目录
 

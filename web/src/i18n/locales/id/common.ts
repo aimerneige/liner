@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Detail kesalahan',
   },
   errors: {
+    tooManyTokens: 'Terlalu banyak token API; hapus salah satu dahulu',
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
     diskFull: 'Ruang disk penuh',
     webFontUnreachable: 'Font tidak dapat diunduh. Periksa jaringan lalu coba lagi.',

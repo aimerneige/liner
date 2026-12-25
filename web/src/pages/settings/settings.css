@@ -195,6 +195,9 @@ ul.set-note {
   flex: none;
   width: 130px;
 }
+.set-token {
+  font-family: ui-monospace, monospace;
+}
 .set-user-acts {
   display: flex;
   gap: 4px;

@@ -147,6 +147,10 @@ func (s *Server) Router() *gin.Engine {
 		a.GET("/auth/me/sessions", s.listSessions)
 		a.DELETE("/auth/me/sessions", s.endOtherSessions)
 		a.DELETE("/auth/me/sessions/:id", s.endSession)
+		a.GET("/auth/me/tokens", s.listTokens)
+		a.POST("/auth/me/tokens", s.createToken)
+		a.DELETE("/auth/me/tokens/:id", s.deleteToken)
+		s.publicAPI(api.Group("/v1"))
 	}
 	a.PUT("/auth/me/avatar", s.uploadAvatar)
 	a.DELETE("/auth/me/avatar", s.deleteAvatar)

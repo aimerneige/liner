@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Fehlerdetails',
   },
   errors: {
+    tooManyTokens: 'Zu viele API-Tokens; lösche zuerst eines',
     importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',
     diskFull: 'Die Festplatte ist voll',
     webFontUnreachable: 'Die Schrift konnte nicht heruntergeladen werden. Prüfe die Netzwerkverbindung und versuche es erneut.',

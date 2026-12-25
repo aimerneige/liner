@@ -52,14 +52,18 @@ func main() {
 
 // resetAdmin is the way back in when no administrator remembers a password:
 // it gives the account (created if needed) a new one and the admin role, and
-// ends its sessions.
+// ends its sessions and API tokens.
 func resetAdmin(db *gorm.DB, name string) {
 	password := rand.Text()
 	u, err := store.PutUser(db, name, password, store.RoleAdmin)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := db.Delete(&store.Session{}, "username = ?", u.Key).Error; err != nil {
+	err = db.Delete(&store.APIToken{}, "username = ?", u.Key).Error
+	if err == nil {
+		err = db.Delete(&store.Session{}, "username = ?", u.Key).Error
+	}
+	if err != nil {
 		log.Fatalf("the password was replaced, but the account is still logged in where it was; run this again: %v", err)
 	}
 	fmt.Printf("administrator: %s\nnew password:  %s\n", u.Name, password)

@@ -205,6 +205,23 @@ await reader.waitForFunction(() => document.querySelectorAll('.set-device').leng
 for (const p of [second, third]) assert.equal(await status(p, 'GET', '/auth/me'), 401)
 assert.equal(await status(reader, 'GET', '/auth/me'), 200)
 
+// --- API tokens ---
+await reader.getByLabel('用途，例如「桌面小屏幕」').fill('屏幕')
+await reader.click('button:has-text("创建令牌")')
+const token = await reader.locator('.set-token').inputValue()
+assert.match(token, /^liner_/)
+await shot(reader, 'tokens')
+const v1 = async (path) => (await fetch(`${base}/api/v1${path}`, { headers: { Authorization: `Bearer ${token}` } })).status
+assert.equal(await v1('/albums'), 200)
+assert.equal(await v1(`/albums/${album}/cover?size=128`), 200)
+await reader.reload()
+await reader.waitForSelector('.set-device:has-text("屏幕")')
+assert.equal(await reader.locator('.set-token').count(), 0)
+await reader.locator('.set-device:has-text("屏幕") button').click()
+await reader.click('[role=alertdialog] .danger-solid')
+await toastText(reader, '已删除令牌')
+assert.equal(await v1('/albums'), 401)
+
 // --- passwords ---
 await reader.getByLabel('当前密码').fill('not it')
 await reader.getByLabel('新密码（至少 8 个字符）').fill(READER + '2')

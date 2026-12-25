@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
 	"slices"
@@ -298,10 +299,18 @@ var listTypes = map[string]bool{
 }
 
 func (s *Server) listAlbums(c *gin.Context) {
+	if albums, hasMore, ok := s.albumList(c); ok {
+		c.JSON(200, gin.H{"albums": albums, "hasMore": hasMore})
+	}
+}
+
+// albumList is the page of albums the query asks for, or answers the request
+// itself and returns false.
+func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) {
 	typ := c.DefaultQuery("type", "alphabeticalByName")
 	if !listTypes[typ] {
 		bad(c, "unknown list type")
-		return
+		return nil, false, false
 	}
 	size, _ := strconv.Atoi(c.DefaultQuery("size", "60"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
@@ -315,7 +324,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 	order := c.DefaultQuery("order", listOrder(typ))
 	if order != "asc" && order != "desc" {
 		bad(c, "order must be asc or desc")
-		return
+		return nil, false, false
 	}
 	var albums []subsonic.Album
 	var err error
@@ -338,10 +347,10 @@ func (s *Server) listAlbums(c *gin.Context) {
 	}
 	if err != nil {
 		fail(c, err)
-		return
+		return nil, false, false
 	}
 	// the page counts Navidrome's albums; offsets stay Navidrome's too
-	hasMore := len(albums) == size
+	hasMore = len(albums) == size
 	albums = knownAlbums(albums)
 	ids := make([]string, len(albums))
 	for i, a := range albums {
@@ -352,7 +361,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 	for i, a := range albums {
 		out[i] = x.view(a)
 	}
-	c.JSON(200, gin.H{"albums": out, "hasMore": hasMore})
+	return out, hasMore, true
 }
 
 func (s *Server) getAlbum(c *gin.Context) {
@@ -556,27 +565,11 @@ func (s *Server) getArtist(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	list, err := s.artistAlbums(work(c), a)
+	albums, ids, err := s.artistAlbumViews(work(c), a)
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	list = knownAlbums(list)
-	if len(a.sources) > 1 {
-		a.AlbumCount = len(list)
-	}
-	ids := make([]string, len(list))
-	for i, al := range list {
-		ids[i] = al.ID
-	}
-	x := s.loadExtras(ids)
-	albums := make([]AlbumView, len(list))
-	for i, al := range list {
-		albums[i] = x.view(al)
-	}
-	slices.SortStableFunc(albums, func(a, b AlbumView) int {
-		return compareYears(albumDates{a.Year, a.ReleaseDate}, albumDates{b.Year, b.ReleaseDate}, true)
-	})
 	songs, err := s.artistSongs(work(c), a, ids)
 	if err != nil {
 		fail(c, err)
@@ -595,23 +588,55 @@ func (s *Server) getArtist(c *gin.Context) {
 	c.JSON(200, gin.H{"artwork": visuals, "artist": av[0], "albums": albums, "songs": songs, "photos": s.ownerPhotos("artist_id", a.ids...)})
 }
 
+// artistAlbumViews are the artist's albums, the oldest first, and their ids.
+func (s *Server) artistAlbumViews(ctx context.Context, a *artistGroup) ([]AlbumView, []string, error) {
+	list, err := s.artistAlbums(ctx, a)
+	if err != nil {
+		return nil, nil, err
+	}
+	list = knownAlbums(list)
+	if len(a.sources) > 1 {
+		a.AlbumCount = len(list)
+	}
+	ids := make([]string, len(list))
+	for i, al := range list {
+		ids[i] = al.ID
+	}
+	x := s.loadExtras(ids)
+	albums := make([]AlbumView, len(list))
+	for i, al := range list {
+		albums[i] = x.view(al)
+	}
+	slices.SortStableFunc(albums, func(a, b AlbumView) int {
+		return compareYears(albumDates{a.Year, a.ReleaseDate}, albumDates{b.Year, b.ReleaseDate}, true)
+	})
+	return albums, ids, nil
+}
+
 func (s *Server) search(c *gin.Context) {
 	q := c.Query("q")
 	if q == "" {
 		c.JSON(200, gin.H{"artists": []any{}, "albums": []any{}, "songs": []any{}})
 		return
 	}
-	const limit = 20
-	r, err := s.sub.Search(work(c), s.creds(), q, limit)
+	artists, albums, songs, err := s.searchLibrary(c, q)
 	if err != nil {
 		fail(c, err)
 		return
 	}
+	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
+}
+
+func (s *Server) searchLibrary(c *gin.Context, q string) ([]ArtistView, []AlbumView, []SongView, error) {
+	const limit = 20
+	r, err := s.sub.Search(work(c), s.creds(), q, limit)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	r.Album, r.Song, r.Artist = knownAlbums(r.Album), knownSongs(r.Song), knownArtists(r.Artist)
 	artists, err := s.artistHits(work(c), q, r.Artist)
 	if err != nil {
-		fail(c, err)
-		return
+		return nil, nil, nil, err
 	}
 	s.withArtistImages(artists)
 	ids := make([]string, len(r.Album))
@@ -629,18 +654,27 @@ func (s *Server) search(c *gin.Context) {
 		songs[i] = songView(so)
 	}
 	s.decorateSongs(songs)
-	c.JSON(200, gin.H{"artists": artists, "albums": albums, "songs": songs})
+	return artists, albums, songs, nil
 }
 
 func (s *Server) getSong(c *gin.Context) {
-	so, err := s.sub.Song(work(c), s.creds(), c.Param("id"))
+	so, err := s.song(work(c), c.Param("id"))
 	if err != nil {
 		fail(c, err)
 		return
 	}
+	c.JSON(200, so)
+}
+
+// song is one song as Liner shows it.
+func (s *Server) song(ctx context.Context, id string) (SongView, error) {
+	so, err := s.sub.Song(ctx, s.creds(), id)
+	if err != nil {
+		return SongView{}, err
+	}
 	songs := []SongView{songView(*so)}
 	s.decorateSongs(songs)
-	c.JSON(200, songs[0])
+	return songs[0], nil
 }
 
 func (s *Server) star(c *gin.Context) {

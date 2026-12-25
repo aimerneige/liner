@@ -9,6 +9,7 @@ import { readArtwork } from '../../packaging/readArtwork'
 import { toast, useUI } from '../../store/ui'
 import { DevicesGroup } from './DevicesGroup'
 import { Group, Row } from './parts'
+import { TokensGroup } from './TokensGroup'
 
 export function AccountSection() {
   const t = useT()
@@ -64,6 +65,7 @@ export function AccountSection() {
         <PasswordForm />
       </Group>
       <DevicesGroup />
+      <TokensGroup />
       <input
         ref={input}
         type="file"

@@ -70,6 +70,15 @@ export interface WebFontStatus {
   job: WebFontJob | null
 }
 
+/** lets a program or device use the public API; the token itself is only told once */
+export interface ApiToken {
+  id: string
+  name: string
+  createdAt: string
+  /** a few minutes exact; missing until it is used */
+  lastUsedAt?: string
+}
+
 /** a browser the user is logged in with */
 export interface LoginSession {
   id: string
@@ -1124,6 +1133,10 @@ export const api = {
   sessions: () => request<{ sessions: LoginSession[] }>('GET', '/auth/me/sessions').then((r) => r.sessions),
   endSession: (id: string) => request<void>('DELETE', '/auth/me/sessions/' + encodeURIComponent(id)),
   endOtherSessions: () => request<void>('DELETE', '/auth/me/sessions'),
+  /** the newest first */
+  tokens: () => request<{ tokens: ApiToken[] }>('GET', '/auth/me/tokens').then((r) => r.tokens),
+  createToken: (name: string) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name }),
+  deleteToken: (id: string) => request<void>('DELETE', '/auth/me/tokens/' + encodeURIComponent(id)),
   /** whether the first administrator has yet to be created */
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),

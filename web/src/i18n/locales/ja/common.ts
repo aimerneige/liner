@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'エラーの詳細',
   },
   errors: {
+    tooManyTokens: 'API トークンが多すぎます。先に 1 つ削除してください',
     importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',
     diskFull: 'ディスクの空き容量が足りません',
     webFontUnreachable: 'フォントをダウンロードできませんでした。ネットワークを確認して、もう一度お試しください',

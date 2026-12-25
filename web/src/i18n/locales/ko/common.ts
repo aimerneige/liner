@@ -75,6 +75,7 @@ export const common = {
     errorDetail: '오류 세부 정보',
   },
   errors: {
+    tooManyTokens: 'API 토큰이 너무 많습니다. 먼저 하나를 삭제하세요',
     importGone: '이 가져오기는 더 이상 사용할 수 없습니다. 파일을 다시 끌어다 놓으세요',
     diskFull: '디스크 공간이 부족합니다',
     webFontUnreachable: '글꼴을 다운로드하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요',

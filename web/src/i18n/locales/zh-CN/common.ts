@@ -73,6 +73,7 @@ export const common = {
     errorDetail: '详细错误信息',
   },
   errors: {
+    tooManyTokens: 'API 令牌太多了，请先删除一个',
     importGone: '这次导入已经失效，请重新拖入文件',
     diskFull: '磁盘空间不足',
     webFontUnreachable: '字体下载失败，请检查网络后重试',

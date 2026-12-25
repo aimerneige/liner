@@ -211,7 +211,8 @@ func (s *Server) updateUser(c *gin.Context) {
 }
 
 // changeUser updates the row, and with endSessions logs the user out
-// everywhere except in the session keep. The caller holds accountsMu.
+// everywhere except in the session keep; without one, API tokens end too. The
+// caller holds accountsMu.
 func (s *Server) changeUser(key string, set map[string]any, endSessions bool, keep string) error {
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Model(&store.User{}).Where("user_key = ?", key).Updates(set).Error; err != nil {
@@ -219,6 +220,11 @@ func (s *Server) changeUser(key string, set map[string]any, endSessions bool, ke
 		}
 		if !endSessions {
 			return nil
+		}
+		if keep == "" { // reset by someone else: whoever had the account is out
+			if err := tx.Delete(&store.APIToken{}, "username = ?", key).Error; err != nil {
+				return err
+			}
 		}
 		return tx.Delete(&store.Session{}, "username = ? AND id <> ?", key, keep).Error
 	})
@@ -243,6 +249,9 @@ func (s *Server) deleteUser(c *gin.Context) {
 			}
 		}
 		if err := tx.Delete(&store.Session{}, "username = ?", u.Key).Error; err != nil {
+			return err
+		}
+		if err := tx.Delete(&store.APIToken{}, "username = ?", u.Key).Error; err != nil {
 			return err
 		}
 		return tx.Delete(&store.User{}, "user_key = ?", u.Key).Error

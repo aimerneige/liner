@@ -18,6 +18,9 @@
 - **响应头与内容安全策略**（`server/internal/api/server.go` 的 `securityHeaders`）：网页带 CSP，`script-src` 只有 `'self'`，**不写内联脚本**；`worker-src 'none'`，页面不直接访问任何外部主机（图片、字体一律经 `/api` 转发）。确需 Worker、WebAssembly 或外部主机时，先在 CSP 里逐项放开并写明理由。`/api` 的响应一律带 `sandbox`，不作为文档运行；转发的远程图片只认 JPEG / PNG / WebP / GIF，按实际字节判断。
 - **歌词字体**：安装包和镜像只带界面字体和西文字体；中日韩字体太大，**不要打包进 `web/`**，由管理员主动下载到 `<LINER_DATA_DIR>/webfonts`（`server/internal/webfonts`，按清单固定版本并校验）。没有下载时用系统字体，界面说明并提供下载，不自动下载；浏览器始终只向 Liner 请求字体。
 - **独立账号体系**：Liner 维护自己的用户与角色系统（`admin` 可读写、`readonly` 只读且隐藏编辑入口），**绝不将 Liner 登录或权限绑定到 Navidrome 账号**。Navidrome 仅是管理员在设置页配置的后端服务；数据库内保存的配置优先于环境变量 / Compose 默认值。
+- **公开 API**（`/api/v1`，`server/internal/api/publicapi.go`）：供脚本和实体硬件使用，暂时只在网页版提供。
+  - 只认 API 令牌（`tokens.go`），不认登录会话；令牌也不能访问其他接口。令牌按创建时的权限范围（`Scopes`）生效，新增能力要新增范围，不能让已有令牌自动获得。
+  - 返回值用独立的类型，不直接输出网页用的 View；只增加字段，不改名、不删除。
 - **音乐文件标签编辑**：位于 `/tags`（仅管理员可见），默认关闭，仅在配置 `LINER_MUSIC_DIR` 时启用。该功能会直接修改源音频文件，变更历史记录在 `<LINER_DATA_DIR>/tag-history`。交互规则见下文「标签编辑器」。
 - **导入音乐**（`server/internal/api/import.go`）：管理员拖入或选择文件夹、音乐文件、zip，网页版和桌面版相同，需启用标签编辑。
   - 先传到 `<LINER_DATA_DIR>/import` 暂存，列出专辑和存放位置，确认后才复制进音乐文件夹；**绝不覆盖或改动已有文件**，已存在的跳过。只新增文件，所以不经过 `changesFiles`。

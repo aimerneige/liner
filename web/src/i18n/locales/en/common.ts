@@ -75,6 +75,7 @@ export const common = {
     errorDetail: 'Error details',
   },
   errors: {
+    tooManyTokens: 'Too many API tokens; delete one first',
     importGone: 'This import is no longer available; please drop the files again',
     diskFull: 'The disk is full',
     webFontUnreachable: 'The font could not be downloaded. Check the network and try again.',
