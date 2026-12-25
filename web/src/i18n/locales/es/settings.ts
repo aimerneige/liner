@@ -253,7 +253,7 @@ export const settings = {
     title: 'Ediciones',
     intro: 'Al vincular un álbum con su edición de MusicBrainz, tendrás su número de catálogo, créditos y escaneos.',
     scan: 'Buscar toda la biblioteca',
-    scanHint: 'Busca cada álbum en MusicBrainz y solo guarda los resultados; no vincula nada. Después, «Buscar edición» los muestra al instante. Tarda unos 5 a 10 segundos por álbum; al volver a empezar se omiten los ya buscados.',
+    scanHint: 'Busca cada álbum en MusicBrainz y solo guarda los resultados; no vincula nada. Después, «Buscar edición» los muestra al instante. Para no sobrecargar MusicBrainz, hay unos 10 segundos entre solicitudes, es decir, alrededor de 1 minuto por álbum; al volver a empezar se omiten los ya buscados.',
     scanStart: 'Empezar a buscar',
     scanProgress: '{done}/{total} álbumes, {found} con resultados, {failed} con error.',
     all: 'Todos {count}',

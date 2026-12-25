@@ -32,6 +32,14 @@ func Bulk(ctx context.Context, what string) context.Context {
 	return context.WithValue(ctx, bulkKey{}, what)
 }
 
+type slowKey struct{}
+
+// Slowly has every request to MusicBrainz made with ctx, repeated ones too,
+// wait for p as well as for the client's own pace.
+func Slowly(ctx context.Context, p *pace.Pace) context.Context {
+	return context.WithValue(ctx, slowKey{}, p)
+}
+
 func agent(ctx context.Context) string {
 	if what, ok := ctx.Value(bulkKey{}).(string); ok {
 		return client + " (bot; " + what + ")"
@@ -350,6 +358,12 @@ func (c *Client) api(ctx context.Context, path string, q url.Values, v any) erro
 	// When busy it answers many requests with 503, whoever asks, and the next
 	// one may well succeed.
 	for range tries {
+		// first, so that others go ahead meanwhile
+		if p, ok := ctx.Value(slowKey{}).(*pace.Pace); ok {
+			if err = p.Wait(ctx); err != nil {
+				return err
+			}
+		}
 		if err = c.Pace.Wait(ctx); err != nil {
 			return err
 		}

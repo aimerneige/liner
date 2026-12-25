@@ -253,7 +253,7 @@ export const settings = {
     title: '發行版本',
     intro: '專輯連結到 MusicBrainz 的發行版本後，才有品番、製作人員和掃描圖。',
     scan: '尋找整個音樂庫',
-    scanHint: '依次在 MusicBrainz 尋找每張專輯，只儲存結果，不會自動連結。之後按「尋找發行版本」可以立即看到結果。每張約需 5 至 10 秒；中斷後再次開始會略過已找過的專輯。',
+    scanHint: '依次在 MusicBrainz 尋找每張專輯，只儲存結果，不會自動連結。之後按「尋找發行版本」可以立即看到結果。為免對 MusicBrainz 造成負擔，每個請求相隔約 10 秒，每張約需 1 分鐘；中斷後再次開始會略過已找過的專輯。',
     scanStart: '開始尋找',
     scanProgress: '{done}/{total} 張專輯，{found} 張有結果，失敗 {failed} 張。',
     all: '全部 {count}',

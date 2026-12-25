@@ -253,7 +253,7 @@ export const settings = {
     title: 'Bản phát hành',
     intro: 'Khi album được liên kết với bản phát hành trên MusicBrainz, bạn sẽ có số catalog, danh sách thực hiện và ảnh scan.',
     scan: 'Tìm toàn bộ thư viện',
-    scanHint: 'Tìm lần lượt từng album trên MusicBrainz và chỉ lưu kết quả, không tự liên kết. Sau đó “Tìm bản phát hành” sẽ hiện kết quả ngay. Mất khoảng 5 đến 10 giây mỗi album; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua.',
+    scanHint: 'Tìm lần lượt từng album trên MusicBrainz và chỉ lưu kết quả, không tự liên kết. Sau đó “Tìm bản phát hành” sẽ hiện kết quả ngay. Để không gây áp lực cho MusicBrainz, mỗi yêu cầu cách nhau khoảng 10 giây, tức khoảng 1 phút mỗi album; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua.',
     scanStart: 'Bắt đầu tìm',
     scanProgress: '{done}/{total} album, {found} có kết quả, {failed} thất bại.',
     all: 'Tất cả {count}',

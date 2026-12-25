@@ -34,9 +34,9 @@ func waitReleaseScan(t *testing.T, r http.Handler) releaseScanJob {
 // The whole library is looked up once, nothing is linked, and an editor's own
 // search and link are then answered from the cache.
 func TestReleaseScan(t *testing.T) {
-	old := releaseScanBackoff
-	releaseScanBackoff = 0
-	t.Cleanup(func() { releaseScanBackoff = old })
+	gap, backoff := releaseScanGap, releaseScanBackoff
+	releaseScanGap, releaseScanBackoff = 0, 0
+	t.Cleanup(func() { releaseScanGap, releaseScanBackoff = gap, backoff })
 	const found, linked = "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"
 	s, r := testServer(t)
 	r.GET("/settings/release-scan", s.releaseScanStatus)

@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/musicbrainz"
+	"liner/internal/pace"
 	"liner/internal/store"
 )
 
@@ -20,10 +21,12 @@ import (
 // is linked. What is cached is not asked for again, so a job that was
 // interrupted goes on where it stopped when started anew.
 
-// releaseScanBackoff follows a failure. Otherwise the client's own pace is
-// enough: it is what MusicBrainz asks for, and somebody searching meanwhile
-// waits for one request of the job at most.
-var releaseScanBackoff = 30 * time.Second
+// It is in no hurry: MusicBrainz allows a request a second, but a whole library
+// is asked about far more slowly, and slower still after a failure. Editors searching meanwhile do not wait for it.
+var (
+	releaseScanGap     = 10 * time.Second
+	releaseScanBackoff = 2 * time.Minute
+)
 
 // releaseScanFailLimit: so many failed albums in a row stop the job.
 const releaseScanFailLimit = 5
@@ -109,6 +112,7 @@ func (s *Server) startReleaseScan(c *gin.Context) {
 	}
 	// it outlives the request
 	ctx, cancel := context.WithCancel(musicbrainz.Bulk(context.Background(), "library-scan"))
+	ctx = musicbrainz.Slowly(ctx, &pace.Pace{Every: releaseScanGap, Burst: 1})
 	job := &releaseScanJob{Albums: len(albums), Running: true, StartedAt: time.Now().UTC(), cancel: cancel}
 	s.releaseScan.job = job
 	go s.runReleaseScan(ctx, albums)

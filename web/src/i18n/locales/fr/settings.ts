@@ -253,7 +253,7 @@ export const settings = {
     title: 'Éditions',
     intro: 'Une fois l’album associé à son édition MusicBrainz, la référence, les crédits et les scans sont disponibles.',
     scan: 'Rechercher toute la bibliothèque',
-    scanHint: 'Recherche chaque album dans MusicBrainz et conserve seulement les résultats ; rien n’est associé. « Trouver l’édition » les affiche ensuite aussitôt. Compter 5 à 10 secondes par album ; un nouveau lancement ignore les albums déjà recherchés.',
+    scanHint: 'Recherche chaque album dans MusicBrainz et conserve seulement les résultats ; rien n’est associé. « Trouver l’édition » les affiche ensuite aussitôt. Pour ménager MusicBrainz, environ 10 secondes séparent les requêtes, soit environ 1 minute par album ; un nouveau lancement ignore les albums déjà recherchés.',
     scanStart: 'Lancer la recherche',
     scanProgress: '{done}/{total} albums, {found} avec résultats, {failed} en échec.',
     all: 'Tous {count}',

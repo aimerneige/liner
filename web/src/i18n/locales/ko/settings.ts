@@ -253,7 +253,7 @@ export const settings = {
     title: '발매반',
     intro: '앨범을 MusicBrainz 발매반에 연결하면 카탈로그 번호, 제작진, 스캔 이미지를 쓸 수 있습니다.',
     scan: '라이브러리 전체 찾기',
-    scanHint: '앨범을 하나씩 MusicBrainz에서 찾아 결과만 저장하며, 자동으로 연결하지 않습니다. 이후 「발매반 찾기」를 누르면 결과가 바로 표시됩니다. 앨범당 5~10초 정도 걸리며, 다시 시작하면 이미 찾은 앨범은 건너뜁니다.',
+    scanHint: '앨범을 하나씩 MusicBrainz에서 찾아 결과만 저장하며, 자동으로 연결하지 않습니다. 이후 「발매반 찾기」를 누르면 결과가 바로 표시됩니다. MusicBrainz에 부담을 주지 않도록 요청 간격이 약 10초라 앨범당 1분 정도 걸리며, 다시 시작하면 이미 찾은 앨범은 건너뜁니다.',
     scanStart: '찾기 시작',
     scanProgress: '앨범 {done}/{total}장, 결과 있음 {found}장, 실패 {failed}장.',
     all: '전체 {count}',

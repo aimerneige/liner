@@ -152,12 +152,10 @@ await step('look up the library', async () => {
   await page.click('button:has-text("开始查找")')
   await page.waitForSelector('[role=status]:has-text("张专辑")')
   await shot('r6-lookup')
-  await page.waitForSelector('.set-row small:has-text("已完成")', { timeout: 180000 })
+  // all of it takes minutes, on purpose; releasescan_test.go goes through with it
+  await page.click('.set-row button:has-text("停止")')
+  await page.waitForSelector('.set-row small:has-text("已停止")')
   check((await linked()) === before, 'looking up linked an album')
-  // what was found is there at once
-  await page.locator('.set-album[data-linked=false] button:has-text("查找发行版本")').first().click()
-  await page.waitForSelector('.pick-modal', { timeout: 1500 })
-  await page.keyboard.press('Escape')
 })
 
 await step('library', async () => {
