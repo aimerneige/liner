@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Bỏ chọn',
     selected: 'Đã chọn {count} bài',
     match: 'Tìm lời còn thiếu',
+    rematch: 'Khớp lại',
+    rematchConfirm: 'Khớp lại {count} bài hát đã chọn? Lời tìm được sẽ thay thế lời đã lưu, gồm cả bản dịch, phiên âm La-tinh và chỉnh sửa thủ công. Bài không có kết quả đáng tin cậy, hoặc đã có lời từ nguồn được chọn, sẽ giữ nguyên.',
     translate: 'Dịch sang {lang}',
     matching: 'Đang tìm lời',
     translating: 'Đang dịch',

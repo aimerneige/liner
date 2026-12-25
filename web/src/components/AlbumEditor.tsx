@@ -67,7 +67,8 @@ import { artworkScreens } from '../packaging/halftone'
 import { artworkPatterns } from '../packaging/washi'
 import { usePrintStyle } from '../lib/printStyle'
 import { usePlayer } from '../store/player'
-import { toast } from '../store/ui'
+import { firstParam, lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../lyrics/first'
+import { toast, useUI } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { AlbumFiles } from './AlbumFiles'
 import { CoverFinder } from './CoverFinder'
@@ -1588,13 +1589,15 @@ function BookletEditor({ handle, album, onChanged, set }: Props & { handle: RefO
 function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const t = useT()
   const [busy, setBusy] = useState(false)
+  const netease = useUI((s) => !!s.me?.netease) // else there is only one source
+  const first = useLyricsFirst()
   // marked accompaniments / instrumentals have no lyrics to match
   const total = album.discs.reduce((n, d) => n + d.tracks.filter((tr) => !tr.kind).length, 0)
   const have = album.discs.reduce((n, d) => n + d.tracks.filter((tr) => tr.hasLyrics).length, 0)
   const run = async (overwrite: boolean) => {
     setBusy(true)
     try {
-      const r = await api.autoAlbumLyrics(album.id, overwrite)
+      const r = await api.autoAlbumLyrics(album.id, overwrite, firstParam(first))
       const saved = r.results.filter((x) => x.status === 'saved').length
       toast(t('packaging.editor.lyrics.matchedCount', { count: saved }), saved ? 'success' : 'info')
       await onChanged()
@@ -1610,6 +1613,15 @@ function LyricsTools({ album, onChanged }: { album: AlbumDetail; onChanged: () =
         {t('packaging.editor.lyrics.summary', { have, total })}
       </p>
       <div className="ed-row">
+        {netease && (
+          <Select
+            aria-label={t('settings.server.lyricsFirst')}
+            value={first}
+            disabled={busy}
+            onChange={pickLyricsFirst}
+            options={lyricsFirstOptions(t)}
+          />
+        )}
         <button className="btn sm" onClick={() => void run(false)} disabled={busy}>
           {busy ? <span className="spinner" /> : <Sparkles size={14} />} {t('packaging.editor.lyrics.matchMissing')}
         </button>

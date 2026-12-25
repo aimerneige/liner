@@ -201,6 +201,74 @@ func TestFillMissingLyrics(t *testing.T) {
 	}
 }
 
+func TestRematchLyrics(t *testing.T) {
+	s, r := testServer(t)
+	s.lyrics.SetNetEase(true)
+	r.POST("/songs/:id/auto", s.autoLyrics)
+	nd := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id") // also the title, so that no two songs share a search
+		io.WriteString(w, `{"subsonic-response":{"status":"ok","song":{"id":"`+id+`","title":"`+id+`","artist":"Artist","duration":180}}}`)
+	}))
+	defer nd.Close()
+	s.sub = subsonic.New(nd.URL, 0)
+	transport := http.DefaultTransport
+	defer func() { http.DefaultTransport = transport }()
+	http.DefaultTransport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var data string
+		code := 200
+		switch req.URL.Path {
+		case "/api/search":
+			title := req.URL.Query().Get("track_name")
+			if title == "" {
+				title = "x"
+			}
+			data = `[{"id":12,"trackName":"` + title + `","artistName":"Artist","duration":180,"syncedLyrics":"[00:01.00]one\n[00:04.00]two"}]`
+		case "/api/cloudsearch/pc":
+			req.ParseForm()
+			title := strings.Fields(req.Form.Get("s") + " x")[0]
+			switch title {
+			case "down":
+				code = 500
+			case "lacking":
+				title = "Elsewhere"
+			}
+			data = `{"result":{"songs":[{"id":34,"name":"` + title + `","dt":180000,"ar":[{"name":"Artist"}]}]}}`
+		case "/api/song/lyric":
+			data = `{"lrc":{"lyric":"[00:06.00]one\n[00:09.00]two"}}`
+		default:
+			return transport.RoundTrip(req)
+		}
+		return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(data))}, nil
+	})
+	for _, c := range []struct{ id, source, sourceID, first, status, now string }{
+		{"changed", "lrclib", "12", "netease", "saved", "netease"},
+		{"back", "netease", "34", "lrclib", "saved", "lrclib"},
+		{"manual", "manual", "", "netease", "saved", "netease"},
+		{"already", "netease", "99", "netease", "exists", "netease"}, // picked by hand there
+		{"lacking", "lrclib", "12", "netease", "nomatch", "lrclib"},
+		{"down", "lrclib", "12", "netease", "error", "lrclib"},
+		{"same", "lrclib", "12", "score", "exists", "lrclib"},
+	} {
+		if _, err := s.saveLyric(c.id, "ann", lyricsInput{Content: "[00:01.00]mine", Source: c.source, SourceID: c.sourceID}); err != nil {
+			t.Fatal(err)
+		}
+		w := do(r, "POST", "/songs/"+c.id+"/auto?overwrite=true&first="+c.first, "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"status":"`+c.status+`"`) {
+			t.Errorf("%s: %d %s, want %s", c.id, w.Code, w.Body, c.status)
+		}
+		v, err := s.storedLyrics(c.id)
+		if err != nil || v.Source != c.now || (v.Content == "[00:01.00]mine") == (c.status == "saved") {
+			t.Errorf("%s: now %+v, %v", c.id, v, err)
+		}
+	}
+	if w := do(r, "POST", "/songs/new/auto?first=netease", ""); !strings.Contains(w.Body.String(), `"source":"netease"`) {
+		t.Errorf("missing: %s", w.Body)
+	}
+	if w := do(r, "POST", "/songs/new/auto?first=elsewhere", ""); w.Code != 400 {
+		t.Errorf("unknown source: %d", w.Code)
+	}
+}
+
 func TestLyricsFirstSetting(t *testing.T) {
 	db := openTestDB(t)
 	_, _, root := newLiner(t, db, config.Config{EnableNetEase: true})

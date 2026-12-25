@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: '選択解除',
     selected: '{count} 曲を選択',
     match: '足りない歌詞を検索',
+    rematch: '再取得',
+    rematchConfirm: '選択した {count} 曲の歌詞を再取得しますか？見つかった歌詞で、保存済みの歌詞を訳詞・ローマ字・手動の変更も含めて置き換えます。信頼できる結果がない曲と、すでに選択中のソースの歌詞がある曲は変わりません。',
     translate: '{lang}に翻訳',
     matching: '歌詞を検索中',
     translating: '翻訳中',

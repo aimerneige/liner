@@ -35,7 +35,7 @@ func TestSongKindMarkBlocksLyrics(t *testing.T) {
 	if w := do(r, "PUT", "/songs/s1/lyrics", `{"content":"x"}`); w.Code != 409 {
 		t.Fatalf("save while marked: want 409, got %d", w.Code)
 	}
-	if res := s.autoOne(t.Context(), subsonic.Song{ID: "s1"}, "admin", true); res.Status != "skipped" {
+	if res := s.autoOne(t.Context(), subsonic.Song{ID: "s1"}, "admin", true, nil); res.Status != "skipped" {
 		t.Fatalf("auto: want skipped, got %+v", res)
 	}
 

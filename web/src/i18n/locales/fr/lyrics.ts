@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Tout désélectionner',
     selected: '{count} sélectionné(s)',
     match: 'Chercher les paroles manquantes',
+    rematch: 'Réassocier',
+    rematchConfirm: 'Réassocier les morceaux sélectionnés ({count}) ? Les paroles trouvées remplaceront celles enregistrées, y compris les traductions, la romanisation et les modifications manuelles. Les morceaux sans résultat fiable, ou dont les paroles viennent déjà de la source choisie, restent inchangés.',
     translate: 'Traduire en {lang}',
     matching: 'Recherche des paroles',
     translating: 'Traduction',

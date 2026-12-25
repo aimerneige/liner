@@ -15,7 +15,7 @@ import { LyricsTextEditor } from './LyricsTextEditor'
 import { markSongKind } from '../lib/songKind'
 import { nativeTitle } from '../lib/songTitles'
 import { usePlayer } from '../store/player'
-import { lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../lyrics/first'
+import { firstParam, lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../lyrics/first'
 import { toast, useUI } from '../store/ui'
 import { Range } from './Range'
 import { Select } from './Select'
@@ -278,7 +278,7 @@ export function SearchTab({ song, onSaved, onPeek }: { song: Song; onSaved: (p: 
     abort.current = ctrl
     setLoading(true)
     try {
-      const r = await api.searchLyrics({ ...query, duration: song.duration, first: source || 'score' }, ctrl.signal)
+      const r = await api.searchLyrics({ ...query, duration: song.duration, first: firstParam(source) }, ctrl.signal)
       setResults(r.candidates)
       setErrors(r.errors)
     } catch (e) {

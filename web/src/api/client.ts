@@ -1269,16 +1269,17 @@ export const api = {
   romanizeLines: (body: LinesRequest, signal?: AbortSignal) => request<LinesAnswer>('POST', '/lyrics/romanize', body, signal),
   /** how a translation or romanization in the background is doing */
   llmJob: (id: string, signal?: AbortSignal) => request<LinesAnswer>('GET', '/lyrics/jobs/' + encodeURIComponent(id), undefined, signal),
-  autoLyrics: (songId: string, overwrite = false) =>
+  /** first: the source to prefer this time. With overwrite, saved lyrics are replaced only by those of that source */
+  autoLyrics: (songId: string, overwrite = false, first?: LyricsSource | 'score') =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>(
       'POST',
-      `/songs/${encodeURIComponent(songId)}/lyrics/auto` + q({ overwrite }),
+      `/songs/${encodeURIComponent(songId)}/lyrics/auto` + q({ overwrite, first }),
     ),
   /** the same, unless the song has lyrics of any kind, also in its file */
   fillLyrics: (songId: string) =>
     request<{ result: AutoResult; lyrics?: LyricsPayload }>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/auto?missing=true`),
-  autoAlbumLyrics: (albumId: string, overwrite = false) =>
-    request<{ results: AutoResult[] }>('POST', `/albums/${encodeURIComponent(albumId)}/lyrics/auto` + q({ overwrite })),
+  autoAlbumLyrics: (albumId: string, overwrite = false, first?: LyricsSource | 'score') =>
+    request<{ results: AutoResult[] }>('POST', `/albums/${encodeURIComponent(albumId)}/lyrics/auto` + q({ overwrite, first })),
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),

@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: '선택 해제',
     selected: '{count}곡 선택됨',
     match: '없는 가사 찾기',
+    rematch: '다시 매칭',
+    rematchConfirm: '선택한 {count}곡을 다시 매칭할까요? 찾은 가사가 저장된 가사를 번역, 로마자, 직접 수정한 내용까지 모두 대체합니다. 신뢰할 수 있는 결과가 없거나 이미 선택한 출처의 가사인 곡은 그대로 둡니다.',
     translate: '{lang}(으)로 번역',
     matching: '가사 찾는 중',
     translating: '번역 중',

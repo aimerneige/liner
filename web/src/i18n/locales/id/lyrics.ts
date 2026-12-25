@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Batal pilih',
     selected: '{count} dipilih',
     match: 'Cari lirik yang belum ada',
+    rematch: 'Cocokkan ulang',
+    rematchConfirm: 'Cocokkan ulang {count} lagu yang dipilih? Lirik yang ditemukan akan menggantikan lirik tersimpan, termasuk terjemahan, romanisasi, dan suntingan manual. Lagu tanpa hasil tepercaya, atau yang liriknya sudah dari sumber pilihan, tidak berubah.',
     translate: 'Terjemahkan ke {lang}',
     matching: 'Mencari lirik',
     translating: 'Menerjemahkan',

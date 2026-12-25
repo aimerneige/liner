@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Deseleziona',
     selected: '{count} selezionati',
     match: 'Cerca i testi mancanti',
+    rematch: 'Riabbina',
+    rematchConfirm: 'Riabbinare i brani selezionati ({count})? I testi trovati sostituiranno quelli salvati, comprese traduzioni, romanizzazione e modifiche manuali. I brani senza un risultato affidabile, o con testi già provenienti dalla fonte scelta, restano invariati.',
     translate: 'Traduci in {lang}',
     matching: 'Ricerca dei testi',
     translating: 'Traduzione',

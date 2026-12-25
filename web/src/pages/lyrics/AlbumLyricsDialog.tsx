@@ -1,19 +1,22 @@
 import { motion } from 'motion/react'
-import { Check, ListChecks, Search, Sparkles, SquarePen, Square, SquareCheck, X } from 'lucide-react'
+import { Check, ListChecks, RefreshCw, Search, Sparkles, SquarePen, Square, SquareCheck, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { api, ApiError, type LibraryLyricSong, type LyricsLibrary } from '../../api/client'
+import { confirmDialog } from '../../components/ConfirmDialog'
 import { Select } from '../../components/Select'
 import { providerLabel } from '../../components/LyricsPanel'
 import { useI18n } from '../../i18n'
 import { canTranslate } from '../../lyrics/ai'
+import { firstParam, lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../../lyrics/first'
 import { TRANSLATION_LANGS, langName, translationKey, translationName, UNKNOWN_LANG } from '../../lyrics/langs'
 import { buildLyrics } from '../../lyrics/load'
 import { batchLLMs, llmConcurrency, useLLMs, useLoadLLMs } from '../../lyrics/models'
 import { spread } from '../../lyrics/spread'
 import { romanizeSong, translateSong } from '../../lyrics/translate'
 import { usePlayer } from '../../store/player'
+import { useUI } from '../../store/ui'
 import { ModelSelect } from './ModelSelect'
 import './lyrics.css'
 import { springs } from '../../lib/motion'
@@ -36,10 +39,11 @@ const translatable = (s: LibraryLyricSong) => !!s.lyrics && !s.kind && !s.lyrics
 const aiOpen = (s: LibraryLyricSong, lang: string) => translatable(s) && !s.translations?.some((tr) => tr.ai && tr.lang === lang)
 const romajiOpen = (s: LibraryLyricSong) => translatable(s) && !s.lyrics?.romaji
 const matchable = (s: LibraryLyricSong) => !s.lyrics && !s.kind
+const rematchable = (s: LibraryLyricSong) => !!s.lyrics && !s.kind
 
 /**
  * One album's lyrics: what each song has, and work on several at once —
- * matching missing lyrics, AI translation into one language and AI romanization.
+ * matching missing lyrics or those of another source, AI translation into one language and AI romanization.
  */
 export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
   albumId: string
@@ -54,6 +58,8 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
   const [selected, setSelected] = useState<Set<string>>()
   useLoadLLMs()
   const llmReady = useLLMs((s) => s.llm?.ready)
+  const netease = useUI((s) => !!s.me?.netease) // else there is only one source
+  const first = useLyricsFirst()
   const [job, setJob] = useState<Job | null>(null)
   const stop = useRef(false)
 
@@ -108,8 +114,17 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
       await usePlayer.getState().reloadLyrics()
   }
 
-  const match = () =>
-    void run('match', picked.filter(matchable), async (s) => ((await api.autoLyrics(s.id)).result.status === 'saved' ? 'ok' : 'skip'))
+  const matchAll = (list: LibraryLyricSong[], overwrite: boolean) =>
+    run('match', list, async (s) => {
+      const { result } = await api.autoLyrics(s.id, overwrite, firstParam(first))
+      if (result.status === 'error') throw new Error(result.error)
+      return result.status === 'saved' ? 'ok' : 'skip'
+    })
+  const match = () => void matchAll(picked.filter(matchable), false)
+  const rematch = async () => {
+    const list = picked.filter(rematchable)
+    if (await confirmDialog(t('lyrics.manager.rematchConfirm', { count: list.length }), { confirmLabel: t('lyrics.manager.rematch') })) await matchAll(list, true)
+  }
 
   const translate = () =>
     void run('translate', picked.filter((s) => aiOpen(s, lang)), async (s, model) => {
@@ -170,8 +185,21 @@ export function AlbumLyricsDialog({ albumId, title, onClose, onChanged }: {
               </button>
               <span className="faint">{t('lyrics.manager.selected', { count: picked.length })}</span>
               <span className="spacer" />
+              {netease && (
+                <Select
+                  className="select"
+                  aria-label={t('settings.server.lyricsFirst')}
+                  value={first}
+                  disabled={busy}
+                  onChange={pickLyricsFirst}
+                  options={lyricsFirstOptions(t)}
+                />
+              )}
               <button className="btn sm" disabled={busy || !picked.some(matchable)} onClick={match}>
                 <Search size={15} /> {t('lyrics.manager.match')}
+              </button>
+              <button className="btn sm" disabled={busy || !picked.some(rematchable)} onClick={() => void rematch()}>
+                <RefreshCw size={15} /> {t('lyrics.manager.rematch')}
               </button>
               <button className="btn sm" disabled={busy || !llmReady || !picked.some(romajiOpen)} onClick={romanize}>
                 <Sparkles size={15} /> {t('lyrics.romaji.batch')}

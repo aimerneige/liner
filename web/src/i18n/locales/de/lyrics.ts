@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Auswahl aufheben',
     selected: '{count} ausgewählt',
     match: 'Fehlende Liedtexte suchen',
+    rematch: 'Neu zuordnen',
+    rematchConfirm: 'Ausgewählte Titel ({count}) neu zuordnen? Gefundene Songtexte ersetzen die gespeicherten, einschließlich Übersetzungen, Umschrift und eigener Änderungen. Titel ohne sicheren Treffer oder mit Songtexten aus der gewählten Quelle bleiben unverändert.',
     translate: 'In {lang} übersetzen',
     matching: 'Liedtexte werden gesucht',
     translating: 'Wird übersetzt',

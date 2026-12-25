@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Quitar selección',
     selected: '{count} seleccionadas',
     match: 'Buscar letras que faltan',
+    rematch: 'Volver a emparejar',
+    rematchConfirm: '¿Volver a emparejar las canciones seleccionadas ({count})? Las letras encontradas sustituirán a las guardadas, incluidas las traducciones, la romanización y los cambios manuales. Las canciones sin un resultado fiable, o cuya letra ya procede de la fuente elegida, no cambian.',
     translate: 'Traducir a {lang}',
     matching: 'Buscando letras',
     translating: 'Traduciendo',

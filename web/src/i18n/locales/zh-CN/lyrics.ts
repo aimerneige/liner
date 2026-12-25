@@ -51,6 +51,8 @@ export const lyrics = {
     selectNone: '取消全选',
     selected: '已选 {count} 首',
     match: '匹配缺失的歌词',
+    rematch: '重新匹配',
+    rematchConfirm: '重新匹配所选的 {count} 首歌？找到的歌词会替换已保存的歌词，包括译文、罗马音和手动修改。没有可靠结果，或歌词已来自所选来源的歌保持不变。',
     translate: '翻译成{lang}',
     matching: '正在匹配歌词',
     translating: '正在翻译',

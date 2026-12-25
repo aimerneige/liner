@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: 'Select none',
     selected: '{count} selected',
     match: 'Find missing lyrics',
+    rematch: 'Rematch',
+    rematchConfirm: 'Rematch the selected songs ({count})? Lyrics that are found replace the saved ones, including translations, romanization and manual edits. Songs without a reliable match, or with lyrics already from the chosen source, stay as they are.',
     translate: 'Translate into {lang}',
     matching: 'Finding lyrics',
     translating: 'Translating',

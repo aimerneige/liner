@@ -530,19 +530,32 @@ func (s *Server) searchLyrics(c *gin.Context) {
 		bad(c, "title required")
 		return
 	}
-	first, chosen := c.GetQuery("first")
-	if !chosen {
+	first, ok := lyricsFirstQuery(c)
+	if !ok {
+		return
+	}
+	if first == nil {
 		c.JSON(200, s.lyrics.Search(work(c), q))
 		return
 	}
-	if first == "score" {
-		first = ""
+	c.JSON(200, s.lyrics.SearchFirst(work(c), q, *first))
+}
+
+// lyricsFirstQuery reads the source to prefer this time only: "" is by score,
+// nil what the settings say. It answers the request itself when not ok.
+func lyricsFirstQuery(c *gin.Context) (first *string, ok bool) {
+	v, chosen := c.GetQuery("first")
+	if !chosen {
+		return nil, true
 	}
-	if !lyrics.ValidSource(first) {
+	if v == "score" {
+		v = ""
+	}
+	if !lyrics.ValidSource(v) {
 		bad(c, "unknown lyric source")
-		return
+		return nil, false
 	}
-	c.JSON(200, s.lyrics.SearchFirst(work(c), q, first))
+	return &v, true
 }
 
 func candidateInput(cand lyrics.Candidate) lyricsInput {
@@ -565,24 +578,40 @@ type autoResult struct {
 	Error  string  `json:"error,omitempty"`
 }
 
-func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, overwrite bool) autoResult {
+// autoOne finds and saves one song's lyrics. first is the source to prefer this
+// time, nil the setting's. Overwriting with a source chosen is for changing to
+// it: lyrics already from there stay, and so do all when it has no reliable
+// match, or only one without times for lyrics that have them.
+func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, overwrite bool, first *string) autoResult {
 	r := autoResult{SongID: so.ID, Title: so.Title}
 	if s.songKind(so.ID) != "" {
 		r.Status = "skipped"
 		return r
 	}
-	if !overwrite {
-		var n int64
-		s.db.Model(&store.Lyric{}).Where("song_id = ?", so.ID).Count(&n)
-		if n > 0 {
-			r.Status = "exists"
-			return r
-		}
+	var old store.Lyric
+	res := s.db.Where("song_id = ?", so.ID).Limit(1).Find(&old)
+	if res.Error != nil {
+		log.Printf("read lyrics of song %s: %v", so.ID, res.Error)
+		r.Status, r.Error = "error", "the saved lyrics could not be read"
+		return r
 	}
+	saved := res.RowsAffected > 0
+	rematch := saved && overwrite && first != nil
+	if saved && !overwrite || rematch && *first != "" && old.Source == *first {
+		r.Status = "exists"
+		return r
+	}
+	oldSynced := !old.Instrumental && old.Format != "text"
 	errs := map[string]string{}
 	found := false
 	for _, title := range s.lyricTitles(ctx, so) {
-		res := s.lyrics.Search(ctx, lyrics.Query{Title: title, Artist: so.Artist, Album: so.Album, Duration: float64(so.Duration)})
+		q := lyrics.Query{Title: title, Artist: so.Artist, Album: so.Album, Duration: float64(so.Duration)}
+		var res lyrics.SearchResult
+		if first == nil {
+			res = s.lyrics.Search(ctx, q)
+		} else {
+			res = s.lyrics.SearchFirst(ctx, q, *first)
+		}
 		found = found || len(res.Candidates) > 0
 		for k, v := range res.Errors {
 			errs[k] = v
@@ -593,6 +622,15 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 			}
 			if cand.Synced == "" && cand.Plain == "" && !cand.Instrumental {
 				continue
+			}
+			if rematch {
+				if *first != "" && cand.Provider != *first || oldSynced && cand.Synced == "" {
+					continue
+				}
+				if cand.Provider == old.Source && cand.ID == old.SourceID { // may have been edited or translated since
+					r.Status = "exists"
+					return r
+				}
 			}
 			_, err := s.writeLyric(so.ID, user, candidateInput(cand), overwrite)
 			if errors.Is(err, errLyricExists) { // saved by someone during the search
@@ -609,7 +647,9 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 		}
 	}
 	r.Status = "nomatch"
-	if !found && len(errs) > 0 {
+	if rematch && errs[*first] != "" { // the source asked for did not answer
+		r.Status, r.Error = "error", *first+": "+errs[*first]
+	} else if !found && len(errs) > 0 {
 		r.Status = "error"
 		for k, v := range errs {
 			r.Error = k + ": " + v
@@ -622,6 +662,10 @@ func (s *Server) autoOne(ctx context.Context, so subsonic.Song, user string, ove
 // Playing asks for by itself, only if the song shows none at all: lyrics in
 // the file count, and so does being bound to a song as its accompaniment.
 func (s *Server) autoLyrics(c *gin.Context) {
+	first, ok := lyricsFirstQuery(c)
+	if !ok {
+		return
+	}
 	if c.Query("missing") == "true" {
 		id, status := c.Param("id"), ""
 		if _, bound := s.vocalLink(id); bound {
@@ -642,7 +686,7 @@ func (s *Server) autoLyrics(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	r := s.autoOne(work(c), *so, session(c).Username, c.Query("overwrite") == "true")
+	r := s.autoOne(work(c), *so, session(c).Username, c.Query("overwrite") == "true", first)
 	if r.Status == "saved" {
 		if v, err := s.storedLyrics(so.ID); err == nil {
 			c.JSON(200, gin.H{"result": r, "lyrics": v})
@@ -653,6 +697,10 @@ func (s *Server) autoLyrics(c *gin.Context) {
 }
 
 func (s *Server) autoAlbumLyrics(c *gin.Context) {
+	first, ok := lyricsFirstQuery(c)
+	if !ok {
+		return
+	}
 	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
 	if err != nil {
 		fail(c, err)
@@ -669,7 +717,7 @@ func (s *Server) autoAlbumLyrics(c *gin.Context) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[i] = s.autoOne(work(c), so, user, overwrite)
+			results[i] = s.autoOne(work(c), so, user, overwrite, first)
 		}()
 	}
 	wg.Wait()

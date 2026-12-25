@@ -3,7 +3,7 @@
 // a search by hand can choose another.
 //   LINER_PASS=... node e2e/auto-lyrics.mjs out/   (see lib.mjs)
 import assert from 'node:assert/strict'
-import { base, choose, login, start } from './lib.mjs'
+import { base, choose, confirmYes, login, start } from './lib.mjs'
 
 const { page, shot, step, finish } = await start()
 const filled = new Map()
@@ -69,6 +69,45 @@ await step('another source first in a search by hand', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   await shot('search-first-phone')
   await page.setViewportSize({ width: 1440, height: 900 })
+})
+
+await step('album matched again from another source', async () => {
+  const { albums } = await (await page.request.get(base + '/api/albums?type=alphabeticalByName&size=50')).json()
+  const album = albums.find((a) => a.songCount === 3)
+  const { discs } = await (await page.request.get(`${base}/api/albums/${album.id}`)).json()
+  const [one, two] = discs.flatMap((d) => d.tracks)
+  for (const s of [one, two])
+    assert.ok((await page.request.put(`${base}/api/songs/${s.id}/lyrics`, { data: { content: '[00:01.00]旧', source: 'lrclib', sourceId: '1' } })).ok())
+  const sent = []
+  await page.route(/\/lyrics\/auto\?overwrite=/, (route) => {
+    const url = new URL(route.request().url())
+    const id = decodeURIComponent(url.pathname.split('/').at(-3))
+    sent.push([id, url.search])
+    return route.fulfill({ json: { result: id === one.id ? { songId: id, status: 'saved' } : { songId: id, status: 'error', error: 'netease: down' } } })
+  })
+  await page.goto(`${base}/album/${album.id}`)
+  await page.click('.album-actions button:has-text("歌词")')
+  const dialog = page.locator('.album-lyrics')
+  await dialog.locator('.lm-row').first().waitFor()
+  await choose(dialog.locator('[aria-label="歌词来源优先级"]'), 'netease')
+  await page.waitForTimeout(400)
+  await shot('rematch')
+  const again = dialog.locator('.lm-actions button:has-text("重新匹配")')
+  await again.click()
+  await page.waitForTimeout(300)
+  await shot('rematch-confirm')
+  await page.locator('.confirm-modal .btn', { hasText: '取消' }).click()
+  await page.locator('.confirm-modal').waitFor({ state: 'detached' })
+  assert.equal(sent.length, 0)
+  await again.click()
+  await confirmYes(page)
+  await dialog.locator('.lm-job', { hasText: '完成 1 · 跳过 0 · 失败 1' }).waitFor()
+  assert.deepEqual(sent.map(([id]) => id).sort(), [one.id, two.id].sort())
+  assert.ok(sent.every(([, q]) => q === '?overwrite=true&first=netease'), JSON.stringify(sent))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('rematch-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const s of [one, two]) await page.request.delete(`${base}/api/songs/${s.id}/lyrics`)
 })
 
 await step('fills in the playing song', async () => {

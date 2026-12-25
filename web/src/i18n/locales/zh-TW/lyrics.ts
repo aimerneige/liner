@@ -53,6 +53,8 @@ export const lyrics = {
     selectNone: '取消全選',
     selected: '已選 {count} 首',
     match: '比對缺少的歌詞',
+    rematch: '重新配對',
+    rematchConfirm: '重新配對所選的 {count} 首歌？找到的歌詞會取代已儲存的歌詞，包括譯文、羅馬音和手動修改。沒有可靠結果，或歌詞已來自所選來源的歌會保持不變。',
     translate: '翻譯成{lang}',
     matching: '正在比對歌詞',
     translating: '正在翻譯',

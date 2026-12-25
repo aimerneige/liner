@@ -20,6 +20,9 @@ export function useLyricsFirst(): First {
   return s.picked !== undefined && s.setting === saved ? s.picked : saved
 }
 
+/** the choice as the API takes it */
+export const firstParam = (first: First) => first || 'score'
+
 export const lyricsFirstOptions = (t: TranslateFn): { value: First; label: string }[] => [
   { value: '', label: t('settings.server.lyricsFirstScore') },
   { value: 'netease', label: t('settings.server.lyricsFirstOne', { source: t('lyrics.panel.providerNetease') }) },
