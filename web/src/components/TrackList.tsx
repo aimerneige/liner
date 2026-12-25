@@ -12,7 +12,10 @@ import { discTag } from '../packaging/liner'
 import { Bars } from './QueuePanel'
 import { SecondTitle } from './SecondTitle'
 
-export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: Song) => void }) {
+/** Where a disc's tracks start on the page, for the disc picker to scroll to. */
+export const discBlockId = (no: number) => `disc-${no}`
+
+export function TrackList({ album, discNo, onPlay }: { album: AlbumDetail; discNo: number; onPlay: (s: Song) => void }) {
   const t = useT()
   const mobile = useMobile()
   const currentId = usePlayer((s) => s.queue[s.index]?.id)
@@ -23,10 +26,10 @@ export function TrackList({ album, onPlay }: { album: AlbumDetail; onPlay: (s: S
   return (
     <div className="tracks">
       {album.discs.map((d) => (
-        <div key={d.no} className="disc-block">
+        <div key={d.no} id={discBlockId(d.no)} className="disc-block">
           {album.discs.length > 1 && (
             <div className="disc-head">
-              <span className="disc-badge">{discTag(album, d)}</span>
+              <span className={'disc-badge' + (d.no === discNo ? ' on' : '')}>{discTag(album, d)}</span>
               {d.title && <span className="muted">{d.title}</span>}
             </div>
           )}

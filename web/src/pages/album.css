@@ -217,6 +217,11 @@
   padding: 3px 7px;
   border-radius: 5px;
   background: var(--panel-2);
+  transition: background 0.2s, color 0.2s;
+}
+.disc-badge.on {
+  background: var(--text);
+  color: var(--bg);
 }
 .disc-silent {
   padding: 6px 12px 10px;

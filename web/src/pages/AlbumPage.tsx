@@ -13,7 +13,7 @@ import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
 import { ReleaseCredits } from '../components/ReleaseCredits'
-import { TrackList } from '../components/TrackList'
+import { discBlockId, TrackList } from '../components/TrackList'
 import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
@@ -23,7 +23,7 @@ import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
-import { springs } from '../lib/motion'
+import { reducedMotion, springs } from '../lib/motion'
 import { Pop } from '../components/Pop'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
@@ -90,8 +90,14 @@ export default function AlbumPage() {
   const playFrom = (s: Song) => P.playList(songs, Math.max(0, songs.indexOf(s)), { source: 'album' })
   const playDisc = () => {
     const first = songs.findIndex((s) => s.discNumber === discNo)
-    if (playingAlbum) P.toggle()
+    // a disc without audio has nothing to change over to
+    if (playingAlbum && (currentDisc === discNo || first < 0)) P.toggle()
     else P.playList(songs, Math.max(0, first), { source: 'album' })
+  }
+
+  const showDisc = (no: number) => {
+    setDiscNo(no)
+    document.getElementById(discBlockId(no))?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' })
   }
 
   const toggleStar = async () => {
@@ -213,7 +219,7 @@ export default function AlbumPage() {
             {album && album.discs.length > 1 && (
               <div className="disc-pick">
                 {album.discs.map((d) => (
-                  <button key={d.no} className={d.no === discNo ? 'on' : ''} onClick={() => setDiscNo(d.no)}>
+                  <button key={d.no} className={d.no === discNo ? 'on' : ''} onClick={() => showDisc(d.no)}>
                     {discTag(album, d)}
                   </button>
                 ))}
@@ -291,7 +297,7 @@ export default function AlbumPage() {
             </motion.div>
 
             {album ? (
-              <TrackList album={album} onPlay={playFrom} />
+              <TrackList album={album} discNo={discNo} onPlay={playFrom} />
             ) : (
               <div className="tracks">
                 {Array.from({ length: 8 }, (_, i) => (
