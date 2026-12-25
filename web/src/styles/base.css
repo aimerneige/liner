@@ -680,6 +680,11 @@ img {
   }
 }
 .spinner {
+  /* It is a <span>, often right beside text: inline it would ignore its size, and a tight flex row would squash it. */
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
   border-radius: 50%;
