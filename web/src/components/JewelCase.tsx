@@ -103,8 +103,9 @@ function clamp(min: number, max: number, v: number): number {
   return Math.max(min, Math.min(max, v))
 }
 
-export function presetPose(view: Exclude<CaseView, 'free'>) {
-  if (view === 'spine') return { rotX: 0, rotY: 90 }
+/** `turned`: with a reversed OBI the case stands on the shelf with its opening edge, and the strip, facing out. */
+export function presetPose(view: Exclude<CaseView, 'free'>, turned = false) {
+  if (view === 'spine') return { rotX: 0, rotY: turned ? -90 : 90 }
   if (view === 'front') return { rotX: 0, rotY: 0 }
   if (view === 'rear') return { rotX: 0, rotY: 180 }
   if (view === 'back') return { rotX: 6, rotY: 180 }
@@ -229,7 +230,7 @@ export function JewelCase({
     targetZ = oy * Math.sin(tilt) - ox * Math.sin(rad) * Math.cos(tilt)
     lastYaw.current = targetRotY
   } else {
-    const p = presetPose(view)
+    const p = presetPose(view, art.obi?.reversed)
     targetRotX = p.rotX
     targetRotY = nearestAngle(lastYaw.current, p.rotY)
     targetX = open ? W / 2 - hingePivotOffset : 0

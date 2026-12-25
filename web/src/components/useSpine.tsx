@@ -42,7 +42,7 @@ function SpineStrip({ url, from, to, className, style }: { url: string; from: nu
 /** What a case shows of itself between others, on the shelf or in a box. */
 export function useSpine(album: Album, ref: RefObject<HTMLElement | null>) {
   const colors = useSpineColor(album, ref)
-  // the left spine as on the case: the insert's spine fold (uploaded or generated)
+  // the outward side as on the case: the insert's spine fold (uploaded or generated)
   // and, with an OBI, the strip's middle panel over it
   const fallback = usePrintStyle((s) => s.style)
   const art = useMemo(() => {
@@ -51,15 +51,23 @@ export function useSpine(album: Album, ref: RefObject<HTMLElement | null>) {
   }, [album, colors, fallback])
   // a paper outer case hides the spine fold; an OBI goes around the outer case
   const slip = art.slipcase
-  // one put on the other way round is on the far side
-  const obi = album.packaging?.obiEnabled && !art.obi?.reversed ? art.obi : undefined
+  const obi = art.obi
+  // One put on the other way round turns the case: its opening edge faces out,
+  // seen through the open side of an outer case.
+  const turned = !!obi?.reversed
   const obiMm = obi ? obi.backMm + obi.depthMm + obi.frontMm : 1
-  const paper = slip ? 1 : art.spinePaper
   const thickMm = art.thicknessMm + (slip ? slip.wallMm * 2 : 0)
+  const paper = !slip ? art.spinePaper : turned ? (art.spinePaper * art.thicknessMm) / thickMm : 1
   const face = (
     <>
-      <SpinePaper art={art} className="spine-paper" shelf />
-      {slip?.url && <SpineStrip url={slip.url} from={slip.folds[0]} to={slip.folds[1]} className="spine-obi spine-slip" />}
+      {turned && slip && <span className="spine-slip-edge" style={{ background: slip.color }} />}
+      {turned && (slip || !art.hasPlasticShell) && (
+        <span className="spine-mouth" style={{ '--case-bg': colors.color, insetInline: `${((slip?.wallMm ?? 0) / thickMm) * 100}%` } as CSSProperties}>
+          {!art.hasPlasticShell && <span className={art.caseType === 'digipak' ? 'jc-digipak-sandwich' : 'jc-sleeve-mouth'} />}
+        </span>
+      )}
+      {(!turned || art.hasPlasticShell) && <SpinePaper art={art} side={turned ? 'right' : 'left'} className="spine-paper" shelf />}
+      {!turned && slip?.url && <SpineStrip url={slip.url} from={slip.folds[0]} to={slip.folds[1]} className="spine-obi spine-slip" />}
       {obi && (
         <SpineStrip
           url={obi.url}

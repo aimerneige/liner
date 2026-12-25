@@ -338,6 +338,15 @@
   top: 0;
   height: 100%;
 }
+/* a case standing with its opening edge out: the outer case's two walls, and what is between them */
+.spine-slip-edge,
+.spine-mouth {
+  position: absolute;
+  inset: 0;
+}
+.spine-mouth {
+  background: color-mix(in srgb, var(--sbg) 52%, #0d0d12);
+}
 .spine-gloss {
   position: absolute;
   inset: 0;

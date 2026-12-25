@@ -1,7 +1,7 @@
 // Cutting printed sheets: one scan of the back insert becomes three pictures, a
 // booklet spread two, and the paper outer case appears only when switched on.
 import assert from 'node:assert/strict'
-import { base, login, start } from './lib.mjs'
+import { base, login, out, start } from './lib.mjs'
 
 const { page, open, errors, shot, step, finish } = await start()
 
@@ -301,6 +301,49 @@ await step('obi on the other side', async () => {
   await page.waitForTimeout(700)
   assert.equal((await detail()).packaging.obiReversed, undefined)
   await page.click('.edit-preview-ctl .seg button:has-text("正面")')
+})
+
+await step('reversed obi on the shelf', async () => {
+  const before = (await detail()).packaging
+  const put = (p) =>
+    page.evaluate(
+      ([id, body]) => fetch(`/api/albums/${id}/packaging`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }).then((r) => r.status),
+      [id, JSON.stringify({ ...before, ...p })],
+    )
+  const cabinet = await open()
+  await login(cabinet)
+  const spine = cabinet.locator(`[data-spine="${decodeURIComponent(id)}"]`)
+  for (const [name, p] of [
+    ['normal', { slipcaseEnabled: false }],
+    ['jewel', { obiReversed: true, slipcaseEnabled: false }],
+    ['slipcase', { obiReversed: true, slipcaseEnabled: true }],
+    ['digipak', { obiReversed: true, slipcaseEnabled: false, caseType: 'digipak' }],
+    ['sleeve', { obiReversed: true, slipcaseEnabled: false, caseType: 'sleeve' }],
+  ]) {
+    assert.equal(await put(p), 200)
+    await cabinet.goto(`${base}/cabinet`)
+    await spine.locator('.spine-obi').waitFor()
+    await spine.scrollIntoViewIfNeeded()
+    await cabinet.waitForTimeout(1200)
+    const b = await spine.boundingBox()
+    await cabinet.screenshot({ path: `${out}/8f-shelf-${name}.png`, clip: { x: Math.max(0, b.x - 60), y: b.y - 20, width: 160, height: b.height + 40 } })
+    if (name !== 'normal' && name !== 'jewel' && name !== 'slipcase') continue
+    // it leaves the shelf with the side that was showing towards the viewer
+    await spine.click()
+    await cabinet.waitForSelector('.cv .jc')
+    const strip = name === 'normal' ? '.jc-left' : name === 'jewel' ? '.jc-right' : '.mouth'
+    await cabinet.waitForSelector(`.cv ${strip} .jc-obi-spine`)
+    const yaw = () => cabinet.locator('.cv .jc').evaluate((e) => Math.sign(new DOMMatrix(getComputedStyle(e).transform).m31))
+    // set back, it turns to that side again
+    await cabinet.waitForTimeout(2500)
+    await cabinet.keyboard.press('Escape')
+    await cabinet.waitForTimeout(400)
+    assert.equal(await yaw(), name === 'normal' ? 1 : -1, name)
+    await cabinet.screenshot({ path: `${out}/8g-putback-${name}.png` })
+    await cabinet.waitForSelector('.cv', { state: 'detached' })
+  }
+  await cabinet.close()
+  assert.equal(await put({}), 200)
 })
 
 await step('level line for a disc', async () => {
