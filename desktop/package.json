@@ -1,7 +1,7 @@
 {
   "name": "liner-desktop",
   "productName": "Liner",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "private": true,
   "description": "Your music library as CDs you can hold",
   "license": "AGPL-3.0-only",
