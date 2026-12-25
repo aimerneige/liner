@@ -67,12 +67,36 @@ func (tx *assetTx) deleteAssets(ids ...uint) error {
 // original's file. Files nothing refers to any more
 // are deleted afterwards.
 func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *assetTx) error) error {
+	var files []newPicture
+	if data != nil {
+		files = []newPicture{{a.SHA256, func() ([]byte, error) { return data, nil }}}
+	}
+	return s.picturesTransaction(files, a != nil, fn)
+}
+
+// newPicture is a file to add. It is read only when its turn comes, since many
+// scans together are too large to keep in memory.
+type newPicture struct {
+	SHA256 string
+	read   func() ([]byte, error)
+}
+
+// picturesTransaction is assetTransaction for any number of files. added tells
+// that fn adds pictures, cuts included.
+func (s *Server) picturesTransaction(files []newPicture, added bool, fn func(tx *assetTx) error) error {
 	// A file may be shared: without the lock one request could delete what
 	// another is about to refer to.
 	s.assetsMu.Lock()
 	defer s.assetsMu.Unlock()
-	if data != nil {
-		if err := s.files.Assets.Put(a.SHA256, data); err != nil {
+	for i, f := range files {
+		data, err := f.read()
+		if err == nil {
+			err = s.files.Assets.Put(f.SHA256, data)
+		}
+		if err != nil {
+			for _, f := range files[:i] {
+				s.removeUnusedPicture(f.SHA256, "")
+			}
 			return err
 		}
 	}
@@ -85,14 +109,14 @@ func (s *Server) assetTransaction(a *store.Asset, data []byte, fn func(tx *asset
 	})
 	if err != nil {
 		dropped = nil // nothing was deleted
-		if data != nil {
-			dropped = []droppedPicture{{a.SHA256, ""}} // and nothing added
+		for _, f := range files {
+			dropped = append(dropped, droppedPicture{f.SHA256, ""}) // and nothing added
 		}
 	}
 	for _, p := range dropped {
 		s.removeUnusedPicture(p.SHA256, p.Cut)
 	}
-	if err == nil && a != nil {
+	if err == nil && added {
 		select {
 		case s.newPicture <- struct{}{}:
 		default: // already told

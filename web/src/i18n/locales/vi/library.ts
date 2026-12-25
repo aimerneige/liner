@@ -25,6 +25,7 @@ export const library = {
     there: 'Tất cả các tệp này đều đã có trong thư mục nhạc',
     partly: '{count} tệp đã tồn tại và sẽ được bỏ qua',
     known: 'Thư viện đã có album trùng tên',
+    liner: 'Được xuất từ Liner: lời bài hát, ảnh quét và bao bì cũng sẽ được khôi phục',
     untagged: 'Thẻ không có tên album; bạn có thể bổ sung bằng trình chỉnh sửa thẻ sau khi nhập',
     ignored: '{count} tệp không liên quan sẽ không được nhập',
     start: 'Nhập {count} album',

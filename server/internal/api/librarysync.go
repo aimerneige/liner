@@ -147,6 +147,7 @@ func (s *Server) trySyncLibrary(ctx context.Context) error {
 		log.Printf("library sync: %s", lost)
 	}
 	s.library.lost = lost
+	s.applyPacks(ctx, lib.Songs)
 	return nil
 }
 

@@ -140,6 +140,22 @@ await step('a zip with names in an old encoding', async () => {
   assert.deepEqual(await names('周杰伦精选集'), [1, 2, 3].map((n) => `0${n} 晴天的记忆.wav`))
 })
 
+await step('an album exported by Liner says so', async () => {
+  const doc = { liner: 1, album: { name: '导出专辑', notes: 'x' }, tracks: [{ file: '01 海边.wav', title: '海边' }] }
+  const files = [
+    [Buffer.from('export/01 a.wav'), wav({ INAM: 'a', IART: 'b', IPRD: 'export' })],
+    [Buffer.from('export/liner.json'), Buffer.from(JSON.stringify(doc))],
+  ]
+  await openDialog()
+  await pick({ name: 'export.zip', mimeType: 'application/zip', buffer: zip(files) })
+  await expect(rows.first()).toContainText('由 Liner 导出')
+  await expect(dialog).not.toContainText('无关文件')
+  await shot('liner')
+  await page.keyboard.press('Escape')
+  await confirmYes(page)
+  await expect(dialog).toHaveCount(0)
+})
+
 await step('on a phone', async () => {
   const phone = await open({ width: 390, height: 844 })
   await login(phone)

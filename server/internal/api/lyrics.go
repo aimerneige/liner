@@ -271,10 +271,18 @@ var errLyricExists = errors.New("the song already has lyrics")
 // writeLyric fails with errLyricExists rather than replace a saved lyric,
 // unless overwrite is set.
 func (s *Server) writeLyric(songID, user string, in lyricsInput, overwrite bool) (LyricsView, error) {
+	if err := writeLyricIn(s.db, songID, user, in, overwrite); err != nil {
+		return LyricsView{}, err
+	}
+	return s.storedLyrics(songID)
+}
+
+// writeLyricIn is writeLyric for a transaction that saves other things too.
+func writeLyricIn(db *gorm.DB, songID, user string, in lyricsInput, overwrite bool) error {
 	in.Content = strings.TrimSpace(in.Content)
 	translations, err := in.translations()
 	if err != nil {
-		return LyricsView{}, err
+		return err
 	}
 	if in.Format == "" || !lyricFormats[in.Format] {
 		in.Format = DetectFormat(in.Content)
@@ -287,7 +295,7 @@ func (s *Server) writeLyric(songID, user string, in lyricsInput, overwrite bool)
 		Romaji: strings.TrimSpace(in.Romaji), OffsetMs: in.OffsetMs, Source: in.Source, SourceID: in.SourceID,
 		Credits: in.Credits, Instrumental: in.Instrumental, UpdatedBy: user,
 	}
-	err = s.db.Transaction(func(tx *gorm.DB) error {
+	return db.Transaction(func(tx *gorm.DB) error {
 		res := tx.Clauses(clause.OnConflict{UpdateAll: overwrite, DoNothing: !overwrite}).Create(&l)
 		if res.Error != nil {
 			return res.Error
@@ -317,10 +325,6 @@ func (s *Server) writeLyric(songID, user string, in lyricsInput, overwrite bool)
 		}
 		return nil
 	})
-	if err != nil {
-		return LyricsView{}, err
-	}
-	return s.storedLyrics(songID)
 }
 
 func (s *Server) putLyrics(c *gin.Context) {

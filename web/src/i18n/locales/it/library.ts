@@ -25,6 +25,7 @@ export const library = {
     there: 'Tutti questi file sono già nella cartella della musica',
     partly: 'File già presenti (verranno saltati): {count}',
     known: 'Nella libreria esiste già un album con questo nome',
+    liner: 'Esportato da Liner: vengono ripristinati anche testi, scansioni e confezione',
     untagged: 'I tag non hanno il nome dell’album; puoi aggiungerlo nell’editor dei tag dopo l’importazione',
     ignored: 'Altri file che non verranno importati: {count}',
     start: 'Importa album ({count})',

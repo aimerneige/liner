@@ -37,6 +37,10 @@ func (s *Server) exportAlbum(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "the album has no songs", "code": "albumEmpty"})
 		return
 	}
+	if err := s.packOriginals(p); err != nil {
+		fail(c, err)
+		return
+	}
 	root := path.Base(p.Folder)
 	if p.Detail.Artist != "" {
 		root = fileNamePart(p.Detail.Artist + " - " + root)
@@ -93,7 +97,7 @@ func (s *Server) writeExport(c *gin.Context, z *zip.Writer, root string, p *albu
 			return err
 		}
 	}
-	for _, im := range p.Images {
+	for i, im := range p.Images {
 		data, err := s.imageData(im)
 		if err != nil {
 			log.Printf("export album %s: picture %s: %v", p.Album.ID, im.Name, err)
@@ -102,12 +106,39 @@ func (s *Server) writeExport(c *gin.Context, z *zip.Writer, root string, p *albu
 		if err := add("Scans/"+im.Name, zip.Store, data); err != nil {
 			return err
 		}
+		p.Images[i].sum = sha(data)
 	}
 	doc, err := json.MarshalIndent(s.linerDocument(p), "", "  ")
 	if err != nil {
 		return err
 	}
-	return add("liner.json", zip.Deflate, append(doc, '\n'))
+	return add(packDocName, zip.Deflate, append(doc, '\n'))
+}
+
+// packOriginals adds the pictures the parts of the album are cut from. Only an
+// export has them, to be cut anew after an import; the write-back leaves them
+// to Liner.
+func (s *Server) packOriginals(p *albumPack) error {
+	var rows []store.Asset
+	if err := s.db.Where("album_id = ? AND kind IN ?", p.Album.ID, []string{store.KindOriginal, store.KindCoverOriginal}).Order("id").Find(&rows).Error; err != nil {
+		return err
+	}
+	have, taken := map[uint]bool{}, map[string]bool{}
+	for _, im := range p.Images {
+		have[im.row.ID] = true // the Cover Art Archive's are there already
+	}
+	for _, a := range rows {
+		if have[a.ID] {
+			continue
+		}
+		name := strings.TrimSuffix(a.Name, path.Ext(a.Name))
+		if a.Kind == store.KindCoverOriginal {
+			name = "cover"
+		}
+		name = uniqueName(taken, fileNamePart(firstText(name, "scan"))+imageExt(a.Mime))
+		p.Images = append(p.Images, packImage{Name: "Originals/" + name, SHA256: a.SHA256, Mime: a.Mime, row: a})
+	}
+	return nil
 }
 
 // uniqueName adds " (2)" and so on before the extension of a name taken.
@@ -190,6 +221,10 @@ func (s *Server) copyAudio(c *gin.Context, w io.Writer, t *packTrack) error {
 
 // --- liner.json ---
 
+// packDocName is the file in an export that says what the others cannot. An
+// import reads it again (albumimport.go): fields may be added, but not renamed.
+const packDocName = "liner.json"
+
 type exportLyrics struct {
 	Format       string              `json:"format"`
 	Content      string              `json:"content"`
@@ -214,14 +249,17 @@ type exportTrack struct {
 	Title         string            `json:"title"`
 	OriginalTitle string            `json:"originalTitle,omitempty"`
 	Titles        map[string]string `json:"titles,omitempty"`
+	TitleLang     string            `json:"titleLang,omitempty"` // of Title, when it is one of Titles
 	Artist        string            `json:"artist,omitempty"`
 	Duration      int               `json:"duration"`
 	MusicBrainzID string            `json:"musicBrainzId,omitempty"`
 	Kind          string            `json:"kind,omitempty"`
 	Language      string            `json:"language,omitempty"`
 	// Accompaniment is the file of the song's off-vocal version.
-	Accompaniment string        `json:"accompaniment,omitempty"`
-	Lyrics        *exportLyrics `json:"lyrics,omitempty"`
+	Accompaniment           string        `json:"accompaniment,omitempty"`
+	AccompanimentOffsetMs   int           `json:"accompanimentOffsetMs,omitempty"`
+	AccompanimentShowLyrics bool          `json:"accompanimentShowLyrics,omitempty"`
+	Lyrics                  *exportLyrics `json:"lyrics,omitempty"`
 }
 
 type exportPage struct {
@@ -240,11 +278,20 @@ type exportExtra struct {
 	Pages       []exportPage `json:"pages"`
 }
 
+// kindScan is what exports call an original from the Cover Art Archive.
+const kindScan = "musicbrainz-scan"
+
 type exportImage struct {
-	File   string `json:"file"` // in Scans
-	Kind   string `json:"kind"`
-	DiscNo int    `json:"discNo,omitempty"`
-	Source string `json:"source,omitempty"`
+	File       string `json:"file"` // in Scans
+	Kind       string `json:"kind"`
+	DiscNo     int    `json:"discNo,omitempty"`
+	Source     string `json:"source,omitempty"`
+	SourceInfo string `json:"sourceInfo,omitempty"`
+	Name       string `json:"name,omitempty"` // of an original
+	SHA256     string `json:"sha256,omitempty"`
+	// Original is the file it is cut from, and Cut which part of that (pictureCut).
+	Original string          `json:"original,omitempty"`
+	Cut      json.RawMessage `json:"cut,omitempty"`
 }
 
 type linerDoc struct {
@@ -305,8 +352,12 @@ func (s *Server) linerDocument(p *albumPack) linerDoc {
 	for _, t := range p.Tracks {
 		v := t.View
 		et := exportTrack{File: files[v.ID], Disc: v.DiscNumber, Track: v.Track, Title: v.Title, Titles: v.Titles,
-			Artist: v.Artist, Duration: v.Duration, MusicBrainzID: t.Song.MusicBrainzID, Kind: v.Kind, Language: v.Language,
+			TitleLang: v.TitleLang, Artist: v.Artist,
+			Duration: v.Duration, MusicBrainzID: t.Song.MusicBrainzID, Kind: v.Kind, Language: v.Language,
 			Accompaniment: files[v.AccompanimentSongID]}
+		if et.Accompaniment != "" {
+			et.AccompanimentOffsetMs, et.AccompanimentShowLyrics = v.AccompanimentOffsetMs, v.AccompanimentShowLyrics
+		}
 		if v.OriginalTitle != nil {
 			et.OriginalTitle = *v.OriginalTitle
 		}
@@ -323,21 +374,23 @@ func (s *Server) linerDocument(p *albumPack) linerDoc {
 
 	byAsset := map[uint]string{}
 	for _, im := range p.Images {
-		if im.asset != 0 {
-			byAsset[im.asset] = im.Name
-		}
-	}
-	var assets []store.Asset
-	s.db.Where("album_id = ?", p.Album.ID).Order("id").Find(&assets)
-	for _, as := range assets {
-		if name, ok := byAsset[as.ID]; ok && as.Kind != store.KindBooklet {
-			doc.Images = append(doc.Images, exportImage{File: name, Kind: as.Kind, DiscNo: as.DiscNo, Source: as.Source})
+		if im.sum != "" {
+			byAsset[im.row.ID] = im.Name
 		}
 	}
 	for _, im := range p.Images {
-		if im.scan != "" {
-			doc.Images = append(doc.Images, exportImage{File: im.Name, Kind: "musicbrainz-scan", Source: "coverartarchive"})
+		if im.sum == "" {
+			continue
 		}
+		a := im.row
+		x := exportImage{File: im.Name, Kind: a.Kind, DiscNo: a.DiscNo, Source: a.Source, SourceInfo: a.SourceInfo, Name: a.Name, SHA256: im.sum}
+		if a.Kind == store.KindOriginal && a.Source == store.SourceCAA {
+			x.Kind = kindScan
+		}
+		if of := byAsset[a.OriginalID]; a.OriginalID != 0 && of != "" && json.Valid([]byte(a.Cut)) {
+			x.Original, x.Cut = of, json.RawMessage(a.Cut)
+		}
+		doc.Images = append(doc.Images, x)
 	}
 
 	page := func(pg store.BookletPage) exportPage {

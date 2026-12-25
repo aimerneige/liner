@@ -1661,6 +1661,8 @@ export interface ImportAlbum {
   /** the library has an album of this name */
   known: boolean
   untagged: boolean
+  /** exported by Liner: its lyrics, prints and so on come back too */
+  liner: boolean
 }
 
 export interface ImportPlan {

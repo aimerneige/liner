@@ -271,6 +271,7 @@ function Plan({ plan, left, onCancel, onApply }: { plan: ImportPlan; left: Sorte
                       ) : (
                         a.known && <div className="import-hint">{t('library.import.known')}</div>
                       )}
+                      {a.liner && <div className="import-hint">{t('library.import.liner')}</div>}
                       {a.untagged && <div className="import-hint">{t('library.import.untagged')}</div>}
                     </div>
                   </label>

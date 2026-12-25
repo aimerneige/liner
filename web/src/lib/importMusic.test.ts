@@ -21,6 +21,12 @@ describe('sortPicked', () => {
     expect(s.ignored).toBe(2)
   })
 
+  it("takes the liner.json of an export, but no other JSON", () => {
+    const s = sortPicked(picked('A/01.flac', 'A/liner.json', 'A/package.json'))
+    expect(s.take.map((f) => f.path)).toEqual(['A/01.flac', 'A/liner.json'])
+    expect(s.ignored).toBe(1)
+  })
+
   it("leaves the system's own files out without a word", () => {
     const s = sortPicked(picked('A/.DS_Store', '__MACOSX/A/._01.flac', '.trash/01.flac'))
     expect(s).toEqual({ take: [], archives: [], ignored: 0 })

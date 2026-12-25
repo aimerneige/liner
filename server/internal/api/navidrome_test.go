@@ -79,6 +79,13 @@ func (l *ndLibrary) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				reply = gin.H{"status": "ok", "song": so}
 			}
 		}
+	case endpoint == "getAlbum":
+		reply["status"], reply["error"] = "failed", missing
+		for _, a := range l.albums {
+			if a.ID == q.Get("id") {
+				reply = gin.H{"status": "ok", "album": a}
+			}
+		}
 	case endpoint == "getCoverArt":
 		w.Header().Set("Content-Type", "image/webp")
 		_, _ = w.Write([]byte("cover"))

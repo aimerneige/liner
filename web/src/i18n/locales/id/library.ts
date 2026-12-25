@@ -25,6 +25,7 @@ export const library = {
     there: 'Semua file ini sudah ada di folder musik',
     partly: '{count} file sudah ada dan akan dilewati',
     known: 'Pustaka sudah punya album dengan nama ini',
+    liner: 'Diekspor dari Liner: lirik, pindaian, dan kemasannya juga dipulihkan',
     untagged: 'Tag tidak memiliki nama album; Anda dapat melengkapinya di editor tag setelah impor',
     ignored: '{count} file lain tidak akan diimpor',
     start: 'Impor {count} album',

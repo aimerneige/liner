@@ -25,6 +25,7 @@ export const library = {
     there: '這些檔案都已經在音樂資料夾裏',
     partly: '{count} 個檔案已經存在，將會略過',
     known: '資料庫裏已有同名專輯',
+    liner: '由 Liner 匯出：歌詞、掃描圖和包裝等資料會一併還原',
     untagged: '標籤裏沒有專輯名稱，可以在匯入後用標籤編輯器補全',
     ignored: '{count} 個無關檔案不會匯入',
     start: '匯入 {count} 張專輯',

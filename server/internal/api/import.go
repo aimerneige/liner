@@ -25,6 +25,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"liner/internal/safename"
+	"liner/internal/store"
 	"liner/internal/subsonic"
 	"liner/internal/tagfile"
 	"liner/internal/unzip"
@@ -33,7 +34,8 @@ import (
 // Music import stages dropped files and zip archives in a session folder under
 // <LINER_DATA_DIR>/import/<id>, groups them into albums for the administrator
 // to review, and copies the chosen albums into the music folder without
-// overwriting anything already there.
+// overwriting anything already there. An export's liner.json goes with its
+// album, see albumimport.go.
 
 const (
 	importSessionTTL = 24 * time.Hour
@@ -120,6 +122,8 @@ type importAlbum struct {
 	There    importThere  `json:"there"`
 	Known    bool         `json:"known"`
 	Untagged bool         `json:"untagged"`
+	// Liner: it comes from an export, with a liner.json to take over
+	Liner bool `json:"liner"`
 }
 
 type importProblem struct {
@@ -443,8 +447,9 @@ func (s *Server) importApply(c *gin.Context) {
 		badImport(c, "bad request")
 		return
 	}
+	user := session(c).Username
 	s.startImportJob(c, func(sess *importSession, j *importJob) (any, error) {
-		return s.applyImport(sess, j, body)
+		return s.applyImport(sess, j, body, user)
 	})
 }
 
@@ -453,7 +458,7 @@ type importChoice struct {
 	Albums []string `json:"albums"`
 }
 
-func (s *Server) applyImport(sess *importSession, j *importJob, body importChoice) (any, error) {
+func (s *Server) applyImport(sess *importSession, j *importJob, body importChoice, user string) (any, error) {
 	if sess.plan == nil {
 		if _, err := s.buildImportPlan(sess.ctx, sess); err != nil {
 			return nil, err
@@ -469,6 +474,7 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 	}
 
 	copiedAlbums, copiedFiles, skipped := 0, 0, 0
+	taken := false // an export's liner.json waits for the scan
 	errs := []tagFileError{}
 	stopped := false
 
@@ -482,9 +488,11 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 			targetDir = al.view.Folder.Tidy
 		}
 		albumCopied := 0
+		var packs []string
 		for _, f := range al.files {
 			dst := path.Join(targetDir, f.sub)
 			src := filepath.Join(sess.dir, filepath.FromSlash(f.rel))
+			pack := isPackDoc(path.Base(f.rel)) && readPackFile(src) != nil
 			err := s.tags.lib.Add(dst, src)
 			j.files.Add(1)
 			if err == nil {
@@ -492,6 +500,9 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 				_ = os.Remove(src)
 				copiedFiles++
 				albumCopied++
+				if pack {
+					packs = append(packs, dst)
+				}
 				continue
 			}
 			if errors.Is(err, tagfile.ErrExists) {
@@ -505,6 +516,14 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 			}
 			errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: tagFileCode(err)})
 		}
+		// only now that its songs and pictures are there
+		for _, p := range packs {
+			if err := s.db.Create(&store.PendingPack{Path: p, CreatedBy: user}).Error; err != nil {
+				log.Printf("import %s: %v", p, err)
+				errs = append(errs, tagFileError{Path: p, Error: err.Error()})
+			}
+			taken = true
+		}
 		if albumCopied > 0 {
 			copiedAlbums++
 		}
@@ -516,7 +535,7 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 	_ = os.RemoveAll(sess.dir)
 
 	if copiedFiles > 0 {
-		go s.rescanNavidrome()
+		go s.scanImported(taken)
 	}
 	return gin.H{
 		"albums":  copiedAlbums,
@@ -524,6 +543,34 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 		"skipped": skipped,
 		"errors":  errs,
 	}, nil
+}
+
+// scanImported has Navidrome read what was imported. With follow, the library is
+// read as soon as that is done, not when WatchLibrary looks next, so that
+// Liner's data comes back soon after the album shows.
+func (s *Server) scanImported(follow bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cr := s.creds()
+	var before *subsonic.ScanStatus
+	if follow && cr.User != "" {
+		before, _ = s.scanStatus(ctx, cr)
+	}
+	s.rescanNavidrome()
+	if before == nil {
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+		if now, err := s.scanStatus(ctx, cr); err == nil && !now.Scanning && now.LastScan != before.LastScan {
+			s.wakeLibrary()
+			return
+		}
+	}
 }
 
 // --- planning ---
@@ -604,7 +651,7 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 			audioFiles = append(audioFiles, sf)
 		case archiveExts[ext]:
 			problems = append(problems, importProblem{Name: rel, Code: "archive"})
-		case !strings.HasPrefix(name, ".") && companionExts[ext]:
+		case !strings.HasPrefix(name, ".") && companionExts[ext], isPackDoc(name):
 			companionFiles = append(companionFiles, sf)
 		default:
 			ignored++
@@ -689,7 +736,9 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 		}
 		var totalBytes int64
 		var there importThere
+		liner := false
 		for _, f := range g.files {
+			liner = liner || isPackDoc(path.Base(f.rel)) && readPackFile(filepath.Join(sess.dir, filepath.FromSlash(f.rel))) != nil
 			totalBytes += f.size
 			if s.tags.lib.Exists(path.Join(g.tidy, f.sub)) {
 				there.Tidy++
@@ -710,6 +759,7 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 			There:    there,
 			Known:    known[knownAlbumKey{normKey(g.title), normKey(g.artist)}],
 			Untagged: g.untagged,
+			Liner:    liner,
 		}
 		out.Albums = append(out.Albums, view)
 		state.order = append(state.order, key)

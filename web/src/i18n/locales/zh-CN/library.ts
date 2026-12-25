@@ -23,6 +23,7 @@ export const library = {
     there: '这些文件都已经在音乐文件夹里',
     partly: '{count} 个文件已经存在，会跳过',
     known: '资料库里已有同名专辑',
+    liner: '由 Liner 导出：歌词、扫描图和包装等资料会一起恢复',
     untagged: '标签里没有专辑名，可以在导入后用标签编辑器补全',
     ignored: '{count} 个无关文件不会导入',
     start: '导入 {count} 张专辑',

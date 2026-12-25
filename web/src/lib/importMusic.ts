@@ -31,7 +31,7 @@ export function sortPicked(files: Picked[]): Sorted {
     // .DS_Store and the like are nobody's files
     if (parts.some((p) => p.startsWith('.') || p === '__MACOSX')) continue
     const ext = name(f.path).split('.').pop()!.toLowerCase()
-    if (TAKEN.has(ext)) out.take.push(f)
+    if (TAKEN.has(ext) || name(f.path).toLowerCase() === 'liner.json') out.take.push(f)
     else if (ARCHIVES.has(ext)) out.archives.push(name(f.path))
     else out.ignored++
   }

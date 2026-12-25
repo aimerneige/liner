@@ -52,9 +52,9 @@ type packImage struct {
 	SHA256 string
 	Cut    string // of the picture with that hash, see store.Asset
 	Mime   string
-	// one of
-	asset uint
-	scan  string // file of the release's kept scan
+	row    store.Asset
+	// sum is the hash of the file as it was exported; "" when it was not
+	sum string
 }
 
 type albumPack struct {
@@ -358,7 +358,7 @@ func (s *Server) packImages(p *albumPack) error {
 		if a.Kind == store.KindCover {
 			p.Cover = a
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
 	}
 
 	var pages []store.BookletPage
@@ -390,13 +390,13 @@ func (s *Server) packImages(p *albumPack) error {
 		if pg.ExtraID != 0 {
 			name = fmt.Sprintf("extra%d-%02d", extraNo[pg.ExtraID], n[pg.ExtraID])
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
 	}
 
 	var photos []store.Asset
 	s.db.Where("album_id = ? AND kind = ?", id, store.KindPhoto).Order("id").Find(&photos)
 	for i, a := range photos {
-		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, asset: a.ID})
+		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
 	}
 
 	scans, err := store.AlbumScans(s.db, id)
@@ -405,7 +405,7 @@ func (s *Server) packImages(p *albumPack) error {
 	}
 	for _, sc := range scans {
 		name := "caa-" + strings.TrimSuffix(sc.Info.File, path.Ext(sc.Info.File))
-		p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime, scan: sc.Info.File})
+		p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime, row: sc.Asset})
 	}
 	taken := map[string]bool{}
 	for i := range p.Images {
