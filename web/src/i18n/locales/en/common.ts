@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Enter at least two artists, none of them the whole joint credit',
     llmRefused: 'The AI refused these lyrics (copyright or content rules); try another model',
     llmUnknown: 'This model has been removed; choose another',
+    digestEmpty: 'The AI’s reply had no text for the digest; please try again',
+    digestTooFew: 'Too few plays in this period for a digest',
     llmTimeout: 'The AI did not answer in time; try again later',
     llmKeyRequired: 'This endpoint needs an API key',
     llmNotConfigured: 'AI translation is not set up yet',

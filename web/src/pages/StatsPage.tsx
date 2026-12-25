@@ -12,6 +12,7 @@ import { albumCache } from '../lib/cache'
 import { nameHue } from '../lib/color'
 import { fmtLong } from '../lib/format'
 import { usePlayer } from '../store/player'
+import { ListeningDigest } from './ListeningDigest'
 import { Choice } from './settings/parts'
 import './stats.css'
 
@@ -124,6 +125,7 @@ export default function StatsPage() {
         </div>
       )}
 
+      {stats && !nothingEver && <ListeningDigest />}
       {stats && !nothingEver && <StatsBody stats={stats} range={range} t={t} locale={locale} />}
 
       {(dusty || dustyError) && <DustySection dusty={dusty} error={dustyError} t={t} locale={locale} />}

@@ -222,6 +222,7 @@ type songStat struct {
 	CoverURL string  `json:"coverUrl,omitempty"`
 	Plays    int     `json:"plays"`
 	Seconds  float64 `json:"seconds"`
+	skips    int     // plays that ended before they counted
 }
 
 type artistStat struct {
@@ -280,6 +281,7 @@ type statsResult struct {
 	Recent   []recentPlay  `json:"recent"`
 	Looks    lookTotals    `json:"looks"`
 	Handled  []lookAlbum   `json:"handled"` // the cases looked at most
+	skipped  []songStat    // the songs skipped most often, for the digest
 }
 
 // parseStatsTime reads an RFC 3339 time or Unix seconds (or milliseconds).
@@ -486,6 +488,7 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 
 		if !p.Counted {
 			res.Totals.Skips++
+			so.skips++
 			continue
 		}
 		res.Totals.Plays++
@@ -551,11 +554,18 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 			res.Totals.Songs++
 			res.Songs = append(res.Songs, *so)
 		}
+		if so.skips > 0 {
+			res.skipped = append(res.skipped, *so)
+		}
 	}
 	slices.SortFunc(res.Songs, func(a, b songStat) int {
 		return cmp.Or(cmp.Compare(b.Plays, a.Plays), cmp.Compare(b.Seconds, a.Seconds), cmp.Compare(a.Title, b.Title))
 	})
 	res.Songs = top(res.Songs)
+	slices.SortFunc(res.skipped, func(a, b songStat) int {
+		return cmp.Or(cmp.Compare(b.skips, a.skips), cmp.Compare(a.Plays, b.Plays), cmp.Compare(a.Title, b.Title))
+	})
+	res.skipped = top(res.skipped)
 	for _, ar := range artists {
 		if ar.Plays > 0 {
 			res.Totals.Artists++

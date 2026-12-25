@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Isi setidaknya dua artis, tanpa menyertakan seluruh kredit bersama',
     llmRefused: 'AI menolak lirik ini (hak cipta atau aturan konten); coba model lain',
     llmUnknown: 'Model ini telah dihapus; pilih yang lain',
+    digestEmpty: 'Balasan AI tidak berisi teks ringkasan; coba lagi',
+    digestTooFew: 'Pemutaran pada periode ini terlalu sedikit untuk ringkasan',
     llmTimeout: 'AI tidak menjawab tepat waktu; coba lagi nanti',
     llmKeyRequired: 'Endpoint ini memerlukan kunci API',
     llmNotConfigured: 'Terjemahan AI belum diatur',

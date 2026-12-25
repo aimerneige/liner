@@ -118,6 +118,8 @@ export const common = {
     splitNames: '아티스트를 두 명 이상 입력하세요. 원래 공동 명의 전체는 넣을 수 없습니다',
     llmRefused: 'AI가 이 가사의 처리를 거부했습니다(저작권 또는 콘텐츠 제한). 다른 모델을 사용해 보세요',
     llmUnknown: '이 모델은 삭제되었습니다. 다시 선택하세요',
+    digestEmpty: 'AI 답변에 요약 본문이 없습니다. 다시 시도하세요',
+    digestTooFew: '이 기간에는 재생이 너무 적어 요약을 쓸 수 없습니다',
     llmTimeout: 'AI가 제때 응답하지 않았습니다. 잠시 후 다시 시도하세요',
     llmKeyRequired: '이 엔드포인트에는 API 키가 필요합니다',
     llmNotConfigured: 'AI 번역이 아직 설정되지 않았습니다',

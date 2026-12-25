@@ -186,6 +186,9 @@ func (s *Server) Router() *gin.Engine {
 	a.POST("/stats/events", s.postStatsEvents)
 	a.GET("/stats", s.getStats)
 	a.GET("/stats/dusty", s.getDusty)
+	a.GET("/stats/digests", s.getDigests)
+	a.POST("/stats/digests", s.writeDigest) // asking the LLM itself needs an editor
+	a.DELETE("/stats/digests/:period", s.deleteDigest)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)

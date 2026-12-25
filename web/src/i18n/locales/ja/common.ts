@@ -118,6 +118,8 @@ export const common = {
     splitNames: '2 組以上のアーティストを入力してください。元の連名全体は含められません',
     llmRefused: 'AI がこの歌詞の処理を拒否しました（著作権またはコンテンツの制限）。別のモデルをお試しください',
     llmUnknown: 'このモデルは削除されています。選び直してください',
+    digestEmpty: 'AI の返答にまとめの本文がありませんでした。もう一度お試しください',
+    digestTooFew: 'この期間は再生が少なく、まとめを作成できません',
     llmTimeout: 'AI が時間内に応答しませんでした。後でもう一度お試しください',
     llmKeyRequired: 'このエンドポイントには API キーが必要です',
     llmNotConfigured: 'AI 翻訳がまだ設定されていません',

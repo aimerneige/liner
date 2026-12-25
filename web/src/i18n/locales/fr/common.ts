@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Indiquez au moins deux artistes, sans reprendre le crédit commun entier',
     llmRefused: 'L’IA a refusé ces paroles (droits d’auteur ou règles de contenu) ; essayez un autre modèle',
     llmUnknown: 'Ce modèle a été supprimé ; choisissez-en un autre',
+    digestEmpty: 'La réponse de l’IA ne contenait pas de texte pour le bilan ; réessayez',
+    digestTooFew: 'Trop peu d’écoutes sur cette période pour un bilan',
     llmTimeout: 'L’IA n’a pas répondu à temps ; réessayez plus tard',
     llmKeyRequired: 'Ce point d’accès nécessite une clé API',
     llmNotConfigured: 'La traduction par IA n’est pas encore configurée',

@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Informe pelo menos dois artistas, sem incluir o crédito conjunto inteiro',
     llmRefused: 'A IA recusou esta letra (direitos autorais ou regras de conteúdo); tente outro modelo',
     llmUnknown: 'Este modelo foi removido; escolha outro',
+    digestEmpty: 'A resposta da IA não trouxe o texto do resumo; tente de novo',
+    digestTooFew: 'Poucas reproduções neste período para um resumo',
     llmTimeout: 'A IA não respondeu a tempo; tente novamente mais tarde',
     llmKeyRequired: 'Este endpoint precisa de uma chave de API',
     llmNotConfigured: 'A tradução por IA ainda não foi configurada',

@@ -118,6 +118,8 @@ export const common = {
     splitNames: '請至少填寫兩位藝人，且不能包含原來的整個聯名',
     llmRefused: 'AI 拒絕處理這首歌詞（可能涉及版權或內容限制），請改用其他模型',
     llmUnknown: '這個模型已被移除，請重新選擇',
+    digestEmpty: 'AI 的回覆裡沒有小結正文，請再試一次',
+    digestTooFew: '這段時間的播放太少，還寫不出小結',
     llmTimeout: 'AI 沒有及時回應，請稍後再試',
     llmKeyRequired: '這個端點需要 API 金鑰',
     llmNotConfigured: '尚未設定 AI 翻譯',

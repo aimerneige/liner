@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Inserisci almeno due artisti, senza includere l’intero credito congiunto',
     llmRefused: 'L’IA ha rifiutato questo testo (copyright o regole sui contenuti); prova un altro modello',
     llmUnknown: 'Questo modello è stato rimosso; scegline un altro',
+    digestEmpty: 'La risposta dell’IA non conteneva il testo del riepilogo; riprova',
+    digestTooFew: 'Troppo pochi ascolti in questo periodo per un riepilogo',
     llmTimeout: 'L’IA non ha risposto in tempo; riprova più tardi',
     llmKeyRequired: 'Questo endpoint richiede una chiave API',
     llmNotConfigured: 'La traduzione con IA non è ancora configurata',

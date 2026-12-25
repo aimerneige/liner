@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Hãy nhập ít nhất hai nghệ sĩ, không gồm nguyên cả tên ghi chung',
     llmRefused: 'AI từ chối xử lý lời bài hát này (bản quyền hoặc quy định nội dung); hãy thử mô hình khác',
     llmUnknown: 'Mô hình này đã bị xóa; hãy chọn mô hình khác',
+    digestEmpty: 'Câu trả lời của AI không có nội dung tổng kết; hãy thử lại',
+    digestTooFew: 'Quá ít lượt phát trong khoảng thời gian này để viết tổng kết',
     llmTimeout: 'AI không phản hồi kịp; vui lòng thử lại sau',
     llmKeyRequired: 'Điểm cuối này cần khóa API',
     llmNotConfigured: 'Chưa cấu hình dịch bằng AI',

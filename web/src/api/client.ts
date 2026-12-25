@@ -1039,6 +1039,25 @@ export interface DustyShelf {
   coverage: number
 }
 
+/** what AI wrote about a month (2026-12) or a year (2026) of listening */
+export interface Digest {
+  period: string
+  /** plain text, paragraphs an empty line apart */
+  text: string
+  picks: { album: Album; gone?: boolean; reason: string }[]
+  /** none when the reply was pasted */
+  model?: string
+  /** the period was not over yet */
+  partial: boolean
+  createdAt: string
+}
+
+export interface DigestList {
+  /** those with enough plays to write about, the latest first */
+  periods: { period: string; partial: boolean }[]
+  digests: Digest[]
+}
+
 interface LinesRequest {
   lines: string[]
   reply?: string
@@ -1136,6 +1155,11 @@ export const api = {
   stats: (r: { from?: string; to?: string; tz?: string }, signal?: AbortSignal) =>
     request<Stats>('GET', '/stats' + q(r), undefined, signal),
   dusty: (limit = 24, signal?: AbortSignal) => request<DustyShelf>('GET', '/stats/dusty' + q({ limit }), undefined, signal),
+  digests: (tz: string, signal?: AbortSignal) => request<DigestList>('GET', '/stats/digests' + q({ tz }), undefined, signal),
+  /** like translateLines, in the background; the job saves the digest and its one line is the period */
+  writeDigest: (body: { period: string; tz: string; lang: string; languageName: string; model?: string; promptOnly?: boolean; reply?: string }) =>
+    request<LinesAnswer>('POST', '/stats/digests', body),
+  deleteDigest: (period: string) => request<void>('DELETE', '/stats/digests/' + encodeURIComponent(period)),
   uploadAvatar: (file: Blob) => {
     const f = new FormData()
     f.set('file', file, 'avatar')

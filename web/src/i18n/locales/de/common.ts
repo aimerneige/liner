@@ -118,6 +118,8 @@ export const common = {
     splitNames: 'Gib mindestens zwei Künstler an, keiner davon die ganze gemeinsame Nennung',
     llmRefused: 'Die KI hat diesen Liedtext abgelehnt (Urheberrecht oder Inhaltsregeln); versuche ein anderes Modell',
     llmUnknown: 'Dieses Modell wurde entfernt; wähle ein anderes',
+    digestEmpty: 'Die Antwort der KI enthielt keinen Text für den Rückblick; versuche es noch einmal',
+    digestTooFew: 'Zu wenig gehört in diesem Zeitraum für einen Rückblick',
     llmTimeout: 'Die KI hat nicht rechtzeitig geantwortet; versuche es später erneut',
     llmKeyRequired: 'Dieser Endpunkt benötigt einen API-Schlüssel',
     llmNotConfigured: 'KI-Übersetzung ist noch nicht eingerichtet',

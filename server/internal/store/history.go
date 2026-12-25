@@ -206,3 +206,27 @@ func SaveLooks(db *gorm.DB, looks []CaseLook) error {
 		return tx.Create(&add).Error
 	})
 }
+
+// Digest is what AI wrote about a month or a year of one person's listening.
+// Writing it again replaces it.
+type Digest struct {
+	UserKey string `gorm:"primaryKey;size:191"`
+	Period  string `gorm:"primaryKey;size:7"` // 2026-12 or 2026
+	Text    string `gorm:"type:text"`
+	Picks   string `gorm:"type:text"` // JSON of []DigestPick
+	Model   string `gorm:"size:200"`  // empty when the reply was pasted
+	// Partial: the period was not over yet
+	Partial   bool `gorm:"not null;default:false"`
+	CreatedAt time.Time
+}
+
+func (Digest) TableName() string { return "listening_digests" }
+
+// DigestPick is an album the digest suggests to play. The names find it again
+// when Navidrome gives it a new id.
+type DigestPick struct {
+	AlbumID string `json:"albumId"`
+	Album   string `json:"album"`
+	Artist  string `json:"artist"`
+	Reason  string `json:"reason"`
+}

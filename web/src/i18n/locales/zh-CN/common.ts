@@ -116,6 +116,8 @@ export const common = {
     splitNames: '请至少填写两位艺术家，并且不能包含原来的整个联名',
     llmRefused: 'AI 拒绝处理这首歌词（可能涉及版权或内容限制），请换用其他模型',
     llmUnknown: '这个模型已被移除，请重新选择',
+    digestEmpty: 'AI 的回复里没有小结正文，请再试一次',
+    digestTooFew: '这段时间的播放太少，还写不出小结',
     llmTimeout: 'AI 没有及时回应，请稍后再试',
     llmKeyRequired: '这个接口需要 API 密钥',
     llmNotConfigured: '还没有配置 AI 翻译',
