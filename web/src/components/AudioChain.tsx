@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, type ReactNode } from 'react'
 import type { Song } from '../api/client'
 import { audioChain, chainBadge, khz, type AudioChain } from '../audio/chain'
 import { engine } from '../audio/engine'
+import { plainPlayback } from '../audio/ios'
 import { useT } from '../i18n'
 import { usePlayer } from '../store/player'
 
@@ -88,6 +89,8 @@ export function AudioChainPanel({ chain, onClose }: { chain: AudioChain; onClose
         ? t('player.chain.volumeMuted')
         : t('player.chain.volumeAttenuated', { percent: Math.round(c.volume * 100), db: c.gainDb.toFixed(1) })
 
+  // on iOS songs go straight to the system, which does not say at what rate
+  const plain = plainPlayback && !c.outputRate
   const output = !c.outputRate
     ? t('player.chain.outputPending')
     : !c.sampleRate
@@ -126,14 +129,16 @@ export function AudioChainPanel({ chain, onClose }: { chain: AudioChain; onClose
           label={t('player.chain.processing')}
           state={c.karaoke !== 'off' ? 'warn' : c.volume >= 1 ? 'ok' : 'note'}
         >
-          <div>{t('player.chain.processingFloat')}</div>
+          {!plain && <div>{t('player.chain.processingFloat')}</div>}
           <div>{volume}</div>
           {c.karaoke === 'algorithm' && <div className="chain-warn">{t('player.chain.karaokeAlgorithm')}</div>}
           {c.karaoke === 'track' && <div className="chain-warn">{t('player.chain.karaokeTrack')}</div>}
         </Step>
-        <Step icon={<Speaker size={15} />} label={t('player.chain.output')} state={c.resampled ? 'note' : 'ok'}>
-          {output}
-        </Step>
+        {!plain && (
+          <Step icon={<Speaker size={15} />} label={t('player.chain.output')} state={c.resampled ? 'note' : 'ok'}>
+            {output}
+          </Step>
+        )}
       </ol>
       <p className="chain-foot">{t('player.chain.mixer')}</p>
     </motion.aside>

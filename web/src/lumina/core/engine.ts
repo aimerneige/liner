@@ -6,6 +6,7 @@
  */
 
 import { fallbackSource, forgetFallback, playableSource } from '../../audio/source'
+import { plainPlayback } from '../../audio/ios'
 import { Groove } from './groove'
 
 export interface FrameInfo {
@@ -126,16 +127,25 @@ class Engine {
       this.emitKaraoke()
     })
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) reanchor()
+      if (document.hidden) return
+      reanchor()
+      // iOS suspended it in the background
+      if (plainPlayback && this.ctx && !this.audio.paused) this.ensureContext()
     })
   }
 
-  ensureContext() {
+  /** `needed`: what is about to play cannot do without WebAudio (see audio/ios.ts) */
+  ensureContext(needed = false) {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      // iOS also has "interrupted", after a call or in the background
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
       return
     }
+    if (plainPlayback && !needed) return
     try {
+      // newer versions of iOS may then leave it running in the background
+      const session = (navigator as { audioSession?: { type: string } }).audioSession
+      if (plainPlayback && session) session.type = 'playback'
       const ctx = new AudioContext({ latencyHint: 'interactive' })
       if (this.sink) void this.setSink(this.sink).catch((e) => console.warn('[engine] audio device', e))
       const src = ctx.createMediaElementSource(this.audio)
@@ -188,6 +198,8 @@ class Engine {
       gain.gain.value = this.volume
       this.audio.volume = 1
       this.accAudio.volume = 1
+      this.audio.muted = false
+      this.accAudio.muted = false
       this.freq = new Uint8Array(analyser.frequencyBinCount)
       this.wave = new Uint8Array(analyser.fftSize)
       this.applyGains(true)
@@ -416,7 +428,7 @@ class Engine {
   }
 
   setKaraoke(on: boolean) {
-    if (on) this.ensureContext()
+    if (on) this.ensureContext(true) // from a click, without which iOS keeps it silent
     this.karaoke = on
     this.applyKaraokeState()
     this.emitKaraoke()
@@ -508,9 +520,10 @@ class Engine {
         this.wet.gain.setTargetAtTime(wetVal, t, 0.08)
         this.accGain.gain.setTargetAtTime(accVal, t, 0.08)
       }
-    } else if (this.fake) {
-      this.audio.muted = trackReady
-      this.accAudio.muted = !trackReady
+    } else if (this.fake || plainPlayback) {
+      const muted = this.volume === 0
+      this.audio.muted = muted || trackReady
+      this.accAudio.muted = muted || !trackReady
     }
   }
 
@@ -555,6 +568,7 @@ class Engine {
     if (this.gain) this.gain.gain.value = v
     this.audio.volume = this.gain ? 1 : v
     this.accAudio.volume = this.gain ? 1 : v
+    if (plainPlayback && !this.ctx) this.applyGains() // iOS ignores the volume
   }
 }
 

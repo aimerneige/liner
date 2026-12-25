@@ -2,6 +2,7 @@
 // the queue come from Liner's player store.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Plus, Repeat, Repeat1, RotateCcw, Shuffle, Sparkles, Timer } from 'lucide-react'
+import { plainPlayback } from '../../audio/ios'
 import { engine } from '../core/engine'
 import { useFrame, findLineIndex } from '../core/hooks'
 import { currentOffsetMs, useStore } from '../core/store'
@@ -201,20 +202,22 @@ function DockVolume() {
       <button className="ib" onClick={P.toggleMute} aria-label={t('player.bar.mute')} aria-pressed={volume === 0}>
         <IVolume muted={volume === 0} />
       </button>
-      <div className="vol-slider">
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={volume}
-          onChange={(e) => P.setVolume(+e.target.value)}
-          // give the keyboard back to the page's shortcuts
-          onPointerUp={(e) => e.currentTarget.blur()}
-          style={{ '--v': volume } as CSSProperties}
-          aria-label={t('player.bar.volume')}
-        />
-      </div>
+      {!plainPlayback && (
+        <div className="vol-slider">
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            onChange={(e) => P.setVolume(+e.target.value)}
+            // give the keyboard back to the page's shortcuts
+            onPointerUp={(e) => e.currentTarget.blur()}
+            style={{ '--v': volume } as CSSProperties}
+            aria-label={t('player.bar.volume')}
+          />
+        </div>
+      )}
     </div>
   )
 }

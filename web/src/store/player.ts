@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { api, sized, streamUrl, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
+import { plainPlayback } from '../audio/ios'
 import { fallbackSource, forgetFallback, playableSource, rereadSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { endPlay, heard, type PlaySource } from '../lib/history'
@@ -85,6 +86,9 @@ interface PlayerState {
 
 const PERSIST_KEY = 'liner.player'
 
+/** the nearest volume there is: on iOS, only the device's own or silence */
+const settable = (v: number) => (plainPlayback && v > 0 ? 1 : v)
+
 function persisted(): Partial<PlayerState> {
   try {
     const p = JSON.parse(localStorage.getItem(PERSIST_KEY) ?? '{}')
@@ -96,7 +100,7 @@ function persisted(): Partial<PlayerState> {
       queue,
       index: cur ? queue.indexOf(cur) : -1,
       albums: Array.isArray(p.albums?.ids) && p.albums.ids[p.albums.at] ? p.albums : null,
-      volume: typeof p.volume === 'number' ? p.volume : 1,
+      volume: typeof p.volume === 'number' ? settable(p.volume) : 1,
       repeat: p.repeat ?? 'off',
     }
   } catch {
@@ -369,7 +373,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
     seek: (t) => engine.seek(t),
     setVolume(v) {
-      v = Math.max(0, Math.min(1, v))
+      v = settable(Math.max(0, Math.min(1, v)))
       engine.setVolume(v)
       set({ volume: v })
     },

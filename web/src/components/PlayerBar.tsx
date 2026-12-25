@@ -21,6 +21,7 @@ import { Link } from 'react-router-dom'
 import { sized } from '../api/client'
 import { engine } from '../audio/engine'
 import { useFrame } from '../audio/hooks'
+import { plainPlayback } from '../audio/ios'
 import { useT } from '../i18n'
 import { isDesktop } from '../lib/desktop'
 import { fmtTime } from '../lib/format'
@@ -237,16 +238,18 @@ export function Volume() {
       >
         <Icon size={17} />
       </button>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={volume}
-        onChange={(e) => setVolume(+e.target.value)}
-        style={{ '--v': volume } as React.CSSProperties}
-        aria-label={t('player.bar.volume')}
-      />
+      {!plainPlayback && (
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={volume}
+          onChange={(e) => setVolume(+e.target.value)}
+          style={{ '--v': volume } as React.CSSProperties}
+          aria-label={t('player.bar.volume')}
+        />
+      )}
     </div>
   )
 }
