@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner a été mis à jour. Rechargez la page pour continuer.',
     reload: 'Recharger',
   },
+  offline: {
+    title: 'Impossible de joindre Liner',
+    hint: 'Vérifiez votre connexion. Si elle fonctionne, le serveur est peut-être arrêté. Liner reprendra automatiquement dès son retour.',
+    retry: 'Réessayer',
+  },
   login: {
     subtitle: 'Connectez-vous avec votre compte Liner',
     username: 'Nom d’utilisateur',

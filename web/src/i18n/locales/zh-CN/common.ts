@@ -26,6 +26,11 @@ export const common = {
     available: 'Liner 已更新，刷新页面后继续使用',
     reload: '刷新',
   },
+  offline: {
+    title: '无法连接到 Liner',
+    hint: '请检查网络连接。如果网络正常，可能是服务器没有运行。恢复后会自动继续。',
+    retry: '重试',
+  },
   login: {
     subtitle: '使用 Liner 账号登录',
     username: '用户名',

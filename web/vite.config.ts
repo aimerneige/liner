@@ -1,4 +1,7 @@
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import prefixer from 'postcss-prefix-selector'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -30,11 +33,31 @@ const woff2Only: Plugin = {
   },
 }
 
+// Writes the service worker (src/sw/sw.js) once the names of the built files are known.
+const serviceWorker: Plugin = {
+  name: 'liner-service-worker',
+  apply: 'build',
+  writeBundle({ dir }) {
+    const page = readFileSync(join(dir!, 'index.html'), 'utf8')
+    const plain = ['/theme-init.js', '/favicon.svg']
+    const build = {
+      page: page.match(/<script type="module"[^>]* src="([^"]+)"/)![1],
+      shell: [...new Set(page.match(/\/assets\/[^"]+/g))],
+      parts: readdirSync(join(dir!, 'assets')).map((f) => '/assets/' + f),
+      plain,
+      // a change to these alone must also make a new worker
+      hash: plain.reduce((h, f) => h.update(readFileSync(join(dir!, f))), createHash('sha256').update(page)).digest('hex').slice(0, 16),
+    }
+    const worker = readFileSync(new URL('src/sw/sw.js', import.meta.url), 'utf8')
+    writeFileSync(join(dir!, 'sw.js'), worker.replace('__BUILD__', () => JSON.stringify(build)))
+  },
+}
+
 // The Go server (default :8080) serves /api; in development Vite proxies to it.
 const API = process.env.LINER_API ?? 'http://127.0.0.1:8080'
 
 export default defineConfig({
-  plugins: [react(), woff2Only],
+  plugins: [react(), woff2Only, serviceWorker],
   css: { postcss: { plugins: [scopeLumina] } },
   // the desktop client's lyrics window is a page of its own
   build: { rollupOptions: { input: ['index.html', 'desktop-lyrics.html'] } },

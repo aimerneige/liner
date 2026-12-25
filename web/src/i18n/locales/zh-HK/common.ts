@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner 已更新，請重新整理頁面後繼續使用',
     reload: '重新整理',
   },
+  offline: {
+    title: '無法連接至 Liner',
+    hint: '請檢查網絡連線。如果網絡正常，可能是伺服器沒有運行。恢復後會自動繼續。',
+    retry: '重試',
+  },
   login: {
     subtitle: '使用 Liner 帳戶登入',
     username: '用戶名稱',

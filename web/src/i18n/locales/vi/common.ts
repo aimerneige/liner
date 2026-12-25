@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner đã được cập nhật. Tải lại trang để tiếp tục.',
     reload: 'Tải lại',
   },
+  offline: {
+    title: 'Không thể kết nối tới Liner',
+    hint: 'Hãy kiểm tra kết nối mạng. Nếu mạng vẫn hoạt động, có thể máy chủ chưa chạy. Liner sẽ tự động tiếp tục khi kết nối trở lại.',
+    retry: 'Thử lại',
+  },
   login: {
     subtitle: 'Đăng nhập bằng tài khoản Liner',
     username: 'Tên đăng nhập',

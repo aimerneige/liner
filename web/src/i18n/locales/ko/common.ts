@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner가 업데이트되었습니다. 페이지를 새로고침하세요',
     reload: '새로고침',
   },
+  offline: {
+    title: 'Liner에 연결할 수 없습니다',
+    hint: '네트워크 연결을 확인하세요. 네트워크에 문제가 없다면 서버가 실행 중이 아닐 수 있습니다. 연결되면 자동으로 계속됩니다.',
+    retry: '다시 시도',
+  },
   login: {
     subtitle: 'Liner 계정으로 로그인',
     username: '사용자 이름',

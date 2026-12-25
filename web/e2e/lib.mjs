@@ -35,14 +35,15 @@ export async function login(page, user = USER, pass = PASS) {
 
 /**
  * A browser with one page. Page and console errors are collected; finish()
- * prints them and exits with 1 if there are any.
+ * prints them and exits with 1 if there are any. Requests the service worker
+ * makes do not pass through page.route(), so only pwa.mjs lets it run.
  */
-export async function start({ viewport = { width: 1440, height: 900 }, touch = false } = {}) {
+export async function start({ viewport = { width: 1440, height: 900 }, touch = false, serviceWorkers = 'block' } = {}) {
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'] })
   const errors = []
   const open = async (view = viewport) => {
-    const page = await browser.newPage({ viewport: view, hasTouch: touch, isMobile: touch, locale: LOCALE, colorScheme: THEME })
+    const page = await browser.newPage({ viewport: view, hasTouch: touch, isMobile: touch, locale: LOCALE, colorScheme: THEME, serviceWorkers })
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
     // 401: the session check before logging in
     page.on('console', (m) => m.type() === 'error' && !m.text().includes('401') && errors.push('console: ' + m.text()))

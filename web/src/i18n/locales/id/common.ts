@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner telah diperbarui. Muat ulang halaman untuk melanjutkan.',
     reload: 'Muat ulang',
   },
+  offline: {
+    title: 'Tidak dapat terhubung ke Liner',
+    hint: 'Periksa koneksi Anda. Jika koneksi berfungsi, server mungkin tidak berjalan. Liner akan lanjut secara otomatis setelah tersambung kembali.',
+    retry: 'Coba lagi',
+  },
   login: {
     subtitle: 'Masuk dengan akun Liner Anda',
     username: 'Nama pengguna',

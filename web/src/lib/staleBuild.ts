@@ -13,6 +13,13 @@ export async function buildChanged(): Promise<boolean> {
   }
 }
 
+const offer = () => toast(t('common.update.available'), 'info', { label: t('common.update.reload'), run: () => location.reload() })
+
+/** Offers to reload if the server has a new build. */
+export async function offerNewBuild() {
+  if (await buildChanged()) offer()
+}
+
 /**
  * After an update the parts a page has yet to load are gone from the server.
  * Vite reports a part that failed to load; offer to reload if that is why.
@@ -26,6 +33,6 @@ export function watchForNewBuild() {
     checking = true
     done = await buildChanged()
     checking = false
-    if (done) toast(t('common.update.available'), 'info', { label: t('common.update.reload'), run: () => location.reload() })
+    if (done) offer()
   })
 }

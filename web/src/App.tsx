@@ -31,6 +31,7 @@ import ArtistPage from './pages/ArtistPage'
 import ArtistsPage from './pages/ArtistsPage'
 import LibraryPage from './pages/LibraryPage'
 import LoginPage from './pages/LoginPage'
+import OfflinePage from './pages/OfflinePage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
@@ -52,6 +53,7 @@ const NAV: readonly {
 
 export default function App() {
   const me = useUI((s) => s.me)
+  const unreachable = useUI((s) => s.unreachable)
   const checkSession = useUI((s) => s.checkSession)
 
   useEffect(() => {
@@ -64,7 +66,9 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence mode="wait">
-        {me === undefined ? (
+        {me === undefined && unreachable ? (
+          <OfflinePage key="offline" />
+        ) : me === undefined ? (
           <motion.div key="boot" className="boot" exit={{ opacity: 0 }}>
             <div className="brand-disc" style={{ width: 42, height: 42, margin: '45vh auto' }} />
           </motion.div>

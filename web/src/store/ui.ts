@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, type Me } from '../api/client'
+import { api, ApiError, type Me } from '../api/client'
 
 interface ToastAction {
   label: string
@@ -15,6 +15,8 @@ interface Toast {
 
 interface UIState {
   me: Me | null | undefined // undefined = checking
+  /** while checking: the server did not answer, which says nothing about the session */
+  unreachable: boolean
   toasts: Toast[]
   setMe: (m: Me | null) => void
   checkSession: () => Promise<void>
@@ -30,13 +32,15 @@ let tid = 0
 
 export const useUI = create<UIState>((set, get) => ({
   me: undefined,
+  unreachable: false,
   toasts: [],
   setMe: (me) => set({ me }),
   async checkSession() {
     try {
-      set({ me: await api.me() })
-    } catch {
-      set({ me: null })
+      set({ me: await api.me(), unreachable: false })
+    } catch (e) {
+      if (e instanceof ApiError && e.status < 500) set({ me: null, unreachable: false })
+      else set({ unreachable: true })
     }
   },
   async refreshMe() {

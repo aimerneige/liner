@@ -28,6 +28,11 @@ export const common = {
     available: 'Liner wurde aktualisiert. Lade die Seite neu, um fortzufahren.',
     reload: 'Neu laden',
   },
+  offline: {
+    title: 'Liner ist nicht erreichbar',
+    hint: 'Prüfe deine Verbindung. Wenn sie funktioniert, läuft der Server möglicherweise nicht. Sobald er wieder erreichbar ist, geht es automatisch weiter.',
+    retry: 'Erneut versuchen',
+  },
   login: {
     subtitle: 'Mit deinem Liner-Konto anmelden',
     username: 'Benutzername',

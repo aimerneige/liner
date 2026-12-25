@@ -36,7 +36,7 @@ func (s *Server) mountWeb(r *gin.Engine) {
 					return
 				}
 			}
-			if strings.HasSuffix(p, ".html") || p == "/theme-init.js" {
+			if strings.HasSuffix(p, ".html") || p == "/theme-init.js" || p == "/sw.js" {
 				c.Header("Cache-Control", "no-cache") // unhashed: revalidate on each load
 			}
 			if strings.HasSuffix(p, ".webmanifest") {

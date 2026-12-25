@@ -398,9 +398,10 @@ const (
 	// - img-src data: blob:: generated packaging SVGs, CSS grain textures, canvas crops (data:) and local/scan previews (blob:).
 	// - font-src data:: lazy server fonts register a data:font/woff2 stand-in FontFace.
 	// - connect-src data:: dataBlob() fetches canvas data: URLs to upload as blobs.
+	// - worker-src 'self': the service worker, /sw.js.
 	webCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
 		"img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; " +
-		"connect-src 'self' data:; worker-src 'none'; " +
+		"connect-src 'self' data:; worker-src 'self'; " +
 		"object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 )
 
