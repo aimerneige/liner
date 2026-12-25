@@ -1,20 +1,21 @@
 import { MobileBack } from '../components/MobileNavigation'
 import { useMobile } from '../lib/mobile'
-import { Play, Shuffle, X } from 'lucide-react'
+import { Play, Shuffle, Split, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, sized, type ArtistDetail } from '../api/client'
+import { api, sized, type Artist, type ArtistDetail } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { FanartPicker } from '../components/FanartPicker'
 import { ArtistImageTools } from '../components/ArtistImageTools'
 import { Cover } from '../components/Cover'
 import { PhotoManager } from '../components/PhotoManager'
 import { SongRows } from '../components/SongRows'
+import { SplitArtistDialog } from '../components/SplitArtistDialog'
 import { useT } from '../i18n'
 import { nameHue } from '../lib/color'
 import { usePlayer } from '../store/player'
 import { toast, useUI } from '../store/ui'
-import { artistCount, cachedArtist, forgetArtists } from './ArtistsPage'
+import { artistCount, cachedArtist, forgetArtists, splitBlocked } from './ArtistsPage'
 
 export default function ArtistPage() {
   const t = useT()
@@ -23,6 +24,7 @@ export default function ArtistPage() {
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [data, setData] = useState<ArtistDetail>()
   const [renaming, setRenaming] = useState(false)
+  const [splitting, setSplitting] = useState(false)
   const navigate = useNavigate()
   useEffect(() => {
     setData(undefined)
@@ -53,6 +55,24 @@ export default function ArtistPage() {
       // the page goes by the main name's id
       if (saved.id !== id) navigate(`/artist/${encodeURIComponent(saved.id)}`, { replace: true })
       else setData(await api.artist(id))
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setRenaming(false)
+    }
+  }
+  // this artist, or the first of those there are now instead
+  const showInstead = async (artists: Artist[]) => {
+    forgetArtists()
+    const to = artists.find((x) => x.id === id) ?? artists[0]
+    if (to && to.id !== id) navigate(`/artist/${encodeURIComponent(to.id)}`, { replace: true })
+    else setData(await api.artist(id))
+  }
+  const restore = async (joint: { id: string; name: string }) => {
+    setRenaming(true)
+    try {
+      await showInstead(await api.splitArtist(joint.id, []))
+      toast(t('library.artists.restored', { name: joint.name }), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
@@ -114,6 +134,24 @@ export default function ArtistPage() {
               )}
             </div>
           )}
+          {canEdit && !!a?.joint?.length && (
+            <div className="artist-aliases">
+              <span className="faint">{t('library.artists.joint')}</span>
+              {a.joint.map((j) => (
+                <span key={j.id} className="name-chip">
+                  <button
+                    disabled={renaming}
+                    title={t('library.artists.restore', { name: j.name })}
+                    aria-label={t('library.artists.restore', { name: j.name })}
+                    onClick={() => void restore(j)}
+                  >
+                    {j.name}
+                    <Undo2 size={14} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
           <div className="faint">{a ? artistCount(t, a) : ''}</div>
           <div className="album-actions">
             <button className="btn primary" onClick={() => void playAll(false)} disabled={!albumIds.length}>
@@ -122,6 +160,11 @@ export default function ArtistPage() {
             <button className="btn" onClick={() => void playAll(true)} disabled={!albumIds.length}>
               <Shuffle size={16} /> {t('common.actions.shuffle')}
             </button>
+            {canEdit && a && data && !splitBlocked(a) && (
+              <button className="btn" onClick={() => setSplitting(true)}>
+                <Split size={16} /> {t('library.artists.split')}
+              </button>
+            )}
           </div>
           {canEdit && a && data && <FanartPicker key={a.id} detail={data} onSaved={refreshArt} />}
           {canEdit && a && (
@@ -138,6 +181,14 @@ export default function ArtistPage() {
           )}
         </div>
       </div>
+      <SplitArtistDialog
+        artist={splitting ? data?.artist : undefined}
+        onClose={() => setSplitting(false)}
+        onSplit={(artists) => {
+          setSplitting(false)
+          void showInstead(artists).catch((e) => toast((e as Error).message, 'error'))
+        }}
+      />
       <div className="agrid">
         {data?.albums.map((al, i) => (
           <AlbumCard key={al.id} album={al} index={i} source="artist" />

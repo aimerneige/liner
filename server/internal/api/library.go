@@ -148,7 +148,7 @@ type AlbumDetail struct {
 		Genre       string `json:"genre,omitempty"`
 	} `json:"original"`
 	// ArtistsTagged: Artists comes from the file's tags, not from Liner
-	ArtistsTagged bool `json:"artistsTagged,omitempty"`
+	ArtistsTagged bool `json:"-"`
 	// ReleaseID is the MusicBrainz release the album was matched to, see getAlbumRelease
 	ReleaseID string            `json:"releaseId,omitempty"`
 	Notes     string            `json:"notes"`
@@ -511,13 +511,16 @@ type ArtistView struct {
 	SongCount int `json:"songCount,omitempty"`
 	// Aliases are the other names merged into this artist
 	Aliases []string `json:"aliases,omitempty"`
+	// Joint are the credits split by hand that name this artist, by the id to
+	// restore them with
+	Joint []ArtistRef `json:"joint,omitempty"`
 	// ids, besides ID, the artist's pictures may be filed under
 	ids []string
 }
 
 func (g *artistGroup) view() ArtistView {
 	v := artistView(g.Artist)
-	v.AlbumArtist, v.SongCount, v.Aliases, v.ids = len(g.sources) > 0, g.songs, g.aliases, g.ids
+	v.AlbumArtist, v.SongCount, v.Aliases, v.Joint, v.ids = len(g.sources) > 0, g.songs, g.aliases, g.joint, g.ids
 	return v
 }
 

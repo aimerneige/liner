@@ -73,6 +73,8 @@ type artistGroup struct {
 	ids []string
 	// the artists, joint credits too, whose albums and whose songs are theirs
 	sources, credits []string
+	// joint are the credits split by hand that name the artist
+	joint []ArtistRef
 }
 
 func (g *artistGroup) add(a libraryArtist) {
@@ -120,6 +122,7 @@ func groupArtists(as []libraryArtist, marks creditMarks, aliases artistAliases) 
 				out = append(out, g)
 			}
 			g.add(j.libraryArtist)
+			g.joint = append(g.joint, ArtistRef{ID: j.ID, Name: j.Name})
 		}
 	}
 	return mergeArtists(out, by, aliases)
@@ -156,6 +159,11 @@ func mergeArtists(groups []*artistGroup, by map[string]*artistGroup, aliases art
 		}
 		m.AlbumCount += g.AlbumCount
 		m.songs += g.songs
+		for _, j := range g.joint {
+			if !slices.Contains(m.joint, j) {
+				m.joint = append(m.joint, j)
+			}
+		}
 		for _, x := range []struct {
 			to   *[]string
 			from []string
@@ -172,6 +180,16 @@ func mergeArtists(groups []*artistGroup, by map[string]*artistGroup, aliases art
 
 // artistGroups are all the artists, in no particular order.
 func (s *Server) artistGroups(ctx context.Context) ([]*artistGroup, error) {
+	all, err := s.libraryArtists(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return groupArtists(all, s.creditMarks(), s.artistAliases()), nil
+}
+
+// libraryArtists are Navidrome's artists as they are: album artists and the
+// performers of songs.
+func (s *Server) libraryArtists(ctx context.Context) ([]libraryArtist, error) {
 	as, err := s.sub.Artists(ctx, s.creds())
 	if err != nil {
 		return nil, err
@@ -198,7 +216,7 @@ func (s *Server) artistGroups(ctx context.Context) ([]*artistGroup, error) {
 			all = append(all, libraryArtist{Artist: subsonic.Artist{ID: r.ArtistID, Name: r.Name, CoverArt: "ar-" + r.ArtistID}, songs: r.Songs})
 		}
 	}
-	return groupArtists(all, s.creditMarks(), s.artistAliases()), nil
+	return all, nil
 }
 
 // sortArtists puts them in alphabetical order, like Navidrome without regard

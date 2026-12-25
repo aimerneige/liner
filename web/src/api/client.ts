@@ -699,8 +699,6 @@ export function nextDiscNo(a: AlbumDetail): number {
 }
 
 export interface AlbumDetail extends Album {
-  /** `artists` comes from the file's tags and cannot be changed in Liner */
-  artistsTagged?: boolean
   original: { name: string; artist: string; year?: number; releaseDate?: string; genre?: string }
   /** the MusicBrainz release the album was matched to */
   releaseId?: string
@@ -753,6 +751,8 @@ export interface Artist {
   songCount?: number
   /** the other names merged into this artist */
   aliases?: string[]
+  /** the joint credits split by hand that name this artist */
+  joint?: { id: string; name: string }[]
   coverUrl?: string
   imageUrl?: string
   /** Liner's own picture: uploaded, or fetched from a catalogue; unset = Navidrome's */
@@ -1196,6 +1196,9 @@ export const api = {
   /** every name the artist goes by; names left out become artists of their own again */
   saveArtistNames: (id: string, main: string, names: string[]) =>
     request<{ artist: Artist }>('PUT', `/artists/${encodeURIComponent(id)}/names`, { main, names }).then((r) => r.artist),
+  /** which artists a joint credit names, none = one artist again; returns those there are now instead */
+  splitArtist: (id: string, names: string[]) =>
+    request<{ artists: Artist[] }>('PUT', `/artists/${encodeURIComponent(id)}/split`, { names }).then((r) => r.artists),
   /** the album's photos first, then each artist's in the order given */
   photos: (albumIds: string[], artistIds: string[], signal?: AbortSignal) => {
     const u = new URLSearchParams()
@@ -1276,9 +1279,6 @@ export const api = {
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),
-  /** which artists the album's credit names; none = the credit as a whole */
-  saveAlbumArtists: (albumId: string, names: string[]) =>
-    request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/artists`, { names }),
   uploadAsset: (albumId: string, kind: Asset['kind'], file: Blob, disc?: number) => {
     const f = new FormData()
     f.set('kind', kind)

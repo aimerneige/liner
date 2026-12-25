@@ -151,6 +151,16 @@ func TestSongArtistsAndMergedNames(t *testing.T) {
 		t.Fatalf("%+v", v)
 	}
 
+	// a credit found on songs only can be split too
+	admin.want(200, "PUT", "/api/artists/g/split", gin.H{"names": []string{"Gu", "majiko"}})
+	if got := list("/api/artists"); got != "The Band:1/0|Gu:0/1 songs only|majiko:1/3|majiko (まじ娘):0/1 songs only|まじ娘:1/1" {
+		t.Fatal(got)
+	}
+	if v := get("/api/artists/m1"); songs(v) != "s4 s5 " {
+		t.Fatalf("%+v", v)
+	}
+	admin.want(200, "PUT", "/api/artists/g/split", gin.H{"names": []string{}})
+
 	// what was filed under a name stays with the artist
 	s.db.Create(&store.Asset{Kind: store.KindArtist, ArtistID: "m2"})
 	s.db.Create(&store.Asset{Kind: store.KindPhoto, ArtistID: "m2"})

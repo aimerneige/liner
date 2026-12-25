@@ -267,8 +267,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | --- | --- |
 | `song-titles` | 批量修改歌名、多种语言的歌名与主要语言、粘贴曲目表、搜索、播放中的曲目列表、恢复原名并核对 Navidrome 原始标签；VGMdb 的回应是模拟的 |
 | `editions` | 标签相同的两个文件夹：填写版本标签后分成两张专辑，改名，再合并 |
-| `artist-split` | 联名专辑艺术家：按标签拆分、手动拆分与取消、链接 |
-| `artist-names` | 单曲艺术家与「仅专辑艺术家」开关、合并与拆分同一艺术家的不同名字、专辑正序 / 逆序（会多启动一个 Navidrome） |
+| `artist-split` | 联名艺术家：按标签拆分、在艺术家页手动拆分与恢复、链接 |
+| `artist-names` | 单曲艺术家与「仅专辑艺术家」开关、合并同一艺术家的不同名字与取消合并、专辑正序 / 逆序（会多启动一个 Navidrome） |
 | `album-info` | 年份与发行日期的填写、显示与排序、网络专辑标记与唱片柜筛选、从曲库封面取色生成纸品 |
 | `library-links` | 换到另一台 Navidrome：预览、自动关联、手动关联与撤销（会多启动一个 Navidrome） |
 | `settings` | 首次设置、连接 Navidrome、权限、头像、密码 |
@@ -466,8 +466,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=` | | 在线搜索歌词 |
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、首发年份（`year`）、发行日期（`releaseDate`，不传则保持原样）、网络专辑标记（`digital`，不传则保持原样）、颜色、liner notes；包装 |
-| PUT | `/api/albums/:id/artists` | 管理员 | `{"names":["甲","乙"]}`，指定联名署名包含的艺术家（同署名的专辑共用），空数组取消拆分；标签已列出多位艺术家时以标签为准，返回 409 |
-| PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字拆分出去，只留 `main` 即取消合并 |
+| PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字取消合并，只留 `main` 即取消合并 |
+| PUT | `/api/artists/:id/split` | 管理员 | `{"names":["甲","乙"]}`，把联名拆成多位艺术家，对这个署名的所有专辑和歌曲生效；空数组恢复为一位。返回拆分或恢复后的艺术家。合并过名字的、由拆分得来的艺术家返回 409 |
 | GET / PUT | `/api/albums/:id/editions` | 管理员 | 按文件夹列出同一张专辑的歌曲及版本标签；`{"main":"CD","editions":[{"id":"…","label":"24bit/48kHz","songs":["歌曲ID"]}]}` 把每个版本分成单独的专辑，`main` 是留在原专辑的版本，改名时带上 `id`，空的 `editions` 合并回一张 |
 | PATCH | `/api/albums/:id/song-titles` | 管理员 | `{"songs":{"歌曲ID":{"main":"ja","titles":{"ja":"…","en":"…"}}}}`，替换所提交曲目的全部歌名；`main` 是显示的语言，空字符串表示显示原名 |
 | GET | `/api/albums/:id/titles/vgmdb?no=碟号` | 管理员 | VGMdb 中曲目时长相近的碟片 |

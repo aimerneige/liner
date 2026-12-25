@@ -642,6 +642,9 @@
 .name-chip.plain {
   padding-inline: 12px;
 }
+.name-chip button:only-child {
+  padding-inline-end: 10px;
+}
 .name-chip button + button {
   padding: 3px 9px 3px 5px;
   color: var(--text-3);
@@ -1105,6 +1108,23 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
+}
+.split-artist h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.split-artist p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.split-artist .textarea {
+  width: 100%;
+  min-height: 0;
+  font-family: var(--font);
+  font-size: 14px;
 }
 .btn.danger-solid {
   background: var(--danger);

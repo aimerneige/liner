@@ -4,11 +4,12 @@ import { useKeepScroll } from '../lib/keepScroll'
 import { nameHue } from '../lib/color'
 import { springs } from '../lib/motion'
 import { motion } from 'motion/react'
-import { Check, Merge, Search, Sparkles, X } from 'lucide-react'
+import { Check, Merge, Search, Sparkles, Split, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, sized, type Artist } from '../api/client'
 import { Cover } from '../components/Cover'
+import { SplitArtistDialog } from '../components/SplitArtistDialog'
 import { useT } from '../i18n'
 import { toast, useUI } from '../store/ui'
 import { Switch } from './settings/parts'
@@ -30,6 +31,10 @@ export function forgetArtists() {
   cached = null
 }
 
+/** why the artist cannot be split as they are, if so */
+export const splitBlocked = (a: Artist) =>
+  a.aliases?.length ? ('common.errors.splitMerged' as const) : a.id.startsWith('liner-') ? ('common.errors.splitPart' as const) : undefined
+
 /** how many albums the artist has, or songs when they are all on others' */
 export const artistCount = (t: ReturnType<typeof useT>, a: Artist) =>
   a.albumArtist ? t('library.artists.albumCount', { count: a.albumCount }) : t('library.artists.songCount', { count: a.songCount ?? 0 })
@@ -45,6 +50,9 @@ export default function ArtistsPage() {
   const [picked, setPicked] = useState<Artist[] | null>(null)
   const [main, setMain] = useState('')
   const [merging, setMerging] = useState(false)
+  // choosing the artist to split, and the one chosen
+  const [splitting, setSplitting] = useState(false)
+  const [toSplit, setToSplit] = useState<Artist>()
   const sentinel = useRef<HTMLDivElement>(null)
   const canEdit = useUI((s) => !!s.me?.canEdit)
   const [fetching, setFetching] = useState<{ done: number; total: number } | null>(null)
@@ -108,6 +116,11 @@ export default function ArtistsPage() {
     setPicked(next)
     if (!next.some((x) => x.id === main)) setMain(next[0]?.id ?? '')
   }
+  const chooseSplit = (a: Artist) => {
+    const blocked = splitBlocked(a)
+    if (blocked) toast(t(blocked), 'info')
+    else setToSplit(a)
+  }
   const merge = async () => {
     const a = picked?.find((x) => x.id === main)
     if (!picked || !a) return
@@ -167,16 +180,21 @@ export default function ArtistsPage() {
           />
           <span aria-hidden="true">{t('library.artists.albumArtistsOnly')}</span>
         </label>
-        {canEdit && !picked && (
-          <button
-            className="btn ghost sm"
-            onClick={() => {
-              setPicked([])
-              setMain('')
-            }}
-          >
-            <Merge size={15} /> {t('library.artists.merge')}
-          </button>
+        {canEdit && !picked && !splitting && (
+          <>
+            <button
+              className="btn ghost sm"
+              onClick={() => {
+                setPicked([])
+                setMain('')
+              }}
+            >
+              <Merge size={15} /> {t('library.artists.merge')}
+            </button>
+            <button className="btn ghost sm" onClick={() => setSplitting(true)}>
+              <Split size={15} /> {t('library.artists.split')}
+            </button>
+          </>
         )}
         {canEdit && (
           <button
@@ -196,6 +214,14 @@ export default function ArtistsPage() {
           </button>
         )}
       </div>
+      {splitting && (
+        <div className="merge-bar">
+          <div className="merge-picked muted">{t('library.artists.splitPick')}</div>
+          <button className="btn sm" onClick={() => setSplitting(false)}>
+            {t('common.actions.cancel')}
+          </button>
+        </div>
+      )}
       {picked && (
         <div className="merge-bar">
           <div className="merge-picked">
@@ -239,9 +265,10 @@ export default function ArtistsPage() {
               className={'artist-card' + (picked?.some((x) => x.id === a.id) ? ' picked' : '')}
               {...(picked && { role: 'checkbox', 'aria-checked': picked.some((x) => x.id === a.id) })}
               onClick={(e) => {
-                if (!picked) return
+                if (!picked && !splitting) return
                 e.preventDefault()
-                pick(a)
+                if (splitting) chooseSplit(a)
+                else pick(a)
               }}
             >
               <Cover src={sized(a.imageUrl || a.coverUrl, 300)} className="artist-pic named" style={nameHue(a.name)} fallback={[...a.name][0]} data-artist={a.id} />
@@ -253,6 +280,15 @@ export default function ArtistsPage() {
           </motion.div>
         ))}
       </div>
+      <SplitArtistDialog
+        artist={toSplit}
+        onClose={() => setToSplit(undefined)}
+        onSplit={() => {
+          setToSplit(undefined)
+          setSplitting(false)
+          void reload()
+        }}
+      />
       <div ref={sentinel} style={{ height: 1 }} />
       {artists && !shown.length && <div className="empty">{t('library.artists.empty')}</div>}
     </div>

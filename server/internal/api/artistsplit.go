@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -18,7 +19,7 @@ import (
 
 // Who an album's credit names comes from Navidrome when the file's tags say so
 // (subsonic.Album.Artists). Otherwise Navidrome keeps "みきと, まじ娘" as one
-// artist, and so does Liner until an editor splits the credit by hand
+// artist, and so does Liner until an editor splits that artist by hand
 // (store.ArtistCredit); separators are never guessed at.
 
 // ArtistRef is one artist of an album's credit. ID is empty when there is no
@@ -132,10 +133,10 @@ func (m creditMarks) refs(a *subsonic.Album, credit string) []ArtistRef {
 	return out
 }
 
-// putAlbumArtists marks by hand which artists the album's credit names. It
-// applies to every album with the same credit; no names, or the credit itself,
-// undoes it. Artists named by the file's tags cannot be changed here.
-func (s *Server) putAlbumArtists(c *gin.Context) {
+// putArtistSplit says by hand which artists a joint credit, one artist to
+// Navidrome, names; no names put it back together. It applies wherever the
+// credit appears. The answer has the artists there are now instead.
+func (s *Server) putArtistSplit(c *gin.Context) {
 	var body struct {
 		Names []string `json:"names"`
 	}
@@ -148,24 +149,44 @@ func (s *Server) putAlbumArtists(c *gin.Context) {
 		bad(c, msg)
 		return
 	}
-	a, err := s.sub.Album(work(c), s.creds(), c.Param("id"))
+	refuse := func(status int, code, msg string) {
+		c.AbortWithStatusJSON(status, gin.H{"error": msg, "code": code})
+	}
+	all, err := s.libraryArtists(work(c))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	credit := s.loadExtras([]string{a.ID}).view(*a).Artist
-	if strings.TrimSpace(credit) == "" {
-		bad(c, "this album has no artist")
+	id := c.Param("id")
+	i := slices.IndexFunc(all, func(a libraryArtist) bool { return a.ID == id })
+	if i < 0 {
+		g, err := s.findArtist(work(c), id)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		if len(g.aliases) > 0 {
+			refuse(http.StatusConflict, "splitMerged", "this artist has merged names; undo the merge first")
+			return
+		}
+		refuse(http.StatusConflict, "splitPart", "this artist comes from a split credit; restore that one first")
 		return
 	}
-	if taggedArtists(a, credit) {
-		c.JSON(http.StatusConflict, gin.H{"error": "the file's tags already name this album's artists", "code": "tagsAlreadySplit"})
-		return
-	}
+	credit := all[i].Name
 	key := store.ArtistCreditKey(credit)
-	if len(names) == 0 || whole(credit, names) {
+	if len(names) == 0 {
 		err = s.db.Delete(&store.ArtistCredit{}, "credit_key = ?", key).Error
 	} else {
+		if _, merged := s.artistAliases().mains[foldName(credit)]; merged {
+			refuse(http.StatusConflict, "splitMerged", "this artist has merged names; undo the merge first")
+			return
+		}
+		// with the credit itself among the names, all its albums would become
+		// the others' too
+		if len(names) < 2 || slices.ContainsFunc(names, func(n string) bool { return foldName(n) == foldName(credit) }) {
+			refuse(http.StatusBadRequest, "splitNames", "name at least two artists, none by the whole credit")
+			return
+		}
 		var raw []byte
 		if raw, err = json.Marshal(names); err == nil {
 			err = s.db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&store.ArtistCredit{
@@ -177,5 +198,13 @@ func (s *Server) putAlbumArtists(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	s.writeAlbum(c, a)
+	groups := groupArtists(all, s.creditMarks(), s.artistAliases())
+	out := []ArtistView{}
+	for _, g := range groups {
+		if slices.Contains(g.ids, id) || slices.ContainsFunc(g.joint, func(j ArtistRef) bool { return j.ID == id }) {
+			out = append(out, g.view())
+		}
+	}
+	s.withArtistImages(out)
+	c.JSON(http.StatusOK, gin.H{"artists": out})
 }

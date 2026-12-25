@@ -109,17 +109,20 @@ func TestJointAlbumArtists(t *testing.T) {
 	if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
 		t.Fatalf("unmarked: %+v", refs)
 	}
-	// unless the tags name its artists, which then cannot be changed
+	// unless the tags name its artists
 	if refs := albumArtists("al4"); len(refs) != 2 || refs[0].ID != "maji" || refs[1].ID != "x" {
 		t.Fatalf("tagged: %+v", refs)
 	}
-	admin.want(409, "PUT", "/api/albums/al4/artists", gin.H{"names": []string{"y"}})
 
-	reader.want(403, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"x"}})
-	admin.want(400, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"a\nb"}})
-	admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{" みきと ", "", "まじ娘"}})
+	reader.want(403, "PUT", "/api/artists/joint/split", gin.H{"names": []string{"x"}})
+	admin.want(400, "PUT", "/api/artists/joint/split", gin.H{"names": []string{"a\nb"}})
+	admin.want(200, "PUT", "/api/artists/joint/split", gin.H{"names": []string{" みきと ", "", "まじ娘"}})
 	if got := names(get("/api/artists").Artists); got != "Simon & Garfunkel|まじ娘|みきと" {
 		t.Fatalf("artists: %s", got)
+	}
+	// neither one name nor the credit itself among them is a split
+	for _, wrong := range [][]string{{"みきと"}, {"みきと, まじ娘", "X"}} {
+		admin.want(400, "PUT", "/api/artists/joint/split", gin.H{"names": wrong})
 	}
 	refs := albumArtists("al1")
 	if len(refs) != 2 || refs[0].Name != "みきと" || refs[1].Name != "まじ娘" {
@@ -129,6 +132,14 @@ func TestJointAlbumArtists(t *testing.T) {
 	if v := get("/api/artists/" + refs[0].ID); v.Artist.Name != "みきと" || len(v.Albums) != 1 || v.Artist.AlbumCount != 1 {
 		t.Fatalf("みきと: %+v", v)
 	}
+	// both tell which credit to restore; what came out of it is not split again
+	for _, id := range []string{refs[0].ID, "maji"} {
+		if v := get("/api/artists/" + id); len(v.Artist.Joint) != 1 || v.Artist.Joint[0] != (ArtistRef{ID: "joint", Name: "みきと, まじ娘"}) {
+			t.Fatalf("joint of %s: %+v", id, v.Artist)
+		}
+	}
+	admin.want(409, "PUT", "/api/artists/"+refs[0].ID+"/split", gin.H{"names": []string{"a", "b"}})
+	admin.want(404, "PUT", "/api/artists/nobody/split", gin.H{"names": []string{"a", "b"}})
 	for _, id := range []string{refs[1].ID, "maji"} {
 		if v := get("/api/artists/" + id); v.Artist.ID != "maji" || len(v.Albums) != 2 || v.Artist.AlbumCount != 2 {
 			t.Fatalf("まじ娘 by %s: %+v", id, v)
@@ -142,22 +153,23 @@ func TestJointAlbumArtists(t *testing.T) {
 		t.Fatalf("search: %+v", v.Artists)
 	}
 
-	// nothing, or the credit itself, forgets the mark
-	for _, undo := range [][]string{{}, {"みきと, まじ娘"}} {
-		admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": []string{"みきと", "まじ娘"}})
-		admin.want(200, "PUT", "/api/albums/al1/artists", gin.H{"names": undo})
-		if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
-			t.Fatalf("undone: %+v", refs)
-		}
+	// no names put it back together
+	admin.want(200, "PUT", "/api/artists/joint/split", gin.H{"names": []string{}})
+	if refs := albumArtists("al1"); len(refs) != 1 || refs[0].ID != "joint" {
+		t.Fatalf("undone: %+v", refs)
 	}
 	var n int64
 	if s.db.Model(&store.ArtistCredit{}).Count(&n); n != 0 {
 		t.Fatalf("%d marks left", n)
 	}
-	// an artist typed into Liner is unknown to Navidrome: shown, not linked
-	admin.want(200, "PUT", "/api/albums/al3/meta", gin.H{"artist": "Foo × Bar"})
-	admin.want(200, "PUT", "/api/albums/al3/artists", gin.H{"names": []string{"Foo", "Bar"}})
-	if refs := albumArtists("al3"); len(refs) != 2 || refs[1] != (ArtistRef{Name: "Bar"}) {
+	// an artist with merged names is one artist, not a joint credit
+	admin.want(200, "PUT", "/api/artists/sg/names", gin.H{"main": "Simon & Garfunkel", "names": []string{"S&G"}})
+	admin.want(409, "PUT", "/api/artists/sg/split", gin.H{"names": []string{"Simon", "Garfunkel"}})
+	admin.want(200, "PUT", "/api/artists/sg/names", gin.H{"main": "Simon & Garfunkel"})
+	// a credit typed into Liner is unknown to Navidrome: its artists are shown, not linked
+	admin.want(200, "PUT", "/api/artists/sg/split", gin.H{"names": []string{"Simon", "Garfunkel"}})
+	admin.want(200, "PUT", "/api/albums/al2/meta", gin.H{"artist": "Simon & Garfunkel"})
+	if refs := albumArtists("al2"); len(refs) != 2 || refs[1] != (ArtistRef{Name: "Garfunkel"}) {
 		t.Fatalf("overridden: %+v", refs)
 	}
 }

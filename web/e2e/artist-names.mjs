@@ -91,7 +91,7 @@ await step('names', async () => {
   await page.getByRole('button', { name: '以 まじ娘 为主要名字', exact: true }).click()
   await expect(title).toHaveText('まじ娘')
   await expect(page.locator('.agrid > *')).toHaveCount(2)
-  await page.getByRole('button', { name: '将 majiko 拆分出去', exact: true }).click()
+  await page.getByRole('button', { name: '取消合并 majiko', exact: true }).click()
   await expect(page.locator('.name-chip')).toHaveCount(1)
   await expect(page.locator('.agrid > *')).toHaveCount(1)
   await page.goto(base + '/artists')

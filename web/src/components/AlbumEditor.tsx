@@ -253,9 +253,6 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
   const t = useT()
   const o = album.original
   const [f, setF] = useState(() => metaOverrides(album))
-  // the artists the credit names, one per line; undefined until edited
-  const [names, setNames] = useState<string>()
-  const split = (album.artists ?? []).map((a) => a.name).join('\n')
   const [saving, setSaving] = useState(false)
   const set = (k: Exclude<keyof typeof f, 'digital'>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
 
@@ -263,9 +260,7 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
     setSaving(true)
     try {
       await saveMeta(album.id, f)
-      if (names !== undefined) await api.saveAlbumArtists(album.id, names.split('\n'))
       await onSaved()
-      setNames(undefined)
       toast(t('common.actions.saved'), 'success')
     } catch (e) {
       toast((e as Error).message, 'error')
@@ -284,17 +279,6 @@ function MetaForm({ album, onSaved }: { album: AlbumDetail; onSaved: () => Promi
       <label className="field span2">
         {t('packaging.editor.meta.artist')}
         <input className="input" value={f.artist} onChange={set('artist')} placeholder={o.artist} />
-      </label>
-      <label className="field span2">
-        {t('packaging.editor.meta.artistSplit')}
-        <textarea
-          className="textarea ed-artists"
-          rows={Math.min(Math.max((names ?? split).split('\n').length, 2), 8)}
-          value={names ?? split}
-          onChange={(e) => setNames(e.target.value)}
-          readOnly={album.artistsTagged}
-        />
-        <small className="faint">{t(album.artistsTagged ? 'packaging.editor.meta.artistSplitTagged' : 'packaging.editor.meta.artistSplitHint')}</small>
       </label>
       <label className="field">
         {t('packaging.editor.meta.year')}

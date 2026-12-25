@@ -241,8 +241,8 @@ type SongTitle struct {
 	UpdatedBy string `gorm:"size:191"`
 }
 
-// ArtistCredit is a hand-set split of an album artist credit that names
-// several artists ("A × B"), for every album with that credit.
+// ArtistCredit is a hand-set split of a credit that names several artists
+// ("A × B"), for every album and song with that credit.
 type ArtistCredit struct {
 	Key       string `gorm:"primaryKey;column:credit_key;size:64"` // ArtistCreditKey(Credit)
 	Credit    string `gorm:"type:text"`
