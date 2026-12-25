@@ -91,6 +91,10 @@ interface Props {
 
 /** how long the outer case takes to slide clear; the lid never moves before */
 const SLIP_OFF_S = 0.6
+/** the same for an OBI, a little longer than its transition in jewelcase.css */
+const OBI_OFF_S = 0.4
+/** a lid this close to shut (degrees) no longer passes through paper put around the case */
+const LID_SHUT_DEG = 3
 const spring = { type: 'spring', stiffness: 120, damping: 20, mass: 1 } as const
 const fastSpring = { type: 'spring', stiffness: 420, damping: 36, mass: 0.6 } as const
 
@@ -156,9 +160,16 @@ export function JewelCase({
   const isFree = view === 'free'
   const open = isFree ? freeOpen : view === 'open'
   const hingePivotOffset = art.hasHinge ? pin.xMm * mm : 0
-  const hideObi = open || obiOff
-  const hideSlipcase = open || slipcaseOff
-  const slipOn = !!art.slipcase && !hideSlipcase
+  // Paper goes back around the case only once the lid is down.
+  const lidAngle = useRef(open ? 180 : 0)
+  const [lidShut, setLidShut] = useState(!open)
+  useEffect(() => {
+    if (open) setLidShut(false)
+    else if (lidAngle.current < LID_SHUT_DEG) setLidShut(true)
+  }, [open])
+  const hideObi = open || obiOff || !lidShut
+  const hideSlipcase = open || slipcaseOff || !lidShut
+  const slipOn = !!art.slipcase && !open && !slipcaseOff
   // an OBI goes around the outermost case
   const caseObi = art.slipcase ? undefined : art.obi
 
@@ -426,7 +437,7 @@ export function JewelCase({
   // Taking the outer case off and lifting the lid are two movements: even asked
   // for at once (or by a double click), the lid waits until the paper is clear.
   const slipWait = hadSlip && !slipOn ? SLIP_OFF_S : SLIP_OFF_S - (performance.now() - slipGoneAt.current) / 1000
-  const unwrapDelay = Math.max(caseObi && !obiOff ? 0.26 : 0.06, slipWait)
+  const unwrapDelay = Math.max(caseObi && !obiOff ? OBI_OFF_S : 0.06, slipWait)
   const lidDelay = open ? unwrapDelay : from * 0.42
   // When reopening on a later disc, let the lid clear the first leaf.
   const startTurn = open && !wasOpen ? lidDelay + 0.22 : 0
@@ -700,12 +711,16 @@ export function JewelCase({
             animate={{ rotateY: open ? (art.hasPlasticShell ? -178 : -174) : 0 }}
             onUpdate={({ rotateY }) => {
               if (typeof rotateY !== 'number' || !stageRef.current) return
+              lidAngle.current = Math.abs(rotateY)
+              if (!open && !lidShut && lidAngle.current < LID_SHUT_DEG) setLidShut(true)
               const angle = -rotateY * Math.PI / 180
               const style = stageRef.current.style
               style.setProperty('--lid-glint', (-48 * Math.sin(2 * angle)).toFixed(1) + '%')
               style.setProperty('--lid-shade', Math.max(0, Math.cos(angle) * .84 + .16).toFixed(2))
               style.setProperty('--lid-reach', (100 * Math.max(0, Math.cos(angle))).toFixed(1) + '%')
             }}
+            // without any motion there may be no update
+            onAnimationComplete={() => !open && setLidShut(true)}
             // an outer case or an attached OBI slides off first
             transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: lidDelay }}
           >

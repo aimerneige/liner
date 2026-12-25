@@ -334,8 +334,38 @@ await step('reversed obi on the shelf', async () => {
     const strip = name === 'normal' ? '.jc-left' : name === 'jewel' ? '.jc-right' : '.mouth'
     await cabinet.waitForSelector(`.cv ${strip} .jc-obi-spine`)
     const yaw = () => cabinet.locator('.cv .jc').evaluate((e) => Math.sign(new DOMMatrix(getComputedStyle(e).transform).m31))
+    // in its outer case it stays shut
+    if (name !== 'slipcase') await cabinet.waitForSelector('.cv .jc.is-open')
+    await cabinet.waitForTimeout(1500)
+    if (name !== 'slipcase') {
+      // the lid never moves through the strip: gone before it lifts, back once it is down
+      for (const [label, opens] of [['正面', false], ['打开', true]]) {
+        const watch = cabinet.evaluate(
+          () =>
+            new Promise((done) => {
+              const seen = { worst: 0, moved: 0, strip: 0 }
+              const from = performance.now()
+              const tick = () => {
+                const m = new DOMMatrix(getComputedStyle(document.querySelector('.cv .jc-pivot')).transform)
+                const angle = Math.abs((Math.atan2(m.m13, m.m11) * 180) / Math.PI)
+                const strip = Math.max(...[...document.querySelectorAll('.cv .jc-obi')].map((e) => Number(getComputedStyle(e).opacity)))
+                if (angle > 4) seen.worst = Math.max(seen.worst, strip)
+                seen.moved = Math.max(seen.moved, angle)
+                seen.strip = strip
+                if (performance.now() - from > 2600) return done(seen)
+                requestAnimationFrame(tick)
+              }
+              tick()
+            }),
+        )
+        await cabinet.click(`.cv-views button:has-text("${label}")`)
+        const seen = await watch
+        console.log(name, label, JSON.stringify(seen))
+        assert.ok(seen.moved > 170 && seen.worst < 0.05, `${name} ${label}: ${JSON.stringify(seen)}`)
+        assert.equal(seen.strip, opens ? 0 : 1)
+      }
+    }
     // set back, it turns to that side again
-    await cabinet.waitForTimeout(2500)
     await cabinet.keyboard.press('Escape')
     await cabinet.waitForTimeout(400)
     assert.equal(await yaw(), name === 'normal' ? 1 : -1, name)
