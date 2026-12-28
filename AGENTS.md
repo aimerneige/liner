@@ -39,6 +39,9 @@
   - 专辑按标签和文件夹归组：曲目重复的相邻文件夹是两份拷贝，分开导入；不重复的是同一专辑的多张碟。
   - 整理和复制在后台进行，客户端轮询进度，不要改成一个长请求。
   - 导入带 `liner.json` 的导出包时，它随专辑复制进音乐文件夹，等库同步按文件路径找到新 ID 后再恢复 Liner 数据（`server/internal/api/albumimport.go`，待办记在 `pending_packs`）。只补空缺，不覆盖已有数据。
+- **先从 MusicBrainz 添加专辑，再上传文件**（`server/internal/api/incoming.go`、`/incoming`）：没有音乐的专辑只是一条记录，与「想要的唱片」同在 `wishes` 表，用 `awaiting` 区分，**不混进曲库**；关闭实体收藏时照常可用。
+  - 上传复用导入的暂存与后台任务。标签只写进暂存的副本，全部写完才复制进音乐文件夹。默认只补空缺，冲突逐项列出由用户选择；曲号、碟号和 `MUSICBRAINZ_ALBUMID` 以对应的曲目为准，总是写入。有 CUE 时不改文件名。
+  - 库同步按文件标签里的发行版本 ID 找到专辑后自动关联并删除记录。只上传了音乐、没有标记有实体的「想要的唱片」仍留在清单里。
 - **专辑导出与写回**（`server/internal/api/albumpack.go`）：两者共用同一份「专辑包」。
   - 导出（编辑者）：生成 zip，内含带标签的音频副本、`.lrc` 歌词、`Scans/` 图片（`Scans/Originals/` 是原图，只在导出时带上，写回时不写）和 `liner.json`，源文件不动。`liner.json` 会被导入读取：只增加字段，不改名、不删除；Liner 新增专辑或歌曲数据时，导出和导入都要补上。
   - 写回（管理员，需启用标签编辑）：先预览再执行，整步记入标签历史，可撤销。只写入 Liner 设置过的值，绝不清空文件里已有的标签：`year` 写入 `ORIGINALDATE`，`release date` 写入 `RELEASEDATE` 和 `DATE`；联合艺人拆分写成多值 `ARTISTS`/`ALBUMARTISTS`。

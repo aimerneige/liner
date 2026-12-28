@@ -48,6 +48,8 @@ export function ImportHost() {
       if (document.querySelector('.pick-wrap:not(.import-pick), .confirm-wrap')) return
       const reading = dropped(e.dataTransfer)
       reading.catch((e: Error) => toast(e.message, 'error'))
+      const { take } = useImport.getState()
+      if (take) return take(reading)
       setFiles(reading)
       openImport()
     }

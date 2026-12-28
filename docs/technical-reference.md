@@ -79,6 +79,8 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 导入 Liner 导出的专辑时，`liner.json` 和 `Scans/` 一起复制进音乐文件夹。库同步在 Navidrome 的歌曲里按真实路径找到这些文件后，把资料写到新的 ID 上，所以同样需要「报告真实路径」。没有找到时会在以后每次同步时再试，30 天后放弃。旧版本导出的包没有原图和裁切参数，恢复的是裁切后的图片。
 
+从 MusicBrainz 添加的专辑按文件里的 `MUSICBRAINZ_ALBUMID` 认出，不需要「报告真实路径」。待上传的专辑与「想要的唱片」同在数据库的 `wishes` 表（`awaiting`），库同步发现专辑后关联发行版本并删除这条记录。附带 CUE 时不改文件名。
+
 原因与排查见[报告真实路径](#报告真实路径)。
 
 ### 图片与备份
@@ -325,6 +327,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `cabinet-fixture` · `sideways-fixture` · `booklet-fixture` | 唱片柜、横印正面与歌词本翻阅的细节，接口全部模拟 |
 | `remote` | 设备、公开 API 的播放部分和 MCP：两个页面同时播放、指定设备控制、刷新后保留设备、在设备面板里控制 / 转移播放 / 改名、MCP 工具、浏览器禁止自动播放 |
 | `import` | 导入音乐：选择文件和 zip（含旧编码文件名）、检查与放弃、两种存放方式、跳过已有文件、恢复 `liner.json`、手机布局 |
+| `incoming` | 从 MusicBrainz 添加专辑，上传并对应文件、处理标签冲突、存入；用预先写入缓存的发行版本，不访问 MusicBrainz |
 | `folder-pictures` | 从只读的音乐文件夹选择扫描图：分组列出、全选、复制为原图、已添加的不能重复选、手机布局 |
 | `artists` | 艺术家照片、双碟翻页；需要访问 Deezer，因此默认不运行 |
 | `covers` | 补全、挑选、移除专辑封面；需要访问 Deezer 和 iTunes，因此默认不运行 |
@@ -580,6 +583,9 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | POST · PUT | `/api/import` · `/api/import/:id/file?path=` | 管理员 | 开始一次导入；上传一个文件，请求体就是文件内容。需要 `LINER_MUSIC_DIR` |
 | POST · POST · GET | `/api/import/:id/plan` · `/api/import/:id/apply` · `/api/import/:id` | 管理员 | 解开 zip 并列出专辑；把选中的专辑复制进音乐文件夹（`{"tidy", "albums"}`）。超过一秒未完成时返回 `{"running": true, "done", "total"}`，用 GET 继续询问 |
 | DELETE | `/api/import/:id` | 管理员 | 放弃导入并清除已上传的文件 |
+| GET / POST | `/api/incoming` · GET `/api/incoming/releases?q=` | 管理员 | 待上传的专辑；POST `{releaseId}` 从 MusicBrainz 建立一张，已有时返回原来的；`releases` 查找发行版本。需要 `LINER_MUSIC_DIR` |
+| GET / DELETE | `/api/incoming/:id` | 管理员 | 专辑与发行版本的曲目（也可以是「想要的唱片」里的）；移除 |
+| POST | `/api/import/:id/match` · `/api/import/:id/fill` | 管理员 | 把上传的文件与待上传专辑（`{album}`）的曲目对应；按 `{album, tracks: {文件: "碟号-曲号"}, replace: {文件: [标签]}, owned}` 写入标签并存进音乐文件夹。进度与 `/plan` 相同 |
 | GET | `/api/backup` | 管理员 | 备份成 zip，只在桌面版提供 |
 | GET | `/api/settings` | 管理员 | 服务器设置 |
 | PUT / DELETE | `/api/settings/navidrome` | 管理员 | 连接 Navidrome / 恢复默认 |

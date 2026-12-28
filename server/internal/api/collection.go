@@ -176,7 +176,7 @@ const maxWishes = 5000
 
 func (s *Server) listWishes(c *gin.Context) {
 	list := []store.Wish{}
-	if err := s.db.Order("id DESC").Find(&list).Error; err != nil {
+	if err := s.db.Where("awaiting = ?", false).Order("id DESC").Find(&list).Error; err != nil {
 		fail(c, err)
 		return
 	}
@@ -221,59 +221,83 @@ func (s *Server) createWish(c *gin.Context) {
 		bad(c, err.Error())
 		return
 	}
-	w := store.Wish{CreatedBy: session(c).Username, Note: clip(body.Note, 5000)}
+	var w store.Wish
 	if body.ReleaseID != "" {
-		if !musicbrainz.IsID(body.ReleaseID) {
-			bad(c, "releaseId must be a MusicBrainz release id")
+		var ok bool
+		if w, ok = s.releaseWish(c, body.ReleaseID); !ok {
 			return
 		}
-		if !s.releasesOn(c) {
-			return
-		}
-		r, err := s.release(work(c), body.ReleaseID)
-		if err != nil {
-			releaseFailed(c, err)
-			return
-		}
-		var formats []string
-		for _, m := range r.Media {
-			if m.Format != "" && !slices.Contains(formats, m.Format) {
-				formats = append(formats, m.Format)
-			}
-		}
-		w.ReleaseID, w.Title, w.Artist = r.ID, clip(r.Title, 512), clip(r.Artist, 512)
-		w.Date, w.Country, w.CatalogNo = clip(r.Date, 10), clip(r.Country, 16), clip(strings.Join(r.CatalogNo, ", "), 191)
-		w.Barcode, w.Format = clip(r.Barcode, 64), clip(strings.Join(formats, " + "), 191)
+		w.Note = clip(body.Note, 5000)
 	} else if !typedWish(c, &w, body) {
 		return
 	}
-	err := s.db.Transaction(func(tx *gorm.DB) error {
-		var all, same int64
-		if err := tx.Model(&store.Wish{}).Count(&all).Error; err != nil {
-			return err
+	w.CreatedBy = session(c).Username
+	old, err := s.addWish(&w)
+	if err == nil && old != nil {
+		if !old.Awaiting {
+			c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": errWished.Error(), "code": "wishExists"})
+			return
 		}
-		if w.ReleaseID != "" {
-			if err := tx.Model(&store.Wish{}).Where("release_id = ?", w.ReleaseID).Count(&same).Error; err != nil {
-				return err
-			}
-		}
-		if same > 0 {
-			return errWished
-		}
-		if all >= maxWishes {
-			return errors.New("too many wishes")
-		}
-		return tx.Create(&w).Error
-	})
-	if errors.Is(err, errWished) {
-		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error(), "code": "wishExists"})
-		return
+		// its files can be uploaded from the list of those wanted as well
+		w, w.Awaiting = *old, false
+		err = s.db.Model(&w).Update("awaiting", false).Error
 	}
 	if err != nil {
 		fail(c, err)
 		return
 	}
 	c.JSON(201, w)
+}
+
+// releaseWish describes a MusicBrainz release, or answers.
+func (s *Server) releaseWish(c *gin.Context, id string) (w store.Wish, ok bool) {
+	if !musicbrainz.IsID(id) {
+		bad(c, "releaseId must be a MusicBrainz release id")
+		return w, false
+	}
+	if !s.releasesOn(c) {
+		return w, false
+	}
+	r, err := s.release(work(c), id)
+	if err != nil {
+		releaseFailed(c, err)
+		return w, false
+	}
+	var formats []string
+	for _, m := range r.Media {
+		if m.Format != "" && !slices.Contains(formats, m.Format) {
+			formats = append(formats, m.Format)
+		}
+	}
+	w.ReleaseID, w.Title, w.Artist = r.ID, clip(r.Title, 512), clip(r.Artist, 512)
+	w.Date, w.Country, w.CatalogNo = clip(r.Date, 10), clip(r.Country, 16), clip(strings.Join(r.CatalogNo, ", "), 191)
+	w.Barcode, w.Format = clip(r.Barcode, 64), clip(strings.Join(formats, " + "), 191)
+	return w, true
+}
+
+// addWish saves w, unless there is one of the same release: that is returned.
+func (s *Server) addWish(w *store.Wish) (old *store.Wish, err error) {
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		if w.ReleaseID != "" {
+			var same []store.Wish
+			if err := tx.Where("release_id = ?", w.ReleaseID).Limit(1).Find(&same).Error; err != nil {
+				return err
+			}
+			if len(same) > 0 {
+				old = &same[0]
+				return nil
+			}
+		}
+		var all int64
+		if err := tx.Model(&store.Wish{}).Count(&all).Error; err != nil {
+			return err
+		}
+		if all >= maxWishes {
+			return errors.New("too many wishes")
+		}
+		return tx.Create(w).Error
+	})
+	return old, err
 }
 
 // typedWish takes over what a person may write of a wish, or answers.
@@ -358,38 +382,53 @@ func (s *Server) wishBought(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	linked := false
-	user := session(c).Username
-	err = s.db.Transaction(func(tx *gorm.DB) error {
-		m := store.AlbumMeta{}
-		if err := tx.Where("album_id = ?", a.ID).Limit(1).Find(&m).Error; err != nil {
-			return err
-		}
-		if old := m.Copy; old != nil {
-			if old.Price != "" { // the two belong together
-				copy.Price, copy.Currency = old.Price, old.Currency
-			}
-			copy.Purchased, copy.Shop = cmp.Or(old.Purchased, copy.Purchased), cmp.Or(old.Shop, copy.Shop)
-			copy.Condition, copy.Location = cmp.Or(old.Condition, copy.Condition), cmp.Or(old.Location, copy.Location)
-			copy.Note = cmp.Or(old.Note, copy.Note)
-		}
-		copy.Note = cmp.Or(copy.Note, w.Note)
-		if err := saveCopy(tx, a.ID, user, &copy); err != nil {
-			return err
-		}
-		if linked = m.ReleaseID == "" && w.ReleaseID != ""; linked {
-			if err := tx.Model(&store.AlbumMeta{}).Where("album_id = ?", a.ID).Update("release_id", w.ReleaseID).Error; err != nil {
-				return err
-			}
-		}
-		return tx.Delete(&w).Error
-	})
-	if err != nil {
+	if err := s.fulfil(&w, a.ID, session(c).Username, &copy); err != nil {
 		fail(c, err)
 		return
 	}
-	if linked {
+	c.JSON(200, copy)
+}
+
+// fulfil ends a wish the album has come of. It only fills in what is not known
+// of the album; with a copy it is owned from now on, and copy is what is saved.
+func (s *Server) fulfil(w *store.Wish, album, user string, copy *store.OwnedCopy) error {
+	linked := false
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		m := store.AlbumMeta{}
+		if err := tx.Where("album_id = ?", album).Limit(1).Find(&m).Error; err != nil {
+			return err
+		}
+		if copy != nil {
+			if old := m.Copy; old != nil {
+				if old.Price != "" { // the two belong together
+					copy.Price, copy.Currency = old.Price, old.Currency
+				}
+				copy.Purchased, copy.Shop = cmp.Or(old.Purchased, copy.Purchased), cmp.Or(old.Shop, copy.Shop)
+				copy.Condition, copy.Location = cmp.Or(old.Condition, copy.Condition), cmp.Or(old.Location, copy.Location)
+				copy.Note = cmp.Or(old.Note, copy.Note)
+			}
+			copy.Note = cmp.Or(copy.Note, w.Note)
+			if err := saveCopy(tx, album, user, copy); err != nil {
+				return err
+			}
+		}
+		if linked = m.ReleaseID == "" && w.ReleaseID != ""; linked {
+			row := store.AlbumMeta{AlbumID: album, ReleaseID: w.ReleaseID, UpdatedBy: user, UpdatedAt: time.Now()}
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "album_id"}},
+				DoUpdates: clause.AssignmentColumns([]string{"release_id", "updated_at", "updated_by"}),
+			}).Create(&row).Error; err != nil {
+				return err
+			}
+		}
+		if copy == nil && !w.Awaiting {
+			// there is music of it, but the record is still wanted
+			return tx.Model(w).Update("uploaded_at", nil).Error
+		}
+		return tx.Delete(w).Error
+	})
+	if err == nil && linked {
 		s.adoptScans(w.ReleaseID)
 	}
-	c.JSON(200, copy)
+	return err
 }

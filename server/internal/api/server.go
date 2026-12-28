@@ -372,6 +372,15 @@ func (s *Server) Router() *gin.Engine {
 	imp.POST("/:id/plan", s.importPlan)
 	imp.POST("/:id/apply", s.importApply)
 	imp.DELETE("/:id", s.importDelete)
+	// the files of an album that was looked up at MusicBrainz first
+	imp.POST("/:id/match", s.matchIncoming)
+	imp.POST("/:id/fill", s.fillIncoming)
+	inc := adm.Group("/incoming", s.requireTags)
+	inc.GET("", s.listIncoming)
+	inc.POST("", s.createIncoming)
+	inc.GET("/releases", s.wishReleases)
+	inc.GET("/:id", s.getIncoming)
+	inc.DELETE("/:id", s.deleteIncoming)
 
 	s.mountWeb(r)
 	return r

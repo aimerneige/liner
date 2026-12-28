@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 GO=${GO:-go}
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles dock visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names editions library-links controls sleeve-hover disc-pick drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats jobs digest remote audio-chain locales tags import folder-pictures stale-build pwa downloads collection ios-audio playback)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(cabinet-fixture sideways-fixture prints-fixture booklet-fixture settings shots mobile cabinet boxset packaging originals extras picture-copies prints styles dock visuals vinyl cd offset alac artist-refresh album-info song-titles artist-split artist-names editions library-links controls sleeve-hover disc-pick drawer lyric-seek lyric-preview auto-lyrics ai-translation romaji timing fonts fontlang photos stats jobs digest remote audio-chain locales tags import incoming folder-pictures stale-build pwa downloads collection ios-audio playback)
 ND_PORT=${ND_PORT:-24533} ND2_PORT=${ND2_PORT:-24534} ND3_PORT=${ND3_PORT:-24535} ND4_PORT=${ND4_PORT:-24536} LINER_PORT=${LINER_PORT:-28080}
 PASS=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 VERSION=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")
@@ -109,7 +109,7 @@ for t in "${TESTS[@]}"; do
   PRESET=(LINER_ADMIN_USER=admin LINER_ADMIN_PASSWORD="$PASS" LINER_NAVIDROME_USER=admin LINER_NAVIDROME_PASSWORD="$PASS")
   [ "$t" != settings ] || PRESET=()
   # these write into a copy of the library, never into dev/music
-  if [ "$t" = tags ] || [ "$t" = import ]; then
+  if [ "$t" = tags ] || [ "$t" = import ] || [ "$t" = incoming ]; then
     rm -rf "$WORK/tags-music" && cp -r dev/music "$WORK/tags-music"
     PRESET+=(LINER_MUSIC_DIR="$WORK/tags-music")
   fi
@@ -135,6 +135,8 @@ for t in "${TESTS[@]}"; do
       LINER_PID=$!
       wait_http "http://127.0.0.1:$LINER_PORT/api/health"
       kill -0 "$LINER_PID" 2>/dev/null || { echo "liner did not start:"; tail "$OUT/$t/liner.log"; exit 1; }
+      # what MusicBrainz would answer, so that it need not be asked
+      [ "$t" != incoming ] || python3 scripts/e2e-release.py "$WORK/$t.db"
       ;;
   esac
   if timeout -k 10 400 docker run --rm --name "$TAG-pw" --network host "${USER_ARG[@]}" -e HOME=/tmp \

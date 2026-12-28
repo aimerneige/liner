@@ -39,6 +39,8 @@ import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
 import WishesPage from './pages/WishesPage'
+import IncomingAlbumPage from './pages/IncomingAlbumPage'
+import IncomingPage from './pages/IncomingPage'
 import TagsPage from './pages/tags/TagsPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
@@ -278,6 +280,8 @@ function Shell() {
               <Route path="/artist/:id" element={<ArtistPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
               {me.collection && <Route path="/wishes" element={<WishesPage />} />}
+              {me.isAdmin && <Route path="/incoming" element={<IncomingPage />} />}
+              {me.isAdmin && <Route path="/incoming/:id" element={<IncomingAlbumPage />} />}
               {/* the search is on the albums page */}
               <Route path="/search" element={<Navigate to={'/' + location.search} replace />} />
               <Route path="/stats" element={<StatsPage />} />

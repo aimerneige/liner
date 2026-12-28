@@ -1,17 +1,15 @@
-import { AlertTriangle, FileMusic, FolderOpen, Import, X } from 'lucide-react'
+import { AlertTriangle, Disc3, FileMusic, FolderOpen, Import, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError, importApi, type ImportAlbum, type ImportPlan } from '../api/client'
 import { useT } from '../i18n'
-import { chosen, sortPicked, useImport, type Picked, type Sorted } from '../lib/importMusic'
+import { chosen, sendFiles, sortPicked, useImport, type Picked, type Sorted } from '../lib/importMusic'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import { springs } from '../lib/motion'
 import { Switch } from '../pages/settings/parts'
 import { toast } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
-
-/** uploads at a time: small files gain from it, a disc does not suffer */
-const LANES = 3
 
 type Step =
   | { at: 'pick' }
@@ -47,29 +45,12 @@ export function ImportDialog({ dropped, onClose }: { dropped?: Promise<Picked[]>
     }
     const { signal } = (stop.current = new AbortController())
     const total = left.take.length
-    const bytes = left.take.reduce((n, f) => n + f.file.size, 0) || 1
-    let done = 0
-    let sent = 0
-    const show = () => !signal.aborted && setStep({ at: 'reading', done, total, part: sent / bytes })
-    show()
+    setStep({ at: 'reading', done: 0, total, part: 0 })
     try {
       const session = (await importApi.start()).id
       if (signal.aborted) return void importApi.cancel(session).catch(() => {})
       id.current = session
-      const queue = [...left.take]
-      const lane = async () => {
-        for (let f = queue.shift(); f && !signal.aborted; f = queue.shift()) {
-          let own = 0
-          await importApi.upload(session, f.path, f.file, signal, (n) => {
-            sent += n - own
-            own = n
-            show()
-          })
-          done++
-          show()
-        }
-      }
-      await Promise.all(Array.from({ length: LANES }, lane))
+      await sendFiles(session, left.take, signal, (p) => setStep({ at: 'reading', ...p }))
       if (signal.aborted) return
       setStep({ at: 'unpacking' })
       const plan = await importApi.plan(session, signal)
@@ -161,6 +142,9 @@ export function ImportDialog({ dropped, onClose }: { dropped?: Promise<Picked[]>
               <button className="btn" onClick={() => folder.current?.click()}>
                 <FolderOpen size={16} /> {t('library.import.pickFolder')}
               </button>
+              <Link className="btn ghost" to="/incoming" onClick={onClose}>
+                <Disc3 size={16} /> {t('library.incoming.add')}
+              </Link>
             </div>
           </div>
         )}
@@ -196,7 +180,7 @@ export function ImportDialog({ dropped, onClose }: { dropped?: Promise<Picked[]>
   )
 }
 
-function Working({ text, part }: { text: string; part?: number }) {
+export function Working({ text, part }: { text: string; part?: number }) {
   return (
     <div className="import-work" role="status">
       <div>

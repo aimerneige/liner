@@ -82,6 +82,7 @@ type cachedAudio struct {
 	size    int64
 	modTime time.Time
 	tags    map[string][]string
+	length  float64
 }
 
 type importPlanState struct {
@@ -529,10 +530,7 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 		}
 	}
 
-	// it stays in the list, for the client to ask how it went
-	sess.gone.Store(true)
-	sess.plan, sess.tagCache = nil, nil
-	_ = os.RemoveAll(sess.dir)
+	sess.finish()
 
 	if copiedFiles > 0 {
 		go s.scanImported(taken)
@@ -543,6 +541,14 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 		"skipped": skipped,
 		"errors":  errs,
 	}, nil
+}
+
+// finish clears the files away. The session stays in the list, for the client
+// to ask how it went.
+func (sess *importSession) finish() {
+	sess.gone.Store(true)
+	sess.plan, sess.tagCache = nil, nil
+	_ = os.RemoveAll(sess.dir)
 }
 
 // scanImported has Navidrome read what was imported. With follow, the library is
@@ -585,7 +591,8 @@ type stageFile struct {
 
 type stageSong struct {
 	stageFile
-	tags map[string][]string
+	tags   map[string][]string
+	length float64 // seconds; 0 = unknown
 }
 
 type albumGroup struct {
@@ -601,19 +608,24 @@ type albumGroup struct {
 	plain     string
 }
 
-func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*importPlanResponse, error) {
+// staged is what was uploaded, zips unpacked.
+type staged struct {
+	audio, companions []stageFile
+	problems          []importProblem
+	ignored           int
+}
+
+func stagedFiles(ctx context.Context, sess *importSession) (st staged, err error) {
 	if !sess.unpacked {
 		if err := unpackSessionZips(ctx, sess); err != nil {
-			return nil, err
+			return st, err
 		}
 		sess.unpacked = true
 	}
 
-	var audioFiles, companionFiles []stageFile
-	problems := append([]importProblem{}, sess.zipProblems...)
-	ignored := 0
+	st.problems = append([]importProblem{}, sess.zipProblems...)
 
-	err := filepath.WalkDir(sess.dir, func(p string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(sess.dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
@@ -648,25 +660,34 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 
 		switch {
 		case tagfile.IsAudio(name):
-			audioFiles = append(audioFiles, sf)
+			st.audio = append(st.audio, sf)
 		case archiveExts[ext]:
-			problems = append(problems, importProblem{Name: rel, Code: "archive"})
+			st.problems = append(st.problems, importProblem{Name: rel, Code: "archive"})
 		case !strings.HasPrefix(name, ".") && companionExts[ext], isPackDoc(name):
-			companionFiles = append(companionFiles, sf)
+			st.companions = append(st.companions, sf)
 		default:
-			ignored++
+			st.ignored++
 		}
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return st, err
 	}
 
-	sort.Slice(audioFiles, func(i, j int) bool { return audioFiles[i].rel < audioFiles[j].rel })
-	sort.Slice(companionFiles, func(i, j int) bool { return companionFiles[i].rel < companionFiles[j].rel })
-	sort.Slice(problems, func(i, j int) bool { return problems[i].Name < problems[j].Name })
+	sort.Slice(st.audio, func(i, j int) bool { return st.audio[i].rel < st.audio[j].rel })
+	sort.Slice(st.companions, func(i, j int) bool { return st.companions[i].rel < st.companions[j].rel })
+	sort.Slice(st.problems, func(i, j int) bool { return st.problems[i].Name < st.problems[j].Name })
+	return st, nil
+}
 
-	songs, err := readStagedAudio(ctx, sess, audioFiles)
+func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*importPlanResponse, error) {
+	st, err := stagedFiles(ctx, sess)
+	if err != nil {
+		return nil, err
+	}
+	ignored, problems := st.ignored, st.problems
+
+	songs, err := readStagedAudio(ctx, sess, st.audio)
 	if err != nil {
 		return nil, err
 	}
@@ -713,7 +734,7 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 		}
 	}
 
-	ignored += attachCompanions(groups, companionFiles)
+	ignored += attachCompanions(groups, st.companions)
 
 	known := s.knownAlbums(ctx)
 
@@ -865,7 +886,7 @@ func readStagedAudio(ctx context.Context, sess *importSession, files []stageFile
 	for i, f := range files {
 		songs[i].stageFile = f
 		if c, ok := sess.tagCache[f.rel]; ok && c.size == f.size && c.modTime.Equal(f.modTime) {
-			songs[i].tags = c.tags
+			songs[i].tags, songs[i].length = c.tags, c.length
 		} else {
 			toRead = append(toRead, i)
 		}
@@ -888,7 +909,7 @@ loop:
 				return
 			}
 			tf, _ := lib.Read(files[i].rel)
-			songs[i].tags = tf.Tags
+			songs[i].tags, songs[i].length = tf.Tags, tf.Duration
 		}(idx)
 	}
 	wg.Wait()
@@ -897,7 +918,7 @@ loop:
 	}
 	for _, idx := range toRead {
 		f := files[idx]
-		sess.tagCache[f.rel] = cachedAudio{size: f.size, modTime: f.modTime, tags: songs[idx].tags}
+		sess.tagCache[f.rel] = cachedAudio{size: f.size, modTime: f.modTime, tags: songs[idx].tags, length: songs[idx].length}
 	}
 	return songs, nil
 }

@@ -1,19 +1,19 @@
-import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { api, sized, type Album, type ReleaseCandidate, type Wish } from '../api/client'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, sized, type Album, type Wish } from '../api/client'
 import { confirmDialog } from '../components/ConfirmDialog'
 import { Cover } from '../components/Cover'
+import { facts, FindRelease } from '../components/FindRelease'
 import { MobileBack } from '../components/MobileNavigation'
 import { PickDialog } from '../components/PickDialog'
 import { SearchField, useSearch } from '../components/SearchResults'
 import { useT } from '../i18n'
+import { useImport } from '../lib/importMusic'
 import { useMobile } from '../lib/mobile'
 import { toast, useUI } from '../store/ui'
 import '../components/editor.css'
 import './wishes.css'
-
-const facts = (w: Pick<Wish, 'catalogNo' | 'date' | 'country' | 'format'>) => [w.catalogNo, w.date, w.country, w.format].filter(Boolean).join(' · ')
 
 /** The records somebody would like to have. */
 export default function WishesPage() {
@@ -21,6 +21,7 @@ export default function WishesPage() {
   const mobile = useMobile()
   const navigate = useNavigate()
   const canEdit = useUI((s) => !!s.me?.canEdit)
+  const canUpload = useImport((s) => s.can)
   const [list, setList] = useState<Wish[]>()
   const [adding, setAdding] = useState(false)
   /** written by hand: one of the list, or a new one */
@@ -77,10 +78,16 @@ export default function WishesPage() {
               <b>{w.title}</b>
               <span>{w.artist}</span>
               <span className="faint">{facts(w)}</span>
+              {w.uploadedAt && <span className="faint">{t('library.incoming.uploaded')}</span>}
               {w.note && <p>{w.note}</p>}
             </div>
             {canEdit && (
               <div className="wish-tools">
+                {canUpload && w.releaseId && !w.uploadedAt && (
+                  <Link className="btn sm" to={`/incoming/${w.id}`}>
+                    <Upload size={15} /> {t('library.incoming.upload')}
+                  </Link>
+                )}
                 <button className="btn sm" onClick={() => setBought(w)}>
                   <Check size={15} /> {t('library.wishes.bought')}
                 </button>
@@ -98,8 +105,11 @@ export default function WishesPage() {
 
       <FindRelease
         open={adding}
+        title={t('library.wishes.add')}
+        hint={t('library.wishes.pickHint')}
+        search={api.wishReleases}
         onClose={() => setAdding(false)}
-        onAdded={added}
+        onPick={async (id) => added(await api.addWish({ releaseId: id }))}
         onManual={(title) => {
           setAdding(false)
           setForm({ title })
@@ -133,89 +143,6 @@ export default function WishesPage() {
         {bought && <PickAlbum wish={bought} onPick={(a) => void got(bought, a)} />}
       </PickDialog>
     </div>
-  )
-}
-
-function FindRelease({ open, onClose, onAdded, onManual }: { open: boolean; onClose: () => void; onAdded: (w: Wish) => void; onManual: (title: string) => void }) {
-  const t = useT()
-  const [query, setQuery] = useState('')
-  const [asked, setAsked] = useState('')
-  const [found, setFound] = useState<ReleaseCandidate[]>()
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    if (open) return
-    setQuery('')
-    setFound(undefined)
-  }, [open])
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true)
-    try {
-      await f()
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const search = (e: FormEvent) => {
-    e.preventDefault()
-    const text = query.trim()
-    void run(async () => {
-      setFound(await api.wishReleases(text))
-      setAsked(text)
-    })
-  }
-  return (
-    <PickDialog
-      open={open}
-      label={t('library.wishes.add')}
-      title={t('library.wishes.add')}
-      subtitle={t('library.wishes.pickHint')}
-      onClose={onClose}
-      busy={busy}
-      onRefetch={found && (() => void run(async () => setFound(await api.wishReleases(asked, 1))))}
-      head={
-        <form noValidate className="pick-search" onSubmit={search}>
-          <input
-            autoFocus
-            className="input"
-            value={query}
-            maxLength={160}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('packaging.release.searchHint')}
-            aria-label={t('packaging.covers.searchText')}
-          />
-          <button className="btn" disabled={busy || !query.trim()}>
-            {busy ? <span className="spinner" /> : <Search size={15} />} {t('packaging.covers.search')}
-          </button>
-        </form>
-      }
-    >
-      {found?.length === 0 && <div className="empty pick-empty">{t('packaging.release.none')}</div>}
-      {found?.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          className="rel-row"
-          disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              onAdded(await api.addWish({ releaseId: c.id }))
-              onClose()
-            })
-          }
-        >
-          <span className="rel-text">
-            <b>{c.title}</b>
-            <span>{c.artist}</span>
-            <span className="faint">{facts({ ...c, catalogNo: c.catalogNo.join(', '), format: c.formats.join(' + ') })}</span>
-          </span>
-        </button>
-      ))}
-      <button type="button" className="btn ghost wish-manual" onClick={() => onManual(found?.length === 0 ? asked : '')}>
-        <Pencil size={15} /> {t('library.wishes.manual')}
-      </button>
-    </PickDialog>
   )
 }
 

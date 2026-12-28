@@ -424,6 +424,33 @@ export interface Wish {
   format?: string
   /** for editors only */
   note?: string
+  /** when its files went into the music folder; the library does not have it yet */
+  uploadedAt?: string
+  /** it waits for its files, and is not on the list of those wanted */
+  awaiting?: boolean
+}
+
+/** the tags an uploaded file may keep although MusicBrainz has others */
+export type AskedTag = 'TITLE' | 'ARTIST' | 'ALBUM' | 'ALBUMARTIST' | 'ORIGINALDATE' | 'DATE'
+
+export interface IncomingFile {
+  path: string
+  /** seconds, 0 when not known */
+  length: number
+  /** the track it was matched with ("disc-track"), '' for none */
+  track: string
+  tags: Partial<Record<AskedTag, string>>
+}
+
+/** uploaded files beside the tracks of the album they are for */
+export interface IncomingMatch {
+  files: IncomingFile[]
+  /** what MusicBrainz says of each track */
+  tracks: Record<string, Partial<Record<AskedTag, string>>>
+  /** there is a CUE sheet, so the files keep their names */
+  cue: boolean
+  ignored: number
+  problems: ImportPlan['problems']
 }
 
 /** A partition in the cabinet; pos shares the albums' shelfOrder positions. */
@@ -1242,7 +1269,7 @@ const cutForm = (from: FromOriginal) => {
 }
 
 /** 1: ask the catalogue again instead of answering from the server's cache; for editors only */
-type Refetch = 1
+export type Refetch = 1
 
 export const api = {
   login: (username: string, password: string) => request<Me>('POST', '/auth/login', { username, password }),
@@ -1449,6 +1476,15 @@ export const api = {
   deleteWish: (id: number) => request<void>('DELETE', `/wishes/${id}`),
   /** the album of the library it has become is owned from now on */
   wishBought: (id: number, albumId: string) => request<OwnedCopy>('POST', `/wishes/${id}/bought`, { albumId }),
+
+  /** albums looked up at MusicBrainz that wait for their files (administrators) */
+  incoming: () => request<{ albums: Wish[] }>('GET', '/incoming').then((r) => r.albums),
+  incomingReleases: (text: string, refetch?: Refetch) =>
+    request<{ candidates: ReleaseCandidate[] }>('GET', '/incoming/releases' + q({ q: text, refetch })).then((r) => r.candidates),
+  addIncoming: (releaseId: string) => request<Wish>('POST', '/incoming', { releaseId }),
+  /** one of those, or of the records wanted */
+  incomingAlbum: (id: number) => request<{ album: Wish; release: Omit<Release, 'songs'> }>('GET', `/incoming/${id}`),
+  deleteIncoming: (id: number) => request<void>('DELETE', `/incoming/${id}`),
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),
@@ -1823,6 +1859,14 @@ export const importApi = {
   plan: (id: string, signal: AbortSignal) => importDone<ImportPlan>(id, request('POST', `/import/${id}/plan`, undefined, signal), signal),
   apply: (id: string, body: { tidy: boolean; albums: string[] }, onPart: (part: number) => void) =>
     importDone<ImportResult>(id, request('POST', `/import/${id}/apply`, body), undefined, onPart),
+  /** which track of an album looked up before each file is */
+  match: (id: string, album: number, signal: AbortSignal) =>
+    importDone<IncomingMatch>(id, request('POST', `/import/${id}/match`, { album }, signal), signal),
+  fill: (
+    id: string,
+    body: { album: number; tracks: Record<string, string>; replace: Record<string, AskedTag[]>; owned: boolean },
+    onPart: (part: number) => void,
+  ) => importDone<Omit<ImportResult, 'albums'>>(id, request('POST', `/import/${id}/fill`, body), undefined, onPart),
   /** fetch does not tell how far an upload is */
   upload: (id: string, path: string, file: File, signal: AbortSignal, onSent: (bytes: number) => void) =>
     new Promise<void>((ok, fail) => {

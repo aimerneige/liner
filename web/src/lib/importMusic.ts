@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { importApi } from '../api/client'
 
 /** a file to import, with its path below what was dropped or picked */
 export interface Picked {
@@ -70,12 +71,46 @@ export function dropped(data: DataTransfer): Promise<Picked[]> {
 
 export const chosen = (list: FileList): Picked[] => [...list].map((file) => ({ path: file.webkitRelativePath || file.name, file }))
 
+/** uploads at a time: small files gain from it, a disc does not suffer */
+const LANES = 3
+
+export interface Sending {
+  done: number
+  total: number
+  /** of all bytes, 0 to 1 */
+  part: number
+}
+
+/** Sends the files to an import on the server. */
+export async function sendFiles(session: string, files: Picked[], signal: AbortSignal, onSent: (s: Sending) => void) {
+  const bytes = files.reduce((n, f) => n + f.file.size, 0) || 1
+  let done = 0
+  let sent = 0
+  const show = () => !signal.aborted && onSent({ done, total: files.length, part: sent / bytes })
+  const queue = [...files]
+  const lane = async () => {
+    for (let f = queue.shift(); f && !signal.aborted; f = queue.shift()) {
+      let own = 0
+      await importApi.upload(session, f.path, f.file, signal, (n) => {
+        sent += n - own
+        own = n
+        show()
+      })
+      done++
+      show()
+    }
+  }
+  await Promise.all(Array.from({ length: LANES }, lane))
+}
+
 interface ImportState {
   /** an administrator, and the music folder can be written to */
   can: boolean
   open: boolean
   /** goes up when albums came in, for the library to look out for them */
   came: number
+  /** a page that wants what is dropped for itself */
+  take?: (files: Promise<Picked[]>) => void
 }
 
 export const useImport = create<ImportState>(() => ({ can: false, open: false, came: 0 }))
