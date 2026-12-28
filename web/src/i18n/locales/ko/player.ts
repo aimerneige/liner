@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: '음소거됨',
     karaokeAlgorithm: '노래방: 보컬 제거 알고리즘이 신호를 바꾸는 중',
     karaokeTrack: '노래방: 반주 트랙 재생 중',
+    replayGain: '음량 균일화 {db} dB',
     output: '출력',
     outputPending: '재생을 시작하면 표시',
     outputMatch: '{rate} kHz, 소스와 같음',
@@ -48,6 +49,15 @@ export const player = {
     name: '기기 이름',
     hint: '다른 기기나 탭에서 Liner를 열면 여기에 표시됩니다.',
     offline: '재생 기기에 연결할 수 없습니다. 리버스 프록시를 쓴다면 WebSocket을 전달하도록 설정하세요.',
+  },
+  sleep: {
+    title: '취침 타이머',
+    song: '이 곡이 끝나면',
+    album: '이 앨범이 끝나면',
+    minutes: '{count}분 후',
+    left: '{time} 남음',
+    cancel: '타이머 취소',
+    hint: '시간이 다 되어 가면 소리가 서서히 작아집니다.',
   },
   queue: {
     title: '트랙 목록',

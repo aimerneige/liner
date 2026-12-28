@@ -27,6 +27,8 @@ export interface AudioChain {
   volume: number
   /** attenuation in dB, 0 at full volume */
   gainDb: number
+  /** volume levelling in dB, 0 without */
+  replayGainDb: number
   karaoke: 'off' | 'algorithm' | 'track'
   verdict: Verdict
 }
@@ -46,9 +48,11 @@ export function audioChain(input: {
   src: string
   outputRate?: number
   volume: number
+  /** the factor from audio/replaygain.ts */
+  gain?: number
   karaoke: 'off' | 'algorithm' | 'track'
 }): AudioChain {
-  const { song, src, outputRate, volume, karaoke } = input
+  const { song, src, outputRate, volume, gain = 1, karaoke } = input
   const { codec, lossless } = codecOf(song)
   const resampled = !!outputRate && !!song.sampleRate && outputRate !== song.sampleRate
   const verdict: Verdict = karaoke !== 'off' ? 'processed' : lossless ? 'lossless' : 'lossy'
@@ -63,6 +67,7 @@ export function audioChain(input: {
     resampled,
     volume,
     gainDb: volume > 0 ? 20 * Math.log10(volume) : -Infinity,
+    replayGainDb: 20 * Math.log10(gain),
     karaoke,
     verdict,
   }

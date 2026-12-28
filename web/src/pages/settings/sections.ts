@@ -1,4 +1,4 @@
-import { AppWindow, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
+import { AppWindow, AudioLines, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
@@ -16,6 +16,7 @@ import { NavidromeSection } from './NavidromeSection'
 import { OnlineSection } from './OnlineSection'
 import { PlaybackSection } from './PlaybackSection'
 import { ReleasesSection } from './ReleasesSection'
+import { ScrobblingSection } from './ScrobblingSection'
 import { UsersSection } from './UsersSection'
 
 export interface SettingsSection {
@@ -46,6 +47,7 @@ const GROUPS: readonly SettingsGroup[] = [
       { id: 'account', labelKey: 'settings.account.title', icon: CircleUser, component: AccountSection, web: true },
       { id: 'interface', labelKey: 'settings.interface.title', icon: Languages, component: InterfaceSection },
       { id: 'playback', labelKey: 'settings.playback.title', icon: MonitorPlay, component: PlaybackSection },
+      { id: 'scrobbling', labelKey: 'settings.scrobbling.title', icon: AudioLines, component: ScrobblingSection },
       { id: 'client', labelKey: 'desktop.client.title', icon: AppWindow, component: ClientSection, client: true },
     ],
   },

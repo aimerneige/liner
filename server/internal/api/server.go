@@ -19,6 +19,7 @@ import (
 	"liner/internal/coverart"
 	"liner/internal/fanart"
 	"liner/internal/fonts"
+	"liner/internal/listenbrainz"
 	"liner/internal/llm"
 	"liner/internal/lyrics"
 	"liner/internal/musicbrainz"
@@ -76,6 +77,11 @@ type Server struct {
 	// newPicture wakes PrepareCopies.
 	newPicture chan struct{}
 
+	// listenBrainz gets the plays of those who want it, see scrobbling.go
+	listenBrainz *listenbrainz.Client
+	// newScrobble wakes SendScrobbles
+	newScrobble chan struct{}
+
 	library librarySync
 	// tags is the tag editor; nil when no music folder is configured
 	tags *tagEditor
@@ -93,29 +99,31 @@ type Server struct {
 
 func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 	s := &Server{
-		cfg:        cfg,
-		db:         db,
-		files:      files,
-		resizing:   make(chan struct{}, 3),
-		newPicture: make(chan struct{}, 1),
-		sub:        subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
-		lyrics:     lyrics.NewService(cfg.EnableNetEase),
-		llmClient:  llm.New(),
-		artistImg:  artistimg.NewDeezer(),
-		fanart:     fanart.New(cfg.MaxUploadMB << 20),
-		covers:     coverart.New(),
-		releases:   musicbrainz.New(cfg.MaxUploadMB << 20),
-		vgmdb:      vgmdb.New(),
-		fonts:      fonts.NewDir(cfg.FontDir),
-		webFonts:   webfonts.New(filepath.Join(cfg.DataDir, "webfonts"), cfg.FontMirror),
-		sessions:   newSessionCache(),
-		devices:    newDeviceHub(),
-		users:      newUserCache(),
-		limiter:    newFailLimiter(10, 100),
-		hashing:    make(chan struct{}, runtime.GOMAXPROCS(0)),
-		library:    librarySync{wake: make(chan struct{}, 1)},
-		tags:       newTagEditor(cfg.MusicDir, cfg.DataDir),
-		imports:    newImportStore(cfg.DataDir),
+		cfg:          cfg,
+		db:           db,
+		files:        files,
+		resizing:     make(chan struct{}, 3),
+		newPicture:   make(chan struct{}, 1),
+		listenBrainz: listenbrainz.New(),
+		newScrobble:  make(chan struct{}, 1),
+		sub:          subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
+		lyrics:       lyrics.NewService(cfg.EnableNetEase),
+		llmClient:    llm.New(),
+		artistImg:    artistimg.NewDeezer(),
+		fanart:       fanart.New(cfg.MaxUploadMB << 20),
+		covers:       coverart.New(),
+		releases:     musicbrainz.New(cfg.MaxUploadMB << 20),
+		vgmdb:        vgmdb.New(),
+		fonts:        fonts.NewDir(cfg.FontDir),
+		webFonts:     webfonts.New(filepath.Join(cfg.DataDir, "webfonts"), cfg.FontMirror),
+		sessions:     newSessionCache(),
+		devices:      newDeviceHub(),
+		users:        newUserCache(),
+		limiter:      newFailLimiter(10, 100),
+		hashing:      make(chan struct{}, runtime.GOMAXPROCS(0)),
+		library:      librarySync{wake: make(chan struct{}, 1)},
+		tags:         newTagEditor(cfg.MusicDir, cfg.DataDir),
+		imports:      newImportStore(cfg.DataDir),
 	}
 	s.loadSettings()
 	if err := s.loadEditions(); err != nil {
@@ -193,6 +201,11 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/stats/digests", s.getDigests)
 	a.POST("/stats/digests", s.writeDigest) // asking the LLM itself needs an editor
 	a.DELETE("/stats/digests/:period", s.deleteDigest)
+
+	// the user's own accounts the plays are sent on to
+	a.GET("/scrobbling", s.sendScrobbleAccounts)
+	a.PUT("/scrobbling/listenbrainz", s.linkListenBrainz)
+	a.DELETE("/scrobbling/listenbrainz", s.unlinkListenBrainz)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)

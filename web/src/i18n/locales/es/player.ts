@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'Silenciado',
     karaokeAlgorithm: 'Karaoke: la eliminación de voz está alterando la señal',
     karaokeTrack: 'Karaoke: reproduciendo la pista de acompañamiento',
+    replayGain: 'Nivelación de volumen {db} dB',
     output: 'Salida',
     outputPending: 'Se sabe al empezar la reproducción',
     outputMatch: '{rate} kHz, igual que la fuente',
@@ -48,6 +49,15 @@ export const player = {
     name: 'Nombre del dispositivo',
     hint: 'Abre Liner en otro dispositivo o pestaña y aparecerá aquí.',
     offline: 'No se puede conectar con los dispositivos. Si usas un proxy inverso, debe reenviar los WebSockets.',
+  },
+  sleep: {
+    title: 'Temporizador de sueño',
+    song: 'Al acabar esta canción',
+    album: 'Al acabar este álbum',
+    minutes: 'En {count} minutos',
+    left: 'Quedan {time}',
+    cancel: 'Cancelar temporizador',
+    hint: 'El sonido se atenúa cuando se acaba el tiempo.',
   },
   queue: {
     title: 'Lista de canciones',

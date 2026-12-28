@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'ミュート中',
     karaokeAlgorithm: 'カラオケ：ボーカル除去アルゴリズムが信号を変えています',
     karaokeTrack: 'カラオケ：伴奏トラックを再生中',
+    replayGain: '音量の均一化 {db} dB',
     output: '出力',
     outputPending: '再生開始後に判明',
     outputMatch: '{rate} kHz（ソースと一致）',
@@ -48,6 +49,15 @@ export const player = {
     name: 'デバイス名',
     hint: 'ほかのデバイスやタブで Liner を開くと、ここに表示されます。',
     offline: '再生デバイスに接続できません。リバースプロキシを使っている場合は WebSocket を転送してください。',
+  },
+  sleep: {
+    title: 'スリープタイマー',
+    song: 'この曲の終わりまで',
+    album: 'このアルバムの終わりまで',
+    minutes: '{count} 分後',
+    left: '残り {time}',
+    cancel: 'タイマーを解除',
+    hint: '時間が近づくと音量が徐々に下がります。',
   },
   queue: {
     title: 'トラックリスト',

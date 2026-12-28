@@ -15,12 +15,19 @@ const { engine } = vi.hoisted(() => {
       this.src = ''
     }
     load() {}
+    prepare() {}
   }
   const audio = new FakeAudio()
   const engine = {
     audio,
     karaoke: false,
     lyricTime: 0,
+    load: vi.fn((url: string | null) => {
+      audio.src = url ?? ''
+    }),
+    setSongGain: vi.fn(),
+    fadeOut: vi.fn(),
+    endFade: vi.fn(),
     /** as in a page nobody has clicked in */
     blocked: false,
     play: vi.fn(async () => {

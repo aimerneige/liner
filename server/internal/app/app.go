@@ -36,6 +36,7 @@ func Serve(ctx context.Context, s *api.Server, ln net.Listener) error {
 	defer stop()
 	go s.WatchLibrary(background)
 	go s.PrepareCopies(background)
+	go s.SendScrobbles(background)
 	srv := &http.Server{
 		Handler:           s.Router(),
 		ReadHeaderTimeout: 15 * time.Second,

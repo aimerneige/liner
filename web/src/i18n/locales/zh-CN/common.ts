@@ -84,6 +84,8 @@ export const common = {
     autoplayBlocked: '浏览器不允许那个页面自动播放，请先在上面点击一下',
     commandFailed: '设备无法完成这个操作',
     tooManyTokens: 'API 令牌太多了，请先删除一个',
+    listenBrainzToken: 'ListenBrainz 不接受这个令牌，请检查是否复制完整',
+    listenBrainzUnreachable: '暂时无法连接 ListenBrainz，请稍后再试',
     importGone: '这次导入已经失效，请重新拖入文件',
     diskFull: '磁盘空间不足',
     webFontUnreachable: '字体下载失败，请检查网络后重试',

@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'Der Browser lässt diese Seite nicht von selbst abspielen; klicke dort zuerst einmal',
     commandFailed: 'Das Gerät konnte das nicht ausführen',
     tooManyTokens: 'Zu viele API-Tokens; lösche zuerst eines',
+    listenBrainzToken: 'ListenBrainz akzeptiert dieses Token nicht; prüfe, ob du es vollständig kopiert hast',
+    listenBrainzUnreachable: 'ListenBrainz ist gerade nicht erreichbar; versuche es später erneut',
     importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',
     diskFull: 'Die Festplatte ist voll',
     webFontUnreachable: 'Die Schrift konnte nicht heruntergeladen werden. Prüfe die Netzwerkverbindung und versuche es erneut.',

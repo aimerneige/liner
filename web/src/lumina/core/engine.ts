@@ -6,6 +6,7 @@
  */
 
 import { fallbackSource, forgetFallback, playableSource } from '../../audio/source'
+import { AudioDeck } from '../../audio/deck'
 import { plainPlayback } from '../../audio/ios'
 import { Groove } from './groove'
 
@@ -22,13 +23,17 @@ export type KaraokeMode = 'algorithm' | 'track'
 export type ActiveKaraokeState = 'off' | 'algorithm' | 'track'
 
 class Engine {
-  readonly audio: HTMLAudioElement
+  /** the songs: two elements behind it, which take turns */
+  readonly audio: AudioDeck
   readonly accAudio: HTMLAudioElement
   ctx?: AudioContext
   analyser?: AnalyserNode
-  src?: MediaElementAudioSourceNode
   accSrc?: MediaElementAudioSourceNode
   private gain?: GainNode
+  /** down to silence before the sleep timer stops */
+  private fader?: GainNode
+  /** loudness of the song (audio/replaygain.ts); its accompaniment has the same */
+  private songGain = 1
 
   freq = new Uint8Array(1024)
   wave = new Uint8Array(2048)
@@ -65,9 +70,7 @@ class Engine {
   private fake = false
 
   constructor() {
-    this.audio = new Audio()
-    this.audio.preload = 'auto'
-    this.audio.crossOrigin = 'anonymous'
+    this.audio = new AudioDeck(plainPlayback ? 1 : 2)
     this.accAudio = new Audio()
     this.accAudio.preload = 'auto'
     this.accAudio.crossOrigin = 'anonymous'
@@ -148,7 +151,7 @@ class Engine {
       if (plainPlayback && session) session.type = 'playback'
       const ctx = new AudioContext({ latencyHint: 'interactive' })
       if (this.sink) void this.setSink(this.sink).catch((e) => console.warn('[engine] audio device', e))
-      const src = ctx.createMediaElementSource(this.audio)
+      const src = ctx.createGain()
       const analyser = ctx.createAnalyser()
       analyser.fftSize = 2048
       analyser.smoothingTimeConstant = 0.72
@@ -189,9 +192,11 @@ class Engine {
       this.accGain = accGain
       bus.connect(analyser)
       analyser.connect(gain)
-      gain.connect(ctx.destination)
+      const fader = ctx.createGain()
+      gain.connect(fader).connect(ctx.destination)
+      this.audio.connect(ctx, src)
+      this.fader = fader
       this.ctx = ctx
-      this.src = src
       this.accSrc = accSrc
       this.analyser = analyser
       this.gain = gain
@@ -229,6 +234,41 @@ class Engine {
     await ctx.setSinkId(id)
     // it stops when its device goes away, and changing to another does not start it again
     if (ctx.state === 'suspended' && !this.audio.paused) await ctx.resume()
+  }
+
+  /** Loads a song; without one, there is nothing to play. `gain`: its loudness. */
+  load(url: string | null, gain = 1) {
+    this.songGain = gain
+    if (url) this.audio.open(url, gain)
+    else this.audio.clear()
+    this.applyGains()
+  }
+
+  /** The loudness of the song that plays has changed. */
+  setSongGain(gain: number) {
+    this.songGain = gain
+    this.audio.setGain(gain)
+    this.applyGains()
+  }
+
+  /** Falls silent over this time; nothing happens where the volume cannot be set. */
+  fadeOut(seconds: number) {
+    if (!this.ctx || !this.fader) return
+    const { gain } = this.fader
+    const now = this.ctx.currentTime
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(1, now)
+    gain.linearRampToValueAtTime(0, now + seconds)
+  }
+
+  /** `after`: seconds, for what was just paused to be silent first */
+  endFade(after = 0) {
+    if (!this.ctx || !this.fader) return
+    const { gain } = this.fader
+    const now = this.ctx.currentTime
+    if (after) gain.cancelAndHoldAtTime?.(now)
+    else gain.cancelScheduledValues(now)
+    gain.setValueAtTime(1, now + after)
   }
 
   async play() {
@@ -496,7 +536,7 @@ class Engine {
         if (trackReady) {
           dryVal = 0
           wetVal = 0
-          accVal = 1
+          accVal = this.songGain
         } else {
           // Keep original audible while accompaniment buffers its first chunk
           dryVal = 1

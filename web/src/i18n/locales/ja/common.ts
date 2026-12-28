@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'ブラウザがそのページの自動再生を許可していません。先にページを一度クリックしてください',
     commandFailed: 'デバイスで操作を実行できませんでした',
     tooManyTokens: 'API トークンが多すぎます。先に 1 つ削除してください',
+    listenBrainzToken: 'ListenBrainz がこのトークンを受け付けません。すべてコピーできているか確認してください',
+    listenBrainzUnreachable: 'ListenBrainz に接続できません。しばらくしてからお試しください',
     importGone: 'このインポートは無効になりました。もう一度ファイルをドロップしてください',
     diskFull: 'ディスクの空き容量が足りません',
     webFontUnreachable: 'フォントをダウンロードできませんでした。ネットワークを確認して、もう一度お試しください',

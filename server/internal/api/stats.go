@@ -87,11 +87,15 @@ func (s *Server) postStatsEvents(c *gin.Context) {
 	// the beacon's request ends with the page: finish without it
 	ctx := context.WithoutCancel(c.Request.Context())
 	for _, in := range body.Plays {
-		p, ok := s.playFrom(ctx, in, user, now)
+		p, title, ok := s.playFrom(ctx, in, user, now)
 		if !ok {
 			continue
 		}
 		if err := store.SavePlay(s.db, &p); err != nil {
+			fail(c, err)
+			return
+		}
+		if err := s.queueScrobble(&p, title); err != nil {
 			fail(c, err)
 			return
 		}
@@ -109,10 +113,11 @@ func (s *Server) postStatsEvents(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// playFrom checks a reported play and fills in what Liner knows of the song.
-func (s *Server) playFrom(ctx context.Context, in playIn, user string, now time.Time) (store.Play, bool) {
+// playFrom checks a reported play and fills in what Liner knows of the song;
+// title is the one in the file's tags.
+func (s *Server) playFrom(ctx context.Context, in playIn, user string, now time.Time) (p store.Play, title string, ok bool) {
 	if !eventID.MatchString(in.ID) || in.SongID == "" || len(in.SongID) > 64 || in.Listened < 1 {
-		return store.Play{}, false
+		return store.Play{}, "", false
 	}
 	end := in.EndedAt.UTC()
 	if end.IsZero() || end.After(now.Add(time.Minute)) {
@@ -120,11 +125,11 @@ func (s *Server) playFrom(ctx context.Context, in playIn, user string, now time.
 	}
 	start := in.StartedAt.UTC()
 	if start.IsZero() || start.After(end) || end.Sub(start) > 24*time.Hour || now.Sub(end) > maxPlayAge {
-		return store.Play{}, false
+		return store.Play{}, "", false
 	}
 	// a song is heard at most as long as it played, give or take the clocks
 	listened := min(in.Listened, end.Sub(start).Seconds()+5)
-	p := store.Play{
+	p = store.Play{
 		ID: in.ID, UserKey: user, StartedAt: start, EndedAt: end, Listened: listened,
 		EndReason: oneOf(in.EndReason, store.PlayEnds, store.PlayEndSkipped),
 		Source:    oneOf(in.Source, store.PlaySources, ""),
@@ -133,21 +138,23 @@ func (s *Server) playFrom(ctx context.Context, in playIn, user string, now time.
 		Album: limit(in.Album, 512), DiscNo: in.DiscNo, Track: in.Track, Year: in.Year, Duration: in.Duration,
 		Genre: limit(in.Genre, 191),
 	}
-	s.describePlay(ctx, &p)
+	title = s.describePlay(ctx, &p)
 	p.Counted = store.PlayCounts(p.Listened, p.Duration)
 	p.Completed = store.PlayCompleted(p.Listened, p.Duration)
-	return p, true
+	return p, title, true
 }
 
 // describePlay copies what Navidrome and Liner say of the song into the play;
-// what the browser sent stays where they cannot be asked.
-func (s *Server) describePlay(ctx context.Context, p *store.Play) {
+// what the browser sent stays where they cannot be asked. It returns the title in the file's tags.
+func (s *Server) describePlay(ctx context.Context, p *store.Play) (title string) {
+	title = p.Title
 	if so, err := s.sub.Song(ctx, s.creds(), p.SongID); err != nil {
 		log.Printf("play %s: song %s: %v", p.ID, p.SongID, err)
 	} else {
 		v := []SongView{songView(*so)}
 		s.decorateSongs(v)
 		p.Title, p.Artist, p.Album, p.AlbumID = noNUL(v[0].Title), noNUL(so.Artist), noNUL(so.Album), so.AlbumID
+		title = noNUL(so.Title)
 		p.DiscNo, p.Track, p.Year, p.Genre, p.Kind = v[0].DiscNumber, so.Track, so.Year, noNUL(so.Genre), v[0].Kind
 		p.MusicBrainzID = limit(so.MusicBrainzID, 64)
 		if so.Duration > 0 {
@@ -173,6 +180,7 @@ func (s *Server) describePlay(ctx context.Context, p *store.Play) {
 		p.AlbumArtist = p.Artist
 	}
 	p.AlbumSongs = s.albumSongCount(p.AlbumID)
+	return title
 }
 
 // albumSongCount is how many songs one hears for the whole album: those

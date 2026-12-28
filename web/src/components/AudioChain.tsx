@@ -5,7 +5,9 @@ import type { Song } from '../api/client'
 import { audioChain, chainBadge, khz, type AudioChain } from '../audio/chain'
 import { engine } from '../audio/engine'
 import { plainPlayback } from '../audio/ios'
+import { songGain } from '../audio/replaygain'
 import { useT } from '../i18n'
+import { useStore as useLumina } from '../lumina/core/store'
 import { usePlayer } from '../store/player'
 
 /** Re-render when the engine loads another URL, starts its context or changes karaoke. */
@@ -26,12 +28,14 @@ function useEngineChanges() {
 export function useAudioChain(song: Song | undefined): AudioChain | undefined {
   useEngineChanges()
   const volume = usePlayer((s) => s.volume)
+  const levelling = useLumina((s) => s.settings.replayGain)
   if (!song) return undefined
   return audioChain({
     song,
     src: engine.audio.getAttribute('src') ?? '',
     outputRate: engine.ctx?.sampleRate,
     volume,
+    gain: plainPlayback ? 1 : songGain(song, levelling),
     karaoke: engine.activeKaraokeMode,
   })
 }
@@ -127,10 +131,11 @@ export function AudioChainPanel({ chain, onClose }: { chain: AudioChain; onClose
         <Step
           icon={<SlidersHorizontal size={15} />}
           label={t('player.chain.processing')}
-          state={c.karaoke !== 'off' ? 'warn' : c.volume >= 1 ? 'ok' : 'note'}
+          state={c.karaoke !== 'off' ? 'warn' : c.volume >= 1 && !c.replayGainDb ? 'ok' : 'note'}
         >
           {!plain && <div>{t('player.chain.processingFloat')}</div>}
           <div>{volume}</div>
+          {!!c.replayGainDb && <div>{t('player.chain.replayGain', { db: (c.replayGainDb > 0 ? '+' : '') + c.replayGainDb.toFixed(1) })}</div>}
           {c.karaoke === 'algorithm' && <div className="chain-warn">{t('player.chain.karaokeAlgorithm')}</div>}
           {c.karaoke === 'track' && <div className="chain-warn">{t('player.chain.karaokeTrack')}</div>}
         </Step>

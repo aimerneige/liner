@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: '瀏覽器不允許那個頁面自動播放，請先在上面點擊一下',
     commandFailed: '裝置無法完成這個操作',
     tooManyTokens: 'API 權杖太多了，請先刪除一個',
+    listenBrainzToken: 'ListenBrainz 不接受這個權杖，請檢查是否複製完整',
+    listenBrainzUnreachable: '暫時無法連接 ListenBrainz，請稍後再試',
     importGone: '這次匯入已經失效，請重新拖曳檔案',
     diskFull: '磁碟空間不足',
     webFontUnreachable: '字體下載失敗，請檢查網絡後重試',

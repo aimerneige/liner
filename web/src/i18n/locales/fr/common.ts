@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'Le navigateur empêche cette page de lancer la lecture ; cliquez-y d’abord une fois',
     commandFailed: 'L’appareil n’a pas pu effectuer cette action',
     tooManyTokens: 'Trop de jetons d’API ; supprimez-en un d’abord',
+    listenBrainzToken: 'ListenBrainz n’accepte pas ce jeton ; vérifiez qu’il est copié en entier',
+    listenBrainzUnreachable: 'ListenBrainz est injoignable pour le moment ; réessayez plus tard',
     importGone: 'Cet import n’est plus disponible ; veuillez déposer les fichiers à nouveau',
     diskFull: 'Le disque est plein',
     webFontUnreachable: 'Impossible de télécharger la police. Vérifiez le réseau et réessayez.',

@@ -29,6 +29,7 @@ export const player = {
     volumeMuted: '已静音',
     karaokeAlgorithm: '卡拉 OK：人声消除算法正在改变信号',
     karaokeTrack: '卡拉 OK：正在播放伴奏音轨',
+    replayGain: '音量均衡 {db} dB',
     output: '输出',
     outputPending: '开始播放后可知',
     outputMatch: '{rate} kHz，与源一致',
@@ -46,6 +47,15 @@ export const player = {
     name: '设备名称',
     hint: '在其他设备或标签页打开 Liner，就会出现在这里。',
     offline: '无法连接播放设备。如果使用反向代理，请让它转发 WebSocket。',
+  },
+  sleep: {
+    title: '睡眠定时',
+    song: '播完这首',
+    album: '播完这张专辑',
+    minutes: '{count} 分钟后',
+    left: '剩余 {time}',
+    cancel: '取消定时',
+    hint: '时间快到时音量会渐弱。',
   },
   queue: {
     title: '曲目列表',

@@ -99,7 +99,7 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 备份时先停止 Liner，再复制数据库、`assets/` 和 `scans/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/` 和 `scans/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
 
-数据库里有 API 密钥和 Navidrome 的登录令牌。Liner 每次启动都会把 `liner.db`（及 `-wal`、`-shm`）的权限设为只有所有者可读写（`0600`），所以要用 `PUID` 对应的用户或 root 来备份。自己导出的备份文件不受此保护，请自行限制权限（`chmod 600`）。
+数据库里有 API 密钥、Navidrome 的登录令牌和用户的 ListenBrainz 令牌。Liner 每次启动都会把 `liner.db`（及 `-wal`、`-shm`）的权限设为只有所有者可读写（`0600`），所以要用 `PUID` 对应的用户或 root 来备份。自己导出的备份文件不受此保护，请自行限制权限（`chmod 600`）。
 
 旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
 
@@ -241,6 +241,16 @@ Liner 的数据按 Navidrome 的 ID 保存，而 ID 会变：专辑 ID 由标签
 - **听歌小结**：一个月或一年里有效播放满 20 次，就可以让 AI 写一篇小结。数字由 Liner 算好，AI 只负责挑重点和措辞；推荐的专辑必须在曲库里。点击后，这段时间的统计、歌名、专辑名和艺术家名，以及十几张久未播放的专辑会发给所选的模型，不会自动发送。只有管理员能直接调用模型，只读用户可以复制提示词后粘贴回复。小结保存在数据库（`listening_digests`），每个时期一篇，重写会替换原来的。
 
 记录先存在浏览器里，再发给服务器；断网或标签页被关掉时，下次打开 Liner 会补发。记录只增不删，Navidrome 的 ID 变了也会跟着关联到新的专辑和歌曲上。
+
+### 同步到 ListenBrainz
+
+每个用户在「设置 → 播放记录同步」关联自己的账号：登录 ListenBrainz，在 [Settings](https://listenbrainz.org/settings/) 页面复制 User token，粘贴后点「关联」。Liner 会先验证令牌，再显示关联到的用户名。
+
+- 由 Liner 服务端直接发送，不经过 Navidrome。Navidrome 只有一个账号，由它转发会把所有人的播放记到一起。
+- **如果已在 Navidrome 里关联过 ListenBrainz，请先在那里取消**，否则每首歌会记两次：Liner 仍会向 Navidrome 报告播放。
+- 来源是听歌档案里的播放记录，所以浏览器离线时听的歌，恢复连接后也会补发。同一次播放只发送一次。听满一半或 4 分钟才发送，比听歌档案的「算一次播放」（30 秒）严格。
+- 发送失败时保留在数据库里，1 分钟后重试，间隔逐次加倍，最长 1 小时。令牌失效时停止发送并在设置页提示，换上新令牌后继续。
+- 令牌保存在数据库里，界面和 API 都不会返回。取消关联会删除令牌和未发送的记录；删除用户时一并删除。
 
 ### 设置的优先级
 
@@ -436,7 +446,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
   - 点阵屏字体在设置的字体一栏选择：[方舟像素 12px 等宽版](https://github.com/TakWolf/ark-pixel-font)（默认）、[缝合像素 12px 等宽版](https://github.com/TakWolf/fusion-pixel-font) 或 [GNU Unifont](https://unifoundry.com/unifont/index.html)。前两款默认用 Unifont 补充缺字，关闭后缺字显示为 �。歌词、曲号和图标共享整数像素网格，字号按整点调节。字库随应用提供，进入 CD 模式时只加载所选的字库。各字体的 [SIL OFL 1.1 许可和署名](../web/public/fonts/ld80/) 随构建发布。更新字库时可用 [构建脚本](../scripts/build-vfd-font.py) 重新生成位图。
 - **伴奏**：把一首歌与它的伴奏音轨关联，在 KTV 风格中切换；也可以标记伴奏和纯音乐，不再为它们查找歌词。关联时，伴奏音轨会自动标记为「伴奏」；取消或改换关联后，由关联加上的标记随之移除，手动设置的标记保留。
 - **歌词编辑**：在线搜索（按歌名 / 歌手 / 专辑 / 时长打分）、先预览再保存、导入文件（自动识别 UTF-8 / GB18030 / Shift-JIS / Big5）、手动编辑、时间偏移校准、整张专辑自动匹配（只保存高可信度结果）。
-- **播放器**：按专辑播放（播放一首歌即切换到它所在的专辑）、曲目列表、随机、循环、音量、拖动进度、系统媒体控制、Navidrome scrobble，刷新后恢复曲目与进度。
+- **播放器**：按专辑播放（播放一首歌即切换到它所在的专辑）、曲目列表、随机、循环、音量、拖动进度、无缝衔接、睡眠定时、ReplayGain 音量均衡、系统媒体控制、Navidrome scrobble 和 ListenBrainz 同步，刷新后恢复曲目与进度。
 - **设置**：个人（头像、密码）、界面（亮色 / 深色主题，简体中文 / 日本語 / English）、播放、服务器、用户。
 
 ### 歌词管理
@@ -513,6 +523,8 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | POST / DELETE | `/api/webfonts` · `/api/webfonts/job` · `/api/webfonts/fonts/:id` | 管理员 | 在后台下载（`{ids}`）；停止下载；删除一款 |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大或不带 `size` 则为原图，从原图裁切的部位则为最大 4096 的副本，加 `exact=1` 得到无损的完整裁切；除原图外都是 WebP；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
 | POST | `/api/songs/:id/scrobble` | | 记录播放 |
+| GET | `/api/scrobbling` | | 自己关联的 ListenBrainz 账号与待发送数量 |
+| PUT / DELETE | `/api/scrobbling/listenbrainz` | | 关联（`{token}`）或取消关联 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=&first=` | | 在线搜索歌词；`first` 为本次优先的来源（`netease`、`lrclib`，`score` 为按匹配度），不带时按设置 |
 | POST | `/api/star` | 管理员 | 收藏 |

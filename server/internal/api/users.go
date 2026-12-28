@@ -254,6 +254,9 @@ func (s *Server) deleteUser(c *gin.Context) {
 		if err := tx.Delete(&store.APIToken{}, "username = ?", u.Key).Error; err != nil {
 			return err
 		}
+		if err := store.UnlinkScrobbles(tx.DB, u.Key, ""); err != nil {
+			return err
+		}
 		return tx.Delete(&store.User{}, "user_key = ?", u.Key).Error
 	})
 	s.users.drop(u.Key)

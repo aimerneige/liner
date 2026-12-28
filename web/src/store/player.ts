@@ -2,10 +2,12 @@ import { create } from 'zustand'
 import { api, sized, streamUrl, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
 import { plainPlayback } from '../audio/ios'
+import { songGain } from '../audio/replaygain'
 import { fallbackSource, forgetFallback, playableSource, rereadSource, songSource } from '../audio/source'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
 import { endPlay, heard, type PlaySource } from '../lib/history'
 import { shuffled } from '../lib/format'
+import { setSleep, stopsAfter, tickSleep, useSleep } from '../lib/sleep'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
 import { pickTranslation } from '../lyrics/langs'
 import { useStore as useLumina } from '../lumina/core/store'
@@ -123,17 +125,43 @@ export function takeTurn() {
 }
 
 /** the album after this one, fetched while the last song plays so that there is no gap */
-let ahead: { id: string; songs: Promise<Song[]> } | null = null
+let ahead: { id: string; songs: Promise<Song[]>; list?: Song[] } | null = null
 function albumSongs(id: string) {
   if (ahead?.id === id) return ahead.songs
   const songs = api.album(id).then((d) => d.discs.flatMap((x) => x.tracks))
-  const entry = { id, songs }
+  const entry: NonNullable<typeof ahead> = { id, songs }
   ahead = entry
-  songs.catch(() => {
-    if (ahead === entry) ahead = null
-  })
+  songs.then(
+    (list) => void (entry.list = list),
+    () => {
+      if (ahead === entry) ahead = null
+    },
+  )
   return songs
 }
+
+const sourceOf = (s: Song) => playableSource(songSource(s))
+/** how loud to play a song; iOS cannot */
+const gainOf = (s: Song | undefined) => (plainPlayback ? 1 : songGain(s, useLumina.getState().settings.replayGain))
+
+/** seconds before the end of a song at which the next is loaded */
+const LOAD_AHEAD = 20
+
+/** The song that next(true) will go to, as far as that is known. */
+function upcoming(): Song | undefined {
+  const { queue, index, repeat, albums, unshuffled } = usePlayer.getState()
+  const last = index === queue.length - 1
+  if (stopsAfter(last)) return
+  if (!last) return repeat === 'one' && !pastRepeat() ? undefined : queue[index + 1]
+  if (repeat === 'one') return
+  const following = albums && (albums.at + 1 < albums.ids.length || repeat === 'all') && albums.ids[(albums.at + 1) % albums.ids.length]
+  // shuffled, the song it starts with is picked then
+  if (following) return ahead?.id === following && !unshuffled ? ahead.list?.[0] : undefined
+  return repeat === 'all' ? queue[0] : undefined
+}
+
+/** to stop after the album, it has to be played on */
+const pastRepeat = () => useSleep.getState().sleep?.kind === 'album'
 
 /** the volume before muting */
 let unmuted = 1
@@ -147,8 +175,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const s = get().current()
     if (!s) {
       engine.setAccompaniment(null, 0)
-      engine.audio.removeAttribute('src')
-      engine.audio.load()
+      engine.load(null)
       set({
         playing: false,
         lyrics: undefined,
@@ -164,7 +191,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       s.accompanimentSongId ? streamUrl(s.accompanimentSongId) : null,
       (s.accompanimentOffsetMs ?? 0) / 1000,
     )
-    engine.audio.src = playableSource(songSource(s))
+    engine.load(sourceOf(s), gainOf(s))
     set({ duration: s.duration })
     scrobbled = false
     listened = 0
@@ -327,7 +354,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     next(auto = false) {
       const { queue, index, repeat, albums } = get()
       if (!queue.length) return
-      if (auto && repeat === 'one') {
+      if (auto && stopsAfter(index === queue.length - 1)) {
+        setSleep(null)
+        set({ playing: false })
+        return
+      }
+      if (auto && repeat === 'one' && !pastRepeat()) {
         engine.seek(0)
         void engine.play()
         return
@@ -403,6 +435,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     clear() {
       takeTurn()
       endPlay('stopped')
+      setSleep(null)
       engine.pause()
       set({ queue: [], albums: null, unshuffled: null, index: -1 })
       load(false)
@@ -501,9 +534,17 @@ const playContext = () => {
   const P = usePlayer.getState()
   return { source: P.source, shuffle: !!P.unshuffled, repeat: P.repeat }
 }
+useLumina.subscribe((s, prev) => {
+  if (s.settings.replayGain !== prev.settings.replayGain) engine.setSongGain(gainOf(usePlayer.getState().current()))
+})
 let lastT = 0
 a.addEventListener('timeupdate', () => {
   const t = a.currentTime
+  tickSleep()
+  if (a.duration - t < LOAD_AHEAD) {
+    const s = upcoming()
+    engine.audio.prepare(s ? sourceOf(s) : null, gainOf(s))
+  }
   const d = t - lastT
   lastT = t
   const s = usePlayer.getState().current()

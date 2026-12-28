@@ -366,3 +366,32 @@
   .chain-full { display: none }
   .chain-short { display: inline }
 }
+
+/* ---------- sleep timer ---------- */
+.sleep-btn.set {
+  width: auto;
+  padding: 0 9px;
+  gap: 5px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.queue.sleep-panel { width: min(280px, calc(100vw - 36px)) }
+.sleep-left { font-size: 12.5px; font-variant-numeric: tabular-nums }
+.sleep-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  text-align: left;
+}
+.sleep-opt:hover { background: var(--panel-2) }
+.sleep-opt[aria-pressed=true] { color: var(--accent-fg); font-weight: 600 }
+.sleep-cancel { margin: 4px 12px 10px }
+.sheet-content .queue.sleep-panel { width: auto }
+.sheet-content .sleep-opt { min-height: 48px }

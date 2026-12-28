@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'Đã tắt tiếng',
     karaokeAlgorithm: 'Karaoke: thuật toán tách giọng đang thay đổi tín hiệu',
     karaokeTrack: 'Karaoke: đang phát bản nhạc đệm',
+    replayGain: 'Cân bằng âm lượng {db} dB',
     output: 'Đầu ra',
     outputPending: 'Biết được sau khi bắt đầu phát',
     outputMatch: '{rate} kHz, khớp với nguồn',
@@ -48,6 +49,15 @@ export const player = {
     name: 'Tên thiết bị',
     hint: 'Mở Liner trên thiết bị hoặc thẻ khác và nó sẽ xuất hiện ở đây.',
     offline: 'Không thể kết nối với các thiết bị. Nếu dùng proxy ngược, hãy để nó chuyển tiếp WebSocket.',
+  },
+  sleep: {
+    title: 'Hẹn giờ ngủ',
+    song: 'Hết bài này',
+    album: 'Hết album này',
+    minutes: 'Sau {count} phút',
+    left: 'Còn {time}',
+    cancel: 'Hủy hẹn giờ',
+    hint: 'Âm thanh nhỏ dần khi sắp hết giờ.',
   },
   queue: {
     title: 'Danh sách bài hát',

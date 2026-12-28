@@ -4,6 +4,7 @@ import { HOYO_GLYPHS_URL } from '../../lumina/core/fonts'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { Select } from '../../components/Select'
 import { chooseOutput, useAudioOutput } from '../../lib/audioOutput'
+import { plainPlayback } from '../../audio/ios'
 import { client } from '../../lib/desktop'
 import { Choice, Group, Row, Switch } from './parts'
 
@@ -32,6 +33,20 @@ export function PlaybackSection() {
             onChange={(v) => set('perf', v)}
           />
         </Row>
+        {/* iOS does not let a page set the volume */}
+        {!plainPlayback && (
+          <Row label={t('settings.playback.replayGain')} hint={t('settings.playback.replayGainHint')}>
+            <Choice
+              value={s.replayGain}
+              options={[
+                ['off', t('settings.playback.replayGainOff')],
+                ['album', t('settings.playback.replayGainAlbum')],
+                ['track', t('settings.playback.replayGainTrack')],
+              ]}
+              onChange={(v) => set('replayGain', v)}
+            />
+          </Row>
+        )}
         <Row label={t('settings.playback.ktvMode')} hint={t('settings.playback.ktvModeHint')}>
           <Choice
             value={s.ktvMode}

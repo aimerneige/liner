@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'Muted',
     karaokeAlgorithm: 'Karaoke: vocal removal is altering the signal',
     karaokeTrack: 'Karaoke: playing the accompaniment track',
+    replayGain: 'Volume levelling {db} dB',
     output: 'Output',
     outputPending: 'Known once playback starts',
     outputMatch: '{rate} kHz, same as the source',
@@ -48,6 +49,15 @@ export const player = {
     name: 'Device name',
     hint: 'Open Liner on another device or in another tab and it appears here.',
     offline: 'Cannot connect to the devices. Behind a reverse proxy, let it pass WebSockets on.',
+  },
+  sleep: {
+    title: 'Sleep timer',
+    song: 'After this song',
+    album: 'After this album',
+    minutes: 'In {count} minutes',
+    left: '{time} left',
+    cancel: 'Cancel timer',
+    hint: 'The sound fades out as the time runs out.',
   },
   queue: {
     title: 'Track list',

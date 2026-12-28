@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: '브라우저가 그 페이지의 자동 재생을 허용하지 않습니다. 먼저 페이지를 한 번 클릭하세요',
     commandFailed: '기기에서 이 작업을 할 수 없습니다',
     tooManyTokens: 'API 토큰이 너무 많습니다. 먼저 하나를 삭제하세요',
+    listenBrainzToken: 'ListenBrainz가 이 토큰을 받지 않습니다. 전부 복사했는지 확인하세요',
+    listenBrainzUnreachable: '지금은 ListenBrainz에 연결할 수 없습니다. 나중에 다시 시도하세요',
     importGone: '이 가져오기는 더 이상 사용할 수 없습니다. 파일을 다시 끌어다 놓으세요',
     diskFull: '디스크 공간이 부족합니다',
     webFontUnreachable: '글꼴을 다운로드하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요',

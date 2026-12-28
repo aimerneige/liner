@@ -59,6 +59,8 @@ type SongView struct {
 	Language string `json:"language,omitempty"`
 	// LanguageSource: "song" or "album", with Language
 	LanguageSource string `json:"languageSource,omitempty"`
+	// ReplayGain are the loudness tags; nil without any
+	ReplayGain *subsonic.ReplayGain `json:"replayGain,omitempty"`
 }
 
 type AlbumView struct {
@@ -184,7 +186,7 @@ func songView(s subsonic.Song) SongView {
 		Track: s.Track, DiscNumber: disc, Year: s.Year, Duration: s.Duration,
 		CoverURL: coverURL(s.CoverArt), Suffix: s.Suffix, BitRate: s.BitRate, SampleRate: s.SamplingRate,
 		BitDepth: s.BitDepth, ContentType: s.ContentType, Starred: s.Starred != "",
-		Genre: s.Genre, ISRC: s.ISRC,
+		Genre: s.Genre, ISRC: s.ISRC, ReplayGain: s.ReplayGain.Tagged(),
 	}
 }
 
@@ -719,6 +721,9 @@ func (s *Server) star(c *gin.Context) {
 
 func (s *Server) scrobble(c *gin.Context) {
 	submission := c.DefaultQuery("submission", "true") == "true"
+	if !submission { // a play that is over comes with the statistics
+		go s.tellPlaying(session(c).Username, c.Param("id"))
+	}
 	if err := s.sub.Scrobble(work(c), s.creds(), c.Param("id"), submission); err != nil {
 		fail(c, err)
 		return

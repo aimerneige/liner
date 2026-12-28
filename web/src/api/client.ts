@@ -322,6 +322,18 @@ export interface Song {
   /** hand-set language (zh-Hans, zh-Hant, ja, ko, en): the song's own or its album's */
   language?: string
   languageSource?: 'song' | 'album'
+  /** from the file's tags: dB, and the loudest sample (1 = full scale) */
+  replayGain?: { albumGain?: number; albumPeak?: number; trackGain?: number; trackPeak?: number }
+}
+
+/** what ListenBrainz, linked by the user, has to do with Liner */
+export interface ScrobbleAccount {
+  /** of the account there; none when not linked */
+  name?: string
+  /** it no longer takes the token */
+  refused?: boolean
+  /** plays not sent yet */
+  waiting?: number
 }
 
 export type SongKind = 'accompaniment' | 'instrumental'
@@ -1214,6 +1226,9 @@ export const api = {
   tokens: () => request<{ tokens: ApiToken[] }>('GET', '/auth/me/tokens').then((r) => r.tokens),
   createToken: (name: string, scopes: TokenScope[]) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name, scopes }),
   deleteToken: (id: string) => request<void>('DELETE', '/auth/me/tokens/' + encodeURIComponent(id)),
+  scrobbling: () => request<{ listenbrainz: ScrobbleAccount }>('GET', '/scrobbling').then((r) => r.listenbrainz),
+  linkListenBrainz: (token: string) => request<{ listenbrainz: ScrobbleAccount }>('PUT', '/scrobbling/listenbrainz', { token }).then((r) => r.listenbrainz),
+  unlinkListenBrainz: () => request<{ listenbrainz: ScrobbleAccount }>('DELETE', '/scrobbling/listenbrainz').then((r) => r.listenbrainz),
   /** whether the first administrator has yet to be created */
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),

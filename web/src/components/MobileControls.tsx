@@ -9,6 +9,7 @@ import {
   Maximize,
   MonitorSpeaker,
   MicVocal,
+  MoonStar,
   Palette,
   Pause,
   Pencil,
@@ -26,6 +27,7 @@ import { useState } from 'react'
 import { sized } from '../api/client'
 import { useT } from '../i18n'
 import { isDesktop } from '../lib/desktop'
+import { useSleep } from '../lib/sleep'
 import { useSwipe } from '../lib/mobile'
 import { toggleFullscreen } from '../lumina/components/Controls'
 import { useStore } from '../lumina/core/store'
@@ -36,6 +38,7 @@ import { MobileSheet } from './MobileSheet'
 import { Select } from './Select'
 import { Progress, Volume } from './PlayerBar'
 import { SecondTitle } from './SecondTitle'
+import { SleepPanel } from './SleepPanel'
 
 export function MobileArtwork({ onLyrics }: { onLyrics: () => void }) {
   const t = useT()
@@ -91,6 +94,8 @@ export function MobileControls({
   const location = useLocation()
   const [tools, setTools] = useState(false)
   const [devices, setDevices] = useState(false)
+  const [sleep, setSleepOpen] = useState(false)
+  const sleeping = useSleep((s) => !!s.sleep)
   const deck = !artwork && !bookletOpen && song && (style === 'cd' || style === 'vinyl')
   const collapse = () => P.setNowPlaying(false)
   const swipe = useSwipe({ down: collapse })
@@ -214,6 +219,17 @@ export function MobileControls({
               }
             />
           )}
+          <button
+            className="sheet-action"
+            aria-pressed={sleeping}
+            onClick={() => {
+              setTools(false)
+              setSleepOpen(true)
+            }}
+          >
+            <MoonStar />
+            {t('player.sleep.title')}
+          </button>
           {!isDesktop && (
             <button
               className="sheet-action"
@@ -244,6 +260,13 @@ export function MobileControls({
           )}
         </MobileSheet>
       )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {sleep && (
+          <MobileSheet panel title={t('player.sleep.title')} onClose={() => setSleepOpen(false)}>
+            <SleepPanel onClose={() => setSleepOpen(false)} />
+          </MobileSheet>
+        )}
       </AnimatePresence>
       <AnimatePresence>
         {devices && (

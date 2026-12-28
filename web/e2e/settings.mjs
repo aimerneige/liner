@@ -170,7 +170,7 @@ await reader.waitForSelector('.empty')
 await reader.goto(`${base}/settings/server`) // not theirs: falls back to the first section
 await reader.waitForURL('**/settings/account')
 await reader.waitForSelector('.settings-nav a.on')
-assert.equal(await reader.locator('.settings-nav a').count(), 3)
+assert.equal(await reader.locator('.settings-nav a').count(), 4)
 assert.equal(await status(reader, 'PUT', `/albums/${album}/meta`, { title: 'x' }), 403)
 assert.equal(await status(reader, 'GET', '/settings'), 403)
 

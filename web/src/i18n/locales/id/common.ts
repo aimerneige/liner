@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'Browser tidak mengizinkan halaman itu mulai memutar; klik halaman itu sekali dahulu',
     commandFailed: 'Perangkat tidak dapat melakukannya',
     tooManyTokens: 'Terlalu banyak token API; hapus salah satu dahulu',
+    listenBrainzToken: 'ListenBrainz tidak menerima token ini; periksa apakah sudah tersalin seluruhnya',
+    listenBrainzUnreachable: 'ListenBrainz tidak dapat dihubungi saat ini; coba lagi nanti',
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
     diskFull: 'Ruang disk penuh',
     webFontUnreachable: 'Font tidak dapat diunduh. Periksa jaringan lalu coba lagi.',

@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'Trình duyệt không cho trang đó tự phát; hãy nhấp vào trang một lần trước',
     commandFailed: 'Thiết bị không thực hiện được việc này',
     tooManyTokens: 'Quá nhiều token API; hãy xóa bớt một token trước',
+    listenBrainzToken: 'ListenBrainz không chấp nhận token này; hãy kiểm tra đã chép đủ chưa',
+    listenBrainzUnreachable: 'Hiện không kết nối được ListenBrainz; hãy thử lại sau',
     importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',
     diskFull: 'Ổ đĩa đã đầy',
     webFontUnreachable: 'Không thể tải phông chữ. Hãy kiểm tra mạng rồi thử lại.',

@@ -15,6 +15,7 @@ import { persist } from 'zustand/middleware'
 import type { Lyrics } from './types'
 import { STYLE_FONT, type TranslationFont } from './fonts'
 import type { SongLangInfo, SongLang } from './songLang'
+import type { ReplayGainMode } from '../../audio/replaygain'
 import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
@@ -122,6 +123,7 @@ export interface Settings {
   perf: 'high' | 'balanced' | 'eco'
   /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
   ktvMode: KaraokeMode
+  replayGain: ReplayGainMode
   idleVisual: IdleVisual
   cdDisplay: CDDisplayMode
   cdFont: CDFontId
@@ -155,6 +157,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsets: {},
   perf: 'high',
   ktvMode: 'track',
+  replayGain: 'off',
   idleVisual: 'auto',
   cdDisplay: 'matrix',
   cdFont: 'ark',

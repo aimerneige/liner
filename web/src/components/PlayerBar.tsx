@@ -30,6 +30,7 @@ import { DevicesPanel } from './DevicesPanel'
 import { Disc } from './Disc'
 import { Pop } from './Pop'
 import { QueuePanel } from './QueuePanel'
+import { SleepButton, SleepPanel } from './SleepPanel'
 import './playerbar.css'
 
 export function PlayerBar() {
@@ -41,10 +42,14 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
   const P = usePlayer.getState()
-  const [panel, setPanel] = useState<'queue' | 'chain' | 'devices' | null>(null)
+  const [panel, setPanel] = useState<'queue' | 'chain' | 'devices' | 'sleep' | null>(null)
   const queueOpen = panel === 'queue'
   const chain = useAudioChain(song)
-  const closePanel = useCallback(() => setPanel(null), [])
+  // each closes only itself: on its way out, it may still see the click that opens another
+  const closeQueue = useCallback(() => setPanel((p) => (p === 'queue' ? null : p)), [])
+  const closeChain = useCallback(() => setPanel((p) => (p === 'chain' ? null : p)), [])
+  const closeDevices = useCallback(() => setPanel((p) => (p === 'devices' ? null : p)), [])
+  const closeSleep = useCallback(() => setPanel((p) => (p === 'sleep' ? null : p)), [])
 
   return (
     <footer className="playerbar">
@@ -136,6 +141,7 @@ export function PlayerBar() {
         <button className={'icon-btn' + (queueOpen ? ' on' : '')} onClick={() => setPanel((p) => (p === 'queue' ? null : 'queue'))} aria-label={t('player.bar.queue')}>
           <ListMusic size={18} />
         </button>
+        <SleepButton open={panel === 'sleep'} onToggle={() => setPanel((p) => (p === 'sleep' ? null : 'sleep'))} />
         {!isDesktop && (
           <button
             className={'icon-btn' + (panel === 'devices' ? ' on' : '')}
@@ -148,9 +154,10 @@ export function PlayerBar() {
         <Volume />
       </div>
       <AnimatePresence>
-        {queueOpen && <QueuePanel key="queue" onClose={closePanel} />}
-        {panel === 'devices' && <DevicesPanel key="devices" onClose={closePanel} />}
-        {panel === 'chain' && chain && <AudioChainPanel key="chain" chain={chain} onClose={closePanel} />}
+        {queueOpen && <QueuePanel key="queue" onClose={closeQueue} />}
+        {panel === 'sleep' && <SleepPanel key="sleep" onClose={closeSleep} />}
+        {panel === 'devices' && <DevicesPanel key="devices" onClose={closeDevices} />}
+        {panel === 'chain' && chain && <AudioChainPanel key="chain" chain={chain} onClose={closeChain} />}
       </AnimatePresence>
     </footer>
   )

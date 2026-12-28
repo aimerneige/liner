@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: '已靜音',
     karaokeAlgorithm: '卡拉 OK：人聲消除演算法正在改變訊號',
     karaokeTrack: '卡拉 OK：正在播放伴奏音軌',
+    replayGain: '音量均衡 {db} dB',
     output: '輸出',
     outputPending: '開始播放後可知',
     outputMatch: '{rate} kHz，與來源一致',
@@ -48,6 +49,15 @@ export const player = {
     name: '裝置名稱',
     hint: '在其他裝置或分頁開啟 Liner，就會出現在這裏。',
     offline: '無法連接播放裝置。如果使用反向代理，請讓它轉發 WebSocket。',
+  },
+  sleep: {
+    title: '睡眠定時',
+    song: '播完這首',
+    album: '播完這張專輯',
+    minutes: '{count} 分鐘後',
+    left: '剩餘 {time}',
+    cancel: '取消定時',
+    hint: '時間快到時音量會漸弱。',
   },
   queue: {
     title: '曲目列表',

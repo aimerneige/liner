@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'Dibisukan',
     karaokeAlgorithm: 'Karaoke: penghapusan vokal sedang mengubah sinyal',
     karaokeTrack: 'Karaoke: memutar trek iringan',
+    replayGain: 'Penyamaan volume {db} dB',
     output: 'Keluaran',
     outputPending: 'Diketahui setelah pemutaran dimulai',
     outputMatch: '{rate} kHz, sama dengan sumber',
@@ -48,6 +49,15 @@ export const player = {
     name: 'Nama perangkat',
     hint: 'Buka Liner di perangkat atau tab lain dan akan muncul di sini.',
     offline: 'Tidak dapat terhubung ke perangkat. Jika memakai proksi balik, pastikan WebSocket diteruskan.',
+  },
+  sleep: {
+    title: 'Timer tidur',
+    song: 'Setelah lagu ini',
+    album: 'Setelah album ini',
+    minutes: 'Dalam {count} menit',
+    left: 'Sisa {time}',
+    cancel: 'Batalkan timer',
+    hint: 'Suara mengecil perlahan saat waktu hampir habis.',
   },
   queue: {
     title: 'Daftar trek',

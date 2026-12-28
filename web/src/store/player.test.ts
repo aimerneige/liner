@@ -15,6 +15,7 @@ const { engine } = vi.hoisted(() => {
       this.src = ''
     }
     load() {}
+    prepare = vi.fn<(url: string | null, gain?: number) => void>()
   }
   const audio = new FakeAudio()
   const set = (paused: boolean) => {
@@ -31,6 +32,12 @@ const { engine } = vi.hoisted(() => {
       seek: vi.fn((t: number) => {
         audio.currentTime = t
       }),
+      load: vi.fn((url: string | null) => {
+        audio.src = url ?? ''
+      }),
+      setSongGain: vi.fn(),
+      fadeOut: vi.fn(),
+      endFade: vi.fn(),
       setVolume: vi.fn(),
       setAccompaniment: vi.fn(),
     },
@@ -38,6 +45,8 @@ const { engine } = vi.hoisted(() => {
 })
 vi.mock('../audio/engine', () => ({ engine }))
 
+import { setSleep, useSleep } from '../lib/sleep'
+import { useStore as useLumina } from '../lumina/core/store'
 import { useUI } from './ui'
 import { usePlayer } from './player'
 
@@ -291,5 +300,98 @@ describe('playback', () => {
     answerA(new Response('{"found":true,"content":"[00:01.00]la"}'))
     await new Promise((r) => setTimeout(r))
     expect([P().lyricsStatus, P().lyrics]).toEqual(['error', undefined])
+  })
+})
+
+describe('what is loaded before a song ends', () => {
+  const ready = () => {
+    engine.audio.prepare.mockClear()
+    engine.audio.duration = 200
+    engine.audio.currentTime = 190
+    fire('timeupdate')
+    return engine.audio.prepare.mock.calls.at(-1)?.[0]
+  }
+  afterEach(() => void (engine.audio.duration = NaN))
+
+  it('is the song that comes next, if one does', () => {
+    P().playList(songs('ab'))
+    engine.audio.prepare.mockClear()
+    engine.audio.duration = 200
+    engine.audio.currentTime = 100
+    fire('timeupdate')
+    expect(engine.audio.prepare).not.toHaveBeenCalled() // too early
+    expect(ready()).toBe('/api/stream/b')
+    setSleep({ kind: 'song' })
+    expect(ready()).toBeNull()
+    setSleep({ kind: 'album' })
+    expect(ready()).toBe('/api/stream/b')
+    setSleep(null)
+    P().jump(1)
+    expect(ready()).toBeNull()
+    P().cycleRepeat()
+    expect(ready()).toBe('/api/stream/a')
+    P().cycleRepeat() // one: the same element starts again
+    expect(ready()).toBeNull()
+  })
+
+  it('is as loud as its tags say', () => {
+    P().playList([song('a'), song('b', { replayGain: { albumGain: -6, trackGain: -20 } })])
+    useLumina.getState().setSetting('replayGain', 'album')
+    ready()
+    expect(engine.audio.prepare.mock.calls.at(-1)![1]).toBeCloseTo(0.501, 3)
+    P().next()
+    expect((engine.load.mock.calls.at(-1) as unknown[])[1]).toBeCloseTo(0.501, 3)
+    useLumina.getState().setSetting('replayGain', 'off')
+    expect(engine.setSongGain).toHaveBeenLastCalledWith(1)
+  })
+})
+
+describe('the sleep timer', () => {
+  it('stops after the song', () => {
+    P().playList(songs('ab'))
+    P().cycleRepeat()
+    setSleep({ kind: 'song' })
+    fire('ended')
+    expect([now(), P().playing, useSleep.getState().sleep]).toEqual(['a', false, null])
+    fire('ended') // only once
+    expect(now()).toBe('b')
+  })
+
+  it('stops after the album, whatever repeats', () => {
+    P().playList(songs('ab'))
+    usePlayer.setState({ repeat: 'one', albums: { ids: ['al', 'x'], at: 0 } })
+    setSleep({ kind: 'album' })
+    fire('ended')
+    expect([now(), P().playing]).toEqual(['b', true])
+    fire('ended')
+    expect([now(), P().playing, useSleep.getState().sleep]).toEqual(['b', false, null])
+  })
+
+  it('fades and stops when the time is up', () => {
+    vi.useFakeTimers()
+    try {
+      engine.fadeOut.mockClear()
+      P().playList(songs('ab'))
+      setSleep({ kind: 'time', minutes: 1, at: Date.now() + 60_000 })
+      vi.advanceTimersByTime(49_000)
+      expect(engine.fadeOut).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1000)
+      expect(engine.fadeOut).toHaveBeenCalledExactlyOnceWith(10)
+      vi.advanceTimersByTime(9000)
+      expect(P().playing).toBe(true)
+      vi.advanceTimersByTime(1000)
+      expect([P().playing, useSleep.getState().sleep]).toEqual([false, null])
+      expect(engine.endFade).toHaveBeenLastCalledWith(0.5)
+
+      // changed one's mind while it fades
+      void engine.play()
+      setSleep({ kind: 'time', minutes: 1, at: Date.now() + 5000 })
+      setSleep(null)
+      expect(engine.endFade).toHaveBeenLastCalledWith(0)
+      vi.advanceTimersByTime(60_000)
+      expect(P().playing).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

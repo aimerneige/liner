@@ -38,11 +38,41 @@ type Song struct {
 	// OpenSubsonic: the recording
 	MusicBrainzID string `json:"musicBrainzId,omitempty"`
 	// OpenSubsonic: recording codes, whose first two letters name the country
-	ISRC       []string `json:"isrc,omitempty"`
-	ReplayGain *struct {
-		TrackGain float64 `json:"trackGain"`
-		AlbumGain float64 `json:"albumGain"`
-	} `json:"replayGain,omitempty"`
+	ISRC       []string    `json:"isrc,omitempty"`
+	ReplayGain *ReplayGain `json:"replayGain,omitempty"`
+}
+
+// ReplayGain is how loud a song and its album are: what to change in dB, and
+// the loudest sample, where 1 is full scale.
+type ReplayGain struct {
+	TrackGain *float64 `json:"trackGain,omitempty"`
+	TrackPeak *float64 `json:"trackPeak,omitempty"`
+	AlbumGain *float64 `json:"albumGain,omitempty"`
+	AlbumPeak *float64 `json:"albumPeak,omitempty"`
+}
+
+// Tagged leaves out what the file has no tag for, which some versions of Navidrome
+// send as a gain of exactly 0 with a peak of 0 or 1; nil without any gain.
+func (g *ReplayGain) Tagged() *ReplayGain {
+	if g == nil {
+		return nil
+	}
+	pair := func(gain, peak *float64) (*float64, *float64) {
+		if gain == nil || *gain == 0 && (peak == nil || *peak == 0 || *peak == 1) {
+			return nil, nil
+		}
+		if peak != nil && *peak <= 0 {
+			peak = nil
+		}
+		return gain, peak
+	}
+	var out ReplayGain
+	out.TrackGain, out.TrackPeak = pair(g.TrackGain, g.TrackPeak)
+	out.AlbumGain, out.AlbumPeak = pair(g.AlbumGain, g.AlbumPeak)
+	if out.TrackGain == nil && out.AlbumGain == nil {
+		return nil
+	}
+	return &out
 }
 
 type DiscTitle struct {

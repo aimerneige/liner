@@ -31,6 +31,7 @@ export const player = {
     volumeMuted: 'Stummgeschaltet',
     karaokeAlgorithm: 'Karaoke: Die Stimmentfernung verändert das Signal',
     karaokeTrack: 'Karaoke: Die Begleitspur wird abgespielt',
+    replayGain: 'Lautstärkeangleichung {db} dB',
     output: 'Ausgabe',
     outputPending: 'Bekannt, sobald die Wiedergabe beginnt',
     outputMatch: '{rate} kHz, wie die Quelle',
@@ -48,6 +49,15 @@ export const player = {
     name: 'Gerätename',
     hint: 'Öffne Liner auf einem anderen Gerät oder in einem anderen Tab, dann erscheint es hier.',
     offline: 'Keine Verbindung zu den Geräten. Ein Reverse-Proxy muss WebSockets weiterleiten.',
+  },
+  sleep: {
+    title: 'Einschlaftimer',
+    song: 'Nach diesem Titel',
+    album: 'Nach diesem Album',
+    minutes: 'In {count} Minuten',
+    left: 'Noch {time}',
+    cancel: 'Timer abbrechen',
+    hint: 'Gegen Ende wird die Musik langsam leiser.',
   },
   queue: {
     title: 'Titelliste',

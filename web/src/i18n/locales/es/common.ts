@@ -86,6 +86,8 @@ export const common = {
     autoplayBlocked: 'El navegador no permite que esa página empiece a reproducir; haz clic en ella una vez primero',
     commandFailed: 'El dispositivo no pudo hacerlo',
     tooManyTokens: 'Demasiados tokens de API; elimina uno primero',
+    listenBrainzToken: 'ListenBrainz no acepta este token; comprueba que lo has copiado entero',
+    listenBrainzUnreachable: 'No se puede conectar con ListenBrainz ahora; inténtalo más tarde',
     importGone: 'Esta importación ya no está disponible; vuelve a soltar los archivos',
     diskFull: 'El disco está lleno',
     webFontUnreachable: 'No se pudo descargar la fuente. Comprueba la red e inténtalo de nuevo.',
