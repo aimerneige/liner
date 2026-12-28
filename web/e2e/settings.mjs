@@ -189,6 +189,10 @@ assert.equal(await status(reader, 'GET', '/settings'), 403)
 const [second, third] = [await open('MIKA', READER), await open('MIKA', READER)]
 await reader.goto(`${base}/settings/account`)
 await reader.waitForSelector('.set-device')
+assert.equal(await reader.locator('.set-device').count(), 1) // the others are folded away
+await shot(reader, 'devices-folded')
+await reader.click('.set-others .ui-disclosure-head')
+await reader.waitForSelector('.set-others .set-device')
 const devices = await reader.locator('.set-device').count()
 assert.ok(devices >= 3)
 assert.equal(await reader.locator('.set-device .chip:has-text("当前浏览器")').count(), 1)

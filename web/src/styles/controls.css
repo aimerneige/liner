@@ -179,6 +179,14 @@ textarea::-webkit-resizer {
 }
 
 /* ---------- disclosure ---------- */
+.ui-disclosure-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ui-disclosure-bar > .ui-disclosure-head {
+  flex: 1;
+}
 .ui-disclosure-head {
   display: flex;
   align-items: center;
@@ -189,7 +197,7 @@ textarea::-webkit-resizer {
   flex: none;
   transition: transform 0.2s var(--ease);
 }
-.ui-disclosure.open > .ui-disclosure-head > svg {
+.ui-disclosure-head[aria-expanded='true'] > svg {
   transform: rotate(90deg);
 }
 

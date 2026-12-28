@@ -2,6 +2,7 @@ import { LogOut, Monitor, Smartphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type LoginSession } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { Disclosure } from '../../components/Disclosure'
 import { useI18n } from '../../i18n'
 import { describeUserAgent } from '../../lib/userAgent'
 import { toast, useUI } from '../../store/ui'
@@ -37,6 +38,34 @@ export function DevicesGroup() {
     void end(api.endOtherSessions, (s) => s.current)
   }
   const time = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const others = sessions?.filter((s) => !s.current) ?? []
+  const row = (s: LoginSession) => {
+    const device = describeUserAgent(s.userAgent)
+    const name = device.name || t('settings.account.unknownDevice')
+    const Icon = device.mobile ? Smartphone : Monitor
+    return (
+      <div className="set-user set-device" key={s.id}>
+        <Icon size={20} aria-hidden />
+        <div className="set-label">
+          <div title={s.userAgent || undefined}>
+            {name} {s.current && <span className="chip accent">{t('settings.account.thisDevice')}</span>}
+          </div>
+          <small>
+            {t('settings.account.signedInAt', { time: time(s.createdAt) })}
+            {!s.current && <> · {t('settings.account.lastSeenAt', { time: time(s.lastSeenAt) })}</>}
+          </small>
+        </div>
+        <button
+          className="btn sm"
+          disabled={busy}
+          aria-label={`${t('common.nav.logout')} (${name})`}
+          onClick={() => void (s.current ? logout() : end(() => api.endSession(s.id), (x) => x.id !== s.id))}
+        >
+          <LogOut size={15} /> {t('common.nav.logout')}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <Group title={t('settings.account.devices')}>
@@ -48,39 +77,21 @@ export function DevicesGroup() {
           </button>
         </Row>
       )}
-      {sessions?.map((s) => {
-        const device = describeUserAgent(s.userAgent)
-        const name = device.name || t('settings.account.unknownDevice')
-        const Icon = device.mobile ? Smartphone : Monitor
-        return (
-          <div className="set-user set-device" key={s.id}>
-            <Icon size={20} aria-hidden />
-            <div className="set-label">
-              <div title={s.userAgent || undefined}>
-                {name} {s.current && <span className="chip accent">{t('settings.account.thisDevice')}</span>}
-              </div>
-              <small>
-                {t('settings.account.signedInAt', { time: time(s.createdAt) })}
-                {!s.current && <> · {t('settings.account.lastSeenAt', { time: time(s.lastSeenAt) })}</>}
-              </small>
-            </div>
-            <button
-              className="btn sm"
-              disabled={busy}
-              aria-label={`${t('common.nav.logout')} (${name})`}
-              onClick={() => void (s.current ? logout() : end(() => api.endSession(s.id), (x) => x.id !== s.id))}
-            >
-              <LogOut size={15} /> {t('common.nav.logout')}
+      {sessions?.filter((s) => s.current).map(row)}
+      {others.length > 1 ? (
+        <Disclosure
+          className="set-others"
+          summary={`${t('settings.account.otherDevices')} (${others.length})`}
+          action={
+            <button className="btn sm" disabled={busy} onClick={() => void endOthers()}>
+              <LogOut size={15} /> {t('settings.account.signOutOthers')}
             </button>
-          </div>
-        )
-      })}
-      {sessions && sessions.length > 2 && (
-        <Row label={t('settings.account.otherDevices')}>
-          <button className="btn sm" disabled={busy} onClick={() => void endOthers()}>
-            <LogOut size={15} /> {t('settings.account.signOutOthers')}
-          </button>
-        </Row>
+          }
+        >
+          {others.map(row)}
+        </Disclosure>
+      ) : (
+        others.map(row)
       )}
     </Group>
   )

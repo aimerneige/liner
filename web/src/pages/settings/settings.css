@@ -232,6 +232,14 @@ ul.set-note {
   flex: none;
   color: var(--text-3);
 }
+.set-others,
+.set-others .set-user {
+  border-top: 1px solid var(--line);
+}
+.set-others > .ui-disclosure-bar {
+  padding: 15px 18px;
+  font-size: 14.5px;
+}
 .set-user > .select {
   flex: none;
   width: 130px;
