@@ -233,6 +233,8 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		"autoLyrics":  s.settingOn(setAutoLyrics),
 		// scanArchive: editors may keep scans on the server
 		"scanArchive": s.scanArchiveOn(),
+		// collection: the discs owned and wanted are kept track of
+		"collection": s.settingOn(setCollection),
 		// musicFolder: Liner can read the music files
 		"musicFolder": s.tags.ready(),
 		// connected: a Navidrome account is configured (not: reachable)

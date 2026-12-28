@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'O MusicBrainz não tem esta edição',
     scansFailed: 'Não foi possível obter as digitalizações do Cover Art Archive. Tente mais tarde.',
     scanArchiveOff: 'O arquivamento de digitalizações está desativado nas configurações',
+    collectionOff: 'O registro de cópias físicas está desativado nas configurações',
     scanArchiveBusy: 'Já há um arquivamento em andamento. Espere terminar ou pare primeiro.',
     scanArchiveFailed: 'O Cover Art Archive não respondeu várias vezes seguidas, então o arquivamento parou. Tente mais tarde.',
     releaseScanBusy: 'A biblioteca já está sendo buscada. Espere terminar ou pare a busca primeiro.',

@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz ไม่มีฉบับนี้',
     scansFailed: 'ดึงภาพสแกนจาก Cover Art Archive ไม่ได้ โปรดลองใหม่ภายหลัง',
     scanArchiveOff: 'การเก็บถาวรภาพสแกนปิดอยู่ในการตั้งค่า',
+    collectionOff: 'การบันทึกแผ่นที่มีอยู่จริงปิดอยู่ในการตั้งค่า',
     scanArchiveBusy: 'มีการเก็บถาวรอยู่แล้ว รอให้เสร็จหรือหยุดก่อน',
     scanArchiveFailed: 'Cover Art Archive ไม่ตอบหลายครั้งติดกัน จึงหยุดการเก็บถาวร ลองใหม่ภายหลัง',
     releaseScanBusy: 'กำลังค้นหาทั้งคลังเพลงอยู่ โปรดรอให้เสร็จหรือหยุดก่อน',

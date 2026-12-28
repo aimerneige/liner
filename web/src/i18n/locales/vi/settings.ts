@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Cho phép người biên tập tìm tên bài hát bằng ngôn ngữ khác trên VGMdb. Thời lượng bài hát của đĩa đó chỉ được gửi khi bấm tìm, không bao giờ quét cả thư viện.',
     scanArchive: 'Lưu trữ ảnh quét trên máy chủ',
     scanArchiveHint: 'Khi bật, biên tập viên có thể tải xuống cùng lúc mọi ảnh quét của một bản phát hành, còn quản trị viên có thể tải của cả thư viện. Ảnh được lưu trong “Quản lý ấn phẩm” của từng album. Ảnh quét mở riêng lẻ luôn được lưu. Tắt chỉ ẩn các nút; ảnh đã tải xuống vẫn được giữ.',
+    collection: 'Theo dõi bản đĩa vật lý và đĩa muốn mua',
+    collectionHint: 'Khi tắt, bản đĩa vật lý và đĩa muốn mua sẽ không còn hiện trong giao diện của mọi người. Nội dung đã nhập vẫn được giữ và hiện lại khi bật lên.',
     archiveLibrary: 'Lưu trữ toàn bộ thư viện',
     archiveLibraryHint: 'Lần lượt tải ảnh quét của mọi phiên bản phát hành đã liên kết. Để không gây áp lực cho Cover Art Archive, mỗi yêu cầu cách nhau khoảng 20 giây nên có thể mất nhiều giờ; bắt đầu lại sẽ bỏ qua phần đã lưu.',
     archiveKept: 'Đã lưu trữ {releases} phiên bản, {scans} ảnh gốc, tổng {size}.',

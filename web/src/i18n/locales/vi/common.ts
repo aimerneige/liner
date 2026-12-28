@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz không có bản phát hành này',
     scansFailed: 'Không lấy được ảnh quét từ Cover Art Archive. Hãy thử lại sau.',
     scanArchiveOff: 'Lưu trữ ảnh quét đang tắt trong cài đặt',
+    collectionOff: 'Tính năng theo dõi bản đĩa vật lý đang tắt trong cài đặt',
     scanArchiveBusy: 'Đang có tác vụ lưu trữ. Hãy chờ xong hoặc dừng lại trước.',
     scanArchiveFailed: 'Cover Art Archive nhiều lần liên tiếp không phản hồi nên việc lưu trữ đã dừng. Hãy thử lại sau.',
     releaseScanBusy: 'Đang tìm toàn bộ thư viện. Hãy chờ hoàn tất hoặc dừng lại trước.',

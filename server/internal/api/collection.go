@@ -25,7 +25,8 @@ import (
 // The records themselves: which albums are owned as a disc and how they came
 // home, and the list of those still wanted. Everybody sees which albums are
 // owned and what is wanted; what a disc cost and where it is kept is told to
-// editors only.
+// editors only. An administrator may turn all of it off, which hides what is
+// there and deletes nothing.
 
 // byPurchase lists the albums by the day their disc was bought.
 const byPurchase = "byPurchase"
@@ -37,6 +38,12 @@ var (
 
 var errPurchaseDate, errPrice = errors.New("the date must be YYYY, YYYY-MM or YYYY-MM-DD"),
 	errors.New("the price must be a number, with a currency of three letters")
+
+func (s *Server) requireCollection(c *gin.Context) {
+	if !s.settingOn(setCollection) {
+		c.AbortWithStatusJSON(http.StatusNotImplemented, gin.H{"error": "the physical collection is turned off in the settings", "code": "collectionOff"})
+	}
+}
 
 // tidyCopy checks what was typed about a disc.
 func tidyCopy(in store.OwnedCopy) (store.OwnedCopy, error) {

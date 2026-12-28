@@ -30,8 +30,13 @@ export default function LibraryPage() {
   const mobile = useMobile()
   const [sorting, setSorting] = useState(false)
   const [list, setList] = useState(() => localStorage.getItem('liner.mobileList') === 'true')
-  const [{ type, order }, setSort] = useState(() => ({ type: savedSort(), order: savedOrder(savedSort()) }))
-  const [owned, setOwned] = useState(savedOwned)
+  /** without it, what was chosen before waits for it to be turned on again */
+  const collection = useUI((s) => !!s.me?.collection)
+  const sorts = ALBUM_SORTS.filter((s) => collection || s !== 'byPurchase')
+  const [sort, setSort] = useState(() => ({ type: savedSort(), order: savedOrder(savedSort()) }))
+  const { type, order } = sorts.includes(sort.type) ? sort : { type: sorts[0], order: savedOrder(sorts[0]) }
+  const [onlyOwned, setOwned] = useState(savedOwned)
+  const owned = collection && onlyOwned
   const key = `${type} ${order} ${owned}`
   const [albums, setAlbums] = useState<Album[]>(() => (memo.key === key ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.key === key ? memo.hasMore : true)
@@ -131,15 +136,15 @@ export default function LibraryPage() {
   }, [])
 
   useEffect(() => {
-    saveSort(type, order)
-    saveOwned(owned)
+    saveSort(sort.type, sort.order)
+    saveOwned(onlyOwned)
     if (memo.key !== key) {
       memo.albums = []
       memo.scroll = 0
       setStale(true)
       void load(true)
     }
-  }, [type, order, owned, key, load])
+  }, [sort, onlyOwned, key, load])
 
   // a new library fills up while the music is read
   const nothing = !busy && !albums.length
@@ -218,7 +223,7 @@ export default function LibraryPage() {
                   onChange={setOrder}
                 />
               )}
-              {ALBUM_SORTS.map((s) => (
+              {sorts.map((s) => (
                 <button
                   key={s}
                   className="sheet-action"
@@ -231,13 +236,17 @@ export default function LibraryPage() {
                   {t(`library.sort.${s}`)} {type === s && <Check size={19} />}
                 </button>
               ))}
-              <button className="sheet-action" aria-pressed={owned} onClick={() => setOwned(!owned)}>
-                {t('library.collection.ownedOnly')} {owned && <Check size={19} />}
-              </button>
-              <Link className="sheet-action" to="/wishes">
-                <Bookmark />
-                {t('library.wishes.title')}
-              </Link>
+              {collection && (
+                <>
+                  <button className="sheet-action" aria-pressed={owned} onClick={() => setOwned(!owned)}>
+                    {t('library.collection.ownedOnly')} {owned && <Check size={19} />}
+                  </button>
+                  <Link className="sheet-action" to="/wishes">
+                    <Bookmark />
+                    {t('library.wishes.title')}
+                  </Link>
+                </>
+              )}
             </MobileSheet>
           )}
           </AnimatePresence>
@@ -249,25 +258,29 @@ export default function LibraryPage() {
           <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
           {canImport && importButton}
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}
-          <Link className="icon-btn" to="/wishes" title={t('library.wishes.title')} aria-label={t('library.wishes.title')}>
-            <Bookmark size={18} />
-          </Link>
-          <button
-            className={'icon-btn' + (owned ? ' on' : '')}
-            aria-pressed={owned}
-            title={t('library.collection.ownedOnly')}
-            aria-label={t('library.collection.ownedOnly')}
-            onClick={() => setOwned(!owned)}
-          >
-            <Disc3 size={18} />
-          </button>
+          {collection && (
+            <>
+              <Link className="icon-btn" to="/wishes" title={t('library.wishes.title')} aria-label={t('library.wishes.title')}>
+                <Bookmark size={18} />
+              </Link>
+              <button
+                className={'icon-btn' + (owned ? ' on' : '')}
+                aria-pressed={owned}
+                title={t('library.collection.ownedOnly')}
+                aria-label={t('library.collection.ownedOnly')}
+                onClick={() => setOwned(!owned)}
+              >
+                <Disc3 size={18} />
+              </button>
+            </>
+          )}
           <div className="sort-pick">
             <Select
               style={{ width: 150 }}
               value={type}
               onChange={setType}
               aria-label={t('common.actions.sort')}
-              options={ALBUM_SORTS.map((s) => ({ value: s, label: t(`library.sort.${s}`) }))}
+              options={sorts.map((s) => ({ value: s, label: t(`library.sort.${s}`) }))}
             />
             <button
               className="icon-btn sort-order"

@@ -5,7 +5,7 @@ import { isDesktop } from '../../lib/desktop'
 import { toast, useUI } from '../../store/ui'
 import { Row, Switch } from './parts'
 
-export type ServerSwitch = 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive'
+export type ServerSwitch = 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive' | 'collection'
 
 /** The settings kept on the server, for the sections that each show a part of them. */
 export function useServerSettings() {

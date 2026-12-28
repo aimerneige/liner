@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Erlaubt Bearbeitern, bei VGMdb nach Titeln in anderen Sprachen zu suchen. Nur beim Suchen werden die Titellängen dieser Disc gesendet; die Bibliothek wird nie durchsucht.',
     scanArchive: 'Scans auf dem Server archivieren',
     scanArchiveHint: 'Wenn aktiv, können Bearbeiter alle Scans einer Veröffentlichung auf einmal herunterladen, Administratoren die der ganzen Bibliothek. Sie werden unter „Drucksachen verwalten“ des jeweiligen Albums gespeichert. Einzeln geöffnete Scans werden immer gespeichert. Ausschalten blendet nur die Schaltflächen aus; heruntergeladene Bilder bleiben.',
+    collection: 'Physische Exemplare und gesuchte Platten verwalten',
+    collectionHint: 'Ausgeschaltet verschwinden physische Exemplare und gesuchte Platten bei allen aus der Oberfläche. Die Einträge bleiben erhalten und sind nach dem Einschalten wieder da.',
     archiveLibrary: 'Ganze Bibliothek archivieren',
     archiveLibraryHint: 'Lädt nacheinander die Scans aller verknüpften Veröffentlichungen. Um das Cover Art Archive zu schonen, liegen etwa 20 Sekunden zwischen den Anfragen, das kann Stunden dauern; ein erneuter Start überspringt bereits Gespeichertes.',
     archiveKept: '{releases} Veröffentlichungen, {scans} Originale, {size} archiviert.',

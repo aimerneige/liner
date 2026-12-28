@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz にこのリリースはありません',
     scansFailed: 'Cover Art Archive からスキャンを取得できませんでした。後でもう一度お試しください。',
     scanArchiveOff: '設定でスキャン画像のアーカイブがオフになっています',
+    collectionOff: '設定でディスクの所蔵の記録がオフになっています',
     scanArchiveBusy: 'すでにアーカイブ中です。完了するか停止してください。',
     scanArchiveFailed: 'Cover Art Archive が続けて応答しなかったため、アーカイブを中止しました。しばらくしてからお試しください。',
     releaseScanBusy: 'ライブラリ全体を検索中です。完了を待つか、先に停止してください。',

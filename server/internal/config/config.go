@@ -63,7 +63,9 @@ type Config struct {
 	// EnableReleaseLookup allows MusicBrainz and the Cover Art Archive.
 	EnableReleaseLookup bool
 	// EnableScanArchive offers to keep Cover Art Archive scans on the server.
-	EnableScanArchive             bool
+	EnableScanArchive bool
+	// EnableCollection keeps track of the discs owned and wanted.
+	EnableCollection              bool
 	FanartProject, FanartPersonal string
 	// EnableVGMdb allows asking VGMdb for song titles (sends track lengths there).
 	EnableVGMdb bool
@@ -108,6 +110,7 @@ func Load() Config {
 		FanartPersonal:       env("LINER_FANART_CLIENT_KEY", ""),
 		EnableReleaseLookup:  envBool("LINER_MUSICBRAINZ", true),
 		EnableScanArchive:    envBool("LINER_SCAN_ARCHIVE", false),
+		EnableCollection:     envBool("LINER_COLLECTION", true),
 		EnableVGMdb:          envBool("LINER_VGMDB", false),
 		TrustedProxies:       trustedProxies(env("LINER_TRUST_PROXY", "")),
 		LLMEndpoint:          env("LINER_LLM_URL", ""),

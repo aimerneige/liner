@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz n’a pas cette édition',
     scansFailed: 'Impossible de récupérer les scans du Cover Art Archive. Réessayez plus tard.',
     scanArchiveOff: 'L’archivage des scans est désactivé dans les réglages',
+    collectionOff: 'Le suivi des exemplaires physiques est désactivé dans les réglages',
     scanArchiveBusy: 'Un archivage est déjà en cours. Attendez la fin ou arrêtez-le d’abord.',
     scanArchiveFailed: 'Le Cover Art Archive n’a pas répondu plusieurs fois de suite, l’archivage s’est arrêté. Réessayez plus tard.',
     releaseScanBusy: 'La recherche dans la bibliothèque est déjà en cours. Attendez la fin ou arrêtez-la d’abord.',

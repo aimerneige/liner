@@ -1,4 +1,4 @@
-import { AppWindow, AudioLines, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, ListChecks, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
+import { AppWindow, AudioLines, Bookmark, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, ListChecks, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
@@ -7,6 +7,7 @@ import { AboutSection } from './AboutSection'
 import { AccountSection } from './AccountSection'
 import { AISection } from './AISection'
 import { ClientSection } from './ClientSection'
+import { CollectionSection } from './CollectionSection'
 import { ExportSection } from './ExportSection'
 import { FilesSection } from './FilesSection'
 import { InterfaceSection } from './InterfaceSection'
@@ -23,7 +24,7 @@ import { UsersSection } from './UsersSection'
 export interface SettingsSection {
   /** last part of the URL: /settings/<id> */
   id: string
-  labelKey: Extract<TranslationKey, `settings.${string}.title` | 'settings.llm.group' | 'desktop.about.title' | 'desktop.client.title'>
+  labelKey: Extract<TranslationKey, `settings.${string}.title` | 'settings.llm.group' | 'desktop.about.title' | 'desktop.client.title' | 'library.collection.title'>
   icon: typeof Server
   component: ComponentType
   /** shown to administrators only (the server checks again) */
@@ -60,6 +61,7 @@ const GROUPS: readonly SettingsGroup[] = [
       { id: 'online', labelKey: 'settings.online.title', icon: Globe, component: OnlineSection, admin: true },
       { id: 'lyrics', labelKey: 'settings.lyrics.title', icon: MicVocal, component: LyricsSection, admin: true },
       { id: 'ai', labelKey: 'settings.llm.group', icon: Sparkles, component: AISection, admin: true },
+      { id: 'collection', labelKey: 'library.collection.title', icon: Bookmark, component: CollectionSection, admin: true },
       { id: 'users', labelKey: 'settings.users.title', icon: Users, component: UsersSection, admin: true, web: true },
     ],
   },

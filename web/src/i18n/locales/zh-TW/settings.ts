@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: '允許編輯者從 VGMdb 尋找其他語言的歌名。只在按下尋找時傳送該碟片的曲目長度，不會掃描整個曲庫。',
     scanArchive: '在伺服器上封存掃描圖',
     scanArchiveHint: '開啟後，編輯者可以一次下載一個發行版本的全部掃描圖，管理員還可以下載整個曲庫的，都儲存到各專輯的「紙品管理」。單獨點開的掃描圖一律會儲存。關閉只會隱藏入口，已下載的圖片會保留。',
+    collection: '記錄實體收藏和想要的唱片',
+    collectionHint: '關閉後，所有人的介面上都不再出現實體收藏和想要的唱片。已經填寫的內容會保留，重新開啟後恢復。',
     archiveLibrary: '封存整個音樂庫',
     archiveLibraryHint: '依序下載所有已關聯發行版本的掃描圖。為了不給 Cover Art Archive 造成負擔，每個請求間隔約 20 秒，可能需要數小時；中斷後再按一次會略過已儲存的部分。',
     archiveKept: '已封存 {releases} 個發行版本、{scans} 張原圖，共 {size}。',

@@ -89,7 +89,7 @@ const pages = [
   ['settings-account', '/settings/account', '.set-profile'],
   ['settings-interface', '/settings/interface', '.set-row'],
   ['settings-playback', '/settings/playback', '.set-row'],
-  ...['server', 'online', 'lyrics', 'ai'].map((s) => ['settings-' + s, '/settings/' + s, '.set-row']),
+  ...['server', 'online', 'lyrics', 'ai', 'collection'].map((s) => ['settings-' + s, '/settings/' + s, '.set-row']),
   ['settings-users', '/settings/users', '.set-user'],
 ]
 for (const [name, path, ready] of pages)

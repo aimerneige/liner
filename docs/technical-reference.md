@@ -370,6 +370,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
 | `LINER_FANART_API_KEY` / `LINER_FANART_CLIENT_KEY` | 空 | 前者为项目密钥，后者为个人密钥。自部署只需[申请并配置个人密钥](fanart.md)，同时开启 MusicBrainz。手动查找时把艺术家名发给 MusicBrainz，把艺术家或发行组 ID 发给 Fanart.tv ※ |
 | `LINER_SCAN_ARCHIVE` | `false` | 允许批量下载 Cover Art Archive 的扫描图：一个发行版本的全部，或整个曲库（需同时开启 MusicBrainz）。逐张下载不受影响。关闭只隐藏入口，已下载的图片保留 ※ |
+| `LINER_COLLECTION` | `true` | 记录实体收藏和想要的唱片。关闭后界面不再显示，相关接口返回 501；已填写的内容保留，导出专辑时仍会写入 `liner.json` ※ |
 | `LINER_VGMDB` | `false` | 允许编辑者从 VGMdb 查找其他语言的歌名（会把那张碟片的曲目时长发给 VGMdb），无需密钥 ※ |
 
 ## 手机操作

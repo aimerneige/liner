@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Permite a los editores buscar en VGMdb los títulos en otros idiomas. Solo una búsqueda envía las duraciones de ese disco; la biblioteca nunca se analiza.',
     scanArchive: 'Archivar escaneos en el servidor',
     scanArchiveHint: 'Si está activado, los editores pueden descargar de una vez todos los escaneos de una edición, y los administradores los de toda la biblioteca. Se guardan en «Gestionar impresos» de cada álbum. Los escaneos abiertos uno a uno se guardan siempre. Desactivarlo solo oculta los botones; las imágenes descargadas se conservan.',
+    collection: 'Llevar un registro de ejemplares físicos y discos que busco',
+    collectionHint: 'Al desactivarlo, los ejemplares físicos y los discos que buscas desaparecen de la interfaz para todos. Lo introducido se conserva y vuelve a aparecer al activarlo de nuevo.',
     archiveLibrary: 'Archivar toda la biblioteca',
     archiveLibraryHint: 'Descarga uno a uno los escaneos de todas las ediciones vinculadas. Para no sobrecargar el Cover Art Archive, hay unos 20 segundos entre solicitudes, así que puede tardar horas; al volver a empezar se omite lo ya guardado.',
     archiveKept: '{releases} ediciones, {scans} originales, {size} archivados.',

@@ -16,6 +16,8 @@ export interface Me {
   autoLyrics?: boolean
   /** editors may keep Cover Art Archive scans on the server */
   scanArchive?: boolean
+  /** the discs owned and wanted are kept track of */
+  collection?: boolean
   /** Liner can read the music files */
   musicFolder?: boolean
   /** a Navidrome account is configured; without one there is no library */
@@ -144,6 +146,7 @@ export interface ServerSettings {
   musicbrainz: ServerSwitch
   vgmdb: ServerSwitch
   scanArchive: ServerSwitch
+  collection: ServerSwitch
   llm: LLMSettings
 }
 
@@ -1293,7 +1296,7 @@ export const api = {
   setDefaultLLM: (id: string) => request<ServerSettings>('PUT', '/settings/llm/default', { id }),
   removeLLM: (id: string) => request<ServerSettings>('DELETE', '/settings/llm/' + encodeURIComponent(id)),
   testLLM: (id: string) => request<{ ok: boolean; reply: string }>('POST', `/settings/llm/${encodeURIComponent(id)}/test`),
-  saveSwitch: (key: 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive', value: boolean | null) =>
+  saveSwitch: (key: 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive' | 'collection', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
   saveLyricsFirst: (source: LyricsSource | '') => request<ServerSettings>('PUT', '/settings/lyrics-first', { source }),
   connectNavidrome: (c: { url: string; username: string; password: string }) =>

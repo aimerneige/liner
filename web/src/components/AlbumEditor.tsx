@@ -108,7 +108,7 @@ export interface EditorSection {
     | 'library.collection.title'
 }
 
-export const EDITOR_SECTIONS: EditorSection[] = [
+const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-release', titleKey: 'packaging.editor.sections.release' },
   { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
   { id: 'ed-copy', titleKey: 'library.collection.title' },
@@ -125,6 +125,12 @@ export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-files', titleKey: 'library.album.musicFiles' },
 ]
 
+/** The sections in use: the disc's only while discs are kept track of. */
+export function useEditorSections() {
+  const collection = useUI((s) => !!s.me?.collection)
+  return EDITOR_SECTIONS.filter((s) => collection || s.id !== 'ed-copy')
+}
+
 interface Props {
   album: AlbumDetail
   onChanged: (a: AlbumDetail) => void
@@ -138,6 +144,7 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
   onRequested?: () => void
 }) {
   const t = useT()
+  const sections = useEditorSections()
   const applyAlbum = (fresh: AlbumDetail) => {
     usePlayer.getState().syncSongDetails(fresh.discs.flatMap((d) => d.tracks))
     onChanged(fresh)
@@ -225,7 +232,7 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
   }
   return (
     <div className="editor">
-      {EDITOR_SECTIONS.map((s) => (
+      {sections.map((s) => (
         <section key={s.id} id={s.id} className="ed-card">
           <h2 className="ed-card-title">{t(s.titleKey)}</h2>
           {parts[s.id]}

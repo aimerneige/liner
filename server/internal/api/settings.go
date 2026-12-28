@@ -33,6 +33,7 @@ const (
 	setReleases     = "musicbrainz"
 	setVGMdb        = "vgmdb"
 	setScanArchive  = "scanArchive"
+	setCollection   = "collection"
 
 	// The lyric source whose matches go first; not saved when only the score counts.
 	setLyricsFirst = "lyricsFirst"
@@ -80,6 +81,10 @@ var switches = []switchDef{
 	{
 		key: setScanArchive,
 		def: func(c config.Config) bool { return c.EnableScanArchive },
+	},
+	{
+		key: setCollection,
+		def: func(c config.Config) bool { return c.EnableCollection },
 	},
 }
 

@@ -197,6 +197,7 @@ func songView(s subsonic.Song) SongView {
 
 // albumExtras is the Liner-side data needed to decorate a list of albums.
 type albumExtras struct {
+	collection  bool // the discs owned are told of
 	meta        map[string]store.AlbumMeta
 	covers      map[string]uint
 	fronts      map[string]uint
@@ -213,6 +214,7 @@ func (s *Server) loadExtras(ids []string) albumExtras {
 		meta: map[string]store.AlbumMeta{}, covers: map[string]uint{}, fronts: map[string]uint{},
 		spines: map[string]uint{}, rightSpines: map[string]uint{},
 		obis: map[string]uint{}, slips: map[string]uint{}, discs: map[string]uint{},
+		collection: s.settingOn(setCollection),
 	}
 	if len(ids) == 0 {
 		return x
@@ -269,7 +271,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 			v.Genre = m.Genre
 		}
 		v.Color, v.Ink = m.Color, m.Ink
-		v.Language, v.Digital, v.Owned = m.Language, m.Digital, m.Copy != nil
+		v.Language, v.Digital, v.Owned = m.Language, m.Digital, x.collection && m.Copy != nil
 		if m.Packaging != "" {
 			v.Packaging = json.RawMessage(m.Packaging)
 		}
@@ -316,7 +318,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 // albumList is the page of albums the query asks for, or answers the request
 // itself and returns false.
 func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) {
-	q := albumQuery{typ: c.Query("type"), order: c.Query("order"), owned: c.Query("owned") == "true", size: 60, extra: url.Values{}}
+	q := albumQuery{typ: c.Query("type"), order: c.Query("order"), owned: c.Query("owned") == "true" && s.settingOn(setCollection), size: 60, extra: url.Values{}}
 	if v, has := c.GetQuery("size"); has {
 		q.size, _ = strconv.Atoi(v)
 	}
@@ -411,7 +413,7 @@ func (s *Server) getAlbum(c *gin.Context) {
 func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	d := s.albumDetail(c.Param("id"), a)
 	d.CanEdit = s.canEdit(session(c))
-	if d.CanEdit {
+	if d.CanEdit && s.settingOn(setCollection) {
 		var m store.AlbumMeta
 		if err := s.db.Select("owned_copy").Where("album_id = ?", c.Param("id")).Limit(1).Find(&m).Error; err != nil {
 			fail(c, err)

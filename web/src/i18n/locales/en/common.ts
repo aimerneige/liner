@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz does not have this release',
     scansFailed: 'The scans could not be fetched from the Cover Art Archive. Try again later.',
     scanArchiveOff: 'Archiving scans is turned off in the settings',
+    collectionOff: 'The physical collection is turned off in the settings',
     scanArchiveBusy: 'Scans are being archived already. Wait for it to finish or stop it first.',
     scanArchiveFailed: 'The Cover Art Archive failed to answer several times in a row, so archiving stopped. Try again later.',
     releaseScanBusy: 'The library is being looked up already. Wait for it to finish or stop it first.',

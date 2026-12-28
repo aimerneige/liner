@@ -102,6 +102,7 @@ export const common = {
     noRelease: 'MusicBrainz 上没有这个发行版本',
     scansFailed: '无法从 Cover Art Archive 获取扫描图，请稍后再试。',
     scanArchiveOff: '设置中没有开启扫描图存档',
+    collectionOff: '设置中没有开启实体收藏',
     scanArchiveBusy: '已有存档任务在进行，请等它完成或先停止。',
     scanArchiveFailed: 'Cover Art Archive 连续多次没有正常回应，存档已暂停，请稍后再试。',
     releaseScanBusy: '正在查找整个曲库，请等它完成或先停止。',

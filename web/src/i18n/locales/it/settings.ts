@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Consente ai redattori di cercare su VGMdb i titoli in altre lingue. Solo una ricerca invia le durate dei brani di quel disco; la libreria non viene mai analizzata.',
     scanArchive: 'Archivia le scansioni sul server',
     scanArchiveHint: 'Se attivo, gli editor possono scaricare in una volta tutte le scansioni di un’edizione, e gli amministratori quelle dell’intera libreria. Vengono salvate in «Gestisci stampati» di ogni album. Le scansioni aperte una a una vengono sempre salvate. Disattivarlo nasconde solo i pulsanti; le immagini scaricate restano.',
+    collection: 'Tieni traccia delle copie fisiche e dei dischi cercati',
+    collectionHint: 'Se disattivato, le copie fisiche e i dischi cercati scompaiono dall’interfaccia per tutti. I dati inseriti vengono conservati e ricompaiono alla riattivazione.',
     archiveLibrary: 'Archivia l’intera libreria',
     archiveLibraryHint: 'Scarica una alla volta le scansioni di tutte le edizioni collegate. Per non gravare sul Cover Art Archive, tra le richieste passano circa 20 secondi e può richiedere ore; ripartendo si salta ciò che è già salvato.',
     archiveKept: '{releases} edizioni, {scans} originali, {size} archiviati.',

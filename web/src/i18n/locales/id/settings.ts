@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Izinkan editor mencari judul lagu dalam bahasa lain di VGMdb. Durasi lagu pada disk itu hanya dikirim saat pencarian ditekan; pustaka tidak pernah dipindai seluruhnya.',
     scanArchive: 'Arsipkan pindaian di server',
     scanArchiveHint: 'Jika aktif, editor dapat mengunduh semua pindaian suatu rilis sekaligus, dan administrator untuk seluruh pustaka. Semuanya disimpan di “Kelola cetakan” tiap album. Pindaian yang dibuka satu per satu selalu disimpan. Mematikannya hanya menyembunyikan tombol; gambar yang sudah diunduh tetap ada.',
+    collection: 'Catat salinan fisik dan rekaman yang dicari',
+    collectionHint: 'Jika dimatikan, salinan fisik dan rekaman yang dicari tidak lagi muncul di antarmuka semua pengguna. Data yang sudah diisi tetap disimpan dan muncul kembali saat dinyalakan lagi.',
     archiveLibrary: 'Arsipkan seluruh pustaka',
     archiveLibraryHint: 'Mengunduh pindaian semua rilis yang ditautkan satu per satu. Agar tidak membebani Cover Art Archive, jeda antarpermintaan sekitar 20 detik sehingga bisa memakan waktu berjam-jam; memulai lagi melewati yang sudah tersimpan.',
     archiveKept: '{releases} rilis, {scans} gambar asli, {size} diarsipkan.',

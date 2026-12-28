@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Allow editors to find song titles in other languages at VGMdb. Only a search sends that disc’s track lengths; the library is never scanned.',
     scanArchive: 'Archive scans on the server',
     scanArchiveHint: 'When on, editors can download all scans of a release at once, and administrators those of the whole library. They are saved under each album’s “Manage prints”. Scans opened one by one are always saved. Turning this off only hides the buttons; downloaded pictures stay.',
+    collection: 'Keep track of physical copies and wanted records',
+    collectionHint: 'When off, physical copies and wanted records disappear from the interface for everyone. What was entered is kept and comes back when this is turned on again.',
     archiveLibrary: 'Archive the whole library',
     archiveLibraryHint: 'Downloads the scans of every linked release, one by one. To spare the Cover Art Archive, requests are about 20 seconds apart, so this can take hours; starting again skips what is already saved.',
     archiveKept: '{releases} releases, {scans} originals, {size} archived.',

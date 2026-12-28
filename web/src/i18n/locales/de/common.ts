@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz kennt diese Veröffentlichung nicht',
     scansFailed: 'Die Scans konnten nicht vom Cover Art Archive geladen werden. Versuche es später erneut.',
     scanArchiveOff: 'Das Archivieren von Scans ist in den Einstellungen ausgeschaltet',
+    collectionOff: 'Die Verwaltung physischer Exemplare ist in den Einstellungen ausgeschaltet',
     scanArchiveBusy: 'Es wird bereits archiviert. Warte, bis es fertig ist, oder stoppe es zuerst.',
     scanArchiveFailed: 'Das Cover Art Archive hat mehrmals hintereinander nicht geantwortet, daher wurde das Archivieren gestoppt. Versuche es später erneut.',
     releaseScanBusy: 'Die Bibliothek wird bereits durchsucht. Warte, bis die Suche fertig ist, oder stoppe sie zuerst.',

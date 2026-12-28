@@ -3,7 +3,7 @@ import { Archive, ArrowLeft, Box, ExternalLink, FlipHorizontal2, Images, Maximiz
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, printedCover, sized, withExtraDiscs, type AlbumDetail } from '../api/client'
-import { AlbumEditor, EDITOR_SECTIONS } from '../components/AlbumEditor'
+import { AlbumEditor, useEditorSections } from '../components/AlbumEditor'
 import { CaseInspector } from '../components/CaseInspector'
 import { DEFAULT_ORBIT, JewelCase, rollOrbit, type CaseView, type OrbitState } from '../components/JewelCase'
 import { useCaseArt } from '../components/useCaseArt'
@@ -41,7 +41,8 @@ export default function AlbumEditPage() {
   const [orbit, setOrbit] = useState<OrbitState>(DEFAULT_ORBIT)
   const [inspector, setInspector] = useState(false)
   const [pickedDisc, setDiscNo] = useState(1)
-  const [section, setSection] = useState(EDITOR_SECTIONS[0].id)
+  const sections = useEditorSections()
+  const [section, setSection] = useState(sections[0].id)
 
   useEffect(() => {
     let alive = true
@@ -67,10 +68,7 @@ export default function AlbumEditPage() {
       },
       { root, rootMargin: '-15% 0px -60% 0px' },
     )
-    EDITOR_SECTIONS.forEach((s) => {
-      const el = document.getElementById(s.id)
-      if (el) io.observe(el)
-    })
+    document.querySelectorAll('.editor > .ed-card').forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [album])
 
@@ -251,7 +249,7 @@ export default function AlbumEditPage() {
             )}
           </div>
           <nav className="edit-nav">
-            {EDITOR_SECTIONS.map((s) => (
+            {sections.map((s) => (
               <a
                 key={s.id}
                 href={'#' + s.id}

@@ -14,7 +14,7 @@ import (
 )
 
 func TestOwnedCopies(t *testing.T) {
-	s, h, admin := newLiner(t, openTestDB(t), config.Config{})
+	s, h, admin := newLiner(t, openTestDB(t), config.Config{EnableCollection: true})
 	s.navidrome.Store(&subsonic.Creds{Base: datesNavidrome(t).URL, User: "nd"})
 	list := func(query string) string {
 		t.Helper()
@@ -76,7 +76,7 @@ func TestOwnedCopies(t *testing.T) {
 }
 
 func TestWishes(t *testing.T) {
-	s, h, admin := newLiner(t, openTestDB(t), config.Config{})
+	s, h, admin := newLiner(t, openTestDB(t), config.Config{EnableCollection: true})
 	s.navidrome.Store(&subsonic.Creds{Base: datesNavidrome(t).URL, User: "nd"})
 	const release = "11111111-2222-3333-4444-555555555555"
 	w := admin.do("POST", "/api/wishes", gin.H{"title": "Wanted", "artist": "Someone", "note": "first press"})
@@ -113,12 +113,49 @@ func TestWishes(t *testing.T) {
 
 func TestCopyIsExported(t *testing.T) {
 	s, root, _, _ := wbLiner(t)
+	s.cfg.EnableCollection = true
 	root.want(200, "PUT", "/api/albums/a1/copy", gin.H{"shop": "Tower", "price": "10", "currency": "EUR"})
+	s.cfg.EnableCollection = false // hidden, but not left out
 	p, err := s.albumPackage(context.Background(), "a1", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c := s.linerDocument(p).Album.Copy; c == nil || c.Shop != "Tower" || c.Currency != "EUR" {
 		t.Errorf("%+v", c)
+	}
+}
+
+// Turned off, nothing is told of the discs and nothing is lost.
+func TestCollectionOff(t *testing.T) {
+	s, _, admin := newLiner(t, openTestDB(t), config.Config{EnableCollection: true})
+	s.navidrome.Store(&subsonic.Creds{Base: datesNavidrome(t).URL, User: "nd"})
+	admin.want(200, "PUT", "/api/albums/day/copy", gin.H{"shop": "Disk Union"})
+	admin.want(201, "POST", "/api/wishes", gin.H{"title": "Wanted"})
+	owned := func(path string) bool {
+		return strings.Contains(admin.do("GET", path, nil).Body.String(), `"owned":true`)
+	}
+
+	admin.want(200, "PUT", "/api/settings/switch/collection", gin.H{"value": false})
+	if body := admin.do("GET", "/api/auth/me", nil).Body.String(); !strings.Contains(body, `"collection":false`) {
+		t.Error(body)
+	}
+	if body := admin.do("GET", "/api/albums/day", nil).Body.String(); strings.Contains(body, "Disk Union") || strings.Contains(body, `"owned"`) {
+		t.Error(body)
+	}
+	if owned("/api/albums") {
+		t.Error("the list tells of the disc")
+	}
+	for _, r := range [][2]string{{"GET", "/api/wishes"}, {"POST", "/api/wishes"}, {"PUT", "/api/albums/day/copy"}, {"DELETE", "/api/albums/day/copy"}} {
+		if w := admin.do(r[0], r[1], gin.H{}); w.Code != 501 || !strings.Contains(w.Body.String(), "collectionOff") {
+			t.Errorf("%v: %d %s", r, w.Code, w.Body)
+		}
+	}
+
+	admin.want(200, "PUT", "/api/settings/switch/collection", gin.H{"value": nil})
+	if body := admin.do("GET", "/api/albums/day", nil).Body.String(); !strings.Contains(body, "Disk Union") || !owned("/api/albums") {
+		t.Error(body)
+	}
+	if body := admin.do("GET", "/api/wishes", nil).Body.String(); !strings.Contains(body, "Wanted") {
+		t.Error(body)
 	}
 }

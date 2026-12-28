@@ -30,7 +30,7 @@ func clean(t *testing.T, dotEnv string) {
 func TestDefaultsKeepOptionalFeaturesOff(t *testing.T) {
 	clean(t, "")
 	c := Load()
-	if c.MusicDir != "" || c.EnableVGMdb || c.EnableScanArchive || c.CookieSecure || c.TrustedProxies != nil {
+	if c.MusicDir != "" || c.EnableVGMdb || c.EnableScanArchive || !c.EnableCollection || c.CookieSecure || c.TrustedProxies != nil {
 		t.Errorf("%+v", c)
 	}
 	if c.DBDriver != "sqlite" || c.DataDir != "data" || c.FontDir != filepath.Join("data", "fonts") || c.SessionTTL != 30*24*time.Hour {

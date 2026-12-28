@@ -49,6 +49,7 @@ export default function AlbumPage() {
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
   const offline = useUI((s) => s.offline)
+  const collection = useUI((s) => !!s.me?.collection)
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
   const isPlaying = usePlayer((s) => s.playing)
   const currentDisc = usePlayer((s) => (s.queue[s.index]?.albumId === id ? s.queue[s.index].discNumber : 0))
@@ -246,7 +247,7 @@ export default function AlbumPage() {
                 {base?.genre && <span>{base.genre}</span>}
                 {!!(base?.year || base?.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
                 {base?.digital && <DigitalMark />}
-                {base?.owned && <span>{t('library.collection.owned')}</span>}
+                {collection && base?.owned && <span>{t('library.collection.owned')}</span>}
                 {base?.edition && <span>{base.edition}</span>}
               </div>
               <h1 className="album-title">{base?.name ?? ' '}</h1>
@@ -322,7 +323,7 @@ export default function AlbumPage() {
                 <p>{album.notes}</p>
               </motion.div>
             )}
-            {album?.copy && <CopyDetails copy={album.copy} />}
+            {collection && album?.copy && <CopyDetails copy={album.copy} />}
             {album?.releaseId && !offline && <ReleaseCredits album={album} />}
           </section>
         </div>

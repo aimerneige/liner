@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz tidak memiliki rilisan ini',
     scansFailed: 'Pindaian tidak dapat diambil dari Cover Art Archive. Coba lagi nanti.',
     scanArchiveOff: 'Pengarsipan pindaian dimatikan di pengaturan',
+    collectionOff: 'Pencatatan salinan fisik dimatikan di pengaturan',
     scanArchiveBusy: 'Pengarsipan sedang berjalan. Tunggu sampai selesai atau hentikan dulu.',
     scanArchiveFailed: 'Cover Art Archive tidak menjawab beberapa kali berturut-turut, jadi pengarsipan dihentikan. Coba lagi nanti.',
     releaseScanBusy: 'Pustaka sedang dicari. Tunggu sampai selesai atau hentikan dahulu.',

@@ -173,6 +173,8 @@ export const settings = {
     vgmdbHint: 'Permite que editores busquem no VGMdb os títulos em outros idiomas. Só uma busca envia as durações das faixas daquele disco; a biblioteca nunca é varrida.',
     scanArchive: 'Arquivar digitalizações no servidor',
     scanArchiveHint: 'Quando ativado, os editores podem baixar de uma vez todas as digitalizações de uma edição, e os administradores as de toda a biblioteca. Elas são salvas em “Gerenciar impressos” de cada álbum. Digitalizações abertas uma a uma são sempre salvas. Desativar apenas oculta os botões; as imagens baixadas permanecem.',
+    collection: 'Registrar cópias físicas e discos desejados',
+    collectionHint: 'Quando desativado, as cópias físicas e os discos desejados somem da interface para todos. O que foi preenchido é mantido e reaparece ao ativar novamente.',
     archiveLibrary: 'Arquivar a biblioteca inteira',
     archiveLibraryHint: 'Baixa uma a uma as digitalizações de todas as edições vinculadas. Para poupar o Cover Art Archive, há cerca de 20 segundos entre pedidos, o que pode levar horas; recomeçar pula o que já foi salvo.',
     archiveKept: '{releases} edições, {scans} originais, {size} arquivados.',

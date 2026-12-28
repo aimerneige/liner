@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz 上沒有這個發行版本',
     scansFailed: '無法從 Cover Art Archive 取得掃描圖，請稍後再試。',
     scanArchiveOff: '設定中沒有開啟掃描圖封存',
+    collectionOff: '設定中沒有開啟實體收藏',
     scanArchiveBusy: '已有封存工作在進行，請等它完成或先停止。',
     scanArchiveFailed: 'Cover Art Archive 連續多次沒有正常回應，封存已暫停，請稍後再試。',
     releaseScanBusy: '正在尋找整個音樂庫，請等它完成或先停止。',

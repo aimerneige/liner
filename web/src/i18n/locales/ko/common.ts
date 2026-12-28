@@ -104,6 +104,7 @@ export const common = {
     noRelease: 'MusicBrainz에 이 발매반이 없습니다',
     scansFailed: 'Cover Art Archive에서 스캔을 가져오지 못했습니다. 나중에 다시 시도하세요.',
     scanArchiveOff: '설정에서 스캔 이미지 보관이 꺼져 있습니다',
+    collectionOff: '설정에서 실물 소장 기록이 꺼져 있습니다',
     scanArchiveBusy: '이미 보관 작업이 진행 중입니다. 끝나거나 중지한 뒤 다시 시도하세요.',
     scanArchiveFailed: 'Cover Art Archive가 연속으로 응답하지 않아 보관을 중단했습니다. 나중에 다시 시도하세요.',
     releaseScanBusy: '이미 라이브러리 전체를 찾는 중입니다. 끝날 때까지 기다리거나 먼저 중지하세요.',

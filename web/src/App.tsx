@@ -259,7 +259,7 @@ function Shell() {
               <Route path="/artists" element={<ArtistsPage />} />
               <Route path="/artist/:id" element={<ArtistPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
-              <Route path="/wishes" element={<WishesPage />} />
+              {me.collection && <Route path="/wishes" element={<WishesPage />} />}
               {/* the search is on the albums page */}
               <Route path="/search" element={<Navigate to={'/' + location.search} replace />} />
               <Route path="/stats" element={<StatsPage />} />
