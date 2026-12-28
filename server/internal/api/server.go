@@ -19,6 +19,7 @@ import (
 	"liner/internal/coverart"
 	"liner/internal/fanart"
 	"liner/internal/fonts"
+	"liner/internal/lastfm"
 	"liner/internal/listenbrainz"
 	"liner/internal/llm"
 	"liner/internal/lyrics"
@@ -79,8 +80,9 @@ type Server struct {
 	// newPicture wakes PrepareCopies.
 	newPicture chan struct{}
 
-	// listenBrainz gets the plays of those who want it, see scrobbling.go
+	// these get the plays of those who want it, see scrobbling.go
 	listenBrainz *listenbrainz.Client
+	lastFM       *lastfm.Client
 	// newScrobble wakes SendScrobbles
 	newScrobble chan struct{}
 
@@ -107,6 +109,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		resizing:     make(chan struct{}, 3),
 		newPicture:   make(chan struct{}, 1),
 		listenBrainz: listenbrainz.New(),
+		lastFM:       lastfm.New(),
 		newScrobble:  make(chan struct{}, 1),
 		sub:          subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:       lyrics.NewService(cfg.EnableNetEase),
@@ -208,7 +211,9 @@ func (s *Server) Router() *gin.Engine {
 	// the user's own accounts the plays are sent on to
 	a.GET("/scrobbling", s.sendScrobbleAccounts)
 	a.PUT("/scrobbling/listenbrainz", s.linkListenBrainz)
-	a.DELETE("/scrobbling/listenbrainz", s.unlinkListenBrainz)
+	a.POST("/scrobbling/lastfm/token", s.askLastFM)
+	a.PUT("/scrobbling/lastfm", s.linkLastFM)
+	a.DELETE("/scrobbling/:service", s.unlinkScrobbling)
 
 	a.GET("/songs/:id/lyrics", s.getLyrics)
 	a.GET("/songs/:id/accompaniment", s.getAccompaniment)
@@ -308,6 +313,8 @@ func (s *Server) Router() *gin.Engine {
 	adm.GET("/settings", s.getSettings)
 	adm.PUT("/settings/fanart", s.putFanart)
 	adm.DELETE("/settings/fanart", s.putFanart)
+	adm.PUT("/settings/lastfm", s.putLastFMKeys)
+	adm.DELETE("/settings/lastfm", s.putLastFMKeys)
 	if !s.cfg.Desktop {
 		adm.PUT("/settings/navidrome", s.putNavidrome)
 		adm.DELETE("/settings/navidrome", s.resetNavidrome)

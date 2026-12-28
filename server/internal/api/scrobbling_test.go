@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"liner/internal/lastfm"
 	"liner/internal/listenbrainz"
 	"liner/internal/store"
 )
@@ -80,7 +82,7 @@ func TestPlaysAreSentToListenBrainz(t *testing.T) {
 	r.POST("/stats/events", s.postStatsEvents)
 	r.GET("/scrobbling", s.sendScrobbleAccounts)
 	r.PUT("/scrobbling/listenbrainz", s.linkListenBrainz)
-	r.DELETE("/scrobbling/listenbrainz", s.unlinkListenBrainz)
+	r.DELETE("/scrobbling/:service", s.unlinkScrobbling)
 	if _, err := store.PutUser(s.db, "admin", "password1", store.RoleAdmin); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +110,7 @@ func TestPlaysAreSentToListenBrainz(t *testing.T) {
 	}
 
 	play("0000", "before", now.Add(-time.Hour), 200) // nobody asked for it
-	want(200, "GET", "/scrobbling", "", `{"listenbrainz":{}}`)
+	want(200, "GET", "/scrobbling", "", `"listenbrainz":{}}`)
 	want(400, "PUT", "/scrobbling/listenbrainz", `{"token":"wrong"}`, "listenBrainzToken")
 	want(400, "PUT", "/scrobbling/listenbrainz", `{"token":"a\nb"}`, "listenBrainzToken")
 	lb.status = 503
@@ -150,7 +152,7 @@ func TestPlaysAreSentToListenBrainz(t *testing.T) {
 	if err := s.sendWaiting(ctx, account()); err != nil || lb.sent() != "single one; single two; single three" {
 		t.Fatalf("%v %q", err, lb.sent())
 	}
-	want(200, "GET", "/scrobbling", "", `{"listenbrainz":{"name":"listener"}}`)
+	want(200, "GET", "/scrobbling", "", `"listenbrainz":{"name":"listener"}}`)
 
 	// the token was changed at ListenBrainz: plays wait for the new one
 	lb.token = "newer"
@@ -180,7 +182,7 @@ func TestPlaysAreSentToListenBrainz(t *testing.T) {
 	<-done
 
 	play("0009", "five", now.Add(-13*time.Minute), 200)
-	want(200, "DELETE", "/scrobbling/listenbrainz", "", `{"listenbrainz":{}}`)
+	want(200, "DELETE", "/scrobbling/listenbrainz", "", `"listenbrainz":{}}`)
 	var n int64
 	if s.db.Model(&store.Scrobble{}).Count(&n); n != 0 {
 		t.Fatalf("%d plays kept", n)
@@ -201,4 +203,155 @@ func TestDeletingAUserForgetsTheirScrobbling(t *testing.T) {
 	if len(left) != 1 || left[0] != "b" {
 		t.Fatal(left)
 	}
+}
+
+// fakeLastFM accepts signed calls of "key" with "secret". Songs called "old"
+// and "tomorrow" are ignored, the latter for the day.
+type fakeLastFM struct {
+	mu      sync.Mutex
+	allowed bool
+	session string
+	posts   []string
+	full    bool
+}
+
+func (f *fakeLastFM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_ = r.ParseForm()
+	v := r.PostForm
+	sig := v.Get("api_sig")
+	v.Del("api_sig")
+	v.Del("format")
+	switch {
+	case v.Get("api_key") != "key" && v.Get("api_key") != "key2":
+		w.WriteHeader(403)
+		fmt.Fprint(w, `{"error":10,"message":"Invalid API key"}`)
+	case sig != lastfm.Sign(v, "secret"):
+		w.WriteHeader(403)
+		fmt.Fprint(w, `{"error":13,"message":"Invalid method signature supplied"}`)
+	case v.Get("method") == "auth.getToken":
+		fmt.Fprint(w, `{"token":"tok"}`)
+	case v.Get("method") == "auth.getSession" && v.Get("token") != "tok":
+		fmt.Fprint(w, `{"error":4,"message":"Invalid token"}`)
+	case v.Get("method") == "auth.getSession" && !f.allowed:
+		fmt.Fprint(w, `{"error":14,"message":"not authorized"}`)
+	case v.Get("method") == "auth.getSession":
+		fmt.Fprintf(w, `{"session":{"name":"fan","key":%q,"subscriber":0}}`, f.session)
+	case v.Get("sk") != f.session:
+		fmt.Fprint(w, `{"error":9,"message":"Invalid session key"}`)
+	case v.Get("method") == "track.scrobble":
+		var results []string
+		for i := 0; v.Has(fmt.Sprintf("track[%d]", i)); i++ {
+			title, code := v.Get(fmt.Sprintf("track[%d]", i)), 0
+			switch {
+			case title == "old":
+				code = 3
+			case title == "tomorrow" && f.full:
+				code = 5
+			default:
+				f.posts = append(f.posts, title+" "+v.Get(fmt.Sprintf("timestamp[%d]", i)))
+			}
+			results = append(results, fmt.Sprintf(`{"ignoredMessage":{"code":"%d","#text":""}}`, code))
+		}
+		list := strings.Join(results, ",")
+		if len(results) > 1 {
+			list = "[" + list + "]"
+		}
+		fmt.Fprintf(w, `{"scrobbles":{"scrobble":%s}}`, list)
+	}
+}
+
+func TestPlaysAreSentToLastFM(t *testing.T) {
+	s, r := testServer(t)
+	fm := &fakeLastFM{session: "sk1"}
+	srv := httptest.NewServer(fm)
+	t.Cleanup(srv.Close)
+	s.lastFM.Base = srv.URL
+	r.POST("/stats/events", s.postStatsEvents)
+	r.GET("/scrobbling", s.sendScrobbleAccounts)
+	r.POST("/scrobbling/lastfm/token", s.askLastFM)
+	r.PUT("/scrobbling/lastfm", s.linkLastFM)
+	r.DELETE("/scrobbling/:service", s.unlinkScrobbling)
+	r.PUT("/settings/lastfm", s.putLastFMKeys)
+	r.DELETE("/settings/lastfm", s.putLastFMKeys)
+	if _, err := store.PutUser(s.db, "admin", "password1", store.RoleAdmin); err != nil {
+		t.Fatal(err)
+	}
+	want := func(code int, method, path, body, part string) {
+		t.Helper()
+		w := do(r, method, path, body)
+		if w.Code != code || !strings.Contains(w.Body.String(), part) {
+			t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body)
+		}
+		if strings.Contains(w.Body.String(), "secret") || strings.Contains(w.Body.String(), "sk1") {
+			t.Fatalf("a secret is shown: %s", w.Body)
+		}
+	}
+	now := time.Now().UTC()
+	play := func(id, title string, minutes, duration int) {
+		t.Helper()
+		start := now.Add(-time.Duration(minutes) * time.Minute)
+		body := fmt.Sprintf(`{"plays":[{"id":"play-%s","songId":%q,"startedAt":%q,"endedAt":%q,"listened":%d,"title":%q,"artist":"A","duration":%d}]}`,
+			id, "song-"+id, start.Format(time.RFC3339Nano), start.Add(300*time.Second).Format(time.RFC3339Nano), duration, title, duration)
+		want(204, "POST", "/stats/events", body, "")
+	}
+	account := func() (a store.ScrobbleAccount) {
+		s.db.First(&a, "service = ?", store.ServiceLastFM)
+		return a
+	}
+	const link = `{"token":"tok"}`
+
+	want(200, "GET", "/scrobbling", "", `{"lastfm":{},"listenbrainz":{}}`)
+	want(409, "POST", "/scrobbling/lastfm/token", "", "lastfmNoKey")
+	want(400, "PUT", "/settings/lastfm", `{"key":"key","secret":"wrong"}`, "lastfmKey")
+	want(400, "PUT", "/settings/lastfm", `{"key":"key"}`, "lastfmKey")
+	want(200, "PUT", "/settings/lastfm", `{"key":" key ","secret":"secret"}`, `"lastfm":{"ready":true}`)
+	want(200, "POST", "/scrobbling/lastfm/token", "", `https://www.last.fm/api/auth/?api_key=key\u0026token=tok`)
+	want(400, "PUT", "/scrobbling/lastfm", link, "lastfmNotAllowed")
+	want(400, "PUT", "/scrobbling/lastfm", `{"token":"other"}`, "lastfmExpired")
+	fm.allowed = true
+	want(200, "PUT", "/scrobbling/lastfm", link, `"name":"fan"`)
+	s.db.Model(&store.ScrobbleAccount{}).Where("1 = 1").Update("linked_at", now.Add(-50*time.Minute))
+	// both services at once, each on its own
+	s.db.Create(&store.ScrobbleAccount{UserKey: "admin", Service: store.ServiceListenBrainz, Name: "x", Token: "t", LinkedAt: now.Add(-50 * time.Minute)})
+
+	fm.full = true
+	play("0001", "one", 40, 200)
+	play("0002", "jingle", 39, 30) // too short for Last.fm
+	play("0003", "old", 38, 200)
+	play("0004", "tomorrow", 37, 200)
+	play("0005", "two", 36, 31)
+	at := func(title string, minutes int) string {
+		return fmt.Sprintf("%s %d", title, now.Add(-time.Duration(minutes)*time.Minute).Unix())
+	}
+	sent := at("one", 40) + "; " + at("two", 36)
+	ctx := context.Background()
+	if err := s.sendWaiting(ctx, account()); err == nil || strings.Join(fm.posts, "; ") != sent {
+		t.Fatalf("%v %q", err, fm.posts)
+	}
+	want(200, "GET", "/scrobbling", "", `"lastfm":{"name":"fan","waiting":1,"ready":true},"listenbrainz":{"name":"x","waiting":5}`)
+	fm.full = false
+	if err := s.sendWaiting(ctx, account()); err != nil || strings.Join(fm.posts, "; ") != sent+"; "+at("tomorrow", 37) {
+		t.Fatalf("%v %q", err, fm.posts)
+	}
+
+	// the permission was withdrawn; what waits goes out after linking again
+	fm.session = "sk2"
+	play("0006", "three", 20, 200)
+	if err := s.sendWaiting(ctx, account()); !errors.Is(err, errScrobbleAccount) {
+		t.Fatal(err)
+	}
+	want(200, "PUT", "/scrobbling/lastfm", link, `"waiting":1`)
+	if err := s.sendWaiting(ctx, account()); err != nil || len(fm.posts) != 4 {
+		t.Fatalf("%v %q", err, fm.posts)
+	}
+
+	// without keys nothing is lost; with those of another application one links again
+	want(200, "DELETE", "/settings/lastfm", "", `"lastfm":{"name":"fan"}`)
+	want(200, "PUT", "/settings/lastfm", `{"key":"key2","secret":"secret"}`, `"name":"fan","refused":true`)
+	want(200, "PUT", "/settings/lastfm", `{"key":"key","secret":"secret"}`, `"lastfm":{"name":"fan","ready":true}`)
+
+	want(404, "DELETE", "/scrobbling/other", "", "notFound")
+	want(200, "DELETE", "/scrobbling/lastfm", "", `"lastfm":{"ready":true},"listenbrainz":{"name":"x","waiting":6}`)
 }

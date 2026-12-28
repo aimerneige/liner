@@ -331,14 +331,19 @@ export interface Song {
   replayGain?: { albumGain?: number; albumPeak?: number; trackGain?: number; trackPeak?: number }
 }
 
-/** what ListenBrainz, linked by the user, has to do with Liner */
+/** the user's own account at a service plays are sent to */
 export interface ScrobbleAccount {
   /** of the account there; none when not linked */
   name?: string
-  /** it no longer takes the token */
+  /** it has to be linked again */
   refused?: boolean
   /** plays not sent yet */
   waiting?: number
+}
+export interface ScrobbleAccounts {
+  listenbrainz: ScrobbleAccount
+  /** ready: an administrator has entered an API key */
+  lastfm: ScrobbleAccount & { ready?: boolean }
 }
 
 export type SongKind = 'accompaniment' | 'instrumental'
@@ -1303,9 +1308,15 @@ export const api = {
   tokens: () => request<{ tokens: ApiToken[] }>('GET', '/auth/me/tokens').then((r) => r.tokens),
   createToken: (name: string, scopes: TokenScope[]) => request<{ token: string; info: ApiToken }>('POST', '/auth/me/tokens', { name, scopes }),
   deleteToken: (id: string) => request<void>('DELETE', '/auth/me/tokens/' + encodeURIComponent(id)),
-  scrobbling: () => request<{ listenbrainz: ScrobbleAccount }>('GET', '/scrobbling').then((r) => r.listenbrainz),
-  linkListenBrainz: (token: string) => request<{ listenbrainz: ScrobbleAccount }>('PUT', '/scrobbling/listenbrainz', { token }).then((r) => r.listenbrainz),
-  unlinkListenBrainz: () => request<{ listenbrainz: ScrobbleAccount }>('DELETE', '/scrobbling/listenbrainz').then((r) => r.listenbrainz),
+  scrobbling: () => request<ScrobbleAccounts>('GET', '/scrobbling'),
+  linkListenBrainz: (token: string) => request<ScrobbleAccounts>('PUT', '/scrobbling/listenbrainz', { token }),
+  /** the user allows access at the url, then the token links the account */
+  askLastFM: () => request<{ token: string; url: string }>('POST', '/scrobbling/lastfm/token'),
+  linkLastFM: (token: string) => request<ScrobbleAccounts>('PUT', '/scrobbling/lastfm', { token }),
+  unlinkScrobbling: (service: keyof ScrobbleAccounts) => request<ScrobbleAccounts>('DELETE', '/scrobbling/' + service),
+  /** the API key all users share; admins only */
+  saveLastFMKeys: (key: string, secret: string) => request<ScrobbleAccounts>('PUT', '/settings/lastfm', { key, secret }),
+  clearLastFMKeys: () => request<ScrobbleAccounts>('DELETE', '/settings/lastfm'),
   /** whether the first administrator has yet to be created */
   setupRequired: () => request<{ required: boolean }>('GET', '/auth/setup').then((r) => r.required),
   setup: (username: string, password: string) => request<Me>('POST', '/auth/setup', { username, password }),

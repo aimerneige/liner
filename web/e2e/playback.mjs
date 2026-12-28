@@ -5,7 +5,7 @@ import { login, start } from './lib.mjs'
 /** ms of silence between two songs that is not heard as a gap */
 const GAP = 60
 
-const { page, shot, step, finish } = await start()
+const { page, shot, step, finish, errors } = await start()
 await page.route(/\/api\/albums\/[^/?]+$/, async (route) => {
   const response = await route.fetch()
   const album = await response.json()
@@ -85,25 +85,62 @@ await step('sleep', async () => {
   assert.equal(await page.locator('.sleep-btn').innerText(), '')
 })
 
-await step('listenbrainz', async () => {
-  let account = {}
-  await page.route('**/api/scrobbling**', async (route) => {
+await step('scrobbling', async () => {
+  const accounts = { listenbrainz: {}, lastfm: {} }
+  let allowed = false
+  await page.route(/\/api\/(scrobbling|settings\/lastfm)/, async (route) => {
     const r = route.request()
-    if (r.method() === 'PUT') {
-      if (r.postDataJSON().token !== 'right') return route.fulfill({ status: 400, json: { error: 'no', code: 'listenBrainzToken' } })
-      account = { name: 'listener', waiting: 2 }
-    } else if (r.method() === 'DELETE') account = {}
-    return route.fulfill({ json: { listenbrainz: account } })
+    const call = `${r.method()} ${new URL(r.url()).pathname.replace('/api/', '')}`
+    const refuse = (code) => route.fulfill({ status: 400, json: { error: 'no', code } })
+    if (call === 'PUT scrobbling/listenbrainz') {
+      if (r.postDataJSON().token !== 'right') return refuse('listenBrainzToken')
+      accounts.listenbrainz = { name: 'listener', waiting: 2 }
+    } else if (call === 'DELETE scrobbling/listenbrainz') accounts.listenbrainz = {}
+    else if (call === 'PUT settings/lastfm') {
+      if (r.postDataJSON().secret !== 'right') return refuse('lastfmKey')
+      accounts.lastfm.ready = true
+    } else if (call === 'POST scrobbling/lastfm/token') return route.fulfill({ json: { token: 'tok', url: new URL('/api/health', page.url()).href } })
+    else if (call === 'PUT scrobbling/lastfm') {
+      if (!allowed) return refuse('lastfmNotAllowed')
+      accounts.lastfm = { ready: true, name: 'fan' }
+    } else if (call === 'DELETE scrobbling/lastfm') accounts.lastfm = { ready: true }
+    return route.fulfill({ json: accounts })
   })
   await page.goto(new URL('/settings/scrobbling', page.url()).href)
-  await page.getByLabel('用户令牌').fill('right')
-  await shot('listenbrainz')
-  await page.getByRole('button', { name: '关联', exact: true }).click()
-  await page.getByText('已关联 listener').waitFor()
-  await page.getByText('还有 2 条待发送').waitFor()
-  await shot('listenbrainz-linked')
-  await page.getByRole('button', { name: '取消关联' }).click()
-  await page.locator('.confirm-modal .confirm-actions .btn').last().click()
-  await page.getByLabel('用户令牌').waitFor()
+  const [lb, fm] = [page.locator('.set-group').nth(0), page.locator('.set-group').nth(1)]
+  const confirm = () => page.locator('.confirm-modal .confirm-actions .btn').last().click()
+  await lb.getByLabel('用户令牌').fill('right')
+  await shot('scrobbling')
+  await lb.getByRole('button', { name: '关联', exact: true }).click()
+  await lb.getByText('已关联 listener').waitFor()
+  await lb.getByText('还有 2 条待发送').waitFor()
+
+  await fm.getByLabel('API key').fill('key')
+  await fm.getByLabel('Shared secret').fill('wrong')
+  await fm.getByRole('button', { name: '保存' }).click()
+  await fm.getByText('Last.fm 不接受这个 API key').waitFor()
+  await fm.getByLabel('Shared secret').fill('right')
+  await fm.getByRole('button', { name: '保存' }).click()
+  await fm.getByRole('button', { name: '更换' }).waitFor()
+  await fm.getByRole('button', { name: '关联', exact: true }).click()
+  const popup = page.waitForEvent('popup')
+  await fm.getByRole('link', { name: '前往 Last.fm' }).click()
+  await (await popup).close()
+  await fm.getByRole('button', { name: '我已允许' }).click()
+  await fm.getByText('还没有在 Last.fm 网页上允许访问').waitFor()
+  await shot('scrobbling-allow')
+  allowed = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))) // back from Last.fm
+  await fm.getByText('已关联 fan').waitFor()
+  await shot('scrobbling-linked')
+  await fm.getByRole('button', { name: '取消关联' }).click()
+  await confirm()
+  await fm.getByRole('button', { name: '关联', exact: true }).waitFor()
+  await lb.getByText('已关联 listener').waitFor()
+  await lb.getByRole('button', { name: '取消关联' }).click()
+  await confirm()
+  await lb.getByLabel('用户令牌').waitFor()
+  // the browser reports the requests refused above
+  errors.splice(0, errors.length, ...errors.filter((e) => !e.includes('status of 400')))
 })
 await finish()

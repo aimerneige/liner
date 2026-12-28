@@ -7,8 +7,11 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// ServiceListenBrainz is, so far, the only service plays are sent to.
-const ServiceListenBrainz = "listenbrainz"
+// The services plays are sent to.
+const (
+	ServiceListenBrainz = "listenbrainz"
+	ServiceLastFM       = "lastfm"
+)
 
 // ScrobbleAccount is a user's account at a service their plays are sent to.
 type ScrobbleAccount struct {
@@ -18,6 +21,9 @@ type ScrobbleAccount struct {
 	Name string `gorm:"size:191"`
 	// Token lets Liner send plays; it never leaves the server otherwise.
 	Token string `gorm:"size:191"`
+	// App is the API key the token was given to, at Last.fm: with another key
+	// it is worth nothing.
+	App string `gorm:"size:191"`
 	// Refused: the service no longer takes the token. Plays wait for a new one.
 	Refused bool `gorm:"not null;default:false"`
 	// LinkedAt: only what is played after it is sent.
