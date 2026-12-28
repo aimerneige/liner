@@ -18,7 +18,7 @@ interface Toast {
 
 interface UIState {
   me: Me | null | undefined // undefined = checking
-  /** while checking: the server did not answer, which says nothing about the session */
+  /** the server did not answer, which says nothing about the session */
   unreachable: boolean
   /** the server does not answer, and what was downloaded is used instead */
   offline: boolean
@@ -49,7 +49,11 @@ export const useUI = create<UIState>((set, get) => ({
     try {
       set({ me: await inTime(api.me()), unreachable: false, offline: false })
     } catch (e) {
-      if (e instanceof ApiError && e.status < 500) return set({ me: null, unreachable: false, offline: false })
+      if (e instanceof ApiError && e.status < 500) {
+        // a proxy that is in the way does not end a session, with what may be unsaved in it
+        if (get().me && !get().offline && e.status !== 401) return set({ unreachable: false })
+        return set({ me: null, unreachable: false, offline: false })
+      }
       const me = get().me ? undefined : await offlineMe()
       set(me ? { me, unreachable: true, offline: true } : { unreachable: true })
     }

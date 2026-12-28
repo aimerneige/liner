@@ -1184,6 +1184,11 @@ export const onUnauthorized = (fn: Listener) => {
 }
 
 /** called when the server refuses an action this client thought was allowed */
+/** no answer from the server, or only from the proxy in front of it */
+let onUnanswered: Listener = () => {}
+export const setOnUnanswered = (fn: Listener) => {
+  onUnanswered = fn
+}
 let onForbidden: Listener = () => {}
 export const setOnForbidden = (fn: Listener) => {
   onForbidden = fn
@@ -1196,7 +1201,11 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     init.body = JSON.stringify(body)
     init.headers = { 'Content-Type': 'application/json' }
   }
-  const res = await fetch('/api' + path, init)
+  const res = await fetch('/api' + path, init).catch((e) => {
+    if ((e as Error).name !== 'AbortError') onUnanswered()
+    throw e
+  })
+  if (res.status >= 502 && res.status <= 504) onUnanswered()
   if (res.status === 401 && path !== '/auth/login') unauthorizedListeners.forEach((f) => f())
   if (res.status === 403) onForbidden()
   if (!res.ok) {

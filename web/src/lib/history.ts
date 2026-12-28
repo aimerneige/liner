@@ -372,7 +372,7 @@ export function startHistory() {
     if (document.visibilityState === 'hidden') sendProgress()
   })
   useUI.subscribe((s, prev) => {
-    if (s.me?.username && !s.offline && (s.me.username !== prev.me?.username || prev.offline)) sendWaiting()
+    if (s.me?.username && !s.offline && (s.me.username !== prev.me?.username || (prev.unreachable && !s.unreachable))) sendWaiting()
   })
   window.addEventListener('online', sendWaiting)
   sendWaiting()

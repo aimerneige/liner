@@ -1,4 +1,5 @@
 import { client } from './desktop'
+import { useDownloads } from './downloads'
 import { offerNewBuild } from './staleBuild'
 
 const HOUR = 3600_000
@@ -11,8 +12,17 @@ const HOUR = 3600_000
 export function startServiceWorker() {
   if (!import.meta.env.PROD || client || !('serviceWorker' in navigator)) return
   const sw = navigator.serviceWorker
+  const keepParts = () => {
+    if (useDownloads.getState().albums.length) sw.controller?.postMessage('keep-parts')
+  }
   // a new worker comes with a new build; this page may already be of it
-  sw.addEventListener('controllerchange', () => void offerNewBuild())
+  sw.addEventListener('controllerchange', () => {
+    keepParts()
+    void offerNewBuild()
+  })
+  useDownloads.subscribe((s, prev) => {
+    if (s.albums.length && !prev.albums.length) keepParts()
+  })
   window.addEventListener('load', async () => {
     try {
       const registration = await sw.register('/sw.js', { updateViaCache: 'none' })

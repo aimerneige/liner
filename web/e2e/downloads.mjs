@@ -71,6 +71,55 @@ await step('download', async () => {
   expect(kept.every(([, size, from]) => size > 0 && !from.includes('maxBitRate'))).toBe(true) // the quality of downloads is another setting
 })
 
+await step('parts', async () => {
+  // the styles of lyrics that were never opened are here too
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { parts } = JSON.parse(/const BUILD = (.*)/.exec(await (await fetch('/sw.js')).text())[1])
+        const kept = new Set((await (await caches.open('liner-client')).keys()).map((r) => new URL(r.url).pathname))
+        return parts.filter((p) => /\.(js|css)$/.test(p) && !kept.has(p))
+      }),
+    )
+    .toEqual([])
+})
+
+await step('lost', async () => {
+  // the connection goes while Liner is open: nothing on the page is taken away
+  const bar = page.locator('.offline-bar')
+  await page.goto(`${base}/settings/playback`)
+  await page.getByText('下载音质').first().waitFor()
+  await page.context().setOffline(true)
+  await expect(bar).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/settings/playback')
+  await shot('lost')
+  await bar.getByRole('link', { name: '已下载的专辑' }).click()
+  await page.locator('.kept-album').click()
+  await play(at)
+  await sounds()
+  expect(await src()).toMatch(/^blob:/)
+  await shot('lost-album')
+  await page.evaluate(() => window.__engine.audio.pause())
+  await page.context().setOffline(false)
+  await expect(bar).toBeHidden({ timeout: 15000 })
+  await expect(page.locator('.sidebar .side-settings')).toBeVisible()
+
+  // further down a page the bar is out of sight
+  await page.goto(base)
+  await page.locator('.acard-play').first().waitFor()
+  await page.setViewportSize({ width: 390, height: 500 })
+  await expect.poll(() => page.evaluate(() => (document.getElementById('main-scroll').scrollTop = 300))).toBe(300)
+  await page.waitForFunction(() => document.getElementById('main-scroll').scrollTop > 0)
+  await page.context().setOffline(true)
+  await page.locator('.toast', { hasText: '无法连接到 Liner' }).waitFor()
+  await shot('lost-mobile')
+  await page.locator('.toast').getByRole('button', { name: '已下载的专辑' }).click()
+  await expect(page.locator('.kept-album')).toBeVisible()
+  await page.context().setOffline(false)
+  await expect(bar).toBeHidden({ timeout: 15000 })
+  await page.setViewportSize({ width: 1280, height: 860 })
+})
+
 await step('offline', async () => {
   const before = await nd()
   await page.context().setOffline(true)

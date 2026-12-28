@@ -70,6 +70,20 @@ async function openPart(e, path) {
   return res
 }
 
+// A browser with downloaded albums has to do without the server at any time:
+// also with the parts of this build that were not used yet, such as the other
+// styles of lyrics. Fonts are large, and the system has some.
+self.addEventListener('message', (e) => {
+  if (e.data !== 'keep-parts') return
+  const keep = async () => {
+    const cache = await caches.open(CACHE)
+    for (const path of BUILD.parts.filter((p) => /\.(js|css)$/.test(p))) {
+      if (!(await kept(path))) await cache.put(path, await get(path, 'default'))
+    }
+  }
+  e.waitUntil(keep().catch(() => {})) // no connection, or no room: the next time
+})
+
 self.addEventListener('fetch', (e) => {
   const { method, url, mode, headers } = e.request
   const { origin, pathname } = new URL(url)

@@ -21,7 +21,7 @@ import { isDesktop } from './lib/desktop'
 import { confirmLeave } from './lib/leaveGuard'
 import { localAlbum, useDownloads } from './lib/downloads'
 import { startHistory } from './lib/history'
-import { useReconnect } from './lib/reconnect'
+import { useLostConnection, useReconnect } from './lib/reconnect'
 import { startRemote } from './lib/remote'
 import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
@@ -114,14 +114,17 @@ function Shell() {
   const me = useUI((s) => s.me)!
   const logout = useUI((s) => s.logout)
   const offline = useUI((s) => s.offline)
-  const retry = useReconnect(offline)
+  const unreachable = useUI((s) => s.unreachable)
+  const hasDownloads = useDownloads((s) => s.albums.length > 0)
+  const retry = useReconnect(unreachable)
+  useLostConnection()
   // the queue was saved with the server's addresses of the covers
   useEffect(() => {
-    if (!offline) return
+    if (!unreachable) return
     const { queue, syncSongDetails } = usePlayer.getState()
     const kept = useDownloads.getState().albums.find((a) => a.id === queue[0]?.albumId)
     if (kept) syncSongDetails(localAlbum(kept).discs.flatMap((d) => d.tracks))
-  }, [offline])
+  }, [unreachable])
   const location = useLocation()
   const mobile = useMobile()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
@@ -164,6 +167,16 @@ function Shell() {
   useEffect(() => (isDesktop ? undefined : startRemote()), [])
   const go = useRef(navigate)
   useEffect(() => void (go.current = navigate))
+  // the bar about it is at the top of the page, which may be out of sight
+  useEffect(() => {
+    const { offline, toast } = useUI.getState()
+    if (!unreachable || offline || !useDownloads.getState().albums.length || !document.getElementById('main-scroll')?.scrollTop) return
+    toast(t('common.offline.title'), 'info', {
+      label: t('library.downloads.title'),
+      run: () => void confirmLeave().then((ok) => ok && go.current('/downloads')),
+    })
+    // once each time, not on another language
+  }, [unreachable])
   useEffect(() => startClientLink(() => go.current('/settings')), [])
 
   // global keyboard shortcuts (ignored while typing)
@@ -233,10 +246,15 @@ function Shell() {
         </nav>}
         <main key={pageKey} className="main" id="main-scroll">
           {isDesktop && <MusicFolderNotice />}
-          {offline && (
+          {(offline || (unreachable && hasDownloads)) && (
             <div className="offline-bar" role="status">
-              <span>{t('library.downloads.offline')}</span>
+              <span>{t(offline ? 'library.downloads.offline' : 'common.offline.title')}</span>
               <span className="spacer" />
+              {!offline && location.pathname !== '/downloads' && (
+                <Link className="btn sm" to="/downloads">
+                  <ArrowDownToLine size={14} /> {t('library.downloads.title')}
+                </Link>
+              )}
               <button className="btn sm" onClick={() => void retry()}>
                 <RotateCw size={14} /> {t('common.offline.retry')}
               </button>
