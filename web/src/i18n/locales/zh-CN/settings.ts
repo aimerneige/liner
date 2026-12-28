@@ -278,6 +278,8 @@ export const settings = {
     scanHint: '依次在 MusicBrainz 查找每张专辑，只保存查找结果，不会自动关联。之后点「查找发行版本」可以马上看到结果。为了不给 MusicBrainz 造成压力，每个请求间隔约 10 秒，每张约需 1 分钟；中断后再次开始会跳过已查过的专辑。',
     scanStart: '开始查找',
     scanProgress: '{done}/{total} 张专辑，{found} 张有结果，失败 {failed} 张。',
+    fanartScan: '在 Fanart.tv 查找整个曲库',
+    fanartScanHint: '依次查找已关联发行版本的专辑在 Fanart.tv 有没有封面和碟面，只保存查找结果，不下载图片。有图的专辑会在下方列表里标出。每张间隔约 5 秒；中断后再次开始会跳过已查过的专辑。发行组 ID 会发送给 Fanart.tv。',
     all: '全部 {count}',
     unlinked: '未关联 {count}',
     linked: '已关联 {count}',

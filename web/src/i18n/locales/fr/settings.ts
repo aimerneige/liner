@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Recherche chaque album dans MusicBrainz et conserve seulement les résultats ; rien n’est associé. « Trouver l’édition » les affiche ensuite aussitôt. Pour ménager MusicBrainz, environ 10 secondes séparent les requêtes, soit environ 1 minute par album ; un nouveau lancement ignore les albums déjà recherchés.',
     scanStart: 'Lancer la recherche',
     scanProgress: '{done}/{total} albums, {found} avec résultats, {failed} en échec.',
+    fanartScan: 'Rechercher toute la bibliothèque sur Fanart.tv',
+    fanartScanHint: 'Vérifie si Fanart.tv possède des pochettes et des images de disque pour chaque album associé à une édition. Seuls les résultats sont conservés ; aucune image n’est téléchargée. Les albums concernés sont signalés dans la liste ci-dessous. Environ 5 secondes séparent les albums ; un nouveau lancement ignore ceux déjà recherchés. Les identifiants de groupe de parution sont envoyés à Fanart.tv.',
     all: 'Tous {count}',
     unlinked: 'Non associés {count}',
     linked: 'Associés {count}',

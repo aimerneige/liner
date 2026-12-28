@@ -16,6 +16,10 @@ import (
 const (
 	projectKey  = "fanartProject"
 	personalKey = "fanartPersonal"
+
+	// fanartCache and the scope name the cached lists. "fanart-"+scope holds empty
+	// answers from before the current image addresses were recognised.
+	fanartCache = "fanart-images-"
 )
 
 func (s *Server) fanartKeys() fanart.Keys {
@@ -73,7 +77,7 @@ func (s *Server) requireFanart(c *gin.Context) bool {
 		return false
 	}
 	if !s.fanartOn() {
-		c.JSON(503, gin.H{"error": "Fanart.tv is not configured"})
+		c.JSON(503, gin.H{"error": "Fanart.tv is not configured", "code": "fanartOff"})
 		return false
 	}
 	return true
@@ -107,14 +111,17 @@ func (s *Server) fanartImages(c *gin.Context) {
 		bad(c, "invalid MusicBrainz ID or type")
 		return
 	}
-	// "fanart-"+scope holds empty answers from before the current image addresses were recognised
-	images, err := cachedSearch(work(c), s, "fanart-images-"+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(work(c), s.fanartKeys(), scope, id) })
+	images, err := cachedSearch(work(c), s, fanartCache+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(work(c), s.fanartKeys(), scope, id) })
 	if err != nil {
 		status := http.StatusBadGateway
 		if errors.Is(err, fanart.ErrLimited) {
 			status = 429
 		}
-		c.JSON(status, gin.H{"error": err.Error()})
+		body := gin.H{"error": err.Error()}
+		if errors.Is(err, fanart.ErrKey) {
+			body["code"] = "fanartKey"
+		}
+		c.JSON(status, body)
 		return
 	}
 	if c.Param("image") == "" {

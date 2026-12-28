@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Busca cada álbum en MusicBrainz y solo guarda los resultados; no vincula nada. Después, «Buscar edición» los muestra al instante. Para no sobrecargar MusicBrainz, hay unos 10 segundos entre solicitudes, es decir, alrededor de 1 minuto por álbum; al volver a empezar se omiten los ya buscados.',
     scanStart: 'Empezar a buscar',
     scanProgress: '{done}/{total} álbumes, {found} con resultados, {failed} con error.',
+    fanartScan: 'Buscar toda la biblioteca en Fanart.tv',
+    fanartScanHint: 'Comprueba si Fanart.tv tiene portadas e imágenes de disco de cada álbum vinculado a una edición. Solo guarda los resultados; no descarga imágenes. Los álbumes con imágenes se marcan en la lista de abajo. Hay unos 5 segundos entre álbumes; al volver a empezar se omiten los ya buscados. Los ID de grupo de lanzamiento se envían a Fanart.tv.',
     all: 'Todos {count}',
     unlinked: 'Sin vincular {count}',
     linked: 'Vinculados {count}',

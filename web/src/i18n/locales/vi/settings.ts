@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Tìm lần lượt từng album trên MusicBrainz và chỉ lưu kết quả, không tự liên kết. Sau đó “Tìm bản phát hành” sẽ hiện kết quả ngay. Để không gây áp lực cho MusicBrainz, mỗi yêu cầu cách nhau khoảng 10 giây, tức khoảng 1 phút mỗi album; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua.',
     scanStart: 'Bắt đầu tìm',
     scanProgress: '{done}/{total} album, {found} có kết quả, {failed} thất bại.',
+    fanartScan: 'Tìm toàn bộ thư viện trên Fanart.tv',
+    fanartScanHint: 'Kiểm tra Fanart.tv có ảnh bìa và ảnh mặt đĩa cho từng album đã liên kết bản phát hành hay không. Chỉ lưu kết quả, không tải ảnh. Album có ảnh được đánh dấu trong danh sách bên dưới. Mỗi album cách nhau khoảng 5 giây; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua. ID nhóm phát hành được gửi đến Fanart.tv.',
     all: 'Tất cả {count}',
     unlinked: 'Chưa liên kết {count}',
     linked: 'Đã liên kết {count}',

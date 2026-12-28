@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Sucht jedes Album bei MusicBrainz und behält nur die Ergebnisse; verknüpft wird nichts. „Veröffentlichung suchen“ zeigt sie danach sofort. Um MusicBrainz zu schonen, liegen etwa 10 Sekunden zwischen den Anfragen, also rund 1 Minute pro Album; ein erneuter Start überspringt bereits gesuchte Alben.',
     scanStart: 'Suche starten',
     scanProgress: '{done}/{total} Alben, {found} mit Ergebnissen, {failed} fehlgeschlagen.',
+    fanartScan: 'Ganze Bibliothek bei Fanart.tv nachschlagen',
+    fanartScanHint: 'Prüft für jedes verknüpfte Album, ob Fanart.tv Cover und Disc-Bilder hat. Nur die Ergebnisse werden behalten, Bilder werden nicht heruntergeladen. Alben mit Bildern sind in der Liste unten markiert. Zwischen den Alben liegen etwa 5 Sekunden; ein erneuter Start überspringt bereits gesuchte. Release-Gruppen-IDs werden an Fanart.tv gesendet.',
     all: 'Alle {count}',
     unlinked: 'Nicht verknüpft {count}',
     linked: 'Verknüpft {count}',

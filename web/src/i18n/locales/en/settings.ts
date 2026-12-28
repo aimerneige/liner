@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Looks each album up in MusicBrainz and only keeps the results; nothing is linked. “Find release” then shows them at once. To spare MusicBrainz, requests are about 10 seconds apart, so an album takes about a minute; starting again skips albums already looked up.',
     scanStart: 'Start looking up',
     scanProgress: '{done}/{total} albums, {found} with results, {failed} failed.',
+    fanartScan: 'Look up the whole library on Fanart.tv',
+    fanartScanHint: 'Checks whether Fanart.tv has covers and disc art for each album linked to a release. Only the results are kept; no images are downloaded. Albums with artwork are marked in the list below. Albums are about 5 seconds apart; starting again skips those already looked up. Release group IDs are sent to Fanart.tv.',
     all: 'All {count}',
     unlinked: 'Not linked {count}',
     linked: 'Linked {count}',

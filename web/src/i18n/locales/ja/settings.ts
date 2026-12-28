@@ -279,6 +279,8 @@ export const settings = {
     scanHint: '各アルバムを MusicBrainz で順に検索し、結果だけを保存します。自動では関連付けません。その後「リリースを探す」を押すと、すぐに結果が表示されます。MusicBrainz に負担をかけないよう約 10 秒ごとに 1 リクエストのため、1 枚あたり 1 分ほどかかります。中断しても、次回は検索済みのアルバムを飛ばします。',
     scanStart: '検索を開始',
     scanProgress: '{done}/{total} 枚、結果あり {found} 枚、失敗 {failed} 枚。',
+    fanartScan: 'Fanart.tv でライブラリ全体を検索',
+    fanartScanHint: 'リリースに関連付け済みのアルバムについて、Fanart.tv にジャケットやディスク画像があるかを順に調べます。結果だけを保存し、画像はダウンロードしません。画像のあるアルバムは下の一覧に表示されます。間隔は 1 枚あたり約 5 秒で、中断しても次回は検索済みのアルバムを飛ばします。リリースグループ ID が Fanart.tv に送信されます。',
     all: 'すべて {count}',
     unlinked: '未設定 {count}',
     linked: '関連付け済み {count}',

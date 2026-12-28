@@ -108,6 +108,8 @@ export const common = {
     scanArchiveFailed: 'Cover Art Archive가 연속으로 응답하지 않아 보관을 중단했습니다. 나중에 다시 시도하세요.',
     releaseScanBusy: '이미 라이브러리 전체를 찾는 중입니다. 끝날 때까지 기다리거나 먼저 중지하세요.',
     releaseScanFailed: '여러 번 연속으로 찾지 못해 중지했습니다. 잠시 후 다시 시도하세요.',
+    fanartOff: 'Fanart.tv 키가 없거나 MusicBrainz가 꺼져 있습니다',
+    fanartKey: 'Fanart.tv가 키를 거부했습니다. 설정에서 확인하세요.',
     lyricsScanBusy: '전체 라이브러리의 가사를 찾는 중입니다. 끝날 때까지 기다리거나 먼저 중지하세요.',
     lyricsScanFailed: '가사를 여러 번 연속으로 찾지 못해 중지했습니다. 잠시 후 다시 시도하세요.',
     vgmdbOff: '설정에서 VGMdb가 꺼져 있습니다',

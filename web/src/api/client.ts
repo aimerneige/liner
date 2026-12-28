@@ -189,6 +189,8 @@ export interface ReleaseAlbum {
   releaseId?: string
   /** the release its files' tags name */
   taggedReleaseId?: string
+  /** how many images Fanart.tv is known to have */
+  fanart?: { cover?: number; disc?: number }
 }
 
 export interface ReleaseLibrary {
@@ -612,7 +614,7 @@ export interface ReleaseScanJob {
   albums: number
   /** albums gone through */
   done: number
-  /** have a release to pick, or are linked already */
+  /** have a release to pick or are linked already; for Fanart.tv, have artwork */
   found: number
   failed: number
   running: boolean
@@ -1465,6 +1467,10 @@ export const api = {
   releaseScan: () => request<{ job: ReleaseScanJob | null }>('GET', '/settings/release-scan').then((r) => r.job),
   startReleaseScan: () => request<{ job: ReleaseScanJob }>('POST', '/settings/release-scan').then((r) => r.job),
   stopReleaseScan: () => request<{ job: ReleaseScanJob | null }>('DELETE', '/settings/release-scan').then((r) => r.job),
+  /** asks Fanart.tv about every linked album; admins only */
+  fanartScan: () => request<{ job: ReleaseScanJob | null }>('GET', '/settings/fanart-scan').then((r) => r.job),
+  startFanartScan: () => request<{ job: ReleaseScanJob }>('POST', '/settings/fanart-scan').then((r) => r.job),
+  stopFanartScan: () => request<{ job: ReleaseScanJob | null }>('DELETE', '/settings/fanart-scan').then((r) => r.job),
   lyricsScan: () => request<{ job: LyricsScanJob | null }>('GET', '/settings/lyrics-scan').then((r) => r.job),
   startLyricsScan: () => request<{ job: LyricsScanJob }>('POST', '/settings/lyrics-scan').then((r) => r.job),
   stopLyricsScan: () => request<{ job: LyricsScanJob | null }>('DELETE', '/settings/lyrics-scan').then((r) => r.job),

@@ -1,4 +1,4 @@
-import { HardDriveDownload, Search, Square } from 'lucide-react'
+import { HardDriveDownload, Images, Search, Square } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type ScanArchiveJob } from '../../api/client'
 import { ErrorDetail } from '../../components/ErrorDetail'
@@ -8,11 +8,13 @@ import { toast, useUI } from '../../store/ui'
 import { Group, Row } from './parts'
 
 /** What the server can do for all albums at once, slowly and in the background. */
-export function LibraryJobs() {
+export function LibraryJobs({ onFanart }: { onFanart: () => void }) {
+  const fanart = useUI((s) => !!s.me?.fanart)
   const archive = useUI((s) => !!s.me?.scanArchive)
   return (
     <Group>
       <ReleaseScan />
+      {fanart && <FanartScan onEnd={onFanart} />}
       {archive && <LibraryArchive />}
     </Group>
   )
@@ -111,6 +113,27 @@ function ReleaseScan() {
       progress={job ? t('settings.releases.scanProgress', { done: job.done, total: job.albums, found: job.found, failed: job.failed }) : ''}
       start={() => api.startReleaseScan().then(setJob)}
       stop={() => api.stopReleaseScan().then(setJob).then(refresh)}
+    />
+  )
+}
+
+/** Asks Fanart.tv about every linked album; onEnd when it is through or stopped. */
+function FanartScan({ onEnd }: { onEnd: () => void }) {
+  const t = useT()
+  const { job, setJob, refresh } = useJob(api.fanartScan)
+  const running = !!job?.running
+  useEffect(() => (running ? onEnd : undefined), [running, onEnd])
+  return (
+    <JobRow
+      label={t('settings.releases.fanartScan')}
+      hint={t('settings.releases.fanartScanHint')}
+      icon={<Images size={15} />}
+      startLabel={t('settings.releases.scanStart')}
+      ready={job !== undefined}
+      job={job}
+      progress={job ? t('settings.releases.scanProgress', { done: job.done, total: job.albums, found: job.found, failed: job.failed }) : ''}
+      start={() => api.startFanartScan().then(setJob)}
+      stop={() => api.stopFanartScan().then(setJob).then(refresh)}
     />
   )
 }

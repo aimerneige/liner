@@ -45,6 +45,8 @@ type Server struct {
 	scans scanArchive
 	// releaseScan looks all albums up in MusicBrainz
 	releaseScan releaseScan
+	// fanartScan asks Fanart.tv about all linked albums
+	fanartScan fanartScan
 	// lyricsScan finds the lyrics songs of the library lack
 	lyricsScan lyricsScan
 	vgmdb      *vgmdb.Client
@@ -317,6 +319,9 @@ func (s *Server) Router() *gin.Engine {
 	adm.GET("/settings/release-scan", s.releaseScanStatus)
 	adm.POST("/settings/release-scan", s.startReleaseScan)
 	adm.DELETE("/settings/release-scan", s.stopReleaseScan)
+	adm.GET("/settings/fanart-scan", s.fanartScanStatus)
+	adm.POST("/settings/fanart-scan", s.startFanartScan)
+	adm.DELETE("/settings/fanart-scan", s.stopFanartScan)
 	adm.GET("/settings/lyrics-scan", s.lyricsScanStatus)
 	adm.POST("/settings/lyrics-scan", s.startLyricsScan)
 	adm.DELETE("/settings/lyrics-scan", s.stopLyricsScan)

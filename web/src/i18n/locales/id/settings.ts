@@ -279,6 +279,8 @@ export const settings = {
     scanHint: 'Mencari setiap album di MusicBrainz dan hanya menyimpan hasilnya; tidak ada yang ditautkan. Setelah itu, “Cari rilisan” langsung menampilkannya. Agar tidak membebani MusicBrainz, jeda antarpermintaan sekitar 10 detik, jadi sekitar 1 menit per album; jika dimulai lagi, album yang sudah dicari dilewati.',
     scanStart: 'Mulai mencari',
     scanProgress: '{done}/{total} album, {found} ada hasil, {failed} gagal.',
+    fanartScan: 'Cari seluruh pustaka di Fanart.tv',
+    fanartScanHint: 'Memeriksa apakah Fanart.tv memiliki sampul dan gambar cakram untuk setiap album yang tertaut ke rilisan. Hanya hasilnya yang disimpan; gambar tidak diunduh. Album yang memiliki gambar ditandai di daftar di bawah. Jeda antaralbum sekitar 5 detik; jika dimulai lagi, album yang sudah dicari dilewati. ID grup rilisan dikirim ke Fanart.tv.',
     all: 'Semua {count}',
     unlinked: 'Belum tertaut {count}',
     linked: 'Tertaut {count}',

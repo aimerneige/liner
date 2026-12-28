@@ -108,6 +108,8 @@ export const common = {
     scanArchiveFailed: 'Das Cover Art Archive hat mehrmals hintereinander nicht geantwortet, daher wurde das Archivieren gestoppt. Versuche es später erneut.',
     releaseScanBusy: 'Die Bibliothek wird bereits durchsucht. Warte, bis die Suche fertig ist, oder stoppe sie zuerst.',
     releaseScanFailed: 'Mehrere Suchen sind hintereinander fehlgeschlagen, daher wurde gestoppt. Versuche es später erneut.',
+    fanartOff: 'Für Fanart.tv fehlt der Schlüssel oder MusicBrainz ist ausgeschaltet',
+    fanartKey: 'Fanart.tv hat den Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.',
     lyricsScanBusy: 'Songtexte für die Bibliothek werden bereits gesucht. Warte, bis die Suche fertig ist, oder stoppe sie zuerst.',
     lyricsScanFailed: 'Mehrere Songtextsuchen sind hintereinander fehlgeschlagen, daher wurde gestoppt. Versuche es später erneut.',
     vgmdbOff: 'VGMdb ist in den Einstellungen ausgeschaltet',

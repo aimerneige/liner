@@ -108,6 +108,8 @@ export const common = {
     scanArchiveFailed: 'The Cover Art Archive failed to answer several times in a row, so archiving stopped. Try again later.',
     releaseScanBusy: 'The library is being looked up already. Wait for it to finish or stop it first.',
     releaseScanFailed: 'Several lookups failed in a row, so it stopped. Try again later.',
+    fanartOff: 'Fanart.tv has no key, or MusicBrainz is turned off',
+    fanartKey: 'Fanart.tv rejected the key. Check it in the settings.',
     lyricsScanBusy: 'Lyrics for the library are being looked up already. Wait for it to finish or stop it first.',
     lyricsScanFailed: 'Several lyrics lookups failed in a row, so it stopped. Try again later.',
     vgmdbOff: 'VGMdb is turned off in the settings',

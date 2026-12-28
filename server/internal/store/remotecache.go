@@ -75,6 +75,21 @@ func PutSearch(db *gorm.DB, provider, query string, v any) error {
 	return upsert(db, &RemoteSearch{Key: key, Provider: provider, Query: label, Body: string(body), FetchedAt: time.Now().UTC()})
 }
 
+// EachSearch hands over every cached answer of provider, expired ones included.
+func EachSearch[T any](db *gorm.DB, provider string, f func(query string, answer T)) error {
+	var rows []RemoteSearch
+	if err := db.Select("query", "body").Where("provider = ?", provider).Find(&rows).Error; err != nil {
+		return err
+	}
+	for _, r := range rows {
+		var v T
+		if json.Unmarshal([]byte(r.Body), &v) == nil {
+			f(r.Query, v)
+		}
+	}
+	return nil
+}
+
 // DropSearch forgets a cached answer.
 func DropSearch(db *gorm.DB, provider, query string) error {
 	return db.Delete(&RemoteSearch{}, "cache_key = ?", cacheKey(provider, query)).Error

@@ -108,6 +108,8 @@ export const common = {
     scanArchiveFailed: 'Cover Art Archive が続けて応答しなかったため、アーカイブを中止しました。しばらくしてからお試しください。',
     releaseScanBusy: 'ライブラリ全体を検索中です。完了を待つか、先に停止してください。',
     releaseScanFailed: '検索に続けて失敗したため停止しました。しばらくしてからもう一度お試しください。',
+    fanartOff: 'Fanart.tv のキーが未設定か、MusicBrainz がオフです',
+    fanartKey: 'Fanart.tv がキーを受け付けませんでした。設定を確認してください。',
     lyricsScanBusy: 'ライブラリ全体の歌詞を検索中です。完了を待つか、先に停止してください。',
     lyricsScanFailed: '歌詞の検索に続けて失敗したため停止しました。しばらくしてからもう一度お試しください。',
     vgmdbOff: 'VGMdb は設定でオフになっています',

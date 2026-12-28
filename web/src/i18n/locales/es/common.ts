@@ -108,6 +108,8 @@ export const common = {
     scanArchiveFailed: 'El Cover Art Archive no respondió varias veces seguidas, así que se detuvo el archivo. Inténtalo más tarde.',
     releaseScanBusy: 'Ya se está buscando la biblioteca. Espera a que termine o detenlo primero.',
     releaseScanFailed: 'Varias búsquedas seguidas han fallado y se ha detenido. Inténtalo más tarde.',
+    fanartOff: 'Fanart.tv no tiene clave o MusicBrainz está desactivado',
+    fanartKey: 'Fanart.tv ha rechazado la clave. Compruébala en los ajustes.',
     lyricsScanBusy: 'Ya se están buscando letras para la biblioteca. Espera a que termine o detén la búsqueda primero.',
     lyricsScanFailed: 'Varias búsquedas de letras seguidas han fallado y se ha detenido. Inténtalo más tarde.',
     vgmdbOff: 'VGMdb está desactivado en los ajustes',

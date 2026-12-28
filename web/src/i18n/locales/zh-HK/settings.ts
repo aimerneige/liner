@@ -279,6 +279,8 @@ export const settings = {
     scanHint: '依次在 MusicBrainz 尋找每張專輯，只儲存結果，不會自動連結。之後按「尋找發行版本」可以立即看到結果。為免對 MusicBrainz 造成負擔，每個請求相隔約 10 秒，每張約需 1 分鐘；中斷後再次開始會略過已找過的專輯。',
     scanStart: '開始尋找',
     scanProgress: '{done}/{total} 張專輯，{found} 張有結果，失敗 {failed} 張。',
+    fanartScan: '在 Fanart.tv 尋找整個音樂庫',
+    fanartScanHint: '依次尋找已連結發行版本的專輯在 Fanart.tv 有沒有封面和碟面，只儲存結果，不下載圖片。有圖的專輯會在下方清單標示。每張相隔約 5 秒；中斷後再次開始會略過已找過的專輯。發行群組 ID 會傳送給 Fanart.tv。',
     all: '全部 {count}',
     unlinked: '未連結 {count}',
     linked: '已連結 {count}',

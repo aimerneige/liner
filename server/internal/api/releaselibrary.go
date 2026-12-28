@@ -20,6 +20,8 @@ type releaseAlbumView struct {
 	// TaggedReleaseID is the one the files' tags name. It is only a suggestion:
 	// nothing is taken from it before an editor links it.
 	TaggedReleaseID string `json:"taggedReleaseId,omitempty"`
+	// Fanart counts the images Fanart.tv is known to have, nil if none.
+	Fanart *fanartCount `json:"fanart,omitempty"`
 }
 
 // taggedRelease is the release the files' tags name, "" if none.
@@ -45,6 +47,11 @@ func (s *Server) releaseLibrary(c *gin.Context) {
 			fail(c, err)
 			return
 		}
+	}
+	artwork, err := s.fanartCounts()
+	if err != nil {
+		fail(c, err)
+		return
 	}
 	meta := make(map[string]store.AlbumMeta, len(metas))
 	for _, m := range metas {
@@ -75,6 +82,7 @@ func (s *Server) releaseLibrary(c *gin.Context) {
 		}
 		v.ReleaseID = m.ReleaseID
 		v.TaggedReleaseID = taggedRelease(a)
+		v.Fanart = artwork[m.ReleaseID]
 		out = append(out, v)
 	}
 	c.JSON(200, gin.H{"enabled": s.settingOn(setReleases), "albums": out})

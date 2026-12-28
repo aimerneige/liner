@@ -1,5 +1,5 @@
 import { Check, ExternalLink, Link2, Search, Unlink } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, sized, type ReleaseAlbum, type ReleaseLibrary } from '../../api/client'
 import { Cover } from '../../components/Cover'
@@ -12,7 +12,7 @@ import { Choice, Group } from './parts'
 
 const PAGE = 50
 
-type Show = 'all' | 'unlinked' | 'linked'
+type Show = 'all' | 'unlinked' | 'linked' | 'fanart'
 
 /** Which albums are linked to their MusicBrainz release, and linking the others. */
 export function ReleasesSection() {
@@ -29,9 +29,10 @@ export function ReleasesSection() {
   useEffect(() => {
     api.releaseLibrary().then(setLib, (e) => setError((e as Error).message))
   }, [])
+  const reload = useCallback(() => void api.releaseLibrary().then(setLib, () => {}), [])
 
   const setRelease = (id: string, releaseId?: string) =>
-    setLib((l) => l && { ...l, albums: l.albums.map((a) => (a.id === id ? { ...a, releaseId } : a)) })
+    setLib((l) => l && { ...l, albums: l.albums.map((a) => (a.id === id ? { ...a, releaseId, fanart: undefined } : a)) })
   const picker = useReleasePicker((album, release) => {
     setRelease(album.id, release?.id)
     toast(t('settings.library.linked'), 'success')
@@ -61,8 +62,9 @@ export function ReleasesSection() {
   if (!lib || !sorted) return <div className="skel" style={{ height: 180 }} />
 
   const linked = sorted.filter((a) => a.releaseId).length
+  const artwork = sorted.filter((a) => a.fanart).length
   const matching = sorted.filter(
-    (a) => (show === 'all' || !!a.releaseId === (show === 'linked')) && (!text || `${a.name}\n${a.artist}`.toLowerCase().includes(text)),
+    (a) => (show === 'all' || (show === 'fanart' ? !!a.fanart : !!a.releaseId === (show === 'linked'))) && (!text || `${a.name}\n${a.artist}`.toLowerCase().includes(text)),
   )
   const busy = picker.busy || !!saving
 
@@ -77,7 +79,7 @@ export function ReleasesSection() {
           </Link>
         </p>
       )}
-      {lib.enabled && <LibraryJobs />}
+      {lib.enabled && <LibraryJobs onFanart={reload} />}
       <div className="set-releases-filter">
         <Choice<Show>
           value={show}
@@ -89,6 +91,7 @@ export function ReleasesSection() {
             ['all', t('settings.releases.all', { count: sorted.length })],
             ['unlinked', t('settings.releases.unlinked', { count: sorted.length - linked })],
             ['linked', t('settings.releases.linked', { count: linked })],
+            ...(artwork || show === 'fanart' ? [['fanart', `Fanart.tv ${artwork}`] as [Show, string]] : []),
           ]}
         />
       </div>
@@ -112,6 +115,13 @@ export function ReleasesSection() {
               {a.releaseId && (
                 <small className="set-release-linked">
                   <Check size={13} /> {t('settings.library.linked')}
+                </small>
+              )}
+              {a.fanart && (
+                <small>
+                  {['Fanart.tv', a.fanart.cover && `${t('packaging.sheets.names.cover')} ${a.fanart.cover}`, a.fanart.disc && `${t('packaging.editor.art.slotDisc')} ${a.fanart.disc}`]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </small>
               )}
               {!a.releaseId && a.taggedReleaseId && <small>{t('settings.releases.tagged')}</small>}
