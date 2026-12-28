@@ -1,5 +1,5 @@
 import { Check, ExternalLink, Link2, Search, Unlink } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, sized, type ReleaseAlbum, type ReleaseLibrary } from '../../api/client'
 import { Cover } from '../../components/Cover'
@@ -7,7 +7,7 @@ import { useReleasePicker } from '../../components/ReleasePicker'
 import { SearchField } from '../../components/SearchResults'
 import { useI18n, useT } from '../../i18n'
 import { toast } from '../../store/ui'
-import { LibraryJobs } from './LibraryJobs'
+import { JobsLink } from './JobsSection'
 import { Choice, Group } from './parts'
 
 const PAGE = 50
@@ -29,7 +29,6 @@ export function ReleasesSection() {
   useEffect(() => {
     api.releaseLibrary().then(setLib, (e) => setError((e as Error).message))
   }, [])
-  const reload = useCallback(() => void api.releaseLibrary().then(setLib, () => {}), [])
 
   const setRelease = (id: string, releaseId?: string) =>
     setLib((l) => l && { ...l, albums: l.albums.map((a) => (a.id === id ? { ...a, releaseId, fanart: undefined } : a)) })
@@ -79,7 +78,7 @@ export function ReleasesSection() {
           </Link>
         </p>
       )}
-      {lib.enabled && <LibraryJobs onFanart={reload} />}
+      {lib.enabled && <JobsLink>{t('settings.releases.scan')}</JobsLink>}
       <div className="set-releases-filter">
         <Choice<Show>
           value={show}

@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Chọn một album. “Xuất” tải về bản sao với đầy đủ thẻ, lời bài hát và ảnh scan, không thay đổi tệp gốc. “Ghi vào tệp nhạc” ghi thông tin trong Liner vào tệp gốc và sắp xếp lại tên thư mục, tên tệp; mọi thay đổi đều được hiển thị trước khi ghi.',
     more: 'Hiện thêm',
   },
+  jobs: {
+    title: 'Tác vụ nền',
+    intro: 'Các tác vụ này xử lý dần toàn bộ thư viện trong nền và vẫn tiếp tục khi bạn rời trang này. Chúng dừng khi Liner thoát hoặc khởi động lại; khi bắt đầu lại, phần đã xong sẽ được bỏ qua.',
+    started: 'Bắt đầu: {time}',
+    finished: 'Kết thúc: {time}',
+  },
   releases: {
     title: 'Bản phát hành',
     intro: 'Khi album được liên kết với bản phát hành trên MusicBrainz, bạn sẽ có số catalog, danh sách thực hiện và ảnh scan.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Bắt đầu tìm',
     scanProgress: '{done}/{total} album, {found} có kết quả, {failed} thất bại.',
     fanartScan: 'Tìm toàn bộ thư viện trên Fanart.tv',
-    fanartScanHint: 'Kiểm tra Fanart.tv có ảnh bìa và ảnh mặt đĩa cho từng album đã liên kết bản phát hành hay không. Chỉ lưu kết quả, không tải ảnh. Album có ảnh được đánh dấu trong danh sách bên dưới. Mỗi album cách nhau khoảng 5 giây; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua. ID nhóm phát hành được gửi đến Fanart.tv.',
+    fanartScanHint: 'Kiểm tra Fanart.tv có ảnh bìa và ảnh mặt đĩa cho từng album đã liên kết bản phát hành hay không. Chỉ lưu kết quả, không tải ảnh. Album có ảnh được đánh dấu trong danh sách “Bản phát hành”. Mỗi album cách nhau khoảng 5 giây; khi bắt đầu lại, các album đã tìm sẽ được bỏ qua. ID nhóm phát hành được gửi đến Fanart.tv.',
     all: 'Tất cả {count}',
     unlinked: 'Chưa liên kết {count}',
     linked: 'Đã liên kết {count}',

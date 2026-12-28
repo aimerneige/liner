@@ -272,6 +272,12 @@ export const settings = {
     intro: '選一張專輯：「匯出」會下載一份帶完整標籤、歌詞和掃描圖的副本，原檔不變；「寫回音樂檔案」會把 Liner 裡的資訊寫進原檔，並整理資料夾和檔名，寫入前會先列出所有修改。',
     more: '顯示更多',
   },
+  jobs: {
+    title: '背景工作',
+    intro: '這些工作會在背景慢慢處理整個音樂庫，離開此頁面也會繼續。Liner 結束或重新啟動後會停止，再次開始時會略過已完成的部分。',
+    started: '開始於 {time}',
+    finished: '結束於 {time}',
+  },
   releases: {
     title: '發行版本',
     intro: '專輯連結到 MusicBrainz 的發行版本後，才有品番、製作人員和掃描圖。',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: '開始尋找',
     scanProgress: '{done}/{total} 張專輯，{found} 張有結果，失敗 {failed} 張。',
     fanartScan: '在 Fanart.tv 尋找整個音樂庫',
-    fanartScanHint: '依序尋找已連結發行版本的專輯在 Fanart.tv 有沒有封面和碟面，只儲存結果，不下載圖片。有圖的專輯會在下方清單標示。每張間隔約 5 秒；中斷後再次開始會略過已找過的專輯。發行群組 ID 會傳送給 Fanart.tv。',
+    fanartScanHint: '依序尋找已連結發行版本的專輯在 Fanart.tv 有沒有封面和碟面，只儲存結果，不下載圖片。有圖的專輯會在「發行版本」清單標示。每張間隔約 5 秒；中斷後再次開始會略過已找過的專輯。發行群組 ID 會傳送給 Fanart.tv。',
     all: '全部 {count}',
     unlinked: '未連結 {count}',
     linked: '已連結 {count}',

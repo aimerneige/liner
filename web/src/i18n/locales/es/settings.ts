@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Elige un álbum. «Exportar» descarga una copia con todas las etiquetas, letras y escaneos, sin tocar los archivos originales. «Escribir en los archivos» escribe los datos de Liner en los archivos originales y ordena los nombres de la carpeta y los archivos; antes se muestran todos los cambios.',
     more: 'Mostrar más',
   },
+  jobs: {
+    title: 'Tareas en segundo plano',
+    intro: 'Recorren despacio toda la biblioteca en segundo plano y continúan aunque salgas de esta página. Se detienen al cerrar o reiniciar Liner; al volver a empezar se omite lo ya hecho.',
+    started: 'Inicio: {time}',
+    finished: 'Fin: {time}',
+  },
   releases: {
     title: 'Ediciones',
     intro: 'Al vincular un álbum con su edición de MusicBrainz, tendrás su número de catálogo, créditos y escaneos.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Empezar a buscar',
     scanProgress: '{done}/{total} álbumes, {found} con resultados, {failed} con error.',
     fanartScan: 'Buscar toda la biblioteca en Fanart.tv',
-    fanartScanHint: 'Comprueba si Fanart.tv tiene portadas e imágenes de disco de cada álbum vinculado a una edición. Solo guarda los resultados; no descarga imágenes. Los álbumes con imágenes se marcan en la lista de abajo. Hay unos 5 segundos entre álbumes; al volver a empezar se omiten los ya buscados. Los ID de grupo de lanzamiento se envían a Fanart.tv.',
+    fanartScanHint: 'Comprueba si Fanart.tv tiene portadas e imágenes de disco de cada álbum vinculado a una edición. Solo guarda los resultados; no descarga imágenes. Los álbumes con imágenes se marcan en la lista de «Ediciones». Hay unos 5 segundos entre álbumes; al volver a empezar se omiten los ya buscados. Los ID de grupo de lanzamiento se envían a Fanart.tv.',
     all: 'Todos {count}',
     unlinked: 'Sin vincular {count}',
     linked: 'Vinculados {count}',

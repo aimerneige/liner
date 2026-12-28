@@ -146,7 +146,7 @@ await step('credits', async () => {
 })
 
 await step('look up the library', async () => {
-  await page.goto(`${base}/settings/releases`)
+  await page.goto(`${base}/settings/jobs`)
   const linked = () => page.evaluate(() => fetch('/api/releases').then((r) => r.json()).then((r) => r.albums.filter((a) => a.releaseId).length))
   const before = await linked()
   await page.click('button:has-text("开始查找")')

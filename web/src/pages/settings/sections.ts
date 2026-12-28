@@ -1,4 +1,4 @@
-import { AppWindow, AudioLines, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
+import { AppWindow, AudioLines, CircleUser, Disc3, FolderSync, Globe, Info, Languages, Link2, ListChecks, MicVocal, MonitorPlay, Server, Sparkles, Tags, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Me } from '../../api/client'
 import type { TranslationKey } from '../../i18n'
@@ -10,6 +10,7 @@ import { ClientSection } from './ClientSection'
 import { ExportSection } from './ExportSection'
 import { FilesSection } from './FilesSection'
 import { InterfaceSection } from './InterfaceSection'
+import { JobsSection } from './JobsSection'
 import { LibrarySection } from './LibrarySection'
 import { LyricsSection } from './LyricsSection'
 import { NavidromeSection } from './NavidromeSection'
@@ -67,6 +68,7 @@ const GROUPS: readonly SettingsGroup[] = [
     labelKey: 'settings.libraryGroup',
     sections: [
       { id: 'releases', labelKey: 'settings.releases.title', icon: Disc3, component: ReleasesSection, admin: true },
+      { id: 'jobs', labelKey: 'settings.jobs.title', icon: ListChecks, component: JobsSection, admin: true },
       { id: 'library', labelKey: 'settings.library.title', icon: Link2, component: LibrarySection, admin: true },
       { id: 'files', labelKey: 'settings.files.title', icon: Tags, component: FilesSection, admin: true },
       { id: 'export', labelKey: 'settings.export.title', icon: FolderSync, component: ExportSection, admin: true },

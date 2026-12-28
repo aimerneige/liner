@@ -1,21 +1,51 @@
-import { HardDriveDownload, Images, Search, Square } from 'lucide-react'
+import { HardDriveDownload, Images, ListChecks, Search, Square } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { api, type ScanArchiveJob } from '../../api/client'
 import { ErrorDetail } from '../../components/ErrorDetail'
-import { serverErrorMessage, useT } from '../../i18n'
+import { serverErrorMessage, useI18n, useT } from '../../i18n'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
-import { toast, useUI } from '../../store/ui'
+import { toast } from '../../store/ui'
 import { Group, Row } from './parts'
+import { useServerSettings } from './serverSettings'
 
-/** What the server can do for all albums at once, slowly and in the background. */
-export function LibraryJobs({ onFanart }: { onFanart: () => void }) {
-  const fanart = useUI((s) => !!s.me?.fanart)
-  const archive = useUI((s) => !!s.me?.scanArchive)
+/** What the server does for the whole library, slowly and in the background: all of it is started, watched and stopped here. */
+export function JobsSection() {
+  const t = useT()
+  const { settings, pending } = useServerSettings()
+  if (!settings) return pending
+  const musicbrainz = settings.musicbrainz.value ? undefined : t('common.errors.releaseLookupOff')
+  const fanart = settings.fanart.project || settings.fanart.personal ? undefined : t('common.errors.fanartOff')
+  const archive = settings.scanArchive.value ? undefined : t('common.errors.scanArchiveOff')
+  return (
+    <>
+      <p className="set-note set-export-intro">{t('settings.jobs.intro')}</p>
+      <Group title="MusicBrainz">
+        <ReleaseScan off={musicbrainz} />
+      </Group>
+      <Group title="Fanart.tv">
+        <FanartScan off={musicbrainz ?? fanart} />
+      </Group>
+      <Group title="Cover Art Archive">
+        <LibraryArchive off={musicbrainz ?? archive} />
+      </Group>
+      <Group title={t('settings.lyrics.title')}>
+        <LyricsScan />
+      </Group>
+    </>
+  )
+}
+
+/** Leads here from the pages the jobs work for. */
+export function JobsLink({ children }: { children: ReactNode }) {
+  const t = useT()
   return (
     <Group>
-      <ReleaseScan />
-      {fanart && <FanartScan onEnd={onFanart} />}
-      {archive && <LibraryArchive />}
+      <Row label={children}>
+        <Link className="btn" to="/settings/jobs">
+          <ListChecks size={15} /> {t('settings.jobs.title')}
+        </Link>
+      </Row>
     </Group>
   )
 }
@@ -25,22 +55,31 @@ interface Job {
   stopped?: boolean
   error?: string
   lastFailure?: string
+  done: number
+  startedAt: string
+  finishedAt?: string
 }
 
-function JobRow({ label, hint, icon, startLabel, ready, job, progress, start, stop }: {
+function JobRow({ label, hint, icon, startLabel, off, ready, job, total, progress, start, stop }: {
   label: string
   hint: ReactNode
   icon: ReactNode
   startLabel: string
+  /** why it cannot be started */
+  off?: string
   /** whether a job runs is known */
   ready: boolean
   /** the one running, or the last one if it is to be summed up */
   job?: Job | null
+  /** what job.done goes up to */
+  total?: number
   progress: string
   start: () => Promise<void>
   stop: () => Promise<void>
 }) {
   const t = useT()
+  const { locale } = useI18n()
+  const time = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
   const [busy, setBusy] = useState(false)
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -64,12 +103,29 @@ function JobRow({ label, hint, icon, startLabel, ready, job, progress, start, st
               <Square size={14} /> {t('packaging.release.keepStop')}
             </button>
           </>
+        ) : off ? (
+          <small role="note">
+            {off}
+            <Link className="set-link" to="/settings/online">
+              {t('settings.online.title')}
+            </Link>
+          </small>
         ) : (
           <button className="btn" disabled={busy || !ready} onClick={() => void run(start)}>
             {busy ? <span className="spinner" /> : icon} {startLabel}
           </button>
         )}
       </div>
+      {job?.running && (
+        <>
+          {!!total && (
+            <div className="set-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={job.done}>
+              <span style={{ width: `${Math.min(100, (job.done / total) * 100)}%` }} />
+            </div>
+          )}
+          <small>{t('settings.jobs.started', { time: time(job.startedAt) })}</small>
+        </>
+      )}
       {job && !job.running && (
         <>
           <small>
@@ -77,6 +133,11 @@ function JobRow({ label, hint, icon, startLabel, ready, job, progress, start, st
               .filter(Boolean)
               .join(' ')}
           </small>
+          {job.finishedAt && (
+            <small>
+              {t('settings.jobs.started', { time: time(job.startedAt) })} · {t('settings.jobs.finished', { time: time(job.finishedAt) })}
+            </small>
+          )}
           <ErrorDetail text={job.lastFailure} />
         </>
       )}
@@ -99,7 +160,7 @@ function useJob<T extends Job>(load: () => Promise<T | null>) {
 }
 
 /** Looks every album up in MusicBrainz, for the answers to be there when one is linked. */
-function ReleaseScan() {
+function ReleaseScan({ off }: { off?: string }) {
   const t = useT()
   const { job, setJob, refresh } = useJob(api.releaseScan)
   return (
@@ -110,6 +171,8 @@ function ReleaseScan() {
       startLabel={t('settings.releases.scanStart')}
       ready={job !== undefined}
       job={job}
+      off={off}
+      total={job?.albums}
       progress={job ? t('settings.releases.scanProgress', { done: job.done, total: job.albums, found: job.found, failed: job.failed }) : ''}
       start={() => api.startReleaseScan().then(setJob)}
       stop={() => api.stopReleaseScan().then(setJob).then(refresh)}
@@ -117,20 +180,27 @@ function ReleaseScan() {
   )
 }
 
-/** Asks Fanart.tv about every linked album; onEnd when it is through or stopped. */
-function FanartScan({ onEnd }: { onEnd: () => void }) {
+/** Asks Fanart.tv about every linked album; the list under Releases then marks those with artwork. */
+function FanartScan({ off }: { off?: string }) {
   const t = useT()
   const { job, setJob, refresh } = useJob(api.fanartScan)
-  const running = !!job?.running
-  useEffect(() => (running ? onEnd : undefined), [running, onEnd])
   return (
     <JobRow
       label={t('settings.releases.fanartScan')}
-      hint={t('settings.releases.fanartScanHint')}
+      hint={
+        <>
+          {t('settings.releases.fanartScanHint')}
+          <Link className="set-link" to="/settings/releases">
+            {t('settings.releases.title')}
+          </Link>
+        </>
+      }
       icon={<Images size={15} />}
       startLabel={t('settings.releases.scanStart')}
       ready={job !== undefined}
       job={job}
+      off={off}
+      total={job?.albums}
       progress={job ? t('settings.releases.scanProgress', { done: job.done, total: job.albums, found: job.found, failed: job.failed }) : ''}
       start={() => api.startFanartScan().then(setJob)}
       stop={() => api.stopFanartScan().then(setJob).then(refresh)}
@@ -138,8 +208,8 @@ function FanartScan({ onEnd }: { onEnd: () => void }) {
   )
 }
 
-/** Finds lyrics for all songs without any; under Lyrics, next to the sources it asks. */
-export function LyricsScan() {
+/** Finds lyrics for all songs without any. */
+function LyricsScan() {
   const t = useT()
   const { job, setJob, refresh } = useJob(api.lyricsScan)
   return (
@@ -150,6 +220,7 @@ export function LyricsScan() {
       startLabel={t('settings.releases.scanStart')}
       ready={job !== undefined}
       job={job}
+      total={job?.songs}
       progress={job ? t('settings.server.lyricsScanProgress', { done: job.done, total: job.songs, saved: job.saved, failed: job.failed }) : ''}
       start={() => api.startLyricsScan().then(setJob)}
       stop={() => api.stopLyricsScan().then(setJob).then(refresh)}
@@ -158,7 +229,7 @@ export function LyricsScan() {
 }
 
 /** Keeps the scans of every linked release on the server, one request every 20 seconds or so. */
-function LibraryArchive() {
+function LibraryArchive({ off }: { off?: string }) {
   const t = useT()
   const { status, refresh, setJob } = useScanArchive(true)
   const job = status?.job
@@ -176,7 +247,9 @@ function LibraryArchive() {
       }
       icon={<HardDriveDownload size={15} />}
       startLabel={t('settings.server.archiveStart')}
+      off={off}
       ready={!!status}
+      total={job?.releases}
       job={library || job?.running ? job : null}
       progress={
         job && library

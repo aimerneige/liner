@@ -271,6 +271,12 @@ export const settings = {
     intro: '选一张专辑：「导出」下载一份带完整标签、歌词和扫描图的副本，原文件不动；「写回音乐文件」把 Liner 里的信息写进原文件，并整理文件夹和文件名，写入前会先列出所有修改。',
     more: '显示更多',
   },
+  jobs: {
+    title: '后台任务',
+    intro: '这些任务在后台慢慢处理整个曲库，离开这个页面也会继续。Liner 退出或重启后会停止，再次开始时会跳过已完成的部分。',
+    started: '开始于 {time}',
+    finished: '结束于 {time}',
+  },
   releases: {
     title: '发行版本',
     intro: '专辑关联到 MusicBrainz 的发行版本后，才有品番、制作人员和扫描图。',
@@ -279,7 +285,7 @@ export const settings = {
     scanStart: '开始查找',
     scanProgress: '{done}/{total} 张专辑，{found} 张有结果，失败 {failed} 张。',
     fanartScan: '在 Fanart.tv 查找整个曲库',
-    fanartScanHint: '依次查找已关联发行版本的专辑在 Fanart.tv 有没有封面和碟面，只保存查找结果，不下载图片。有图的专辑会在下方列表里标出。每张间隔约 5 秒；中断后再次开始会跳过已查过的专辑。发行组 ID 会发送给 Fanart.tv。',
+    fanartScanHint: '依次查找已关联发行版本的专辑在 Fanart.tv 有没有封面和碟面，只保存查找结果，不下载图片。有图的专辑会在「发行版本」列表里标出。每张间隔约 5 秒；中断后再次开始会跳过已查过的专辑。发行组 ID 会发送给 Fanart.tv。',
     all: '全部 {count}',
     unlinked: '未关联 {count}',
     linked: '已关联 {count}',

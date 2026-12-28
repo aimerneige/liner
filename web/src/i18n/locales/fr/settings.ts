@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Choisissez un album. « Exporter » télécharge une copie avec tous les tags, les paroles et les scans, sans toucher aux fichiers d’origine. « Écrire dans les fichiers » écrit les infos de Liner dans les fichiers d’origine et range les noms du dossier et des fichiers ; toutes les modifications sont d’abord affichées.',
     more: 'Afficher plus',
   },
+  jobs: {
+    title: 'Tâches en arrière-plan',
+    intro: 'Elles parcourent lentement toute la bibliothèque en arrière-plan et continuent si vous quittez cette page. Elles s’arrêtent quand Liner est fermé ou redémarré ; un nouveau lancement ignore ce qui est déjà fait.',
+    started: 'Début : {time}',
+    finished: 'Fin : {time}',
+  },
   releases: {
     title: 'Éditions',
     intro: 'Une fois l’album associé à son édition MusicBrainz, la référence, les crédits et les scans sont disponibles.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Lancer la recherche',
     scanProgress: '{done}/{total} albums, {found} avec résultats, {failed} en échec.',
     fanartScan: 'Rechercher toute la bibliothèque sur Fanart.tv',
-    fanartScanHint: 'Vérifie si Fanart.tv possède des pochettes et des images de disque pour chaque album associé à une édition. Seuls les résultats sont conservés ; aucune image n’est téléchargée. Les albums concernés sont signalés dans la liste ci-dessous. Environ 5 secondes séparent les albums ; un nouveau lancement ignore ceux déjà recherchés. Les identifiants de groupe de parution sont envoyés à Fanart.tv.',
+    fanartScanHint: 'Vérifie si Fanart.tv possède des pochettes et des images de disque pour chaque album associé à une édition. Seuls les résultats sont conservés ; aucune image n’est téléchargée. Les albums concernés sont signalés dans la liste « Éditions ». Environ 5 secondes séparent les albums ; un nouveau lancement ignore ceux déjà recherchés. Les identifiants de groupe de parution sont envoyés à Fanart.tv.',
     all: 'Tous {count}',
     unlinked: 'Non associés {count}',
     linked: 'Associés {count}',

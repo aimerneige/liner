@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Pilih album. “Ekspor” mengunduh salinan dengan tag lengkap, lirik, dan pindaian tanpa mengubah file asli. “Tulis ke file musik” menulis info dari Liner ke file asli serta merapikan nama folder dan file; semua perubahan ditampilkan lebih dulu.',
     more: 'Tampilkan lainnya',
   },
+  jobs: {
+    title: 'Tugas latar belakang',
+    intro: 'Tugas ini memproses seluruh pustaka perlahan di latar belakang dan tetap berjalan saat Anda meninggalkan halaman ini. Tugas berhenti saat Liner ditutup atau dimulai ulang; jika dimulai lagi, bagian yang sudah selesai dilewati.',
+    started: 'Mulai: {time}',
+    finished: 'Selesai: {time}',
+  },
   releases: {
     title: 'Rilisan',
     intro: 'Setelah album ditautkan ke rilisannya di MusicBrainz, nomor katalog, kredit, dan pindaian tersedia.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Mulai mencari',
     scanProgress: '{done}/{total} album, {found} ada hasil, {failed} gagal.',
     fanartScan: 'Cari seluruh pustaka di Fanart.tv',
-    fanartScanHint: 'Memeriksa apakah Fanart.tv memiliki sampul dan gambar cakram untuk setiap album yang tertaut ke rilisan. Hanya hasilnya yang disimpan; gambar tidak diunduh. Album yang memiliki gambar ditandai di daftar di bawah. Jeda antaralbum sekitar 5 detik; jika dimulai lagi, album yang sudah dicari dilewati. ID grup rilisan dikirim ke Fanart.tv.',
+    fanartScanHint: 'Memeriksa apakah Fanart.tv memiliki sampul dan gambar cakram untuk setiap album yang tertaut ke rilisan. Hanya hasilnya yang disimpan; gambar tidak diunduh. Album yang memiliki gambar ditandai di daftar “Rilisan”. Jeda antaralbum sekitar 5 detik; jika dimulai lagi, album yang sudah dicari dilewati. ID grup rilisan dikirim ke Fanart.tv.',
     all: 'Semua {count}',
     unlinked: 'Belum tertaut {count}',
     linked: 'Tertaut {count}',

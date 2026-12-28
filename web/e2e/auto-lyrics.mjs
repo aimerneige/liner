@@ -48,7 +48,7 @@ await step('the whole library, slowly in the background', async () => {
     if (method === 'DELETE') job = { ...job, running: false, stopped: true }
     return route.fulfill({ status: method === 'POST' ? 202 : 200, json: { job } })
   })
-  await page.goto(base + '/settings/lyrics')
+  await page.goto(base + '/settings/jobs')
   const row = page.locator('.set-row', { hasText: '为整个曲库查找歌词' })
   await row.getByRole('button', { name: '开始查找' }).click()
   await row.getByRole('status').filter({ hasText: '3/40 首，已保存 2 首' }).waitFor()

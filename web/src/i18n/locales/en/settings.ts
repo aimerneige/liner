@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Pick an album. “Export” downloads a copy with full tags, lyrics and scans, and leaves the original files alone. “Write to music files” writes what Liner knows into the original files and tidies the folder and file names; every change is listed first.',
     more: 'Show more',
   },
+  jobs: {
+    title: 'Background tasks',
+    intro: 'These go through the whole library slowly in the background and keep running when you leave this page. They stop when Liner quits or restarts; starting again skips what is already done.',
+    started: 'Started {time}',
+    finished: 'Ended {time}',
+  },
   releases: {
     title: 'Releases',
     intro: 'Once an album is linked to its MusicBrainz release, its catalogue number, credits and scans are available.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Start looking up',
     scanProgress: '{done}/{total} albums, {found} with results, {failed} failed.',
     fanartScan: 'Look up the whole library on Fanart.tv',
-    fanartScanHint: 'Checks whether Fanart.tv has covers and disc art for each album linked to a release. Only the results are kept; no images are downloaded. Albums with artwork are marked in the list below. Albums are about 5 seconds apart; starting again skips those already looked up. Release group IDs are sent to Fanart.tv.',
+    fanartScanHint: 'Checks whether Fanart.tv has covers and disc art for each album linked to a release. Only the results are kept; no images are downloaded. Albums with artwork are marked in the list under “Releases”. Albums are about 5 seconds apart; starting again skips those already looked up. Release group IDs are sent to Fanart.tv.',
     all: 'All {count}',
     unlinked: 'Not linked {count}',
     linked: 'Linked {count}',

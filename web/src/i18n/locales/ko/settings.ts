@@ -272,6 +272,12 @@ export const settings = {
     intro: '앨범을 선택하세요. ‘내보내기’는 전체 태그, 가사, 스캔 이미지가 포함된 사본을 다운로드하며 원본 파일은 바뀌지 않습니다. ‘음악 파일에 기록’은 Liner의 정보를 원본 파일에 기록하고 폴더와 파일 이름을 정리합니다. 기록하기 전에 모든 변경 사항을 보여 줍니다.',
     more: '더 보기',
   },
+  jobs: {
+    title: '백그라운드 작업',
+    intro: '라이브러리 전체를 백그라운드에서 천천히 처리하며, 이 페이지를 떠나도 계속됩니다. Liner를 종료하거나 다시 시작하면 중지되고, 다시 시작할 때 완료된 부분은 건너뜁니다.',
+    started: '시작: {time}',
+    finished: '종료: {time}',
+  },
   releases: {
     title: '발매반',
     intro: '앨범을 MusicBrainz 발매반에 연결하면 카탈로그 번호, 제작진, 스캔 이미지를 쓸 수 있습니다.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: '찾기 시작',
     scanProgress: '앨범 {done}/{total}장, 결과 있음 {found}장, 실패 {failed}장.',
     fanartScan: 'Fanart.tv에서 라이브러리 전체 찾기',
-    fanartScanHint: '발매반에 연결된 앨범마다 Fanart.tv에 커버와 디스크 이미지가 있는지 확인합니다. 결과만 저장하고 이미지는 내려받지 않습니다. 이미지가 있는 앨범은 아래 목록에 표시됩니다. 앨범 간격은 약 5초이며, 다시 시작하면 이미 찾은 앨범은 건너뜁니다. 릴리스 그룹 ID가 Fanart.tv로 전송됩니다.',
+    fanartScanHint: '발매반에 연결된 앨범마다 Fanart.tv에 커버와 디스크 이미지가 있는지 확인합니다. 결과만 저장하고 이미지는 내려받지 않습니다. 이미지가 있는 앨범은 「발매반」 목록에 표시됩니다. 앨범 간격은 약 5초이며, 다시 시작하면 이미 찾은 앨범은 건너뜁니다. 릴리스 그룹 ID가 Fanart.tv로 전송됩니다.',
     all: '전체 {count}',
     unlinked: '연결 안 됨 {count}',
     linked: '연결됨 {count}',

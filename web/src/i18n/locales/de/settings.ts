@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Wähle ein Album. „Exportieren“ lädt eine Kopie mit vollständigen Tags, Songtexten und Scans herunter; die Originaldateien bleiben unverändert. „In Musikdateien schreiben“ schreibt die Angaben aus Liner in die Originaldateien und ordnet Ordner- und Dateinamen; vorher werden alle Änderungen angezeigt.',
     more: 'Mehr anzeigen',
   },
+  jobs: {
+    title: 'Hintergrundaufgaben',
+    intro: 'Sie gehen die ganze Bibliothek langsam im Hintergrund durch und laufen weiter, wenn du diese Seite verlässt. Sie enden, wenn Liner beendet oder neu gestartet wird; ein erneuter Start überspringt bereits Erledigtes.',
+    started: 'Gestartet: {time}',
+    finished: 'Beendet: {time}',
+  },
   releases: {
     title: 'Veröffentlichungen',
     intro: 'Sobald ein Album mit seiner MusicBrainz-Veröffentlichung verknüpft ist, gibt es Katalognummer, Mitwirkende und Scans.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Suche starten',
     scanProgress: '{done}/{total} Alben, {found} mit Ergebnissen, {failed} fehlgeschlagen.',
     fanartScan: 'Ganze Bibliothek bei Fanart.tv nachschlagen',
-    fanartScanHint: 'Prüft für jedes verknüpfte Album, ob Fanart.tv Cover und Disc-Bilder hat. Nur die Ergebnisse werden behalten, Bilder werden nicht heruntergeladen. Alben mit Bildern sind in der Liste unten markiert. Zwischen den Alben liegen etwa 5 Sekunden; ein erneuter Start überspringt bereits gesuchte. Release-Gruppen-IDs werden an Fanart.tv gesendet.',
+    fanartScanHint: 'Prüft für jedes verknüpfte Album, ob Fanart.tv Cover und Disc-Bilder hat. Nur die Ergebnisse werden behalten, Bilder werden nicht heruntergeladen. Alben mit Bildern sind in der Liste unter „Veröffentlichungen“ markiert. Zwischen den Alben liegen etwa 5 Sekunden; ein erneuter Start überspringt bereits gesuchte. Release-Gruppen-IDs werden an Fanart.tv gesendet.',
     all: 'Alle {count}',
     unlinked: 'Nicht verknüpft {count}',
     linked: 'Verknüpft {count}',

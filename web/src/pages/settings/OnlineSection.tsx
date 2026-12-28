@@ -24,7 +24,7 @@ export function OnlineSection() {
               <>
                 {t('settings.server.scanArchiveHint')}
                 {settings.scanArchive.value && (
-                  <Link className="set-link" to="/settings/releases">
+                  <Link className="set-link" to="/settings/jobs">
                     {t('settings.server.archiveLibrary')}
                   </Link>
                 )}

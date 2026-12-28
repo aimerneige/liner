@@ -272,6 +272,12 @@ export const settings = {
     intro: 'Scegli un album. «Esporta» scarica una copia con tutti i tag, i testi e le scansioni, senza toccare i file originali. «Scrivi nei file musicali» scrive le informazioni di Liner nei file originali e riordina i nomi della cartella e dei file; prima vengono mostrate tutte le modifiche.',
     more: 'Mostra altro',
   },
+  jobs: {
+    title: 'Attività in background',
+    intro: 'Scorrono lentamente tutta la libreria in background e continuano anche se lasci questa pagina. Si fermano quando Liner viene chiuso o riavviato; ripartendo si salta ciò che è già fatto.',
+    started: 'Inizio: {time}',
+    finished: 'Fine: {time}',
+  },
   releases: {
     title: 'Edizioni',
     intro: 'Quando un album è collegato alla sua edizione MusicBrainz, sono disponibili numero di catalogo, crediti e scansioni.',
@@ -280,7 +286,7 @@ export const settings = {
     scanStart: 'Avvia la ricerca',
     scanProgress: '{done}/{total} album, {found} con risultati, {failed} non riusciti.',
     fanartScan: 'Cerca tutta la libreria su Fanart.tv',
-    fanartScanHint: 'Controlla se Fanart.tv ha copertine e immagini del disco per ogni album collegato a un’edizione. Conserva solo i risultati e non scarica immagini. Gli album con immagini sono indicati nell’elenco qui sotto. Tra un album e l’altro passano circa 5 secondi; riavviando si saltano quelli già cercati. Gli ID dei gruppi di pubblicazione vengono inviati a Fanart.tv.',
+    fanartScanHint: 'Controlla se Fanart.tv ha copertine e immagini del disco per ogni album collegato a un’edizione. Conserva solo i risultati e non scarica immagini. Gli album con immagini sono indicati nell’elenco «Edizioni». Tra un album e l’altro passano circa 5 secondi; riavviando si saltano quelli già cercati. Gli ID dei gruppi di pubblicazione vengono inviati a Fanart.tv.',
     all: 'Tutti {count}',
     unlinked: 'Non collegati {count}',
     linked: 'Collegati {count}',
