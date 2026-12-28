@@ -61,12 +61,15 @@ func TestFanart(t *testing.T) {
  "artistthumb":[{"id":10,"url":"https://assets.fanart.tv/fanart/music/artist/a.jpg"}],
  "hdmusiclogo":[{"id":11,"url":"https://assets.fanart.tv/fanart/music/artist/logo.png"}],
  "artistbackground":[{"id":"12","url":"https://assets.fanart.tv/fanart/music/artist/bg.jpg"}],
- "albums":[{"release_group_id":"other","cdart":[{"id":888,"url":"https://assets.fanart.tv/fanart/music/test.png"}]},
- {"release_group_id":%q,"cdart":[{"id":"9","url":"https://assets.fanart.tv/fanart/music/test.png","disc":"2","copyright":"Example","copyright_link":"https://example.org/"}],
- "albumcover":[{"id":7,"url":"https://assets.fanart.tv/fanart/music/cover.jpg"},{"id":123,"url":"https://assets.fanart.tv.example.org/fanart/music/test.png"}]}]}`, group)))
+ "albums":[{"release_group_id":"other","cdart":[{"id":888,"url":"https://assets.fanart.tv/fanart/test-576eac7017343.png"}]},
+ {"release_group_id":%q,"cdart":[{"id":"9","url":"https://assets.fanart.tv/fanart/test-576eac7017343.png","disc":"2","copyright":"Example","copyright_link":"https://example.org/"}],
+ "albumcover":[{"id":7,"url":"https://assets.fanart.tv/fanart/cover-53afcfaa65a86.jpg"},{"id":123,"url":"https://assets.fanart.tv.example.org/fanart/music/test.png"}]}]}`, group)))
 		case "assets.fanart.tv":
 			if r.Header.Get("api-key") != "" || r.Header.Get("client-key") != "" {
 				t.Error("keys sent to CDN")
+			}
+			if p := r.URL.Path; p != "/bigpreview/test-576eac7017343.png" && !strings.HasPrefix(p, "/fanart/") {
+				t.Error("image address", p)
 			}
 			if strings.HasPrefix(r.URL.Path, "/bigpreview/") {
 				previews++

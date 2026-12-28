@@ -107,7 +107,8 @@ func (s *Server) fanartImages(c *gin.Context) {
 		bad(c, "invalid MusicBrainz ID or type")
 		return
 	}
-	images, err := cachedSearch(work(c), s, "fanart-"+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(work(c), s.fanartKeys(), scope, id) })
+	// "fanart-"+scope holds empty answers from before the current image addresses were recognised
+	images, err := cachedSearch(work(c), s, "fanart-images-"+scope, id, func() ([]fanart.Image, error) { return s.fanart.List(work(c), s.fanartKeys(), scope, id) })
 	if err != nil {
 		status := http.StatusBadGateway
 		if errors.Is(err, fanart.ErrLimited) {

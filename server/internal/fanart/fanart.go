@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -52,9 +53,10 @@ type result struct {
 	Legacy      []Image `json:"musiclogo"`
 }
 
+// Image paths come both as /fanart/<name> and, in older answers, /fanart/music/<name>.
 func allowed(raw string) bool {
 	u, err := url.Parse(raw)
-	return err == nil && u.Scheme == "https" && u.Host == "assets.fanart.tv" && u.User == nil && strings.HasPrefix(u.Path, "/fanart/music/") && !strings.Contains(u.Path, "..") && u.RawQuery == "" && u.Fragment == ""
+	return err == nil && u.Scheme == "https" && u.Host == "assets.fanart.tv" && u.User == nil && strings.HasPrefix(u.Path, "/fanart/") && !strings.Contains(u.Path, "..") && u.RawQuery == "" && u.Fragment == ""
 }
 
 var ErrLimited = errors.New("Fanart.tv rate limit reached")
@@ -118,10 +120,11 @@ func (c *Client) List(ctx context.Context, keys Keys, scope, id string) ([]Image
 	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&r); err != nil {
 		return nil, err
 	}
-	out := []Image{}
+	out, skipped := []Image{}, 0
 	add := func(kind string, images []Image) {
 		for _, im := range images {
 			if n, err := im.ID.Int64(); err != nil || n < 1 || !allowed(im.URL) {
+				skipped++
 				continue
 			}
 			im.Kind = kind
@@ -141,15 +144,18 @@ func (c *Client) List(ctx context.Context, keys Keys, scope, id string) ([]Image
 			}
 		}
 	}
+	if len(out) == 0 && skipped > 0 {
+		log.Printf("Fanart.tv %s %s: none of the %d images had a usable address", scope, id, skipped)
+	}
 	return out, nil
 }
 
 func (i Image) Preview() string {
-	return strings.Replace(i.URL, "/fanart/music/", "/bigpreview/music/", 1)
+	return strings.Replace(i.URL, "/fanart/", "/bigpreview/", 1)
 }
 
 func (c *Client) Download(ctx context.Context, raw string) ([]byte, error) {
-	if !allowed(strings.Replace(raw, "/bigpreview/music/", "/fanart/music/", 1)) {
+	if !allowed(strings.Replace(raw, "/bigpreview/", "/fanart/", 1)) {
 		return nil, errors.New("invalid Fanart.tv image")
 	}
 	req, err := http.NewRequestWithContext(ctx, "GET", raw, nil)
