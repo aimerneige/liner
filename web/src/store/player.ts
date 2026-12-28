@@ -1,11 +1,13 @@
 import { create } from 'zustand'
-import { api, sized, streamUrl, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
+import { api, sized, type AccompanimentPayload, type LyricTranslation, type LyricsPayload, type Song } from '../api/client'
 import { engine } from '../audio/engine'
 import { plainPlayback } from '../audio/ios'
 import { songGain } from '../audio/replaygain'
-import { fallbackSource, forgetFallback, playableSource, rereadSource, songSource } from '../audio/source'
+import { sourceOf } from '../audio/quality'
+import { fallbackSource, forgetFallback, rereadSource } from '../audio/source'
+import { albumOf, lyricsOf, pictureFrom } from '../lib/downloads'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
-import { endPlay, heard, type PlaySource } from '../lib/history'
+import { countPlay, endPlay, heard, type PlaySource } from '../lib/history'
 import { shuffled } from '../lib/format'
 import { setSleep, stopsAfter, tickSleep, useSleep } from '../lib/sleep'
 import { buildLyrics, lyricOffset } from '../lyrics/load'
@@ -128,7 +130,7 @@ export function takeTurn() {
 let ahead: { id: string; songs: Promise<Song[]>; list?: Song[] } | null = null
 function albumSongs(id: string) {
   if (ahead?.id === id) return ahead.songs
-  const songs = api.album(id).then((d) => d.discs.flatMap((x) => x.tracks))
+  const songs = albumOf(id).then((d) => d.discs.flatMap((x) => x.tracks))
   const entry: NonNullable<typeof ahead> = { id, songs }
   ahead = entry
   songs.then(
@@ -140,7 +142,6 @@ function albumSongs(id: string) {
   return songs
 }
 
-const sourceOf = (s: Song) => playableSource(songSource(s))
 /** how loud to play a song; iOS cannot */
 const gainOf = (s: Song | undefined) => (plainPlayback ? 1 : songGain(s, useLumina.getState().settings.replayGain))
 
@@ -188,7 +189,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       return
     }
     engine.setAccompaniment(
-      s.accompanimentSongId ? streamUrl(s.accompanimentSongId) : null,
+      s.accompanimentSongId ? sourceOf({ id: s.accompanimentSongId }) : null,
       (s.accompanimentOffsetMs ?? 0) / 1000,
     )
     engine.load(sourceOf(s), gainOf(s))
@@ -242,7 +243,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const applyAccompaniment = (p: AccompanimentPayload | undefined) => {
     const active = p?.found && p.accompanimentSongId ? p : undefined
-    engine.setAccompaniment(active ? streamUrl(active.accompanimentSongId!) : null, (active?.offsetMs ?? 0) / 1000)
+    engine.setAccompaniment(active ? sourceOf({ id: active.accompanimentSongId! }) : null, (active?.offsetMs ?? 0) / 1000)
     set({ accompaniment: p, accompanimentStatus: active ? 'ready' : 'none' })
   }
 
@@ -272,7 +273,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     set({ lyrics: undefined, lyricsPayload: undefined, lyricsTranslation: undefined, lyricsStatus: 'loading', previewing: false })
     useLumina.getState().setTrackOffset(s.id, 0)
     try {
-      const p = await api.lyrics(s.id, ctrl.signal)
+      const p = await lyricsOf(s.id, ctrl.signal)
       if (ctrl.signal.aborted) return
       applyLyrics(p, false)
       // the server knows the song's mark; queue entries may be stale
@@ -556,7 +557,7 @@ a.addEventListener('timeupdate', () => {
   const need = Math.min(240, (s.duration || a.duration || 0) / 2)
   if (need > 0 && listened >= need) {
     scrobbled = true
-    api.scrobble(s.id, true).catch(() => {})
+    countPlay(s.id)
   }
   // remember position for resume after reload
   if (Math.floor(t) % 5 === 0) localStorage.setItem('liner.pos', String(t))
@@ -570,7 +571,9 @@ usePlayer.subscribe((s, prev) => {
   if (s.queue !== prev.queue || s.index !== prev.index || s.albums !== prev.albums || s.volume !== prev.volume || s.repeat !== prev.repeat) {
     const queue = s.queue.length > 500 ? s.queue.slice(Math.max(0, s.index - 100), s.index + 400) : s.queue
     const index = s.queue.length > 500 ? s.index - Math.max(0, s.index - 100) : s.index
-    localStorage.setItem(PERSIST_KEY, JSON.stringify({ queue, index, albums: s.albums, volume: s.volume, repeat: s.repeat }))
+    // a picture shown from this browser has another address next time
+    const saved = queue.map((s) => (s.coverUrl?.startsWith('blob:') ? { ...s, coverUrl: pictureFrom(s.coverUrl) } : s))
+    localStorage.setItem(PERSIST_KEY, JSON.stringify({ queue: saved, index, albums: s.albums, volume: s.volume, repeat: s.repeat }))
   }
   if (s.palette !== prev.palette) {
     document.documentElement.style.setProperty('--accent', s.palette.vibrant)

@@ -360,6 +360,8 @@ export interface Album {
   releaseDate?: string
   /** only released online, with no physical edition (marked by hand) */
   digital?: boolean
+  /** somebody has the disc */
+  owned?: boolean
   /** the label that tells it from another edition of the album, given in Liner */
   edition?: string
   genre?: string
@@ -390,6 +392,35 @@ export interface Album {
   shelfFlat?: boolean
   /** hand-set language of the album's songs */
   language?: string
+}
+
+/** what is known of the disc somebody owns; all of it may be missing */
+export interface OwnedCopy {
+  /** YYYY, YYYY-MM or YYYY-MM-DD */
+  purchased?: string
+  /** a decimal number, with the currency's ISO code */
+  price?: string
+  currency?: string
+  shop?: string
+  condition?: string
+  location?: string
+  note?: string
+}
+
+/** a record that is not in the library yet, on the list of those wanted */
+export interface Wish {
+  id: number
+  /** the MusicBrainz release; none for one typed in */
+  releaseId?: string
+  title: string
+  artist: string
+  date?: string
+  country?: string
+  catalogNo?: string
+  barcode?: string
+  format?: string
+  /** for editors only */
+  note?: string
 }
 
 /** A partition in the cabinet; pos shares the albums' shelfOrder positions. */
@@ -788,6 +819,8 @@ export interface AlbumDetail extends Album {
   extras: Extra[]
   /** shown behind the lyrics while the album plays */
   photos: Photo[]
+  /** what is known of the disc, for editors */
+  copy?: OwnedCopy
   canEdit: boolean
   /** an administrator, and the tag editor is on */
   canEditFiles?: boolean
@@ -961,6 +994,7 @@ export type AlbumListType =
   | 'starred'
   | 'byYear'
   | 'byReleaseDate'
+  | 'byPurchase'
 
 /* ---- listening history ---- */
 
@@ -1283,8 +1317,8 @@ export const api = {
     request<User>('PATCH', '/users', { username, ...change }),
   deleteUser: (username: string) => request<void>('DELETE', '/users' + q({ username })),
 
-  albums: (type: AlbumListType, size = 60, offset = 0, order?: SortOrder, signal?: AbortSignal) =>
-    request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order }), undefined, signal),
+  albums: (type: AlbumListType, size = 60, offset = 0, order?: SortOrder, signal?: AbortSignal, owned?: boolean) =>
+    request<{ albums: Album[]; hasMore: boolean }>('GET', '/albums' + q({ type, size, offset, order, owned: owned || undefined }), undefined, signal),
   album: (id: string, signal?: AbortSignal) =>
     request<AlbumDetail>('GET', `/albums/${encodeURIComponent(id)}`, undefined, signal).then(withExtraDiscs),
   editions: (id: string) => request<Editions>('GET', `/albums/${encodeURIComponent(id)}/editions`),
@@ -1325,8 +1359,9 @@ export const api = {
   search: (query: string, signal?: AbortSignal) =>
     request<{ artists: Artist[]; albums: Album[]; songs: Song[] }>('GET', '/search' + q({ q: query }), undefined, signal),
   star: (id: string, on: boolean) => request<void>('POST', '/star', { id, on }),
-  scrobble: (id: string, submission: boolean) =>
-    request<void>('POST', `/songs/${encodeURIComponent(id)}/scrobble` + q({ submission })),
+  /** `at`: when it was played, for one reported later */
+  scrobble: (id: string, submission: boolean, at?: number) =>
+    request<void>('POST', `/songs/${encodeURIComponent(id)}/scrobble` + q({ submission, at })),
 
   lyrics: (songId: string, signal?: AbortSignal) =>
     request<LyricsPayload>('GET', `/songs/${encodeURIComponent(songId)}/lyrics`, undefined, signal),
@@ -1389,6 +1424,19 @@ export const api = {
     request<{ result: AutoResult; lyrics?: LyricsPayload }>('POST', `/songs/${encodeURIComponent(songId)}/lyrics/auto?missing=true`),
   autoAlbumLyrics: (albumId: string, overwrite = false, first?: LyricsSource | 'score') =>
     request<{ results: AutoResult[] }>('POST', `/albums/${encodeURIComponent(albumId)}/lyrics/auto` + q({ overwrite, first })),
+
+  saveCopy: (albumId: string, copy: OwnedCopy) => request<OwnedCopy>('PUT', `/albums/${encodeURIComponent(albumId)}/copy`, copy),
+  deleteCopy: (albumId: string) => request<void>('DELETE', `/albums/${encodeURIComponent(albumId)}/copy`),
+  /** the latest first */
+  wishes: () => request<{ wishes: Wish[] }>('GET', '/wishes').then((r) => r.wishes),
+  wishReleases: (text: string, refetch?: Refetch) =>
+    request<{ candidates: ReleaseCandidate[] }>('GET', '/wishes/releases' + q({ q: text, refetch })).then((r) => r.candidates),
+  /** a MusicBrainz release, or what was typed in */
+  addWish: (w: Partial<Omit<Wish, 'id'>>) => request<Wish>('POST', '/wishes', w),
+  saveWish: (w: Wish) => request<Wish>('PUT', `/wishes/${w.id}`, w),
+  deleteWish: (id: number) => request<void>('DELETE', `/wishes/${id}`),
+  /** the album of the library it has become is owned from now on */
+  wishBought: (id: number, albumId: string) => request<OwnedCopy>('POST', `/wishes/${id}/bought`, { albumId }),
 
   saveAlbumMeta: (albumId: string, body: Record<string, unknown>) =>
     request<unknown>('PUT', `/albums/${encodeURIComponent(albumId)}/meta`, body),

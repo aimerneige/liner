@@ -1,5 +1,5 @@
 import type { Song } from '../api/client'
-import { isTranscoded, looksAlac } from './source'
+import { isFlac, isLocal, looksAlac, loweredTo, originOf } from './source'
 
 /**
  * What happens to the audio between the file in the library and the speakers,
@@ -20,6 +20,10 @@ export interface AudioChain {
   bitRate?: number
   /** Navidrome sent a FLAC transcode instead of the file (the browser cannot decode it) */
   transcoded: boolean
+  /** kbps of the MP3 it was converted to, to save data */
+  lowered?: number
+  /** downloaded to this browser */
+  local: boolean
   /** WebAudio output rate; unknown until playback first starts */
   outputRate?: number
   /** the browser resamples the song to the output rate */
@@ -54,15 +58,18 @@ export function audioChain(input: {
 }): AudioChain {
   const { song, src, outputRate, volume, gain = 1, karaoke } = input
   const { codec, lossless } = codecOf(song)
+  const lowered = loweredTo(originOf(src))
   const resampled = !!outputRate && !!song.sampleRate && outputRate !== song.sampleRate
-  const verdict: Verdict = karaoke !== 'off' ? 'processed' : lossless ? 'lossless' : 'lossy'
+  const verdict: Verdict = karaoke !== 'off' ? 'processed' : lossless && !lowered ? 'lossless' : 'lossy'
   return {
     codec,
     lossless,
     bitDepth: song.bitDepth || undefined,
     sampleRate: song.sampleRate || undefined,
     bitRate: song.bitRate || undefined,
-    transcoded: isTranscoded(src),
+    transcoded: isFlac(originOf(src)),
+    lowered,
+    local: isLocal(src),
     outputRate,
     resampled,
     volume,

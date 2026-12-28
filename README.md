@@ -28,6 +28,8 @@ Streaming put all music within reach, and shrank the record to a thumbnail. The 
 - **Turntable and CD player**: drag the stylus to seek, press the buttons on the machine, turn the volume knob.
 - **Lyrics tools**: search LRCLIB and NetEase Cloud Music, time lyrics by hand, and translate or romanize them with an AI model of your choice.
 - **Library care**: a spreadsheet-like tag editor with undo, garbled text repair, drag-and-drop import, and album export.
+- **Your shelf on record**: when you bought a disc, for how much and where it is kept, plus a list of records you want.
+- **Away from home**: download albums to your phone to play offline (self-hosted only), and stream at a lower bit rate on mobile data.
 - **Listening history**: what you really listened to, which albums you played from start to finish, and which are gathering dust.
 - **For the household**: separate administrator and read-only accounts, a proper phone layout, and 15 interface languages.
 - **Several devices** (self-hosted only): control or move playback between open Liner pages, or connect scripts and AI agents through the API and MCP.

@@ -1,6 +1,6 @@
 import { MiniPlayer } from './components/MiniPlayer'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
-import { Archive, ChartNoAxesColumn, Disc3, LogOut, Mic2, Settings, Users } from 'lucide-react'
+import { Archive, ArrowDownToLine, ChartNoAxesColumn, Disc3, LogOut, Mic2, RotateCw, Settings, Users } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -19,12 +19,15 @@ import { MusicFolderNotice } from './components/MusicFolderNotice'
 import { startClientLink } from './lib/clientLink'
 import { isDesktop } from './lib/desktop'
 import { confirmLeave } from './lib/leaveGuard'
+import { localAlbum, useDownloads } from './lib/downloads'
 import { startHistory } from './lib/history'
+import { useReconnect } from './lib/reconnect'
 import { startRemote } from './lib/remote'
 import { pageKeyOf } from './lib/pageTransition'
 import CabinetPage from './pages/CabinetPage'
 import ChooseFolderPage from './pages/ChooseFolderPage'
 import AlbumPage from './pages/AlbumPage'
+import DownloadsPage from './pages/DownloadsPage'
 import AlbumEditPage from './pages/AlbumEditPage'
 import PrintsPage from './pages/PrintsPage'
 import ArtistPage from './pages/ArtistPage'
@@ -35,13 +38,14 @@ import OfflinePage from './pages/OfflinePage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/settings/SettingsPage'
 import LyricsEditorPage from './pages/lyrics/LyricsEditorPage'
+import WishesPage from './pages/WishesPage'
 import TagsPage from './pages/tags/TagsPage'
 import { usePlayer } from './store/player'
 import { useUI } from './store/ui'
 
 const NAV: readonly {
   to: string
-  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.stats'
+  labelKey: 'common.nav.albums' | 'common.nav.cabinet' | 'common.nav.artists' | 'common.nav.stats' | 'library.downloads.title'
   icon: typeof Disc3
   end?: boolean
 }[] = [
@@ -50,6 +54,9 @@ const NAV: readonly {
   { to: '/artists', labelKey: 'common.nav.artists', icon: Users },
   { to: '/stats', labelKey: 'common.nav.stats', icon: ChartNoAxesColumn },
 ]
+
+/** without a connection there is only what was downloaded */
+const OFFLINE_NAV: typeof NAV = [{ to: '/downloads', labelKey: 'library.downloads.title', icon: ArrowDownToLine }]
 
 export default function App() {
   const me = useUI((s) => s.me)
@@ -106,6 +113,15 @@ function NotConnected() {
 function Shell() {
   const me = useUI((s) => s.me)!
   const logout = useUI((s) => s.logout)
+  const offline = useUI((s) => s.offline)
+  const retry = useReconnect(offline)
+  // the queue was saved with the server's addresses of the covers
+  useEffect(() => {
+    if (!offline) return
+    const { queue, syncSongDetails } = usePlayer.getState()
+    const kept = useDownloads.getState().albums.find((a) => a.id === queue[0]?.albumId)
+    if (kept) syncSongDetails(localAlbum(kept).discs.flatMap((d) => d.tracks))
+  }, [offline])
   const location = useLocation()
   const mobile = useMobile()
   const npOpen = usePlayer((s) => s.nowPlayingOpen)
@@ -171,11 +187,11 @@ function Shell() {
     <motion.div className="shell" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="shell-bg" />
       <LayoutGroup>
-        {mobile ? <MobileNavigation /> : <nav className="sidebar">
+        {mobile ? !offline && <MobileNavigation /> : <nav className="sidebar">
           <div className="brand">
             <span className="brand-disc" /> Liner
           </div>
-          {NAV.map((n) => (
+          {(offline ? OFFLINE_NAV : NAV).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
               {({ isActive }) => (
                 <>
@@ -192,7 +208,7 @@ function Shell() {
             <Mic2 size={18} />
             {t('common.nav.nowPlaying')}
           </button>
-          <NavLink to="/settings" className={({ isActive }) => 'nav-link side-settings' + (isActive ? ' active' : '')}>
+          {!offline && <NavLink to="/settings" className={({ isActive }) => 'nav-link side-settings' + (isActive ? ' active' : '')}>
             {({ isActive }) => (
               <>
                 {isActive && (
@@ -202,8 +218,8 @@ function Shell() {
                 {t('common.nav.settings')}
               </>
             )}
-          </NavLink>
-          {!isDesktop && (
+          </NavLink>}
+          {!isDesktop && !offline && (
             <div className="side-foot">
               <Link className="side-user" to="/settings/account" title={me.username}>
                 <Avatar name={me.username} url={me.avatarUrl} />
@@ -217,7 +233,21 @@ function Shell() {
         </nav>}
         <main key={pageKey} className="main" id="main-scroll">
           {isDesktop && <MusicFolderNotice />}
-          {!me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (
+          {offline && (
+            <div className="offline-bar" role="status">
+              <span>{t('library.downloads.offline')}</span>
+              <span className="spacer" />
+              <button className="btn sm" onClick={() => void retry()}>
+                <RotateCw size={14} /> {t('common.offline.retry')}
+              </button>
+            </div>
+          )}
+          {offline ? (
+            <Routes location={location}>
+              <Route path="/album/:id" element={<AlbumPage />} />
+              <Route path="*" element={<DownloadsPage />} />
+            </Routes>
+          ) : !me.connected && !location.pathname.startsWith('/settings') && !location.pathname.startsWith('/tags') ? (
             <NotConnected />
           ) : (
             <Routes location={location}>
@@ -228,6 +258,8 @@ function Shell() {
               <Route path="/album/:id/prints" element={<PrintsPage />} />
               <Route path="/artists" element={<ArtistsPage />} />
               <Route path="/artist/:id" element={<ArtistPage />} />
+              <Route path="/downloads" element={<DownloadsPage />} />
+              <Route path="/wishes" element={<WishesPage />} />
               {/* the search is on the albums page */}
               <Route path="/search" element={<Navigate to={'/' + location.search} replace />} />
               <Route path="/stats" element={<StatsPage />} />

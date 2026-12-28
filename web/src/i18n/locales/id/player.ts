@@ -24,6 +24,8 @@ export const player = {
     transport: 'Pengiriman',
     transportOriginal: 'File asli, tanpa transkode',
     transportFlac: 'Ditranskode ke FLAC tanpa kehilangan (browser ini tidak bisa mendekode {codec}); sampel tidak berubah',
+    transportLowered: 'Diubah ke MP3 {rate} kbps sesuai setelan kualitas pemutaran',
+    transportLocal: 'Sudah diunduh, diputar dari perangkat ini',
     processing: 'Pemrosesan di browser',
     processingFloat: 'Web Audio float 32-bit',
     volumeUnity: 'Volume 100%, sampel tidak berubah',

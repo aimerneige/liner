@@ -11,7 +11,50 @@ const TRANSCODE = 'format=flac'
 /** original URLs this browser failed to decode */
 const undecodable = new Set<string>()
 
-export const isTranscoded = (url: string) => url.includes(TRANSCODE)
+/** made on the server, not the file itself; its length is an estimate */
+export const isTranscoded = (url: string) => /[?&]format=/.test(url)
+export const isFlac = (url: string) => url.includes(TRANSCODE)
+
+/** the song at a lower bit rate, as MP3, which everything plays */
+export const loweredSource = (id: string, kbps: number) => `${streamUrl(id)}?format=mp3&maxBitRate=${kbps}`
+/** the bit rate asked for; undefined for the song as it is */
+export const loweredTo = (url: string) => Number(/[?&]format=mp3&maxBitRate=(\d+)/.exec(url)?.[1]) || undefined
+const pathOf = (url: string) => url.split('?')[0]
+/** songs the server failed to convert */
+const unlowered = new Set<string>()
+export const canLower = (id: string) => !unlowered.has(streamUrl(id))
+
+/* ---- songs kept in this browser, see lib/downloads.ts ---- */
+
+interface LocalSong {
+  blob: Blob
+  /** where it was downloaded from, which also tells its format */
+  from: string
+  url?: string
+}
+const local = new Map<string, LocalSong>()
+const localUrls = new Map<string, LocalSong>()
+
+export const setLocalSong = (id: string, blob: Blob, from: string) => void local.set(id, { blob, from })
+export function dropLocalSong(id: string) {
+  const s = local.get(id)
+  local.delete(id)
+  if (!s?.url) return
+  localUrls.delete(s.url)
+  URL.revokeObjectURL(s.url)
+}
+/** the URL of a downloaded song, always the same one */
+export function localSource(id: string): string | undefined {
+  const s = local.get(id)
+  if (s && !s.url) {
+    s.url = URL.createObjectURL(s.blob)
+    localUrls.set(s.url, s)
+  }
+  return s?.url
+}
+export const isLocal = (url: string) => url.startsWith('blob:')
+/** where a song comes from in the end */
+export const originOf = (url: string) => localUrls.get(url)?.from ?? url
 /** the same song as lossless FLAC, which every browser decodes */
 export const transcoded = (url: string) => `${url}${url.includes('?') ? '&' : '?'}${TRANSCODE}`
 const original = (url: string) => url.replace(new RegExp(`[?&]${TRANSCODE}`), '')
@@ -34,7 +77,18 @@ export const playableSource = (url: string) => (undecodable.has(url) ? transcode
 
 /** After a media error: the transcoded URL to try next, if that can help. */
 export function fallbackSource(url: string, error: Pick<MediaError, 'code'> | null): string | undefined {
+  if (isLocal(url)) {
+    // the browser may have thrown the file away
+    const s = localUrls.get(url)
+    if (!s) return undefined
+    for (const [id, x] of local) if (x === s) local.delete(id)
+    return s.from
+  }
   // 3 = MEDIA_ERR_DECODE, 4 = MEDIA_ERR_SRC_NOT_SUPPORTED
+  if (loweredTo(url) && (error?.code === 3 || error?.code === 4)) {
+    unlowered.add(pathOf(url))
+    return playableSource(pathOf(url))
+  }
   if (isTranscoded(url) || (error?.code !== 3 && error?.code !== 4)) return undefined
   const plain = withoutReread(url)
   undecodable.add(plain)
@@ -42,7 +96,10 @@ export function fallbackSource(url: string, error: Pick<MediaError, 'code'> | nu
 }
 
 /** The transcode failed too, so decoding was not the problem (offline, missing file). */
-export const forgetFallback = (url: string) => undecodable.delete(original(withoutReread(url)))
+export const forgetFallback = (url: string) => {
+  unlowered.delete(pathOf(url))
+  return undecodable.delete(original(withoutReread(url)))
+}
 
 let rereads = 0
 let last: { url: string; at: number } | undefined

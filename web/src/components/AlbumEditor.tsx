@@ -71,6 +71,7 @@ import { firstParam, lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from 
 import { toast, useUI } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
 import { AlbumFiles } from './AlbumFiles'
+import { CopyForm } from './OwnedCopy'
 import { CoverFinder } from './CoverFinder'
 import { ExtrasEditor } from './ExtrasEditor'
 import { FoldHint, OpeningSelect, PagesEditor, type PagesHandle } from './PagesEditor'
@@ -104,11 +105,13 @@ export interface EditorSection {
     | 'packaging.editor.sections.kinds'
     | 'packaging.editor.sections.langs'
     | 'library.album.musicFiles'
+    | 'library.collection.title'
 }
 
 export const EDITOR_SECTIONS: EditorSection[] = [
   { id: 'ed-release', titleKey: 'packaging.editor.sections.release' },
   { id: 'ed-meta', titleKey: 'packaging.editor.sections.meta' },
+  { id: 'ed-copy', titleKey: 'library.collection.title' },
   { id: 'ed-titles', titleKey: 'packaging.editor.sections.titles' },
   { id: 'ed-langs', titleKey: 'packaging.editor.sections.langs' },
   { id: 'ed-art', titleKey: 'packaging.editor.sections.art' },
@@ -199,6 +202,7 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
     'ed-release': <ReleaseTools album={album} onChanged={refresh} onApply={applyDetails} onImport={importScan} onFanart={(asset) => art.current!.fanart(asset)} />,
     // the form starts over when its values were changed elsewhere
     'ed-meta': <MetaForm key={[album.name, album.artist, album.year, album.releaseDate, album.digital].join('\n')} album={album} onSaved={refresh} />,
+    'ed-copy': <CopyForm key={JSON.stringify(album.copy)} album={album} onSaved={refresh} />,
     'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
     'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,

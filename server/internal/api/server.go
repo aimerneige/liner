@@ -183,6 +183,7 @@ func (s *Server) Router() *gin.Engine {
 	a.GET("/artists/:id", s.getArtist)
 	a.GET("/search", s.search)
 	a.GET("/shelf", s.getShelf)
+	a.GET("/wishes", s.listWishes)
 	a.GET("/library/scan", s.scanProgress)
 	a.GET("/songs/:id", s.getSong)
 	a.POST("/songs/:id/scrobble", s.scrobble)
@@ -216,6 +217,13 @@ func (s *Server) Router() *gin.Engine {
 	e.GET("/lyrics/search", s.searchLyrics)
 	e.POST("/star", s.star) // favourites live in the shared Navidrome account
 	e.PUT("/albums/:id/meta", s.putAlbumMeta)
+	e.PUT("/albums/:id/copy", s.putCopy)
+	e.DELETE("/albums/:id/copy", s.deleteCopy)
+	e.GET("/wishes/releases", s.wishReleases)
+	e.POST("/wishes", s.createWish)
+	e.PUT("/wishes/:id", s.updateWish)
+	e.DELETE("/wishes/:id", s.deleteWish)
+	e.POST("/wishes/:id/bought", s.wishBought)
 	e.GET("/albums/:id/editions", s.getEditions)
 	e.PUT("/albums/:id/editions", s.putEditions)
 	e.GET("/albums/:id/export", s.exportAlbum)
@@ -414,11 +422,12 @@ const (
 	// Web client CSP:
 	// - style-src 'unsafe-inline': React, motion, GSAP, react-easy-crop and DesktopLyrics set inline styles and CSS custom properties.
 	// - img-src data: blob:: generated packaging SVGs, CSS grain textures, canvas crops (data:) and local/scan previews (blob:).
+	// - media-src blob:: songs downloaded to the browser, played from IndexedDB (web/src/lib/downloads.ts).
 	// - font-src data:: lazy server fonts register a data:font/woff2 stand-in FontFace.
 	// - connect-src data:: dataBlob() fetches canvas data: URLs to upload as blobs.
 	// - worker-src 'self': the service worker, /sw.js.
 	webCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-		"img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; " +
+		"img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; " +
 		"connect-src 'self' data:; worker-src 'self'; " +
 		"object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 )

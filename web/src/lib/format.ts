@@ -37,3 +37,26 @@ export function qualityLabel(s: { suffix?: string; bitRate?: number; sampleRate?
   else if (s.bitRate) parts.push(`${s.bitRate}kbps`)
   return parts.filter(Boolean).join(' · ')
 }
+
+/** bytes as people read them: 1.2 GB */
+export function fmtSize(bytes: number, locale: string) {
+  const units = ['kilobyte', 'megabyte', 'gigabyte'] as const
+  let n = Math.max(bytes, 0) / 1000
+  let i = 0
+  while (n >= 1000 && i < units.length - 1) {
+    n /= 1000
+    i++
+  }
+  return new Intl.NumberFormat(locale, { style: 'unit', unit: units[i], unitDisplay: 'short', maximumFractionDigits: n < 10 ? 1 : 0 }).format(n)
+}
+
+/** a price with its currency, if that is one */
+export function fmtPrice(price: string, currency: string | undefined, locale: string) {
+  const n = Number(price)
+  const digits = price.split('.')[1]?.length ?? 0
+  try {
+    return new Intl.NumberFormat(locale, { ...(currency && { style: 'currency', currency }), minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n)
+  } catch {
+    return [price, currency].filter(Boolean).join(' ')
+  }
+}

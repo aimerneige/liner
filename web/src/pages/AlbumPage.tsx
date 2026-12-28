@@ -7,11 +7,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type Album, type AlbumDetail, type Song } from '../api/client'
 import { BookletReader } from '../components/BookletReader'
+import { DownloadButton } from '../components/DownloadButton'
 import { ExtrasViewer } from '../components/ExtrasViewer'
 import { CaseInspector } from '../components/CaseInspector'
 import { ArtistLinks } from '../components/ArtistLinks'
 import { Cover } from '../components/Cover'
 import { Disc } from '../components/Disc'
+import { CopyDetails } from '../components/OwnedCopy'
 import { ReleaseCredits } from '../components/ReleaseCredits'
 import { discBlockId, TrackList } from '../components/TrackList'
 import { AlbumLyricsDialog } from './lyrics/AlbumLyricsDialog'
@@ -21,12 +23,13 @@ import { DigitalMark } from '../components/DigitalMark'
 import { discTag, recordableLabel, shownDiscNo } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
+import { canDownload, albumOf } from '../lib/downloads'
 import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
 import { reducedMotion, springs } from '../lib/motion'
 import { Pop } from '../components/Pop'
 import { usePlayer } from '../store/player'
-import { toast } from '../store/ui'
+import { toast, useUI } from '../store/ui'
 import './album.css'
 
 export default function AlbumPage() {
@@ -45,13 +48,14 @@ export default function AlbumPage() {
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
+  const offline = useUI((s) => s.offline)
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
   const isPlaying = usePlayer((s) => s.playing)
   const currentDisc = usePlayer((s) => (s.queue[s.index]?.albumId === id ? s.queue[s.index].discNumber : 0))
 
   const load = async () => {
     try {
-      const d = await api.album(id)
+      const d = await albumOf(id)
       setAlbum(d)
       albumCache.set(id, d)
       usePlayer.getState().syncSongDetails(d.discs.flatMap((disc) => disc.tracks))
@@ -140,10 +144,13 @@ export default function AlbumPage() {
           <AnimatePresence>
           {more && album && (
             <MobileSheet title={album.name} onClose={close}>
-              <button className="sheet-action" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
-                <Archive />
-                {t('library.album.viewInCabinet')}
-              </button>
+              {!offline && (
+                <button className="sheet-action" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
+                  <Archive />
+                  {t('library.album.viewInCabinet')}
+                </button>
+              )}
+              {canDownload && <DownloadButton album={album} className="sheet-action" />}
               {album.canEdit && (
                 <>
                   <button
@@ -202,9 +209,11 @@ export default function AlbumPage() {
                 <button className="btn sm ghost" onClick={() => setInspect(true)} disabled={!base}>
                   <Rotate3d size={15} /> {t('library.album.inspect360')}
                 </button>
-                <button className="btn sm ghost" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
-                  <Archive size={15} /> {t('library.album.viewInCabinet')}
-                </button>
+                {!offline && (
+                  <button className="btn sm ghost" onClick={() => navigate(`/cabinet?open=${encodeURIComponent(id)}`)}>
+                    <Archive size={15} /> {t('library.album.viewInCabinet')}
+                  </button>
+                )}
                 <button className="btn sm ghost" onClick={() => setBooklet(0)} disabled={!album}>
                   <BookOpen size={15} /> {t('library.album.booklet')}
                   {album?.booklet.length ? ` · ${album.booklet.length}` : ''}
@@ -237,6 +246,7 @@ export default function AlbumPage() {
                 {base?.genre && <span>{base.genre}</span>}
                 {!!(base?.year || base?.releaseDate) && <span>{albumDates(base, locale, (date) => t('library.released', { date }))}</span>}
                 {base?.digital && <DigitalMark />}
+                {base?.owned && <span>{t('library.collection.owned')}</span>}
                 {base?.edition && <span>{base.edition}</span>}
               </div>
               <h1 className="album-title">{base?.name ?? ' '}</h1>
@@ -280,6 +290,7 @@ export default function AlbumPage() {
                     </Pop>
                   </button>
                 )}
+                {!mobile && album && canDownload && <DownloadButton album={album} className="btn ghost sm" compact />}
                 {!mobile && album?.canEdit && (
                   <span className="album-tools">
                     <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>
@@ -311,7 +322,8 @@ export default function AlbumPage() {
                 <p>{album.notes}</p>
               </motion.div>
             )}
-            {album?.releaseId && <ReleaseCredits album={album} />}
+            {album?.copy && <CopyDetails copy={album.copy} />}
+            {album?.releaseId && !offline && <ReleaseCredits album={album} />}
           </section>
         </div>
       )}

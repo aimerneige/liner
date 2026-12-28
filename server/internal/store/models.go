@@ -57,6 +57,8 @@ type AlbumMeta struct {
 	Packaging string `gorm:"type:text" json:"packaging"`
 	// ReleaseID is the MusicBrainz release an editor said the album is.
 	ReleaseID string `gorm:"size:36" json:"releaseId"`
+	// Copy is the disc of the album somebody owns; nil = none that Liner knows of.
+	Copy *OwnedCopy `gorm:"column:owned_copy;type:text;serializer:json" json:"copy,omitempty"`
 	// ShelfOrder is the album's position in the cabinet; nil = not arranged.
 	ShelfOrder *int `json:"shelfOrder"`
 	// ShelfFlat lays the case on its side in the cabinet; neighbouring flat

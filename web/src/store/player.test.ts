@@ -261,7 +261,7 @@ describe('playback', () => {
     fire('timeupdate')
     expect(scrobbles()).toHaveLength(0)
     listen(5)
-    expect(scrobbles()).toEqual(['/api/songs/a/scrobble?submission=true'])
+    expect(scrobbles()).toEqual([expect.stringMatching(/^\/api\/songs\/a\/scrobble\?submission=true&at=\d+$/)])
 
     P().next()
     listen(239)

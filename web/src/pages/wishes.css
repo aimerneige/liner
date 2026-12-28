@@ -1,0 +1,75 @@
+.wish-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wish-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 4px;
+}
+.wish-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.wish-text {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.wish-text b {
+  font-size: 15px;
+}
+.wish-text p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+.wish-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wish-manual {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.wish-form,
+.wish-pick {
+  grid-column: 1 / -1;
+}
+.wish-pick {
+  display: grid;
+  gap: 14px;
+}
+.wish-pick .rel-row + .rel-row {
+  margin-top: -8px;
+}
+.wish-cover {
+  flex: none;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.kept-album {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.offline-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--text-2);
+}

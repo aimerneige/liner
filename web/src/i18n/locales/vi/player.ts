@@ -24,6 +24,8 @@ export const player = {
     transport: 'Truyền tải',
     transportOriginal: 'Tệp gốc, không chuyển mã',
     transportFlac: 'Chuyển mã lossless sang FLAC (trình duyệt này không giải mã được {codec}), mẫu âm không đổi',
+    transportLowered: 'Đã chuyển sang MP3 {rate} kbps theo cài đặt chất lượng phát',
+    transportLocal: 'Đã tải, phát từ thiết bị này',
     processing: 'Xử lý trong trình duyệt',
     processingFloat: 'Web Audio dấu phẩy động 32 bit',
     volumeUnity: 'Âm lượng 100%, mẫu âm không đổi',

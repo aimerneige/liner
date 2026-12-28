@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 type Song struct {
@@ -300,6 +301,11 @@ func (c *Client) Star(ctx context.Context, cr Creds, id string, on bool) error {
 	return c.Call(ctx, cr, ep, url.Values{"id": {c.Editions().Base(id)}}, nil)
 }
 
-func (c *Client) Scrobble(ctx context.Context, cr Creds, id string, submission bool) error {
-	return c.Call(ctx, cr, "scrobble", url.Values{"id": {id}, "submission": {strconv.FormatBool(submission)}}, nil)
+// `at` is when it was played; the zero time means now.
+func (c *Client) Scrobble(ctx context.Context, cr Creds, id string, submission bool, at time.Time) error {
+	q := url.Values{"id": {id}, "submission": {strconv.FormatBool(submission)}}
+	if submission && !at.IsZero() {
+		q.Set("time", strconv.FormatInt(at.UnixMilli(), 10))
+	}
+	return c.Call(ctx, cr, "scrobble", q, nil)
 }

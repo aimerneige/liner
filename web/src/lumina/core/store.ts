@@ -16,6 +16,7 @@ import type { Lyrics } from './types'
 import { STYLE_FONT, type TranslationFont } from './fonts'
 import type { SongLangInfo, SongLang } from './songLang'
 import type { ReplayGainMode } from '../../audio/replaygain'
+import type { Quality } from '../../audio/quality'
 import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
@@ -124,6 +125,11 @@ export interface Settings {
   /** KTV accompaniment source: 'track' uses designated accompaniment file when set, 'algorithm' uses vocal cancellation */
   ktvMode: KaraokeMode
   replayGain: ReplayGainMode
+  /** the bit rate songs are streamed at, and whether only on a phone's network */
+  streamQuality: Quality
+  streamWhen: 'always' | 'cellular'
+  /** the bit rate songs are downloaded at */
+  downloadQuality: Quality
   idleVisual: IdleVisual
   cdDisplay: CDDisplayMode
   cdFont: CDFontId
@@ -158,6 +164,9 @@ export const DEFAULT_SETTINGS: Settings = {
   perf: 'high',
   ktvMode: 'track',
   replayGain: 'off',
+  streamQuality: 'original',
+  streamWhen: 'cellular',
+  downloadQuality: 'original',
   idleVisual: 'auto',
   cdDisplay: 'matrix',
   cdFont: 'ark',

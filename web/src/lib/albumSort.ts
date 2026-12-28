@@ -3,7 +3,7 @@ import type { AlbumListType, SortOrder } from '../api/client'
 const SORT = 'liner.sort'
 const ORDER = 'liner.sortOrder'
 
-export const ALBUM_SORTS: AlbumListType[] = ['newest', 'alphabeticalByName', 'alphabeticalByArtist', 'byYear', 'byReleaseDate', 'recent', 'frequent', 'starred', 'random']
+export const ALBUM_SORTS: AlbumListType[] = ['newest', 'alphabeticalByName', 'alphabeticalByArtist', 'byYear', 'byReleaseDate', 'byPurchase', 'recent', 'frequent', 'starred', 'random']
 
 /** Names start at the beginning, dates and numbers of plays at the top. */
 export const defaultOrder = (type: AlbumListType): SortOrder =>
@@ -28,6 +28,10 @@ export function savedOrder(type: AlbumListType): SortOrder {
   const v = savedOrders()[type]
   return v === 'asc' || v === 'desc' ? v : defaultOrder(type)
 }
+
+const OWNED = 'liner.ownedOnly'
+export const savedOwned = () => localStorage.getItem(OWNED) === 'true'
+export const saveOwned = (on: boolean) => localStorage.setItem(OWNED, String(on))
 
 export function saveSort(type: AlbumListType, order: SortOrder) {
   localStorage.setItem(SORT, type)

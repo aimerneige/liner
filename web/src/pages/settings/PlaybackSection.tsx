@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom'
 import { useT } from '../../i18n'
+import { knowsNetwork, QUALITIES, type Quality } from '../../audio/quality'
+import { canDownload } from '../../lib/downloads'
 import { useStore } from '../../lumina/core/store'
 import { HOYO_GLYPHS_URL } from '../../lumina/core/fonts'
 import { confirmDialog } from '../../components/ConfirmDialog'
@@ -58,6 +61,7 @@ export function PlaybackSection() {
           />
         </Row>
       </Group>
+      <QualityGroup />
       <Group title={t('settings.playback.lyrics')}>
         <Row label={t('settings.playback.lyricSeek')} hint={t('settings.playback.lyricSeekHint')}>
           <Switch label={t('settings.playback.lyricSeek')} on={s.lyricSeek} onChange={(v) => set('lyricSeek', v)} />
@@ -86,6 +90,46 @@ export function PlaybackSection() {
       </Group>
       <p className="set-note">{t('settings.thisBrowser')}</p>
     </>
+  )
+}
+
+/** How much data songs may take, when streamed and when kept in this browser. */
+function QualityGroup() {
+  const t = useT()
+  const s = useStore((st) => st.settings)
+  const set = useStore((st) => st.setSetting)
+  const options = QUALITIES.map((q) => ({ value: q, label: q === 'original' ? t('settings.playback.original') : `${q} kbps` }))
+  const pick = (label: string, value: Quality, onChange: (q: Quality) => void) => <Select className="select" aria-label={label} value={value} onChange={onChange} options={options} />
+  return (
+    <Group>
+      <Row label={t('settings.playback.streaming')} hint={t('settings.playback.streamingHint')}>
+        {pick(t('settings.playback.streaming'), s.streamQuality, (q) => set('streamQuality', q))}
+      </Row>
+      {knowsNetwork() && s.streamQuality !== 'original' && (
+        <Row label={t('settings.playback.streamingWhen')}>
+          <Choice
+            value={s.streamWhen}
+            options={[
+              ['cellular', t('settings.playback.streamingCellular')],
+              ['always', t('settings.playback.streamingAlways')],
+            ]}
+            onChange={(v) => set('streamWhen', v)}
+          />
+        </Row>
+      )}
+      {canDownload && (
+        <>
+          <Row label={t('settings.playback.downloads')} hint={t('settings.playback.downloadsHint')}>
+            {pick(t('settings.playback.downloads'), s.downloadQuality, (q) => set('downloadQuality', q))}
+          </Row>
+          <Row label={t('library.downloads.title')}>
+            <Link className="btn sm" to="/downloads">
+              {t('library.downloads.show')}
+            </Link>
+          </Row>
+        </>
+      )}
+    </Group>
   )
 }
 

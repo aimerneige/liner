@@ -48,7 +48,7 @@ func exported(t *testing.T) []byte {
 	add(&store.SongAccompaniment{SongID: "s1", AccompanimentSongID: "s2", OffsetMs: 120, ShowLyrics: true})
 	add(&store.SongMark{SongID: "s2", Kind: store.SongKindAccompaniment, FromLink: true})
 	add(&store.LyricTranslation{SongID: "s1", Lang: "zh-CN", Content: "[00:01.00]啦啦\n", AI: true})
-	s.db.Model(&store.AlbumMeta{}).Where("album_id = ?", "a1").Updates(map[string]any{"packaging": `{"type":"digipak"}`, "color": "#112233"})
+	s.db.Model(&store.AlbumMeta{}).Where("album_id = ?", "a1").Updates(map[string]any{"packaging": `{"type":"digipak"}`, "color": "#112233", "owned_copy": `{"purchased":"2020","shop":"Tower"}`})
 
 	w := root.do("GET", "/api/albums/a1/export", nil)
 	if w.Code != 200 {
@@ -131,6 +131,9 @@ func TestImportTakesOverLinerData(t *testing.T) {
 
 	var m store.AlbumMeta
 	s.db.First(&m, "album_id = ?", "b1")
+	if m.Copy == nil || m.Copy.Purchased != "2020" || m.Copy.Shop != "Tower" {
+		t.Fatalf("copy: %+v", m.Copy)
+	}
 	if m.Notes != "liner notes" || m.Color != "#112233" || m.Packaging != `{"type":"digipak"}` || m.ReleaseDate != "2016-03-02" || m.Title != "" || m.UpdatedBy == "" {
 		t.Fatalf("meta: %+v", m)
 	}

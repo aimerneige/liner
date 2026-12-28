@@ -24,6 +24,8 @@ export const player = {
     transport: 'การส่ง',
     transportOriginal: 'ไฟล์ต้นฉบับ ไม่แปลงรหัส',
     transportFlac: 'แปลงเป็น FLAC แบบไม่สูญเสีย (เบราว์เซอร์นี้ถอดรหัส {codec} ไม่ได้) ข้อมูลเสียงไม่เปลี่ยน',
+    transportLowered: 'แปลงเป็น MP3 {rate} kbps ตามการตั้งค่าคุณภาพการเล่น',
+    transportLocal: 'ดาวน์โหลดแล้ว เล่นจากอุปกรณ์นี้',
     processing: 'การประมวลผลในเบราว์เซอร์',
     processingFloat: 'Web Audio แบบทศนิยม 32 บิต',
     volumeUnity: 'ระดับเสียง 100% ข้อมูลเสียงไม่เปลี่ยน',

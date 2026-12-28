@@ -24,6 +24,8 @@ export const player = {
     transport: 'Entrega',
     transportOriginal: 'Archivo original, sin transcodificar',
     transportFlac: 'Transcodificado a FLAC sin pérdida (este navegador no decodifica {codec}); muestras sin cambios',
+    transportLowered: 'Convertido a MP3 a {rate} kbps según la calidad de reproducción',
+    transportLocal: 'Descargado, se reproduce desde este dispositivo',
     processing: 'Procesamiento del navegador',
     processingFloat: 'Web Audio en coma flotante de 32 bits',
     volumeUnity: 'Volumen 100 %, muestras sin cambios',

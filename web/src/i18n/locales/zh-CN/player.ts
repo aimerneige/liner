@@ -22,6 +22,8 @@ export const player = {
     transport: '传输',
     transportOriginal: '原始文件，未转码',
     transportFlac: '无损转码为 FLAC（此浏览器无法解码 {codec}），采样数据不变',
+    transportLowered: '按播放音质设置转码为 MP3 {rate} kbps',
+    transportLocal: '已下载，从此设备播放',
     processing: '浏览器处理',
     processingFloat: '32 位浮点 Web Audio',
     volumeUnity: '音量 100%，采样数据不变',

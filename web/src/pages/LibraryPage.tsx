@@ -2,14 +2,14 @@ import { LibraryHeader } from '../components/MobileNavigation'
 import { AnimatePresence } from 'motion/react'
 import { MobileSheet } from '../components/MobileSheet'
 import { useMobile } from '../lib/mobile'
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, Import, LayoutGrid, List } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Bookmark, Check, Disc3, Import, LayoutGrid, List } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Album, type AlbumListType, type Asset, type SortOrder } from '../api/client'
 import { AlbumCard } from '../components/AlbumCard'
 import { FetchCoversButton } from '../components/FetchCoversButton'
 import { useT } from '../i18n'
-import { ALBUM_SORTS, savedOrder, savedSort, saveSort } from '../lib/albumSort'
+import { ALBUM_SORTS, savedOrder, savedOwned, savedSort, saveOwned, saveSort } from '../lib/albumSort'
 import { isDesktop } from '../lib/desktop'
 import { openImport, useImport } from '../lib/importMusic'
 import { useFlip } from '../lib/motion'
@@ -31,7 +31,8 @@ export default function LibraryPage() {
   const [sorting, setSorting] = useState(false)
   const [list, setList] = useState(() => localStorage.getItem('liner.mobileList') === 'true')
   const [{ type, order }, setSort] = useState(() => ({ type: savedSort(), order: savedOrder(savedSort()) }))
-  const key = type + ' ' + order
+  const [owned, setOwned] = useState(savedOwned)
+  const key = `${type} ${order} ${owned}`
   const [albums, setAlbums] = useState<Album[]>(() => (memo.key === key ? memo.albums : []))
   const [hasMore, setHasMore] = useState(memo.key === key ? memo.hasMore : true)
   const [busy, setBusy] = useState(false)
@@ -75,7 +76,7 @@ export default function LibraryPage() {
       const run = (loading.current = {})
       setBusy(true)
       try {
-        const r = await api.albums(type, PAGE, reset ? 0 : memo.albums.length, order)
+        const r = await api.albums(type, PAGE, reset ? 0 : memo.albums.length, order, undefined, owned)
         if (loading.current !== run) return
         const next = reset ? r.albums : [...memo.albums, ...r.albums.filter((a) => !memo.albums.some((b) => b.id === a.id))]
         Object.assign(memo, { key, albums: next, hasMore: r.hasMore })
@@ -102,7 +103,7 @@ export default function LibraryPage() {
         }
       }
     },
-    [type, order, key, flip],
+    [type, order, owned, key, flip],
   )
   // a list on its way when the page is left must not land in the memo
   useEffect(() => () => void (loading.current = null), [])
@@ -113,12 +114,12 @@ export default function LibraryPage() {
     if (memo.key !== key || !memo.albums.length) return
     let alive = true
     api
-      .albums(type, Math.min(500, memo.albums.length), 0, order)
+      .albums(type, Math.min(500, memo.albums.length), 0, order, undefined, owned)
       .then((r) => {
         if (!alive || memo.key !== key) return
         const fresh = new Map(r.albums.map((a) => [a.id, a]))
         // a corrected year or release date moves the album
-        const next = (type === 'byYear' || type === 'byReleaseDate') && r.albums.length >= memo.albums.length ? r.albums : memo.albums.map((a) => fresh.get(a.id) ?? a)
+        const next = (owned || type === 'byYear' || type === 'byReleaseDate' || type === 'byPurchase') && r.albums.length >= memo.albums.length ? r.albums : memo.albums.map((a) => fresh.get(a.id) ?? a)
         memo.albums = next
         setAlbums(next)
       })
@@ -131,16 +132,18 @@ export default function LibraryPage() {
 
   useEffect(() => {
     saveSort(type, order)
+    saveOwned(owned)
     if (memo.key !== key) {
       memo.albums = []
       memo.scroll = 0
       setStale(true)
       void load(true)
     }
-  }, [type, order, key, load])
+  }, [type, order, owned, key, load])
 
   // a new library fills up while the music is read
-  const empty = !busy && !albums.length
+  const nothing = !busy && !albums.length
+  const empty = nothing && !owned
   const { can: canImport, came } = useImport()
   const caughtUp = () => {
     memo.came = came
@@ -228,6 +231,13 @@ export default function LibraryPage() {
                   {t(`library.sort.${s}`)} {type === s && <Check size={19} />}
                 </button>
               ))}
+              <button className="sheet-action" aria-pressed={owned} onClick={() => setOwned(!owned)}>
+                {t('library.collection.ownedOnly')} {owned && <Check size={19} />}
+              </button>
+              <Link className="sheet-action" to="/wishes">
+                <Bookmark />
+                {t('library.wishes.title')}
+              </Link>
             </MobileSheet>
           )}
           </AnimatePresence>
@@ -239,6 +249,18 @@ export default function LibraryPage() {
           <SearchField ref={searchInput} className="library-search" value={query} onChange={setQuery} loading={found.loading} />
           {canImport && importButton}
           {canEdit && <FetchCoversButton onFetched={coverFetched} />}
+          <Link className="icon-btn" to="/wishes" title={t('library.wishes.title')} aria-label={t('library.wishes.title')}>
+            <Bookmark size={18} />
+          </Link>
+          <button
+            className={'icon-btn' + (owned ? ' on' : '')}
+            aria-pressed={owned}
+            title={t('library.collection.ownedOnly')}
+            aria-label={t('library.collection.ownedOnly')}
+            onClick={() => setOwned(!owned)}
+          >
+            <Disc3 size={18} />
+          </button>
           <div className="sort-pick">
             <Select
               style={{ width: 150 }}
@@ -299,6 +321,7 @@ export default function LibraryPage() {
               )}
             </div>
           )}
+          {nothing && owned && <div className="empty">{t('library.cabinet.emptyFiltered')}</div>}
           <div ref={sentinel} style={{ height: 1 }} />
         </>
       )}

@@ -1,33 +1,14 @@
 import { motion } from 'motion/react'
 import { RotateCw } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useT } from '../i18n'
-import { offerNewBuild } from '../lib/staleBuild'
-import { useUI } from '../store/ui'
-
-const AGAIN = 10_000
+import { useReconnect } from '../lib/reconnect'
 
 /** Liner was opened, but its server does not answer. Goes on by itself once it does. */
 export default function OfflinePage() {
   const t = useT()
   const [busy, setBusy] = useState(false)
-  const retry = useCallback(async () => {
-    await useUI.getState().checkSession()
-    // this page may have been kept from before an update
-    if (!useUI.getState().unreachable) void offerNewBuild()
-  }, [])
-
-  useEffect(() => {
-    const again = () => void (document.hidden || retry())
-    const timer = setInterval(again, AGAIN)
-    window.addEventListener('online', again)
-    document.addEventListener('visibilitychange', again)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('online', again)
-      document.removeEventListener('visibilitychange', again)
-    }
-  }, [retry])
+  const retry = useReconnect(true)
 
   return (
     <motion.div className="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>

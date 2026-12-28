@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -76,6 +77,8 @@ type AlbumView struct {
 	ReleaseDate string `json:"releaseDate,omitempty"`
 	// Digital: only released online, marked by hand
 	Digital bool `json:"digital,omitempty"`
+	// Owned: somebody has the disc, see collection.go
+	Owned bool `json:"owned,omitempty"`
 	// Edition is the label that tells it from another edition of the album,
 	// see editions.go
 	Edition   string `json:"edition,omitempty"`
@@ -166,6 +169,8 @@ type AlbumDetail struct {
 	Extras    []ExtraView       `json:"extras"`
 	Photos    []PhotoView       `json:"photos"`
 	CanEdit   bool              `json:"canEdit"`
+	// Copy is what is known of the disc; for editors only
+	Copy *store.OwnedCopy `json:"copy,omitempty"`
 	// the tag editor can open the album's files
 	CanEditFiles bool `json:"canEditFiles,omitempty"`
 }
@@ -264,7 +269,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 			v.Genre = m.Genre
 		}
 		v.Color, v.Ink = m.Color, m.Ink
-		v.Language, v.Digital = m.Language, m.Digital
+		v.Language, v.Digital, v.Owned = m.Language, m.Digital, m.Copy != nil
 		if m.Packaging != "" {
 			v.Packaging = json.RawMessage(m.Packaging)
 		}
@@ -299,7 +304,7 @@ func (x albumExtras) view(a subsonic.Album) AlbumView {
 var listTypes = map[string]bool{
 	"newest": true, "recent": true, "frequent": true, "random": true, "highest": true,
 	"alphabeticalByName": true, "alphabeticalByArtist": true, "starred": true, "byGenre": true,
-	byYear: true, byReleaseDate: true,
+	byYear: true, byReleaseDate: true, byPurchase: true,
 }
 
 func (s *Server) listAlbums(c *gin.Context) {
@@ -311,7 +316,7 @@ func (s *Server) listAlbums(c *gin.Context) {
 // albumList is the page of albums the query asks for, or answers the request
 // itself and returns false.
 func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) {
-	q := albumQuery{typ: c.Query("type"), order: c.Query("order"), size: 60, extra: url.Values{}}
+	q := albumQuery{typ: c.Query("type"), order: c.Query("order"), owned: c.Query("owned") == "true", size: 60, extra: url.Values{}}
 	if v, has := c.GetQuery("size"); has {
 		q.size, _ = strconv.Atoi(v)
 	}
@@ -334,6 +339,7 @@ func (s *Server) albumList(c *gin.Context) (list []AlbumView, hasMore, ok bool) 
 // type's usual one.
 type albumQuery struct {
 	typ, order   string
+	owned        bool // only those with a disc
 	size, offset int
 	extra        url.Values
 }
@@ -355,7 +361,9 @@ func (s *Server) albumPageOf(ctx context.Context, q albumQuery) ([]AlbumView, bo
 	size, offset, extra := min(max(q.size, 1), 500), max(q.offset, 0), q.extra
 	var albums []subsonic.Album
 	var err error
-	if typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
+	if q.owned {
+		albums, err = s.ownedAlbums(ctx, typ, order, size, offset, extra)
+	} else if typ == byPurchase || typ == byReleaseDate || typ == byYear && extra.Get("fromYear") == "" {
 		albums, err = s.albumsByDate(ctx, typ, order, size, offset)
 	} else if typ == "random" {
 		albums, err = s.sub.AlbumList(ctx, s.creds(), typ, size, offset, extra)
@@ -403,6 +411,14 @@ func (s *Server) getAlbum(c *gin.Context) {
 func (s *Server) writeAlbum(c *gin.Context, a *subsonic.Album) {
 	d := s.albumDetail(c.Param("id"), a)
 	d.CanEdit = s.canEdit(session(c))
+	if d.CanEdit {
+		var m store.AlbumMeta
+		if err := s.db.Select("owned_copy").Where("album_id = ?", c.Param("id")).Limit(1).Find(&m).Error; err != nil {
+			fail(c, err)
+			return
+		}
+		d.Copy = m.Copy
+	}
 	d.CanEditFiles = s.isAdmin(session(c)) && s.tags.ready()
 	c.JSON(200, d)
 }
@@ -724,7 +740,12 @@ func (s *Server) scrobble(c *gin.Context) {
 	if !submission { // a play that is over comes with the statistics
 		go s.tellPlaying(session(c).Username, c.Param("id"))
 	}
-	if err := s.sub.Scrobble(work(c), s.creds(), c.Param("id"), submission); err != nil {
+	// one played without a connection is told later
+	var at time.Time
+	if ms, err := strconv.ParseInt(c.Query("at"), 10, 64); err == nil && ms > time.Now().Add(-maxPlayAge).UnixMilli() && ms < time.Now().UnixMilli() {
+		at = time.UnixMilli(ms)
+	}
+	if err := s.sub.Scrobble(work(c), s.creds(), c.Param("id"), submission, at); err != nil {
 		fail(c, err)
 		return
 	}

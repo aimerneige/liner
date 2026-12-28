@@ -125,8 +125,15 @@ export function AudioChainPanel({ chain, onClose }: { chain: AudioChain; onClose
           <div className="chain-value">{spec}</div>
           <div>{c.lossless ? t('player.chain.sourceLossless') : t('player.chain.sourceLossy')}</div>
         </Step>
-        <Step icon={<Cable size={15} />} label={t('player.chain.transport')} state="ok">
-          {c.transcoded ? t('player.chain.transportFlac', { codec: c.codec }) : t('player.chain.transportOriginal')}
+        <Step icon={<Cable size={15} />} label={t('player.chain.transport')} state={c.lowered ? 'note' : 'ok'}>
+          {c.local && <div>{t('player.chain.transportLocal')}</div>}
+          <div>
+            {c.lowered
+              ? t('player.chain.transportLowered', { rate: c.lowered })
+              : c.transcoded
+                ? t('player.chain.transportFlac', { codec: c.codec })
+                : t('player.chain.transportOriginal')}
+          </div>
         </Step>
         <Step
           icon={<SlidersHorizontal size={15} />}

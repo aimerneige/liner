@@ -309,6 +309,8 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `shots` | 桌面和手机尺寸下各页面的截图走查 |
 | `mobile` | Chromium 触摸模拟，覆盖手机导航、唱片柜滑选、播放手势、曲目列表、歌词和横竖屏切换 |
 | `pwa` | 安装为应用：manifest、图标和浏览器的安装条件；Service Worker：断网打开与恢复、播放和拖动、更新提示 |
+| `downloads` | 较低码率播放和拖动；下载专辑、断网打开和播放、恢复后补报播放次数、删除 |
+| `collection` | 实体收藏的填写、显示、排序和筛选；想要的唱片 |
 | `ios-audio` | iPhone 上不经 WebAudio 播放：自动切歌、静音、KTV 伴唱（在 Chromium 中模拟，不能验证真正的后台播放） |
 | `cabinet` | 唱片柜：取出、播放、整理；编辑器与图片裁剪 |
 | `boxset` | 套装盒：装盒、改名、重新加载后保持、从盒中取出播放、上传和重新裁切盒面图案、整盒拖动、筛选和拆开 |
@@ -391,7 +393,11 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 
 iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到后台时继续播放，歌曲直接交给系统播放，因此音量用设备按键调节，频谱等可视化为模拟效果。例外是 KTV 风格的伴唱：它需要在页面里处理声音，打开后切到后台可能停止，重新打开页面后恢复。
 
-通过 HTTPS 访问时，浏览器会保存界面自身的文件：网络慢时也能打开，连不上服务器时显示提示并自动重试。Liner 更新后会提示刷新。专辑、歌词和音乐不会保存，仍需连接服务器才能使用。图标由 `web/scripts/icons.mjs` 从 `favicon.svg` 生成。
+**离线下载**同样需要 HTTPS（或 `localhost`）。歌曲、图片和歌词存在浏览器的 IndexedDB 里（`web/src/lib/downloads.ts`），从 `blob:` 地址播放，不经过 Service Worker；播放时本机有的歌一律从本机读取。连不上服务器时只能打开已下载的专辑，恢复连接后自动回到完整界面。下载属于登录的账号：主动退出登录会一并删除（先询问），会话过期则保留。浏览器清除网站数据或空间不足时可能删掉它们；iPhone 和 iPad 上未添加到主屏幕的网站，长时间不打开时数据会被系统清理，所以应先安装为应用再下载。
+
+**较低码率**由服务器用 Navidrome 转成 MP3，全部转完才开始发送，所以拖动进度和原文件一样；第一次播放某首歌会多等一会儿。歌曲本身不高于所选码率时直接发送原文件。
+
+通过 HTTPS 访问时，浏览器会保存界面自身的文件：网络慢时也能打开，连不上服务器时显示提示并自动重试。Liner 更新后会提示刷新。专辑、歌词和音乐默认不保存；想在没有网络时听，先在专辑页点「下载到此设备」。图标由 `web/scripts/icons.mjs` 从 `favicon.svg` 生成。
 
 ## 功能
 
@@ -400,6 +406,8 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
   - 留空时用文件里的：Navidrome 的年份优先取首发日期标签（`ORIGINALDATE`），发行日期只来自 `RELEASEDATE` 标签，没有标签就不显示日期。只知道发行日期时，年份取它的年份。
   - 曲库可以按年份或发行日期排序，两者都计入 Liner 里填写的值。按年份排序时，同一年的再按发行日期；按发行日期排序时，没有日期的按年份，排在同年有具体日期的前面（逆序则在后）。都没有的总在最后。艺术家页的专辑按年份从新到旧排列。
 - **网络专辑**：只在网络上发行、没有实体版的专辑可以在编辑页标记（关联的 MusicBrainz 版本全是 Digital Media 时也会提示）。封面墙、专辑页和唱片柜会显示标记，包装仍照常生成。
+- **实体收藏**：每张专辑可以记录一份实体唱片的购入日期（`YYYY`、`YYYY-MM` 或 `YYYY-MM-DD`）、价格与币种（ISO 代码）、店铺、品相、存放位置和备注，全部可选，只存在 Liner，不写入音乐文件；导出专辑时写入 `liner.json`，导入时恢复。按购入日期排序时，没有日期的排在最后。只读用户只能得到 `owned`，得不到具体内容。
+- **想要的唱片**：一份所有人可见的清单，由管理员维护；备注只有管理员能看到。点「已买到」后，对应的专辑标记为有实体，还没有关联发行版本的会关联到清单里的版本，已填写的内容不会被覆盖。
 - **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找、按流派筛选，有网络专辑时还可以只看实体专辑或网络专辑（选择保存在浏览器中），管理员可拖动侧脊调整摆放顺序，对所有人生效。
 - **套装盒**：实体是一个大盒、曲库里却是多张专辑时，可以把它们收进同一个套装盒。管理员在「整理唱片柜 → 批量移动」中选中专辑，点「装进套装盒」；再选中一个套装盒和别的专辑，就能把它们加进去。点盒子可以改名、调整盒内顺序、选择印在盒面上的封面、取出单张或整盒拆掉。
   - 盒子在柜中按盒内唱片的总厚度显示。点开后掀起盒盖，盒内唱片的侧脊并排在里面，取出一张和在柜中取出一样；放回时先回到盒里，再把盒子放回柜中。从专辑页点「在唱片柜中查看」会先打开盒子再取出那张。
@@ -517,19 +525,23 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | GET | `/api/auth/me` | | 当前用户 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
 | PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
-| GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate`；它和不带 `fromYear` 的 `byYear` 按合并后的值排序 |
+| GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate` 和 `byPurchase`（购入日期），带 `owned=true` 时只列有实体的专辑；`byReleaseDate` 和不带 `fromYear` 的 `byYear` 按合并后的值排序 |
 | GET | `/api/artists` · `/api/artists/:id` · `/api/search?q=` · `/api/songs/:id` | | 资料库 |
 | GET | `/api/fonts` · `/api/fonts/:id` | | 服务器字体文件夹中的字体；字体文件（`id` 随文件内容变化，可永久缓存） |
 | GET | `/api/webfonts` · `/api/webfonts/files/*` | | 可下载的中日韩字体、是否已下载和下载进度；已下载字体的样式表与文件 |
 | POST / DELETE | `/api/webfonts` · `/api/webfonts/job` · `/api/webfonts/fonts/:id` | 管理员 | 在后台下载（`{ids}`）；停止下载；删除一款 |
 | GET | `/api/stream/:id` · `/api/cover/:id?size=` · `/api/assets/:id?size=&crop=` | | 媒体（`size` 为长边像素，图片取不小于它的 128 / 256 / 512 / 1024 / 2048 一档，更大或不带 `size` 则为原图，从原图裁切的部位则为最大 4096 的副本，加 `exact=1` 得到无损的完整裁切；除原图外都是 WebP；`crop=421-512` 只取宽度上千分之 421 到 512 的一条，唱片柜用它加载 OBI 和外纸套的侧脊） |
-| POST | `/api/songs/:id/scrobble` | | 记录播放 |
+| POST | `/api/songs/:id/scrobble?submission=&at=` | | 记录播放；`at` 为播放时间（毫秒），用于补报离线时的播放，最早 30 天前 |
 | GET | `/api/scrobbling` | | 自己关联的 ListenBrainz 账号与待发送数量 |
 | PUT / DELETE | `/api/scrobbling/listenbrainz` | | 关联（`{token}`）或取消关联 |
 | GET | `/api/songs/:id/lyrics` · `/api/songs/:id/accompaniment` | | 歌词、伴奏 |
 | GET | `/api/lyrics/search?title=&artist=&album=&duration=&first=` | | 在线搜索歌词；`first` 为本次优先的来源（`netease`、`lrclib`，`score` 为按匹配度），不带时按设置 |
 | POST | `/api/star` | 管理员 | 收藏 |
 | PUT | `/api/albums/:id/meta` · `/api/albums/:id/packaging` | 管理员 | 元数据覆盖、首发年份（`year`）、发行日期（`releaseDate`，不传则保持原样）、网络专辑标记（`digital`，不传则保持原样）、颜色、liner notes；包装 |
+| PUT / DELETE | `/api/albums/:id/copy` | 管理员 | 实体收藏信息：`{purchased, price, currency, shop, condition, location, note}`，都可以省略 |
+| GET | `/api/wishes` | | 想要的唱片 |
+| GET | `/api/wishes/releases?q=` | 管理员 | 在 MusicBrainz 中查找要加入清单的版本 |
+| POST / PUT / DELETE | `/api/wishes` · `/api/wishes/:id` · `/api/wishes/:id/bought` | 管理员 | 加入（`{releaseId}`，或 `{title, artist, catalogNo, note}`）、修改、移除；`bought` 带 `{albumId, copy}`，标记专辑有实体并移出清单 |
 | PUT | `/api/artists/:id/names` | 管理员 | `{"main":"majiko","names":["まじ娘"]}`，合并同一位艺术家的不同名字；没有列出的名字取消合并，只留 `main` 即取消合并 |
 | PUT | `/api/artists/:id/split` | 管理员 | `{"names":["甲","乙"]}`，把联名拆成多位艺术家，对这个署名的所有专辑和歌曲生效；空数组恢复为一位。返回拆分或恢复后的艺术家。合并过名字的、由拆分得来的艺术家返回 409 |
 | GET / PUT | `/api/albums/:id/editions` | 管理员 | 按文件夹列出同一张专辑的歌曲及版本标签；`{"main":"CD","editions":[{"id":"…","label":"24bit/48kHz","songs":["歌曲ID"]}]}` 把每个版本分成单独的专辑，`main` 是留在原专辑的版本，改名时带上 `id`，空的 `editions` 合并回一张 |

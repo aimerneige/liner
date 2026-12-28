@@ -312,6 +312,8 @@ type linerDoc struct {
 		Color       string          `json:"color,omitempty"`
 		Ink         string          `json:"ink,omitempty"`
 		Packaging   json.RawMessage `json:"packaging,omitempty"`
+		// Copy is the disc its owner has
+		Copy *store.OwnedCopy `json:"copy,omitempty"`
 	} `json:"album"`
 	Discs   []exportDisc  `json:"discs,omitempty"`
 	Tracks  []exportTrack `json:"tracks"`
@@ -333,6 +335,7 @@ func (s *Server) linerDocument(p *albumPack) linerDoc {
 	a := &doc.Album
 	a.Name, a.Artist, a.Year, a.ReleaseDate, a.Digital, a.Genre = d.Name, d.Artist, d.Year, d.ReleaseDate, d.Digital, d.Genre
 	a.Language, a.ReleaseID, a.Notes, a.ObiText, a.Color, a.Ink, a.Packaging = d.Language, d.ReleaseID, d.Notes, d.ObiText, d.Color, d.Ink, d.Packaging
+	a.Copy = p.Meta.Copy
 	if len(d.Artists) > 1 {
 		for _, x := range d.Artists {
 			a.Artists = append(a.Artists, x.Name)

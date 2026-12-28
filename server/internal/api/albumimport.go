@@ -296,6 +296,12 @@ func (in *packImport) saveMeta(tx *assetTx) error {
 	if text, err := normalizePackaging(a.Packaging); err == nil {
 		set("packaging", &m.Packaging, "", text)
 	}
+	if a.Copy != nil && m.Copy == nil {
+		if copy, err := tidyCopy(*a.Copy); err == nil {
+			m.Copy = &copy
+			cols = append(cols, "owned_copy")
+		}
+	}
 	if len(cols) == 0 {
 		return nil
 	}

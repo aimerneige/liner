@@ -2,10 +2,11 @@ import { motion } from 'motion/react'
 import { Play } from 'lucide-react'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, sized, type Album, type Song } from '../api/client'
+import { sized, type Album, type Song } from '../api/client'
 import { recordableLabel } from '../packaging/liner'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
+import { albumOf } from '../lib/downloads'
 import type { PlaySource } from '../lib/history'
 import { springs } from '../lib/motion'
 import { takeTurn, usePlayer } from '../store/player'
@@ -18,7 +19,7 @@ import { Disc } from './Disc'
 export async function playAlbum(id: string, opts?: { shuffle?: boolean; source?: PlaySource; from?: Song }) {
   const current = takeTurn()
   try {
-    const d = await api.album(id)
+    const d = await albumOf(id)
     if (!current()) return // another one was picked meanwhile
     const songs = d.discs.flatMap((x) => x.tracks)
     const from = opts?.from

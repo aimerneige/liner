@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -126,6 +127,12 @@ func TestStarScrobbleAndCover(t *testing.T) {
 	is("scrobble", "scrobble?id=s1&submission=true")
 	root.want(204, "POST", "/api/songs/s1/scrobble?submission=false", nil)
 	is("scrobble", "scrobble?id=s1&submission=false")
+	// played without a connection an hour ago; a time that cannot be is left out
+	at := strconv.FormatInt(time.Now().Add(-time.Hour).UnixMilli(), 10)
+	root.want(204, "POST", "/api/songs/s1/scrobble?submission=true&at="+at, nil)
+	is("scrobble", "scrobble?id=s1&submission=true&time="+at)
+	root.want(204, "POST", "/api/songs/s1/scrobble?submission=true&at=9999999999999", nil)
+	is("scrobble", "scrobble?id=s1&submission=true")
 
 	w := root.do("GET", "/api/cover/al-1?size=9000", nil)
 	if w.Code != 200 || w.Body.String() != "cover" || w.Header().Get("Content-Type") != "image/webp" || w.Header().Get("Cache-Control") == "" {

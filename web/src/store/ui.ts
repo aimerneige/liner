@@ -1,5 +1,8 @@
 import { create } from 'zustand'
 import { api, ApiError, type Me } from '../api/client'
+import { confirmDialog } from '../components/ConfirmDialog'
+import { t } from '../i18n'
+import { loadDownloads, offlineMe, rememberMe, removeDownload, useDownloads } from '../lib/downloads'
 
 interface ToastAction {
   label: string
@@ -17,6 +20,8 @@ interface UIState {
   me: Me | null | undefined // undefined = checking
   /** while checking: the server did not answer, which says nothing about the session */
   unreachable: boolean
+  /** the server does not answer, and what was downloaded is used instead */
+  offline: boolean
   toasts: Toast[]
   setMe: (m: Me | null) => void
   checkSession: () => Promise<void>
@@ -30,17 +35,23 @@ interface UIState {
 
 let tid = 0
 
+/** a connection that is only half there may never answer */
+const PATIENCE = 8000
+const inTime = <T>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), PATIENCE))])
+
 export const useUI = create<UIState>((set, get) => ({
   me: undefined,
   unreachable: false,
+  offline: false,
   toasts: [],
   setMe: (me) => set({ me }),
   async checkSession() {
     try {
-      set({ me: await api.me(), unreachable: false })
+      set({ me: await inTime(api.me()), unreachable: false, offline: false })
     } catch (e) {
-      if (e instanceof ApiError && e.status < 500) set({ me: null, unreachable: false })
-      else set({ unreachable: true })
+      if (e instanceof ApiError && e.status < 500) return set({ me: null, unreachable: false, offline: false })
+      const me = get().me ? undefined : await offlineMe()
+      set(me ? { me, unreachable: true, offline: true } : { unreachable: true })
     }
   },
   async refreshMe() {
@@ -48,7 +59,13 @@ export const useUI = create<UIState>((set, get) => ({
     if (me && get().me) set({ me })
   },
   async logout() {
+    const { albums, queue } = useDownloads.getState()
+    if (albums.length || queue.length) {
+      if (!(await confirmDialog(t('library.downloads.logout'), { confirmLabel: t('common.nav.logout'), danger: true }))) return
+      await removeDownload().catch((e) => console.warn('[downloads]', e))
+    }
     await api.logout().catch(() => {})
+    rememberMe(null)
     set({ me: null })
   },
   toast(text, kind = 'info', action) {
@@ -59,5 +76,11 @@ export const useUI = create<UIState>((set, get) => ({
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 }))
+
+useUI.subscribe((s, prev) => {
+  if (!s.me || s.offline || s.me === prev.me) return
+  rememberMe(s.me)
+  void loadDownloads(s.me.username)
+})
 
 export const toast = (text: string, kind?: Toast['kind'], action?: ToastAction) => useUI.getState().toast(text, kind, action)

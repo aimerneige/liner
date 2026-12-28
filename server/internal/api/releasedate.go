@@ -115,34 +115,41 @@ func compareReleaseDates(a, b string, desc bool) int {
 	return cmp.Compare(a, b)
 }
 
-// albumsByDate is a page of all albums by release date or year (typ).
+// albumsByDate is a page of all albums by release date, year or purchase (typ).
 // Navidrome knows nothing of those set in Liner.
 func (s *Server) albumsByDate(ctx context.Context, typ, order string, size, offset int) ([]subsonic.Album, error) {
+	return s.wholeList(typ+"\x00"+order, size, offset, func() ([]subsonic.Album, error) {
+		if typ == byPurchase {
+			return s.albumsByPurchase(ctx, order)
+		}
+		return s.allByDate(ctx, typ, order)
+	})
+}
+
+func (s *Server) allByDate(ctx context.Context, typ, order string) ([]subsonic.Album, error) {
 	compare := compareDates
 	if typ == byYear {
 		compare = compareYears
 	}
-	return s.wholeList(typ+"\x00"+order, size, offset, func() ([]subsonic.Album, error) {
-		all, err := s.allAlbums(ctx, "alphabeticalByName", nil)
-		if err != nil {
-			return nil, err
-		}
-		var metas []store.AlbumMeta
-		if err := s.db.Select("album_id", "release_date", "year").Where("release_date <> '' OR year <> 0").Find(&metas).Error; err != nil {
-			return nil, err
-		}
-		byAlbum := make(map[string]store.AlbumMeta, len(metas))
-		for _, m := range metas {
-			byAlbum[m.AlbumID] = m
-		}
-		dates := make(map[string]albumDates, len(all))
-		for i := range all {
-			dates[all[i].ID] = datesOf(&all[i], byAlbum[all[i].ID])
-		}
-		// albums of the same date stay sorted by name
-		slices.SortStableFunc(all, func(a, b subsonic.Album) int {
-			return compare(dates[a.ID], dates[b.ID], order == "desc")
-		})
-		return all, nil
+	all, err := s.allAlbums(ctx, "alphabeticalByName", nil)
+	if err != nil {
+		return nil, err
+	}
+	var metas []store.AlbumMeta
+	if err := s.db.Select("album_id", "release_date", "year").Where("release_date <> '' OR year <> 0").Find(&metas).Error; err != nil {
+		return nil, err
+	}
+	byAlbum := make(map[string]store.AlbumMeta, len(metas))
+	for _, m := range metas {
+		byAlbum[m.AlbumID] = m
+	}
+	dates := make(map[string]albumDates, len(all))
+	for i := range all {
+		dates[all[i].ID] = datesOf(&all[i], byAlbum[all[i].ID])
+	}
+	// albums of the same date stay sorted by name
+	slices.SortStableFunc(all, func(a, b subsonic.Album) int {
+		return compare(dates[a.ID], dates[b.ID], order == "desc")
 	})
+	return all, nil
 }

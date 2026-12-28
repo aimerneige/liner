@@ -4,7 +4,7 @@
  * keeps the longest version of a play. What could not be sent waits in
  * localStorage, with the account it belongs to, for the next time.
  */
-import type { Song } from '../api/client'
+import { api, ApiError, type Song } from '../api/client'
 import { useUI } from '../store/ui'
 
 export type PlaySource = 'library' | 'album' | 'cabinet' | 'inspector' | 'artist' | 'search' | 'restored' | 'stats'
@@ -151,6 +151,62 @@ function strip<T extends { user: string }>(e: T): Omit<T, 'user'> {
   return rest
 }
 
+/* ---- Navidrome's play counts --------------------------------------------- */
+
+const COUNTS_KEY = 'liner.history.counts'
+
+interface Count {
+  user: string
+  songId: string
+  at: number
+}
+
+function readCounts(): Count[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '[]')
+    return Array.isArray(l) ? l : []
+  } catch {
+    return []
+  }
+}
+
+function writeCounts(l: Count[]) {
+  try {
+    localStorage.setItem(COUNTS_KEY, JSON.stringify(l.slice(-MAX_WAITING)))
+  } catch {
+    /* storage full or off */
+  }
+}
+
+/** the server was not there, rather than refusing */
+const unanswered = (e: unknown) => !(e instanceof ApiError) || e.status >= 500
+
+/** The song was played for long enough to count; told later when there is no connection. */
+export function countPlay(songId: string) {
+  const user = me()
+  const at = Date.now()
+  api.scrobble(songId, true, at).catch((e) => user && unanswered(e) && writeCounts([...readCounts(), { user, songId, at }]))
+}
+
+let counting = false
+async function flushCounts() {
+  const user = me()
+  if (!user || counting) return
+  counting = true
+  try {
+    for (const c of readCounts().filter((c) => c.user === user)) {
+      try {
+        await api.scrobble(c.songId, true, c.at)
+      } catch (e) {
+        if (unanswered(e)) return
+      }
+      writeCounts(readCounts().filter((x) => x.at !== c.at || x.songId !== c.songId))
+    }
+  } finally {
+    counting = false
+  }
+}
+
 /* ---- the play going on ------------------------------------------------- */
 
 interface Current {
@@ -287,6 +343,11 @@ export function openLook(album: LookAlbum, kind: LookKind, from?: LookFrom) {
 
 /* ---- wiring ------------------------------------------------------------ */
 
+function sendWaiting() {
+  flushSoon(1000)
+  void flushCounts()
+}
+
 let started = false
 
 /** start sending once logged in; a play cut off last time is sent as closed */
@@ -311,7 +372,8 @@ export function startHistory() {
     if (document.visibilityState === 'hidden') sendProgress()
   })
   useUI.subscribe((s, prev) => {
-    if (s.me?.username && s.me.username !== prev.me?.username) flushSoon(1000)
+    if (s.me?.username && !s.offline && (s.me.username !== prev.me?.username || prev.offline)) sendWaiting()
   })
-  flushSoon(1000)
+  window.addEventListener('online', sendWaiting)
+  sendWaiting()
 }

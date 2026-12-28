@@ -24,6 +24,8 @@ export const player = {
     transport: '転送',
     transportOriginal: '元のファイル（変換なし）',
     transportFlac: 'FLAC へロスレス変換（このブラウザは {codec} をデコードできません）。サンプルは変わりません',
+    transportLowered: '再生音質の設定により MP3 {rate} kbps に変換',
+    transportLocal: 'ダウンロード済み。この端末から再生',
     processing: 'ブラウザ処理',
     processingFloat: '32 ビット浮動小数点 Web Audio',
     volumeUnity: '音量 100%、サンプルは変わりません',

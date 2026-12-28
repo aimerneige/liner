@@ -24,6 +24,8 @@ export const player = {
     transport: '전송',
     transportOriginal: '원본 파일, 변환 없음',
     transportFlac: 'FLAC으로 무손실 변환 (이 브라우저는 {codec}을(를) 디코딩할 수 없음), 샘플은 그대로',
+    transportLowered: '재생 음질 설정에 따라 MP3 {rate} kbps로 변환',
+    transportLocal: '다운로드됨. 이 기기에서 재생',
     processing: '브라우저 처리',
     processingFloat: '32비트 부동소수점 Web Audio',
     volumeUnity: '볼륨 100%, 샘플은 그대로',
