@@ -23,7 +23,7 @@ import { DigitalMark } from '../components/DigitalMark'
 import { discTag, recordableLabel, shownDiscNo } from '../packaging/liner'
 import { albumCache } from '../lib/cache'
 import { DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/color'
-import { canDownload, albumOf } from '../lib/downloads'
+import { canDownload, albumOf, useDownloads } from '../lib/downloads'
 import { shownExtras } from '../lib/extras'
 import { fmtLong } from '../lib/format'
 import { reducedMotion, springs } from '../lib/motion'
@@ -49,6 +49,7 @@ export default function AlbumPage() {
   const [palette, setPalette] = useState<Palette>(DEFAULT_PALETTE)
   const navigate = useNavigate()
   const offline = useUI((s) => s.offline)
+  const downloading = useDownloads((s) => s.queue.some((x) => x.id === id) || s.albums.some((a) => a.id === id))
   const collection = useUI((s) => !!s.me?.collection)
   const playingAlbum = usePlayer((s) => s.queue[s.index]?.albumId === id)
   const isPlaying = usePlayer((s) => s.playing)
@@ -151,7 +152,7 @@ export default function AlbumPage() {
                   {t('library.album.viewInCabinet')}
                 </button>
               )}
-              {canDownload && <DownloadButton album={album} className="sheet-action" />}
+              {canDownload && <DownloadButton album={album} className="sheet-action" onStart={close} />}
               {album.canEdit && (
                 <>
                   <button
@@ -291,7 +292,8 @@ export default function AlbumPage() {
                     </Pop>
                   </button>
                 )}
-                {!mobile && album && canDownload && <DownloadButton album={album} className="btn ghost sm" compact />}
+                {/* on a phone it starts in the menu, and is followed here */}
+                {(!mobile || downloading) && album && canDownload && <DownloadButton album={album} className="btn ghost sm" compact />}
                 {!mobile && album?.canEdit && (
                   <span className="album-tools">
                     <button className="btn ghost sm" onClick={() => setLyricsOpen(true)}>

@@ -18,6 +18,8 @@ export default function DownloadsPage() {
   const mobile = useMobile()
   const offline = useUI((s) => s.offline)
   const albums = useDownloads((s) => s.albums)
+  const queue = useDownloads((s) => s.queue)
+  const waiting = queue.filter((x) => !albums.some((a) => a.id === x.id))
   const [free, setFree] = useState<number>()
   useEffect(() => {
     let alive = true
@@ -40,9 +42,21 @@ export default function DownloadsPage() {
           {free !== undefined && ` · ${t('library.downloads.free', { size: fmtSize(free, locale) })}`}
         </p>
       ) : (
-        <div className="empty">{t('library.downloads.empty')}</div>
+        !waiting.length && <div className="empty">{t('library.downloads.empty')}</div>
       )}
       <ul className="wish-list">
+        {waiting.map((x) => (
+          <li key={x.id}>
+            <Link className="kept-album" to={`/album/${encodeURIComponent(x.id)}`}>
+              <span className="wish-text">
+                <b>{x.name}</b>
+              </span>
+            </Link>
+            <div className="wish-tools">
+              <DownloadButton album={x} className="btn sm" />
+            </div>
+          </li>
+        ))}
         {albums.map((k) => {
           const a = localAlbum(k)
           return (

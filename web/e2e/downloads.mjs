@@ -55,7 +55,22 @@ await step('quality', async () => {
 })
 
 await step('download', async () => {
+  // on a phone, and slowly: the menu closes, and the page shows how far it is
+  await page.setViewportSize({ width: 390, height: 844 })
+  const cdp = await page.context().newCDPSession(page)
+  const speed = (n) => cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: n, uploadThroughput: -1 })
+  await speed(300_000)
+  await page.getByRole('button', { name: '更多操作', exact: true }).click()
   await page.getByRole('button', { name: '下载到此设备' }).click()
+  const running = page.locator('.album-actions .dl-running')
+  await expect(running).toContainText('正在下载')
+  await expect(page.locator('.mobile-sheet')).toHaveCount(0)
+  const filled = () => page.evaluate(() => parseFloat(document.querySelector('.album-actions .dl-bar')?.style.scale ?? '0'))
+  // within a song, not only after each
+  await expect.poll(async () => { const n = (await filled()) * tracks.length; return n % 1 > 0.05 && n % 1 < 0.95 }, { intervals: [100] }).toBe(true)
+  await shot('downloading')
+  await speed(-1)
+  await page.setViewportSize({ width: 1280, height: 860 })
   await expect(page.getByRole('button', { name: '从此设备删除' })).toBeVisible({ timeout: 60000 })
   await shot('downloaded')
   const kept = await page.evaluate(

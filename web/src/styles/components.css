@@ -1416,3 +1416,19 @@
   font-size: 18px;
   font-weight: 600;
 }
+
+/* ---- an album on its way into this browser: the button fills up ---- */
+.dl-running {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  font-variant-numeric: tabular-nums;
+}
+.dl-bar {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  transform-origin: left;
+  transition: scale 0.2s linear;
+}

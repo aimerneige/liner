@@ -49,9 +49,11 @@ interface State {
   queue: { id: string; name: string }[]
   done: number
   total: number
+  /** how much of the next song is here, 0 to 1 */
+  part: number
 }
 
-export const useDownloads = create<State>(() => ({ albums: [], queue: [], done: 0, total: 0 }))
+export const useDownloads = create<State>(() => ({ albums: [], queue: [], done: 0, total: 0, part: 0 }))
 
 /** Without the service worker, Liner would not open offline; the desktop client has its music at hand. */
 export const canDownload = !client && window.isSecureContext && 'serviceWorker' in navigator && 'indexedDB' in window
@@ -249,7 +251,7 @@ async function work() {
     const next = useDownloads.getState().queue[0]
     if (!next) return
     running = new AbortController()
-    useDownloads.setState({ done: 0, total: 0 })
+    useDownloads.setState({ done: 0, total: 0, part: 0 })
     try {
       const album = fetchAlbum(next.id, running.signal)
       current = album.catch(() => {})
@@ -264,11 +266,29 @@ async function work() {
   }
 }
 
-async function get(url: string, signal: AbortSignal): Promise<Blob> {
+/** The body of an answer, telling now and then how many bytes are here. */
+async function read(res: Response, onBytes: (n: number) => void): Promise<Blob> {
+  if (!res.body) return res.blob()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let n = 0
+  let told = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return new Blob(chunks, { type: res.headers.get('Content-Type') ?? '' })
+    chunks.push(value)
+    n += value.length
+    if (Date.now() - told < 200) continue
+    told = Date.now()
+    onBytes(n)
+  }
+}
+
+async function get(url: string, signal: AbortSignal, onPart?: (part: number) => void): Promise<Blob> {
   const res = await fetch(url, { credentials: 'same-origin', signal })
   if (!res.ok || res.redirected) throw new ApiError(res.status, `HTTP ${res.status}`)
-  const blob = await res.blob()
   const size = Number(res.headers.get('Content-Length'))
+  const blob = onPart && size ? await read(res, (n) => onPart(Math.min(1, n / size))) : await res.blob()
   if (!blob.size || (size && !res.headers.get('Content-Encoding') && blob.size !== size)) throw new Error(t('common.offline.title'))
   return blob
 }
@@ -281,9 +301,9 @@ async function fetchAlbum(id: string, signal: AbortSignal) {
   const tracks = tracksOf(detail)
   const had = keptAlbum(id)
   let k: KeptAlbum = { id, user, lyrics: {}, songs: [], size: 0, at: Date.now(), ...had, detail, complete: false }
-  const progress = () => useDownloads.setState({ done: k.songs.filter((s) => tracks.some((x) => x.id === s)).length, total: tracks.length })
+  const progress = () => useDownloads.setState({ done: k.songs.filter((s) => tracks.some((x) => x.id === s)).length, total: tracks.length, part: 0 })
   const keep = async (kind: KeptFile['kind'], ref: string, from: string) => {
-    const blob = await get(from, signal)
+    const blob = await get(from, signal, kind === 'song' ? (part) => useDownloads.setState({ part }) : undefined)
     signal.throwIfAborted()
     const f: KeptFile = { key: fileKey(owner(user, id), kind, ref), album: owner(user, id), kind, ref, from, blob }
     // another account logged in, or the album was deleted meanwhile

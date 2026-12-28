@@ -161,6 +161,8 @@
   .album-stats { margin-top: 4px; color: var(--text-2) }
   .album-actions { margin: 16px auto 10px; gap: 10px; max-width: 480px }
   .album-actions .btn { flex: 1; padding: 0 10px; min-height: 44px; height: auto; white-space: normal }
+  .album-actions:has(.dl-running) { flex-wrap: wrap }
+  .album-actions .btn.dl-running { flex: 1 0 100%; border-color: var(--line) }
   .album-actions .icon-btn { background: var(--panel-2) }
   .album-actions .icon-btn.on { color: var(--accent-fg) }
   .tracks, .album-notes { text-align: start }
