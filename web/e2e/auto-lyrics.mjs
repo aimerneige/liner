@@ -42,20 +42,29 @@ await step('settings', async () => {
 await step('the whole library, slowly in the background', async () => {
   // stubbed: it takes hours, on purpose; lyricsscan_test.go goes through with it
   let job = null
-  await page.route('**/api/settings/lyrics-scan', (route) => {
+  await page.route('**/api/settings/lyrics-scan*', (route) => {
     const method = route.request().method()
-    if (method === 'POST') job = { songs: 40, done: 3, saved: 2, failed: 0, running: true, startedAt: new Date().toISOString() }
+    if (method === 'POST') job = { first: new URL(route.request().url()).searchParams.get('first'), songs: 40, done: 3, saved: 2, failed: 0, running: true, startedAt: new Date().toISOString() }
     if (method === 'DELETE') job = { ...job, running: false, stopped: true }
     return route.fulfill({ status: method === 'POST' ? 202 : 200, json: { job } })
   })
   await page.goto(base + '/settings/jobs')
   const row = page.locator('.set-row', { hasText: '为整个曲库查找歌词' })
+  // it starts from the setting; another source is for this job only
+  const first = row.getByLabel('歌词来源优先级')
+  assert.equal(await first.textContent(), '网易云优先')
+  await choose(first, 'lrclib')
   await row.getByRole('button', { name: '开始查找' }).click()
   await row.getByRole('status').filter({ hasText: '3/40 首，已保存 2 首' }).waitFor()
+  assert.equal(job.first, 'lrclib')
+  assert.equal(await first.textContent(), 'LRCLIB优先')
+  assert.equal(await first.isDisabled(), true)
   await shot('library')
   await row.getByRole('button', { name: '停止' }).click()
   await row.getByRole('button', { name: '开始查找' }).waitFor()
-  await page.unroute('**/api/settings/lyrics-scan')
+  await page.reload()
+  await first.filter({ hasText: '网易云优先' }).waitFor()
+  await page.unroute('**/api/settings/lyrics-scan*')
 })
 
 await step('another source first in a search by hand', async () => {

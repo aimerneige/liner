@@ -143,6 +143,18 @@ form + .set-row,
   align-self: center;
   font-size: 14px;
 }
+.set-job-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.set-job-option .select {
+  width: auto;
+}
 .set-progress {
   height: 4px;
   margin-block: 12px 8px;

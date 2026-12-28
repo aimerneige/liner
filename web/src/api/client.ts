@@ -628,6 +628,8 @@ export interface ReleaseScanJob {
 
 /** finding lyrics for every song that has none */
 export interface LyricsScanJob {
+  /** the source it prefers, '' to go by score */
+  first: LyricsSource | ''
   /** songs without saved lyrics when it began */
   songs: number
   /** songs gone through */
@@ -1472,7 +1474,8 @@ export const api = {
   startFanartScan: () => request<{ job: ReleaseScanJob }>('POST', '/settings/fanart-scan').then((r) => r.job),
   stopFanartScan: () => request<{ job: ReleaseScanJob | null }>('DELETE', '/settings/fanart-scan').then((r) => r.job),
   lyricsScan: () => request<{ job: LyricsScanJob | null }>('GET', '/settings/lyrics-scan').then((r) => r.job),
-  startLyricsScan: () => request<{ job: LyricsScanJob }>('POST', '/settings/lyrics-scan').then((r) => r.job),
+  /** first: the source to prefer this time, or 'score' */
+  startLyricsScan: (first: string) => request<{ job: LyricsScanJob }>('POST', '/settings/lyrics-scan' + q({ first })).then((r) => r.job),
   stopLyricsScan: () => request<{ job: LyricsScanJob | null }>('DELETE', '/settings/lyrics-scan').then((r) => r.job),
   /** all albums, with their releases; does not ask MusicBrainz */
   releaseLibrary: () => request<ReleaseLibrary>('GET', '/releases'),

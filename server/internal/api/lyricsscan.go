@@ -39,6 +39,9 @@ const (
 )
 
 type lyricsScanJob struct {
+	// First is the source preferred throughout, "" to go by score: a change of
+	// the setting does not reach a job that runs.
+	First string `json:"first"`
 	// Songs counts those without saved lyrics when the job began.
 	Songs int `json:"songs"`
 	// Done counts the songs gone through, Saved those that got lyrics.
@@ -76,6 +79,14 @@ func (s *Server) lyricsScanStatus(c *gin.Context) {
 }
 
 func (s *Server) startLyricsScan(c *gin.Context) {
+	first, ok := lyricsFirstQuery(c)
+	if !ok {
+		return
+	}
+	if first == nil {
+		v := s.lyricsFirst()
+		first = &v
+	}
 	var ids []string
 	err := s.db.Model(&store.SongRef{}).Where("gone_at IS NULL").
 		Where("song_id NOT IN (?)", s.db.Model(&store.Lyric{}).Select("song_id")).
@@ -93,9 +104,9 @@ func (s *Server) startLyricsScan(c *gin.Context) {
 	}
 	// it outlives the request
 	ctx, cancel := context.WithCancel(context.Background())
-	job := &lyricsScanJob{Songs: len(ids), Running: true, StartedAt: time.Now().UTC(), cancel: cancel}
+	job := &lyricsScanJob{First: *first, Songs: len(ids), Running: true, StartedAt: time.Now().UTC(), cancel: cancel}
 	s.lyricsScan.job = job
-	go s.runLyricsScan(ctx, ids, session(c).Username)
+	go s.runLyricsScan(ctx, ids, session(c).Username, *first)
 	c.JSON(http.StatusAccepted, gin.H{"job": job})
 }
 
@@ -109,7 +120,7 @@ func (s *Server) stopLyricsScan(c *gin.Context) {
 	c.JSON(200, gin.H{"job": s.lyricsScan.job})
 }
 
-func (s *Server) runLyricsScan(ctx context.Context, ids []string, user string) {
+func (s *Server) runLyricsScan(ctx context.Context, ids []string, user, first string) {
 	code, failing := "", 0
 	lastAlbum, searched := "", false // of the last song searched for
 	for _, id := range ids {
@@ -131,7 +142,7 @@ func (s *Server) runLyricsScan(ctx context.Context, ids []string, user string) {
 				break
 			}
 			lastAlbum, searched = so.AlbumID, true
-			saved, err = s.scanLyrics(ctx, *so, key, user)
+			saved, err = s.scanLyrics(ctx, *so, key, user, first)
 		}
 		if ctx.Err() != nil && !saved {
 			break
@@ -217,8 +228,8 @@ func (s *Server) songToScan(ctx context.Context, id string) (so *subsonic.Song, 
 	return so, key, nil
 }
 
-func (s *Server) scanLyrics(ctx context.Context, so subsonic.Song, key, user string) (saved bool, err error) {
-	r := s.autoOne(ctx, so, user, false, nil)
+func (s *Server) scanLyrics(ctx context.Context, so subsonic.Song, key, user, first string) (saved bool, err error) {
+	r := s.autoOne(ctx, so, user, false, &first)
 	switch {
 	case r.Status == "saved":
 		return true, nil

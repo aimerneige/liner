@@ -1,10 +1,12 @@
 import { HardDriveDownload, Images, ListChecks, Search, Square } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type ScanArchiveJob } from '../../api/client'
+import { api, type LyricsSource, type ScanArchiveJob, type ServerSettings } from '../../api/client'
 import { ErrorDetail } from '../../components/ErrorDetail'
+import { Select } from '../../components/Select'
 import { serverErrorMessage, useI18n, useT } from '../../i18n'
 import { formatBytes, useScanArchive } from '../../lib/useScanArchive'
+import { firstParam, lyricsFirstOptions } from '../../lyrics/first'
 import { toast } from '../../store/ui'
 import { Group, Row } from './parts'
 import { useServerSettings } from './serverSettings'
@@ -30,7 +32,7 @@ export function JobsSection() {
         <LibraryArchive off={musicbrainz ?? archive} />
       </Group>
       <Group title={t('settings.lyrics.title')}>
-        <LyricsScan />
+        <LyricsScan settings={settings} />
       </Group>
     </>
   )
@@ -60,11 +62,13 @@ interface Job {
   finishedAt?: string
 }
 
-function JobRow({ label, hint, icon, startLabel, off, ready, job, total, progress, start, stop }: {
+function JobRow({ label, hint, icon, startLabel, option, off, ready, job, total, progress, start, stop }: {
   label: string
   hint: ReactNode
   icon: ReactNode
   startLabel: string
+  /** what to choose before it starts */
+  option?: ReactNode
   /** why it cannot be started */
   off?: string
   /** whether a job runs is known */
@@ -93,6 +97,7 @@ function JobRow({ label, hint, icon, startLabel, off, ready, job, total, progres
   }
   return (
     <Row stacked label={label} hint={hint}>
+      {option && <div className="set-job-option">{option}</div>}
       <div className="set-inline">
         {job?.running ? (
           <>
@@ -209,8 +214,10 @@ function FanartScan({ off }: { off?: string }) {
 }
 
 /** Finds lyrics for all songs without any. */
-function LyricsScan() {
+function LyricsScan({ settings }: { settings: ServerSettings }) {
   const t = useT()
+  // for this job only: the setting stays as it is
+  const [picked, setPicked] = useState<LyricsSource | ''>(settings.lyricsFirst)
   const { job, setJob, refresh } = useJob(api.lyricsScan)
   return (
     <JobRow
@@ -220,9 +227,24 @@ function LyricsScan() {
       startLabel={t('settings.releases.scanStart')}
       ready={job !== undefined}
       job={job}
+      option={
+        settings.netease.value && (
+          <>
+            <span>{t('settings.server.lyricsFirst')}</span>
+            <Select
+              className="select"
+              aria-label={t('settings.server.lyricsFirst')}
+              value={job?.running ? job.first : picked}
+              disabled={job === undefined || !!job?.running}
+              onChange={setPicked}
+              options={lyricsFirstOptions(t)}
+            />
+          </>
+        )
+      }
       total={job?.songs}
       progress={job ? t('settings.server.lyricsScanProgress', { done: job.done, total: job.songs, saved: job.saved, failed: job.failed }) : ''}
-      start={() => api.startLyricsScan().then(setJob)}
+      start={() => api.startLyricsScan(firstParam(picked)).then(setJob)}
       stop={() => api.stopLyricsScan().then(setJob).then(refresh)}
     />
   )

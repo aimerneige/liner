@@ -188,6 +188,27 @@ func TestFillMissingLyrics(t *testing.T) {
 	s.lyrics.Prefer("netease") // also for what was found before
 	fill("first", 200, `"source":"netease"`)
 	fill("first", 200, `"status":"exists"`)
+	// the library's job keeps to the source it began with, whatever the setting
+	song, album := lyricsScanSongGap, lyricsScanAlbumGap
+	lyricsScanSongGap, lyricsScanAlbumGap = 0, 0
+	defer func() { lyricsScanSongGap, lyricsScanAlbumGap = song, album }()
+	r.GET("/scan", s.lyricsScanStatus)
+	r.POST("/scan", s.startLyricsScan)
+	for id, first := range map[string]string{"scan1": "lrclib", "scan2": "netease"} {
+		s.db.Create(&store.SongRef{SongID: id, Title: "Song", Artist: "Artist", Duration: 180})
+		if w := do(r, "POST", "/scan?first="+first, ""); w.Code != http.StatusAccepted {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		if j := waitLyricsScan(t, r); j.First != first || j.Saved != 1 {
+			t.Errorf("%+v", j)
+		}
+		if v, err := s.storedLyrics(id); err != nil || v.Source != first {
+			t.Errorf("%s first: %+v %v", first, v, err)
+		}
+	}
+	if w := do(r, "POST", "/scan?first=nobody", ""); w.Code != http.StatusBadRequest {
+		t.Errorf("unknown source: %d", w.Code)
+	}
 	fill("embedded", 200, `"status":"exists"`)
 	s.db.Create(&store.SongAccompaniment{SongID: "vocal", AccompanimentSongID: "bound"})
 	fill("bound", 200, `"status":"skipped"`)
