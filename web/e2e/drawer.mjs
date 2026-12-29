@@ -19,7 +19,7 @@ const want = {
   apple: [false, true, 4, true, true, true, false],
   ktv: [true, true, 4, true, false, true, false],
   spotify: [true, false, 0, false, true, true, false],
-  space: [true, true, 0, false, false, false, false],
+  space: [true, true, 0, false, false, true, false],
   cinema: [false, true, 3, true, false, true, false],
   live: [true, true, 0, true, false, true, true],
   livehouse: [true, true, 0, true, false, true, true],
