@@ -19,6 +19,8 @@ The licenses are those stated on archive.org, checked in December 2026 against a
 
 Changes: covers were cropped square and scaled. The spines, and the parts of a case without a scan, are drawn by Liner.
 
+More music for a demo site, with sizes and what was ruled out: [free-music.md](../free-music.md) (Chinese).
+
 ## Songs with lyrics
 
 Both songs are in the public domain, and so are their words. The romanization and the translations were written for these pictures.

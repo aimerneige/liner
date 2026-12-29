@@ -118,7 +118,7 @@
 
 - README 有三种语言：`README.md`（英文，默认）、`README.zh-CN.md`、`README.ja.md`，内容和结构一致，修改时三份同步。
 - README 只写产品介绍、功能概览和安装步骤，保持简短。功能细节写入 `docs/features.md`，部署、配置、API 和开发写入 `docs/technical-reference.md`（均为中文）。
-- README 截图按语言各一套（英文无后缀，另有 `.zh-CN`、`.ja`），由 `scripts/readme-library.py` 建库、`web/e2e/readme.mjs` 拍摄。画面里的音乐、封面和歌词**只用 CC0、CC BY 或公有领域的内容**，来源记在 `docs/images/CREDITS.md`；不用 NC、ND、SA 许可的，也不给真实歌曲配编造的歌词。
+- README 截图按语言各一套（英文无后缀，另有 `.zh-CN`、`.ja`），由 `scripts/readme-library.py` 建库、`web/e2e/readme.mjs` 拍摄。画面里的音乐、封面和歌词**只用 CC0、CC BY 或公有领域的内容**，来源记在 `docs/images/CREDITS.md`；可用的音乐清单（也供以后的 demo 站使用）见 `docs/free-music.md`；不用 NC、ND、SA 许可的，也不给真实歌曲配编造的歌词。
 
 ## 维护本文件
 
