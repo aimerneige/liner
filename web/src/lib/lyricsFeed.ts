@@ -1,4 +1,5 @@
 import { engine } from '../audio/engine'
+import { useStore, type Settings } from '../lumina/core/store'
 import type { LyricLine } from '../lyrics/types'
 import { usePlayer } from '../store/player'
 
@@ -12,6 +13,10 @@ export type LyricsMessage =
 
 export const LYRICS_CHANNEL = 'liner.desktop-lyrics'
 
+/** the lines without what the player's settings hide */
+export const shownLines = (lines: LyricLine[], { showRoman, showTranslation }: Pick<Settings, 'showRoman' | 'showTranslation'>) =>
+  lines.map((l) => ({ ...l, romanization: showRoman ? l.romanization : undefined, translation: showTranslation ? l.translation : undefined }))
+
 export function startLyricsFeed() {
   const channel = new BroadcastChannel(LYRICS_CHANNEL)
   const post = (m: LyricsMessage) => channel.postMessage(m)
@@ -24,7 +29,7 @@ export function startLyricsFeed() {
     post({
       type: 'song',
       song: s ? { title: s.title, artist: s.artist } : null,
-      lines: P.lyrics?.format === 'text' ? [] : (P.lyrics?.lines ?? []),
+      lines: P.lyrics?.format === 'text' ? [] : shownLines(P.lyrics?.lines ?? [], useStore.getState().settings),
       none: P.lyricsStatus === 'none' || P.lyricsStatus === 'error' || P.lyrics?.format === 'text',
       accent: P.palette.vibrant,
     })
@@ -40,6 +45,9 @@ export function startLyricsFeed() {
   })
   usePlayer.subscribe((s, prev) => {
     if (s.lyrics !== prev.lyrics || s.lyricsStatus !== prev.lyricsStatus || s.palette !== prev.palette || s.queue !== prev.queue || s.index !== prev.index) song()
+  })
+  useStore.subscribe(({ settings: a }, { settings: b }) => {
+    if (a.showRoman !== b.showRoman || a.showTranslation !== b.showTranslation) song()
   })
   for (const e of ['play', 'playing', 'pause', 'seeked', 'ratechange', 'timeupdate', 'loadedmetadata']) engine.audio.addEventListener(e, clock)
 }

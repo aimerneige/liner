@@ -10,6 +10,8 @@ import { useLyricFonts, withLang } from '../components/Tr'
 
 const TEX_W = 1600
 const TEX_H = 440
+/** the romanization's height between a line and its translation, in the line's font size */
+const ROMAN_ROOM = 0.48
 const PLANE_W = 12
 const PLANE_H = (PLANE_W * TEX_H) / TEX_W
 
@@ -213,10 +215,10 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
           rows[rows.length - 1].push({ x, y: 0, w: ctx.measureText(t.trimEnd()).width, text: t.trimEnd() })
           x += width
         }
-        if (rows.length <= 2 && rows.every((row) => row.every((b) => b.w <= maxW))) {
-          const lh = fontPx * 1.18
-          const hasTr = !!line.translation && P.current.settings.showTranslation
-          const total = rows.length * lh + (hasTr ? fontPx * 0.62 : 0)
+        const { showRoman, showTranslation } = P.current.settings
+        const lh = fontPx * 1.18
+        const total = rows.length * lh + (showRoman && line.romanization ? fontPx * ROMAN_ROOM : 0) + (showTranslation && line.translation ? fontPx * 0.62 : 0)
+        if (rows.length <= 2 && total <= TEX_H * 0.96 && rows.every((row) => row.every((b) => b.w <= maxW))) {
           let y0 = (TEX_H - total) / 2 + fontPx * 0.92
           for (const row of rows) {
             const rw = row.length ? row[row.length - 1].x + row[row.length - 1].w : 0
@@ -270,12 +272,21 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         })
         ctx.restore()
       }
-      if (line.translation && P.current.settings.showTranslation) {
+      const { showRoman, showTranslation } = P.current.settings
+      const roman = showRoman && line.romanization
+      const lastY = boxes.length ? boxes[boxes.length - 1].y : TEX_H / 2
+      if (roman) {
+        ctx.font = `500 ${fontPx * 0.36}px ${fontStack}`
+        ctx.fillStyle = 'rgba(255,255,255,0.62)'
+        ctx.textAlign = 'center'
+        ctx.fillText(roman, TEX_W / 2, lastY + fontPx * 0.62, TEX_W * 0.9)
+        ctx.textAlign = 'left'
+      }
+      if (line.translation && showTranslation) {
         ctx.font = `600 ${fontPx * 0.48}px ${P.current.trFont}`
         ctx.fillStyle = 'rgba(255,255,255,0.7)'
         ctx.textAlign = 'center'
-        const lastY = boxes.length ? boxes[boxes.length - 1].y : TEX_H / 2
-        withLang(ctx, P.current.trLang, () => ctx.fillText(line.translation!, TEX_W / 2, lastY + fontPx * 0.76, TEX_W * 0.9))
+        withLang(ctx, P.current.trLang, () => ctx.fillText(line.translation!, TEX_W / 2, lastY + fontPx * (roman ? 0.76 + ROMAN_ROOM : 0.76), TEX_W * 0.9))
         ctx.textAlign = 'left'
       }
       card.tex.needsUpdate = true
@@ -366,7 +377,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const { lyrics, settings } = P.current
       const lines = lyrics?.lines ?? []
       const st = computeState(lyrics, f.t)
-      const sigNow = `${P.current.font}|${P.current.trFont}|${settings.showTranslation}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
+      const sigNow = `${P.current.font}|${P.current.trFont}|${settings.showTranslation}|${settings.showRoman}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
         fontStack = P.current.font

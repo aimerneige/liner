@@ -358,7 +358,7 @@ export function SettingsPanel() {
       <Section title={t('lyrics.lumina.settings.lyricsDisplay')}>
         <Toggle label={t('lyrics.lumina.settings.showTranslation')} hint="T" value={s.showTranslation} onChange={up('showTranslation')} />
         {s.showTranslation && <TranslationLangRow />}
-        {opt.roman && <Toggle label={t('lyrics.lumina.settings.showRoman')} value={s.showRoman} onChange={up('showRoman')} />}
+        <Toggle label={t('lyrics.lumina.settings.showRoman')} value={s.showRoman} onChange={up('showRoman')} />
       </Section>
 
       <button

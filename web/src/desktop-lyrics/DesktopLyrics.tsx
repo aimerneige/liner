@@ -108,6 +108,11 @@ export function DesktopLyrics() {
           {current?.wordTimed ? current.words.map((w, i) => <span key={i}>{w.text}</span>) : (current?.text ?? title)}
         </div>
       </Fitted>
+      {current?.romanization && (
+        <Fitted className="dl-below" size={size * 0.4} text={current.romanization}>
+          <div>{current.romanization}</div>
+        </Fitted>
+      )}
       <Fitted className="dl-below" size={size * 0.56} text={below ?? ''} lang={current?.translation ? undefined : langOf(lines?.[index + 1])}>
         <div>{below}</div>
       </Fitted>

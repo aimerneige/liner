@@ -4,6 +4,7 @@ import type { BgMode, StyleId } from '../core/store'
  * What each style actually reads from the settings drawer, so the drawer only
  * offers options that change something. Keep in step with the style code:
  * an option a style starts (or stops) reading belongs here too.
+ * Translation and romanization are not options: every style shows both.
  */
 export interface StyleOptions {
   /** font family (styles with a fixed bitmap font leave it out) */
@@ -27,8 +28,6 @@ export interface StyleOptions {
   bgDim: boolean
   /** audio spectrum (the CD player's meters) */
   spectrum: boolean
-  /** romanization line */
-  roman: boolean
 }
 
 const base: StyleOptions = {
@@ -41,15 +40,14 @@ const base: StyleOptions = {
   bg: [],
   bgDim: true,
   spectrum: false,
-  roman: true,
 }
 
 export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
   apple: { ...base, accent: false, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], spectrum: true },
   ktv: { ...base, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']] },
-  spotify: { ...base, motion: 'toggle', bgDim: false, spectrum: true, roman: false },
-  space: { ...base, pangu: false, bgDim: false, roman: false },
-  cinema: { ...base, accent: false, bg: [['photo', 'auto'], ['cover', 'solid'], ['palette']], roman: false },
+  spotify: { ...base, motion: 'toggle', bgDim: false, spectrum: true },
+  space: { ...base, pangu: false, bgDim: false },
+  cinema: { ...base, accent: false, bg: [['photo', 'auto'], ['cover', 'solid'], ['palette']] },
   live: { ...base, beatSync: true },
   livehouse: { ...base, beatSync: true },
   tide: { ...base },

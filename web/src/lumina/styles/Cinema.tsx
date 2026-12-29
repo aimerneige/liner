@@ -100,6 +100,7 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
             >
               <div className="cn-cur">
                 <LineText className="cn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
+                {settings.showRoman && cur.romanization && <div className="cn-roman">{cur.romanization}</div>}
                 {cur.background && <div className="cn-bgv">({cur.background.text})</div>}
                 {settings.showTranslation && cur.translation && <Tr className="cn-tr">{cur.translation}</Tr>}
               </div>

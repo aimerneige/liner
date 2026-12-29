@@ -57,6 +57,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
                   >
                     {i === idx && <span className="sp-meter" aria-hidden><span ref={meter} /></span>}
                     <span className="sp-text">{settings.pangu ? panguSpace(l.text) : l.text}</span>
+                    {settings.showRoman && l.romanization && <span className="sp-roman">{l.romanization}</span>}
                     {settings.showTranslation && l.translation && <Tr as="span" className="sp-tr">{l.translation}</Tr>}
                   </div>
                 ))}

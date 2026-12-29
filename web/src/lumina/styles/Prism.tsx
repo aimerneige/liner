@@ -1926,6 +1926,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
               <button className="pr-fb-line" onClick={() => seekToLine(fbLine)}>
                 {fbLine.text}
               </button>
+              {settings.showRoman && fbLine.romanization && <div className="pr-fb-sub">{fbLine.romanization}</div>}
               {settings.showTranslation && fbLine.translation && <Tr className="pr-fb-sub">{fbLine.translation}</Tr>}
             </>
           )}

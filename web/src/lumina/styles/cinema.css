@@ -247,6 +247,14 @@
   opacity: 0.72;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
+.cn-roman {
+  animation: cn-fade 480ms 60ms ease backwards;
+  margin-top: 0.4em;
+  font-size: calc(clamp(12px, 1.05vw, 17px) * var(--scale));
+  letter-spacing: 0.08em;
+  opacity: 0.66;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
 .cn-bgv {
   font-size: calc(clamp(13px, 1.1vw, 18px) * var(--scale));
   font-style: italic;

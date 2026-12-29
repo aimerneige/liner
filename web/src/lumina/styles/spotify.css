@@ -125,6 +125,7 @@
   transform: translateX(0.18em);
 }
 .sp-line.active .sp-text,
+.sp-line.active .sp-roman,
 .sp-line.active .sp-tr,
 .sp-next-text {
   display: block;
@@ -160,6 +161,14 @@
   letter-spacing: 0;
   margin-top: 0.2em;
   opacity: 0.85;
+}
+.sp-roman {
+  display: block;
+  font-size: 0.45em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-top: 0.2em;
+  opacity: 0.75;
 }
 .sp-foot {
   padding: 12px 28px 16px;
