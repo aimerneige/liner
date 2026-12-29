@@ -132,6 +132,8 @@ export interface Settings {
   downloadQuality: Quality
   idleVisual: IdleVisual
   cdDisplay: CDDisplayMode
+  /** the cassette deck plays with the sound of a tape; off plays the music as it is */
+  tapeSound: boolean
   cdFont: CDFontId
   /** take characters Ark or Fusion Pixel lacks from Unifont; off shows a replacement mark */
   cdFontFallback: boolean
@@ -169,6 +171,7 @@ export const DEFAULT_SETTINGS: Settings = {
   downloadQuality: 'original',
   idleVisual: 'auto',
   cdDisplay: 'matrix',
+  tapeSound: true,
   cdFont: 'ark',
   cdFontFallback: true,
   hoyoFonts: true,

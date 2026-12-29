@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'A continuación',
     },
     tape: {
+      sound: 'Sonido de casete',
+      soundHint: 'Solo en el estilo Pletina de casete: agudos apagados con algo de distorsión, oscilación y siseo, como música a baja tasa de bits. Desactívalo para oír el original.',
       open: 'Abrir la puerta del casete',
       close: 'Cerrar la puerta del casete',
       rewind: 'Retroceder 5 segundos, mantener para rebobinar',

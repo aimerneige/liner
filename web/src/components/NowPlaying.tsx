@@ -86,6 +86,12 @@ export function NowPlaying() {
   }
   const lookingUp = useAutoLyrics(!(mobile && coverView) && panel !== 'lyrics')
   useWakeLock(playing)
+  // the cassette deck's sound, for as long as the deck is what plays here
+  const taped = settings.style === 'tape' && settings.tapeSound
+  useEffect(() => {
+    engine.setTape(taped)
+    return () => engine.setTape(false)
+  }, [taped])
   const [idle, setIdle] = useState(false)
   const idleTimer = useRef(0)
   const [album, setAlbum] = useState<AlbumDetail | undefined>()

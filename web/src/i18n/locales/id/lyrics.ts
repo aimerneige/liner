@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'Berikutnya',
     },
     tape: {
+      sound: 'Suara kaset',
+      soundHint: 'Hanya di gaya Dek Kaset: nada tinggi teredam dengan sedikit distorsi, goyangan, dan desis, seperti musik bitrate rendah. Matikan untuk mendengar aslinya.',
       open: 'Buka pintu kaset',
       close: 'Tutup pintu kaset',
       rewind: 'Mundur 5 detik, tahan untuk memutar balik',

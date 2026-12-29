@@ -86,6 +86,70 @@ await step('door', async () => {
   await page.waitForSelector('.tp-well[data-open=false]')
 })
 
+// Tones of our own go in where the song does, and are measured at the meters.
+await step('tape sound', async () => {
+  await press('暂停')
+  await paused(true)
+  const level = () => page.evaluate(async () => {
+    const e = window.__engine
+    const probe = e.ctx.createAnalyser()
+    probe.fftSize = 8192
+    probe.smoothingTimeConstant = 0
+    e.analyser.connect(probe)
+    const db = []
+    for (const hz of [1000, 12000]) {
+      const tone = e.ctx.createOscillator()
+      const gain = e.ctx.createGain()
+      tone.frequency.value = hz
+      gain.gain.value = 0.2
+      tone.connect(gain).connect(e.bus)
+      tone.start()
+      await new Promise((r) => setTimeout(r, 700))
+      const bins = new Float32Array(probe.frequencyBinCount)
+      probe.getFloatFrequencyData(bins)
+      const at = Math.round((hz / e.ctx.sampleRate) * probe.fftSize)
+      db.push(Math.max(...bins.slice(at - 6, at + 7)))
+      tone.stop()
+      gain.disconnect()
+    }
+    await new Promise((r) => setTimeout(r, 400))
+    const wave = new Float32Array(probe.fftSize)
+    probe.getFloatTimeDomainData(wave)
+    e.analyser.disconnect(probe)
+    return { mid: db[0], high: db[1], rest: Math.max(...wave.map(Math.abs)) }
+  })
+  const button = key('磁带音色')
+  assert.equal(await button.getAttribute('aria-pressed'), 'true')
+  const tape = await level()
+  await button.click()
+  assert.equal(await button.getAttribute('aria-pressed'), 'false')
+  await page.waitForTimeout(600)
+  const original = await level()
+  console.log('levels', JSON.stringify({ tape, original }))
+  assert.ok(original.high - tape.high > 20, 'the highs are still there')
+  assert.ok(Math.abs(original.mid - tape.mid) < 3, 'the loudness changed')
+  assert.ok(Math.abs(original.mid - original.high) < 1, 'the original is altered')
+  assert.ok(tape.rest < 1e-3 && original.rest < 1e-5, 'sound while paused')
+  await button.click()
+  // only this style has it, and Now Playing has to be open
+  const on = () => page.evaluate(() => window.__engine.tapeOn)
+  assert.equal(await on(), true)
+  await page.keyboard.press('1')
+  await page.waitForFunction(() => !window.__engine.tapeOn)
+  await page.click('.style-btn')
+  await page.click('.sp-chip[data-style="tape"]')
+  await page.waitForSelector('.tp-keys')
+  await page.waitForSelector('.stage-layer:not([data-out])')
+  assert.equal(await on(), true)
+  await page.click('.dock-collapse')
+  await page.waitForFunction(() => !window.__engine.tapeOn)
+  await page.click('.pb-art')
+  await page.waitForSelector('.tp-keys')
+  await page.waitForFunction(() => window.__engine.tapeOn)
+  await press('播放')
+  await paused(false)
+})
+
 await step('amplifier', async () => {
   const dial = await page.locator('.tp-middle .hf-dial').boundingBox()
   await page.mouse.click(dial.x + dial.width / 2, dial.y + 4)

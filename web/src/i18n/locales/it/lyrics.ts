@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'A seguire',
     },
     tape: {
+      sound: 'Suono da cassetta',
+      soundHint: 'Solo nello stile Piastra a cassette: alti ovattati con un po’ di distorsione, oscillazione e fruscio, come a basso bitrate. Disattivalo per ascoltare l’originale.',
       open: 'Apri lo sportello della cassetta',
       close: 'Chiudi lo sportello della cassetta',
       rewind: 'Indietro di 5 secondi, tieni premuto per riavvolgere',

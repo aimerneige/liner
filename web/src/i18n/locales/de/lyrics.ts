@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'Als Nächstes',
     },
     tape: {
+      sound: 'Kassettenklang',
+      soundHint: 'Nur im Stil „Kassettendeck“: dumpfe Höhen mit etwas Verzerrung, Gleichlaufschwankungen und Rauschen, wie bei niedriger Bitrate. Ausgeschaltet hörst du das Original.',
       open: 'Kassettenfach öffnen',
       close: 'Kassettenfach schließen',
       rewind: '5 Sekunden zurück, halten zum Zurückspulen',

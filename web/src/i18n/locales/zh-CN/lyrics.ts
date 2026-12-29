@@ -429,6 +429,8 @@ export const lyrics = {
       nextLine: '下一句',
     },
     tape: {
+      sound: '磁带音色',
+      soundHint: '只在卡座机风格下生效：高音变闷，略带失真、抖动和底噪，像低码率的音乐。关闭后播放原始音乐。',
       open: '打开带仓',
       close: '关闭带仓',
       rewind: '后退 5 秒，按住快退',

@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: '下一句',
     },
     tape: {
+      sound: '錄音帶音色',
+      soundHint: '只在卡式錄音座風格下生效：高音變悶，略帶失真、抖動和底噪，像低位元率的音樂。關閉後播放原始音樂。',
       open: '打開卡匣艙',
       close: '關閉卡匣艙',
       rewind: '後退 5 秒，按住倒帶',

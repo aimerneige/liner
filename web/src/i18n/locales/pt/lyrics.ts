@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'A seguir',
     },
     tape: {
+      sound: 'Som de fita',
+      soundHint: 'Só no estilo Tape deck: agudos abafados com um pouco de distorção, oscilação e chiado, como música em baixa taxa de bits. Desative para ouvir o original.',
       open: 'Abrir a porta do cassete',
       close: 'Fechar a porta do cassete',
       rewind: 'Voltar 5 segundos, segure para rebobinar',

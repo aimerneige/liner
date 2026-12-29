@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'Tiếp theo',
     },
     tape: {
+      sound: 'Âm thanh băng từ',
+      soundHint: 'Chỉ dùng trong kiểu Đầu băng cassette: âm cao bị đục, hơi méo, rung và có tiếng xì, như nhạc bitrate thấp. Tắt để nghe bản gốc.',
       open: 'Mở cửa hộc băng',
       close: 'Đóng cửa hộc băng',
       rewind: 'Lùi 5 giây, giữ để tua lại',

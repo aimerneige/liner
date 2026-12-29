@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'Up Next',
     },
     tape: {
+      sound: 'Tape sound',
+      soundHint: 'Only in the Cassette Deck style: dull highs with some distortion, wobble and hiss, like low bit rate music. Turn off to hear the original.',
       open: 'Open cassette door',
       close: 'Close cassette door',
       rewind: 'Back 5 seconds, hold to rewind',

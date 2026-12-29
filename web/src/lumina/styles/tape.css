@@ -379,7 +379,7 @@
 .tp-direction .tp-back { transform: scaleX(-1); }
 .tp-direction [data-on='true'] { color: #3f8f66; }
 .tp-deck[data-playing='true'] .tp-direction [data-on='true'] { color: #63ffb0; filter: drop-shadow(0 0 0.6cqw #29e88a); }
-.tp-switches { display: grid; gap: 1cqw; }
+.tp-switches { display: grid; grid-template-columns: auto auto; gap: 1.5cqw 1cqw; }
 .tp-switches button, .tp-keys button {
   position: relative;
   display: grid;
@@ -389,10 +389,10 @@
   box-shadow: inset 0 0.2cqw #ffffff59, inset 0.15cqw 0 #ffffff1f, inset -0.15cqw -0.2cqw #0006, 0 0 0 0.2cqw #0d0f10, 0 0.7cqw 0.8cqw #0009;
   transition: transform 0.09s, filter 0.12s, box-shadow 0.09s;
 }
-.tp-switches button { width: 5.4cqw; height: 3.8cqw; border-radius: 0.4cqw; }
+.tp-switches button { width: 5.2cqw; height: 5cqw; border-radius: 0.4cqw; }
 .tp-switches svg { width: 2.2cqw; height: 2.2cqw; }
 .tp-switches [aria-pressed='true'] { color: var(--amber); }
-.tp-middle .hf-dial { width: 14cqw; }
+.tp-middle .hf-dial { width: 13cqw; }
 .tp-middle .hf-dial::before { filter: invert(0.75); }
 .tp-middle .hf-dial span { font-size: 1.05cqw; }
 .tp-brand {
@@ -568,7 +568,7 @@
   .tp-deck { height: 61cqw; }
   .tp-keys { height: 13.6cqw; inset-inline: 2cqw; }
   .tp-keys svg { width: 4cqw; height: 4cqw; }
-  .tp-switches button { width: 6.6cqw; height: 4.4cqw; }
+  .tp-switches button { width: 5.8cqw; height: 6cqw; }
   .tp-switches svg { width: 2.8cqw; height: 2.8cqw; }
   .tp-brand span:not(:last-child) { display: none; }
 }

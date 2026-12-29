@@ -8,6 +8,7 @@
 import { fallbackSource, forgetFallback, playableSource } from '../../audio/source'
 import { AudioDeck } from '../../audio/deck'
 import { plainPlayback } from '../../audio/ios'
+import { HISS, tapeSound, type TapeSound } from '../../audio/tape'
 import { Groove } from './groove'
 
 export interface FrameInfo {
@@ -190,7 +191,11 @@ class Engine {
       this.dry = dry
       this.wet = wet
       this.accGain = accGain
-      bus.connect(analyser)
+      // past the tape or, as ever, untouched
+      const clean = ctx.createGain()
+      bus.connect(clean).connect(analyser)
+      this.bus = bus
+      this.clean = clean
       analyser.connect(gain)
       const fader = ctx.createGain()
       gain.connect(fader).connect(ctx.destination)
@@ -208,6 +213,7 @@ class Engine {
       this.freq = new Uint8Array(analyser.frequencyBinCount)
       this.wave = new Uint8Array(analyser.fftSize)
       this.applyGains(true)
+      this.applyTape()
     } catch (e) {
       console.warn('[engine] WebAudio unavailable, using simulated spectrum', e)
       this.fake = true
@@ -420,6 +426,53 @@ class Engine {
       this.beat *= Math.exp(-dt * 7)
     }
     this.groove.advance(dt, this.bpm, playing)
+  }
+
+  private bus?: GainNode
+  private clean?: GainNode
+  private tape?: TapeSound & { gain: GainNode }
+  private tapeOn = false
+  private tapeTimer: ReturnType<typeof setTimeout> | undefined
+
+  /** The cassette deck's sound (audio/tape.ts). Not on iOS, where songs do not pass through WebAudio. */
+  setTape(on: boolean) {
+    if (plainPlayback || on === this.tapeOn) return
+    this.tapeOn = on
+    this.applyTape()
+  }
+
+  private applyTape() {
+    const { ctx, bus, clean, analyser, tapeOn: on } = this
+    if (!ctx || !bus || !clean || !analyser || (!on && !this.tape)) return
+    if (!this.tape) {
+      const sound = tapeSound(ctx)
+      const gain = ctx.createGain()
+      gain.gain.value = 0
+      sound.output.connect(gain)
+      this.tape = { ...sound, gain }
+      const run = () => this.applyHiss()
+      for (const type of ['play', 'pause', 'ended']) this.audio.addEventListener(type, run)
+    }
+    const { input, gain } = this.tape
+    clearTimeout(this.tapeTimer)
+    if (on) {
+      bus.connect(input)
+      gain.connect(analyser)
+    } else {
+      // once it has faded out, nothing but the original is left in the way
+      this.tapeTimer = setTimeout(() => {
+        bus.disconnect(input)
+        gain.disconnect()
+      }, 400)
+    }
+    const now = ctx.currentTime
+    clean.gain.setTargetAtTime(on ? 0 : 1, now, 0.03)
+    gain.gain.setTargetAtTime(on ? 1 : 0, now, 0.03)
+    this.applyHiss()
+  }
+
+  private applyHiss() {
+    if (this.ctx) this.tape?.hiss.setTargetAtTime(this.tapeOn && !this.audio.paused ? HISS : 0, this.ctx.currentTime, 0.05)
   }
 
   volume = 1

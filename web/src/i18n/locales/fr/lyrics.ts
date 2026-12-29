@@ -431,6 +431,8 @@ export const lyrics = {
       nextLine: 'À suivre',
     },
     tape: {
+      sound: 'Son cassette',
+      soundHint: 'Uniquement avec le style Platine cassette : aigus étouffés, un peu de distorsion, de pleurage et de souffle, comme à bas débit. Désactivez pour écouter l’original.',
       open: 'Ouvrir la trappe à cassette',
       close: 'Fermer la trappe à cassette',
       rewind: 'Reculer de 5 secondes, maintenir pour rembobiner',

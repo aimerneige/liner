@@ -1,6 +1,7 @@
 // Ported from lumina-lyrics/src/components/Panels.tsx. The library and lyrics
 // drawers are replaced by Liner's queue and lyric tools; settings and help
 // keep lumina's layout and options.
+import { plainPlayback } from '../../audio/ios'
 import { type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronRight, Keyboard } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -222,6 +223,14 @@ export function SettingsPanel() {
               onChange={up('cdDisplay')}
             />
           </div>
+        )}
+        {s.style === 'tape' && !plainPlayback && (
+          <Toggle
+            label={t('lyrics.lumina.tape.sound')}
+            hint={t('lyrics.lumina.tape.soundHint')}
+            value={s.tapeSound}
+            onChange={up('tapeSound')}
+          />
         )}
       </Section>
 

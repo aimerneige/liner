@@ -24,6 +24,7 @@
   - MCP（`/api/mcp`，`server/internal/api/mcp.go`）使用同一套令牌，按权限范围提供工具，不保存会话。**不提供修改曲库、歌词、标签的工具**：曲名和歌词是外来文本，可能诱导智能体。
   - 返回值用独立的类型，不直接输出网页用的 View；只增加字段，不改名、不删除。
 - **iOS 上的播放**（`web/src/audio/ios.ts`）：iOS 会在页面进入后台时挂起 `AudioContext`，接在上面的 `<audio>` 随之停止。所以 iOS 上歌曲直接由 `<audio>` 播放，**不要接入 WebAudio**，只有 KTV 伴唱例外；频谱用模拟数据，音量只能静音。
+- **磁带音色**（`web/src/audio/tape.ts`）：只在「正在播放」显示卡座机风格时生效，默认开启，可关闭。用 WebAudio 实时处理，不为此转码；关闭或离开后处理节点必须完全断开，播放原始音乐。iOS 上不提供。
 - **两个 `<audio>` 交替播放**（`web/src/audio/deck.ts`）：下一首提前加载到另一个元素，在上一首结束前一刻开始，以消除曲间空隙。对外仍是一个 `engine.audio`，`ended` 会提前一刻发出；换歌一律用 `engine.load()`，不要直接改元素的 `src`。只提前加载音频，不预取歌词。iOS 只用一个元素。
 - **较低码率**（`web/src/audio/quality.ts`）：只存在浏览器里，默认原始音质，从下一首歌生效。一律由服务端完整转成 MP3 后再发送，保证能按 Range 拖动；歌曲本身不高于所选码率时发原文件。只有能识别网络类型的浏览器才提供「仅移动网络」。
 - **离线下载**（`web/src/lib/downloads.ts`）：只在网页版提供。整张专辑的歌曲、图片、歌词存进 IndexedDB，从 `blob:` 地址播放（CSP 的 `media-src blob:` 只为此放开），**不经过 Service Worker，也不缓存 `/api`**。

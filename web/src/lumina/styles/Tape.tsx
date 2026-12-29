@@ -1,11 +1,13 @@
-import { FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square, VolumeX, type LucideIcon } from 'lucide-react'
+import { CassetteTape, FastForward, Pause, Play, Repeat, Repeat1, Rewind, Shuffle, SkipBack, SkipForward, Square, VolumeX, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { plainPlayback } from '../../audio/ios'
 import { useT } from '../../i18n'
 import { usePlayer } from '../../store/player'
 import { LineText } from '../components/LineText'
 import { Tr } from '../components/Tr'
 import { engine } from '../core/engine'
 import { useFrame, useLyricScroll, useLyricState } from '../core/hooks'
+import { useStore } from '../core/store'
 import { Cassette } from './Cassette'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useStereoLevels, VolumeDial } from './HiFi'
@@ -158,6 +160,7 @@ function Deck({ track, tape, tapeId, song, still }: { track: StyleProps['track']
   const muted = usePlayer((s) => !s.volume)
   const repeat = usePlayer((s) => s.repeat)
   const shuffle = usePlayer((s) => !!s.unshuffled)
+  const tapeSound = useStore((s) => s.settings.tapeSound)
   const player = usePlayer.getState()
   const volume = useRef(0.9)
   const [open, setOpen] = useState(false)
@@ -205,6 +208,7 @@ function Deck({ track, tape, tapeId, song, still }: { track: StyleProps['track']
             if (current) volume.current = current
             player.setVolume(current ? 0 : volume.current)
           }, muted)}
+          {!plainPlayback && key(t('lyrics.lumina.tape.sound'), CassetteTape, () => useStore.getState().setSetting('tapeSound', !tapeSound), tapeSound)}
         </div>
         <VolumeDial />
       </div>
