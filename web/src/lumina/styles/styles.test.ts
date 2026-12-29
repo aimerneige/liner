@@ -51,6 +51,7 @@ describe('lyric style selection', () => {
     ['prism', 'prism'],
     ['vinyl', 'vinyl'],
     ['cd', 'cd'],
+    ['tape', 'tape'],
   ])('restores %s without losing listener preferences', async (style, next) => {
     const prefs = { fontScale: 1.4, showRoman: false, offsets: { song: -135 }, accent: '#abc123' }
     localStorage.setItem(

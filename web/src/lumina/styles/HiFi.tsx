@@ -86,12 +86,12 @@ function Meter({ channel }: { channel: 'L' | 'R' }) {
   )
 }
 
-export function StereoMeters({ still }: { still: boolean }) {
-  const pair = useRef<HTMLDivElement>(null)
+/** Calls back every frame with the output level of both channels, from 0 (silence) to 1 (full scale). */
+export function useStereoLevels(still: boolean, onLevels: (levels: readonly number[], dt: number) => void) {
   const playing = usePlayer((s) => s.playing)
   const channels = useRef<AnalyserNode[]>([])
   const sample = useRef(new Float32Array(2048))
-  const angles = useRef([-48, -48])
+  const levels = useRef([0, 0])
 
   // A temporary parallel tap leaves playback, karaoke and the main FFT intact.
   useEffect(() => {
@@ -125,7 +125,18 @@ export function StereoMeters({ still }: { still: boolean }) {
         }
       }
       const rms = Math.sqrt(sum / data.length) * engine.volume
-      const target = -48 + 96 * clamp01((20 * Math.log10(rms) + 46) / 40)
+      levels.current[i] = clamp01((20 * Math.log10(rms) + 46) / 40)
+    }
+    onLevels(levels.current, dt)
+  }, !still)
+}
+
+export function StereoMeters({ still }: { still: boolean }) {
+  const pair = useRef<HTMLDivElement>(null)
+  const angles = useRef([-48, -48])
+  useStereoLevels(still, (levels, dt) => {
+    for (let i = 0; i < 2; i++) {
+      const target = -48 + 96 * levels[i]
       const prev = angles.current[i]
       if (Math.abs(prev - target) < 0.01) continue
       const angle = prev + (target - prev) * (1 - Math.exp(-dt * (target > prev ? 15 : 6)))
@@ -133,7 +144,7 @@ export function StereoMeters({ still }: { still: boolean }) {
       const needle = pair.current?.children[i].querySelector<SVGPathElement>('.hf-needle')
       if (needle) needle.style.transform = `rotate(${angle.toFixed(2)}deg)`
     }
-  }, !still)
+  })
 
   return (
     <div className="hf-meters" ref={pair} aria-hidden="true">

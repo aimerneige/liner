@@ -30,7 +30,7 @@ Browse the spines in a wooden cabinet, then take an album out and turn it around
 
 ### Lyrics worth watching
 
-Lyrics light up word by word, with translations and romanization, in twelve styles from classic KTV to a 3D dome concert. Search for them online, time them by hand, or translate them with an AI model of your choice.
+Lyrics light up word by word, with translations and romanization, in thirteen styles from classic KTV to a 3D dome concert. Search for them online, time them by hand, or translate them with an AI model of your choice.
 
 <p align="center">
   <img src="docs/images/now-playing.jpg" alt="Now Playing in the Flow style: the cover on the left, Japanese lyrics lit word by word on the right, with romaji and an English translation" width="860">
@@ -38,7 +38,7 @@ Lyrics light up word by word, with translations and romanization, in twelve styl
 
 ### Players you can touch
 
-Drag the stylus on the turntable to seek, or press the buttons and turn the volume knob on the CD player.
+Drag the stylus on the turntable to seek, press the buttons and turn the volume knob on the CD player, or hold a key on the cassette deck to wind the tape.
 
 <p align="center">
   <img src="docs/images/cd-player.jpg" alt="The CD Player style: a CD player, amplifier and spectrum analyzer, with lyrics on a dot-matrix display" width="860">

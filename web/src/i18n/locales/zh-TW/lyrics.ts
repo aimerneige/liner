@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: '花間', desc: '立體紙花 · 蝴蝶引唱 · 花瓣飄落' },
       prism: { name: '稜鏡', desc: '色散晶核 · 環形音場 · 鏡面全息舞台' },
       cd: { name: 'CD 播放機', desc: '復古 CD 播放機 · 指針擴大機 · 單色 VFD 點陣螢幕' },
+      tape: { name: '卡式錄音座', desc: '自動翻面錄音座 · 轉動的帶盤 · 內頁卡歌詞' },
     },
     cd: {
       displayMatrix: '點陣螢幕',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: '看來這首歌沒有歌詞 · 拖入歌詞檔案試試',
       nowPlaying: '正在播放',
       nextLine: '下一句',
+    },
+    tape: {
+      open: '打開卡匣艙',
+      close: '關閉卡匣艙',
+      rewind: '後退 5 秒，按住倒帶',
+      wind: '前進 5 秒，按住快轉',
+      noLyricsHint: '這一面沒有歌詞',
     },
     vinyl: {
       cue: '拖曳唱頭調整播放進度',

@@ -92,7 +92,7 @@
 
 ## UI、包装与 3D 交互规范
 
-- **UI 扁平化，实体才拟物**：界面控件（dock、抽屉、选择器、转场、图标等）保持扁平化——使用 `lucide-react` 或同风格单线图标与纯色填充，不加渐变、高光或重投影。3D 拟物效果仅用于实体对象本身（专辑盒、CD、黑胶、CD 机 / 黑胶唱机场景）。
+- **UI 扁平化，实体才拟物**：界面控件（dock、抽屉、选择器、转场、图标等）保持扁平化——使用 `lucide-react` 或同风格单线图标与纯色填充，不加渐变、高光或重投影。3D 拟物效果仅用于实体对象本身（专辑盒、CD、黑胶、CD 机 / 黑胶唱机 / 卡座机场景）。
 - **禁止浏览器原生样式**：下拉框用 `Select`，带建议的输入框用 `Combobox`（不用 `datalist`），取色用 `ColorPicker`，滑块用 `Range`，可展开的段落用 `Disclosure`（不用 `details`），确认和提示用 `confirmDialog` / toast（不用 `alert` / `confirm` / `prompt`）。复选框、单选框、数字框、滚动条等由 `styles/controls.css` 统一绘制；悬停提示照常写 `title`，由 `TooltipHost` 绘制；表单加 `noValidate`，不出现浏览器的校验气泡。`styles/controls.test.ts` 会拦下原生控件。系统的文件选择框和关闭页面前的确认由浏览器决定，无法替换。
 - **设置页分组**（`web/src/pages/settings/sections.ts`）：最上面是个人和本机的设置，「服务器」下是对所有人生效的设置，「曲库」下是逐张处理专辑的工具。新设置放进已有的对应分区，不要把不相关的内容堆在同一页；处理整个曲库的后台任务（发行版本、Fanart.tv、扫描图、歌词）统一放在「后台任务」页（`JobsSection.tsx`），其他页只放链接，缺少条件的任务注明原因而不隐藏；只存在浏览器里的设置在页末统一说明一次，不逐项重复。
 - **动效**：弹簧参数、缓动曲线和列表重排（FLIP）统一用 `web/src/lib/motion.ts`，不要在组件里另写一套。页面切换走 `lib/PageRouter.tsx` 的 View Transitions：侧栏和播放条不动，封面与碟片在卡片和专辑页之间连续移动；新增带封面的入口时加上 `data-album` / `data-artist`。浮层（抽屉、底部面板、对话框）必须有退场动画，由父级的 `AnimatePresence` 负责。一律遵守 `prefers-reduced-motion`。

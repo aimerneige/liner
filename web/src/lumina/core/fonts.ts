@@ -188,6 +188,7 @@ export const STYLE_FONT: Record<StyleId, BuiltinFontId> = {
   bloom: 'mincho',
   prism: 'sans',
   cd: 'sans',
+  tape: 'sans',
 }
 
 const loaded = new Set<string>()
@@ -279,6 +280,7 @@ const STYLE_EN: Record<StyleId, Face> = {
   vinyl: PLAYFAIR,
   bloom: CORMORANT,
   cd: INTER,
+  tape: INTER,
 }
 
 const CJK_ORDER: Cjk[] = ['zh-Hans', 'zh-Hant', 'ja', 'ko']

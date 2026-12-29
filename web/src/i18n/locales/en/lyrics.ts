@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'In Bloom', desc: 'Paper flowers · Butterfly flight · Falling petals' },
       prism: { name: 'Prism', desc: 'Chromatic crystal · 3D sound ring · Mirror stage' },
       cd: { name: 'CD Player', desc: 'Vintage CD player · Analog meters · Monochrome dot-matrix VFD' },
+      tape: { name: 'Cassette Deck', desc: 'Auto-reverse deck · Turning reels · Lyrics on the inlay card' },
     },
     cd: {
       displayMatrix: 'Dot matrix',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'No lyrics for this song yet',
       nowPlaying: 'Now Playing',
       nextLine: 'Up Next',
+    },
+    tape: {
+      open: 'Open cassette door',
+      close: 'Close cassette door',
+      rewind: 'Back 5 seconds, hold to rewind',
+      wind: 'Forward 5 seconds, hold to wind',
+      noLyricsHint: 'No lyrics on this side',
     },
     vinyl: {
       cue: 'Drag the cartridge to seek',

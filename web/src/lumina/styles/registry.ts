@@ -3,7 +3,7 @@ import { t as defaultT, type TranslateFn } from '../../i18n'
 import type { StyleId } from '../core/store'
 import type { StyleProps } from './common'
 import type { LucideIcon } from 'lucide-react'
-import { Clapperboard, Disc3, Drum, Flower2, GalleryVerticalEnd, Gem, MicVocal, Orbit, Sparkles, Spotlight, Turntable, Waves } from 'lucide-react'
+import { CassetteTape, Clapperboard, Disc3, Drum, Flower2, GalleryVerticalEnd, Gem, MicVocal, Orbit, Sparkles, Spotlight, Turntable, Waves } from 'lucide-react'
 
 export interface StyleDef {
   id: StyleId
@@ -160,6 +160,14 @@ export const STYLES: StyleDef[] = [
     icon: Disc3,
     color: '#63e6be',
     ...lazyStyle(() => import('./CD')),
+  },
+  {
+    id: 'tape',
+    name: '卡座机',
+    desc: '自动翻面卡座 · 转动的磁带盘 · 内页卡歌词',
+    icon: CassetteTape,
+    color: '#ffd43b',
+    ...lazyStyle(() => import('./Tape')),
   },
 ]
 

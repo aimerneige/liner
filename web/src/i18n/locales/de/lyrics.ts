@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'Blüte', desc: 'Papierblumen · Schmetterlingsflug · Fallende Blütenblätter' },
       prism: { name: 'Prisma', desc: 'Farbkristall · 3D-Klangring · Spiegelbühne' },
       cd: { name: 'CD-Player', desc: 'Vintage-CD-Player · Analoge Zeiger · Einfarbiges Punktmatrix-VFD' },
+      tape: { name: 'Kassettendeck', desc: 'Autoreverse-Deck · Drehende Spulen · Songtext auf der Einlegekarte' },
     },
     cd: {
       displayMatrix: 'Punktmatrix',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Für diesen Titel gibt es noch keinen Songtext',
       nowPlaying: 'Läuft gerade',
       nextLine: 'Als Nächstes',
+    },
+    tape: {
+      open: 'Kassettenfach öffnen',
+      close: 'Kassettenfach schließen',
+      rewind: '5 Sekunden zurück, halten zum Zurückspulen',
+      wind: '5 Sekunden vor, halten zum Vorspulen',
+      noLyricsHint: 'Kein Songtext auf dieser Seite',
     },
     vinyl: {
       cue: 'Ziehe den Tonabnehmer, um zu springen',

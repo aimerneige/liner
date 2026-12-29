@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'Fioritura', desc: 'Fiori di carta · Volo di farfalle · Petali che cadono' },
       prism: { name: 'Prisma', desc: 'Cristallo cromatico · Anello sonoro 3D · Palco a specchio' },
       cd: { name: 'Lettore CD', desc: 'Lettore CD d’epoca · Indicatori analogici · Display VFD a matrice monocromatico' },
+      tape: { name: 'Piastra a cassette', desc: 'Piastra autoreverse · Bobine in movimento · Testo sulla copertina interna' },
     },
     cd: {
       displayMatrix: 'Matrice a punti',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Ancora nessun testo per questo brano',
       nowPlaying: 'In riproduzione',
       nextLine: 'A seguire',
+    },
+    tape: {
+      open: 'Apri lo sportello della cassetta',
+      close: 'Chiudi lo sportello della cassetta',
+      rewind: 'Indietro di 5 secondi, tieni premuto per riavvolgere',
+      wind: 'Avanti di 5 secondi, tieni premuto per l’avanzamento rapido',
+      noLyricsHint: 'Nessun testo su questo lato',
     },
     vinyl: {
       cue: 'Trascina la testina per spostarti',

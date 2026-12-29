@@ -54,5 +54,6 @@ export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
   vinyl: { ...base, accent: false, motion: 'toggle', bgDim: false },
   bloom: { ...base },
   prism: { ...base, bg: [['auto', 'palette', 'photo'], ['cover'], ['solid']], spectrum: true },
+  tape: { ...base, accent: false, motion: 'toggle', bgDim: false },
   cd: { ...base, font: false, weight: false, accent: false, motion: 'toggle', bgDim: false, spectrum: true },
 }

@@ -328,6 +328,7 @@ export const lyrics = {
       bloom: { name: '花间', desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落' },
       prism: { name: '棱镜', desc: '色散晶核 · 环形声场 · 镜面全息台' },
       cd: { name: 'CD 机', desc: '复古 CD 机 · 指针功放 · 单色 VFD 点阵屏' },
+      tape: { name: '卡座机', desc: '自动翻面卡座 · 转动的磁带盘 · 内页卡歌词' },
     },
     cd: {
       displayMatrix: '点阵屏',
@@ -426,6 +427,13 @@ export const lyrics = {
       noLyricsHint: '看起来这首歌没有歌词 · 拖入歌词文件试试',
       nowPlaying: '正在播放',
       nextLine: '下一句',
+    },
+    tape: {
+      open: '打开带仓',
+      close: '关闭带仓',
+      rewind: '后退 5 秒，按住快退',
+      wind: '前进 5 秒，按住快进',
+      noLyricsHint: '这一面没有歌词',
     },
     vinyl: {
       cue: '拖动唱头调整播放进度',

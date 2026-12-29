@@ -18,6 +18,7 @@ const themes: Record<StyleId, { shape: Sculpture | null; colors?: [string, strin
   bloom: { shape: 'flower', colors: ['#ed554d', '#ffaf61'], paper: true },
   prism: { shape: null, colors: ['#ad76ff', '#75ebff'] },
   cd: { shape: null },
+  tape: { shape: 'silk', colors: ['#1f5f73', '#e0702f'], paper: true },
 }
 
 export function visualTheme(style: StyleId, mode: IdleVisual, palette: Palette, accent: string | null) {

@@ -21,7 +21,7 @@ import { engine, type KaraokeMode } from './engine'
 import { t as defaultT, type TranslateFn } from '../../i18n'
 import { useUI } from '../../store/ui'
 
-export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'livehouse' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd'
+export type StyleId = 'ktv' | 'apple' | 'spotify' | 'space' | 'cinema' | 'live' | 'livehouse' | 'tide' | 'vinyl' | 'bloom' | 'prism' | 'cd' | 'tape'
 
 export type BuiltinFontId =
   | 'sans'

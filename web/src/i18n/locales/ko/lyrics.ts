@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: '블룸', desc: '입체 종이꽃 · 선율을 따르는 나비 · 흩날리는 꽃잎' },
       prism: { name: '프리즘', desc: '분광 크리스탈 · 3D 사운드 링 · 미러 홀로그램 무대' },
       cd: { name: 'CD 플레이어', desc: '빈티지 CD 플레이어 · 아날로그 VU 미터 · 단색 도트 매트릭스 VFD' },
+      tape: { name: '카세트 데크', desc: '오토 리버스 데크 · 돌아가는 릴 · 속지 카드 가사' },
     },
     cd: {
       displayMatrix: '도트 매트릭스',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: '이 곡에는 아직 가사가 없는 것 같습니다 · 가사 파일을 끌어다 놓아 보세요',
       nowPlaying: '재생 중',
       nextLine: '다음 가사',
+    },
+    tape: {
+      open: '카세트 도어 열기',
+      close: '카세트 도어 닫기',
+      rewind: '5초 뒤로, 길게 누르면 되감기',
+      wind: '5초 앞으로, 길게 누르면 빨리 감기',
+      noLyricsHint: '이 면에는 가사가 없습니다',
     },
     vinyl: {
       cue: '카트리지를 드래그하여 재생 위치 이동',

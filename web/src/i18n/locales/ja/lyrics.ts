@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: '花の庭', desc: '紙の花 · 歌に沿う蝶 · 舞う花びら' },
       prism: { name: 'プリズム', desc: '分光クリスタル · 3D 音響リング · 鏡面ステージ' },
       cd: { name: 'CD プレーヤー', desc: 'レトロな CD プレーヤー・針式メーター・単色ドットマトリクス VFD' },
+      tape: { name: 'カセットデッキ', desc: 'オートリバースデッキ · 回るリール · インデックスカードの歌詞' },
     },
     cd: {
       displayMatrix: 'ドットマトリクス',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'この曲には歌詞がありません · 歌詞ファイルをドロップしてみてください',
       nowPlaying: '再生中',
       nextLine: '次の行',
+    },
+    tape: {
+      open: 'カセットドアを開く',
+      close: 'カセットドアを閉じる',
+      rewind: '5 秒戻る（長押しで巻き戻し）',
+      wind: '5 秒進む（長押しで早送り）',
+      noLyricsHint: 'この面には歌詞がありません',
     },
     vinyl: {
       cue: 'カートリッジをドラッグして再生位置を変更',

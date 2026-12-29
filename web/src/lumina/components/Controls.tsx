@@ -254,7 +254,7 @@ export function Controls({
   const togglePanel = (p: typeof panel) => set({ panel: panel === p ? null : p })
   const cur = styleById(settings.style)
   const cover = sized(song?.coverUrl, 120)
-  const deck = (cur.id === 'cd' || cur.id === 'vinyl') && !!song && !bookletOpen
+  const deck = (cur.id === 'cd' || cur.id === 'vinyl' || cur.id === 'tape') && !!song && !bookletOpen
 
   return (
     <div className={deck ? 'dock-wrap deck-tools' : 'dock-wrap'}>
@@ -337,7 +337,7 @@ export function Controls({
               }
             />
           )}
-          {song && (!deck || cur.id === 'vinyl') && <Offset />}
+          {song && (!deck || cur.id !== 'cd') && <Offset />}
           {canEdit && song && (
             <button className={'ib' + (panel === 'lyrics' ? ' on' : '')} onClick={() => togglePanel('lyrics')} title={t('lyrics.lumina.controls.editLyricsTitle')}>
               <ILyrics />

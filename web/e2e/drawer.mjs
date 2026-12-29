@@ -27,6 +27,7 @@ const want = {
   vinyl: [false, false, 0, false, false, true, false],
   bloom: [true, true, 0, true, false, true, false],
   prism: [true, true, 3, true, true, true, false],
+  tape: [false, false, 0, false, false, true, false],
   cd: [false, false, 0, false, true, true, false],
 }
 // the canvas of some styles sits over the dock, so click through it

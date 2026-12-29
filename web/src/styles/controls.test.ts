@@ -14,7 +14,7 @@ const banned: [RegExp, string][] = [
   [/<(progress|meter)[\s>]|<(audio|video)[^>]*\scontrols[\s>/=]/, 'a Liner component'],
 ]
 // the drawn players have sliders of their own, styled with their machine
-const ownRange = ['../components/Range.tsx', '../components/PlayerBar.tsx', '../lumina/components/Panels.tsx', '../lumina/components/Controls.tsx', '../lumina/styles/CD.tsx', '../lumina/styles/Vinyl.tsx', '../lumina/styles/KTV.tsx']
+const ownRange = ['../components/Range.tsx', '../components/PlayerBar.tsx', '../lumina/components/Panels.tsx', '../lumina/components/Controls.tsx', '../lumina/styles/CD.tsx', '../lumina/styles/Tape.tsx', '../lumina/styles/Vinyl.tsx', '../lumina/styles/KTV.tsx']
 
 describe('no native widgets', () => {
   it('reads the sources', () => expect(Object.keys(sources).length).toBeGreaterThan(100))

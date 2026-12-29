@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'Florescer', desc: 'Flores de papel · Voo de borboletas · Pétalas caindo' },
       prism: { name: 'Prisma', desc: 'Cristal cromático · Anel sonoro 3D · Palco espelhado' },
       cd: { name: 'CD player', desc: 'CD player vintage · VU analógicos · VFD matricial monocromático' },
+      tape: { name: 'Tape deck', desc: 'Deck com auto-reverse · Carretéis girando · Letra no encarte' },
     },
     cd: {
       displayMatrix: 'Matricial',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Esta música ainda não tem letra',
       nowPlaying: 'Tocando agora',
       nextLine: 'A seguir',
+    },
+    tape: {
+      open: 'Abrir a porta do cassete',
+      close: 'Fechar a porta do cassete',
+      rewind: 'Voltar 5 segundos, segure para rebobinar',
+      wind: 'Avançar 5 segundos, segure para avanço rápido',
+      noLyricsHint: 'Sem letra deste lado',
     },
     vinyl: {
       cue: 'Arraste a cápsula para buscar',

@@ -96,7 +96,7 @@ export function MobileControls({
   const [devices, setDevices] = useState(false)
   const [sleep, setSleepOpen] = useState(false)
   const sleeping = useSleep((s) => !!s.sleep)
-  const deck = !artwork && !bookletOpen && song && (style === 'cd' || style === 'vinyl')
+  const deck = !artwork && !bookletOpen && song && (style === 'cd' || style === 'vinyl' || style === 'tape')
   const collapse = () => P.setNowPlaying(false)
   const swipe = useSwipe({ down: collapse })
   const view = () => {

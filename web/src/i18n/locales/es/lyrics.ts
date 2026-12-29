@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'En flor', desc: 'Flores de papel · Vuelo de mariposas · Pétalos cayendo' },
       prism: { name: 'Prisma', desc: 'Cristal cromático · Anillo sonoro 3D · Escenario espejo' },
       cd: { name: 'Reproductor de CD', desc: 'Reproductor de CD vintage · Medidores analógicos · VFD matricial monocromo' },
+      tape: { name: 'Pletina de casete', desc: 'Pletina autorreverse · Bobinas en movimiento · Letra en la carátula' },
     },
     cd: {
       displayMatrix: 'Matriz de puntos',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Aún no hay letra para esta canción',
       nowPlaying: 'Reproduciendo',
       nextLine: 'A continuación',
+    },
+    tape: {
+      open: 'Abrir la puerta del casete',
+      close: 'Cerrar la puerta del casete',
+      rewind: 'Retroceder 5 segundos, mantener para rebobinar',
+      wind: 'Avanzar 5 segundos, mantener para avance rápido',
+      noLyricsHint: 'No hay letra en esta cara',
     },
     vinyl: {
       cue: 'Arrastra la cápsula para desplazarte',

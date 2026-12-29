@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'Vườn hoa nở', desc: 'Hoa giấy nổi 3D · Cánh bướm dẫn lời · Cánh hoa rơi nhẹ' },
       prism: { name: 'Lăng kính', desc: 'Tinh thể tán sắc · Vòng âm thanh 3D · Sân khấu gương phản chiếu' },
       cd: { name: 'Đầu đĩa CD', desc: 'Đầu CD cổ điển · Đồng hồ kim analog · Màn hình ma trận điểm VFD đơn sắc' },
+      tape: { name: 'Đầu băng cassette', desc: 'Đầu băng tự đảo mặt · Cuộn băng xoay · Lời nhạc trên bìa băng' },
     },
     cd: {
       displayMatrix: 'Màn hình ma trận điểm',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Bài hát này chưa có lời · Hãy thử kéo thả tệp lời bài hát vào đây',
       nowPlaying: 'Đang phát',
       nextLine: 'Tiếp theo',
+    },
+    tape: {
+      open: 'Mở cửa hộc băng',
+      close: 'Đóng cửa hộc băng',
+      rewind: 'Lùi 5 giây, giữ để tua lại',
+      wind: 'Tới 5 giây, giữ để tua nhanh',
+      noLyricsHint: 'Mặt băng này không có lời bài hát',
     },
     vinyl: {
       cue: 'Kéo đầu kim để tua vị trí phát',

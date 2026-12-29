@@ -330,6 +330,7 @@ export const lyrics = {
       bloom: { name: 'Mekar', desc: 'Bunga kertas · Kupu-kupu terbang · Kelopak berguguran' },
       prism: { name: 'Prisma', desc: 'Kristal kromatik · Cincin suara 3D · Panggung cermin' },
       cd: { name: 'Pemutar CD', desc: 'Pemutar CD vintage · Meter analog · VFD dot-matrix monokrom' },
+      tape: { name: 'Dek Kaset', desc: 'Dek auto-reverse · Gulungan pita berputar · Lirik di kartu sampul' },
     },
     cd: {
       displayMatrix: 'Dot matrix',
@@ -428,6 +429,13 @@ export const lyrics = {
       noLyricsHint: 'Lagu ini belum punya lirik',
       nowPlaying: 'Sedang Diputar',
       nextLine: 'Berikutnya',
+    },
+    tape: {
+      open: 'Buka pintu kaset',
+      close: 'Tutup pintu kaset',
+      rewind: 'Mundur 5 detik, tahan untuk memutar balik',
+      wind: 'Maju 5 detik, tahan untuk memutar cepat',
+      noLyricsHint: 'Tidak ada lirik di sisi ini',
     },
     vinyl: {
       cue: 'Seret kartrid untuk menggeser posisi',

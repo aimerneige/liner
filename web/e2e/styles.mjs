@@ -18,7 +18,7 @@ await page.waitForSelector('.lumina .stage:has-text("夜の街")')
 await page.evaluate(() => window.__engine.seek(32))
 await page.waitForTimeout(2500)
 
-const names = ['apple', 'ktv', 'spotify', 'space', 'cinema', 'live', 'livehouse', 'tide', 'vinyl', 'bloom', 'prism', 'cd']
+const names = ['apple', 'ktv', 'spotify', 'space', 'cinema', 'live', 'livehouse', 'tide', 'bloom', 'prism', 'vinyl', 'cd', 'tape']
 const openStyles = async () => {
   // Keep the dock visible while Playwright waits for a stable click target.
   await page.evaluate(() => window.__engine.pause())
