@@ -1838,7 +1838,7 @@ export interface ImportAlbum {
 export interface ImportPlan {
   albums: ImportAlbum[]
   ignored: number
-  problems: { name: string; code: 'archive' | 'encrypted' | 'broken' }[]
+  problems: { name: string; code: 'archive' | 'encrypted' | 'broken' | 'tooLarge' }[]
 }
 
 export interface ImportResult {
@@ -1864,7 +1864,8 @@ async function importDone<T extends object>(id: string, first: Promise<T | Runni
 
 /** Bringing music into the music folder (administrators). */
 export const importApi = {
-  start: () => request<{ id: string }>('POST', '/import'),
+  /** bytes: how much will be uploaded, refused right away when there is no room for it */
+  start: (bytes: number) => request<{ id: string }>('POST', '/import', { bytes }),
   cancel: (id: string) => request<void>('DELETE', `/import/${id}`),
   plan: (id: string, signal: AbortSignal) => importDone<ImportPlan>(id, request('POST', `/import/${id}/plan`, undefined, signal), signal),
   apply: (id: string, body: { tidy: boolean; albums: string[] }, onPart: (part: number) => void) =>

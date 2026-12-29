@@ -95,6 +95,7 @@ export const common = {
     lastfmExpired: 'This request has expired; link again',
     importGone: 'This import is no longer available; please drop the files again',
     diskFull: 'The disk is full',
+    diskLow: 'Not enough free disk space; some of it has to stay free',
     webFontUnreachable: 'The font could not be downloaded. Check the network and try again.',
     webFontDamaged: 'The downloaded font files differ from the originals and were discarded. Try again later.',
     backupFailed: 'The backup failed; the log says why',

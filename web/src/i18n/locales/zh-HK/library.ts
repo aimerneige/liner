@@ -17,6 +17,7 @@ export const library = {
     archive: '只支援 zip 壓縮檔，請先解壓縮：{name}',
     encrypted: '壓縮檔設有密碼，請先解壓縮：{name}',
     broken: '無法開啟壓縮檔，可能尚未下載完整：{name}',
+    tooLarge: '壓縮檔解壓縮後太大，請先解壓縮：{name}',
     found: '找到 {count} 張專輯',
     songs: '{count} 首歌曲',
     folder: '存放位置',

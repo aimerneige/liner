@@ -17,6 +17,7 @@ export const library = {
     archive: 'Solo se admiten archivos zip; descomprime este primero: {name}',
     encrypted: 'Este archivo comprimido tiene contraseña; descomprímelo primero: {name}',
     broken: 'No se puede abrir este archivo comprimido; puede que la descarga esté incompleta: {name}',
+    tooLarge: 'Este archivo comprimido ocupa demasiado al descomprimirse; descomprímelo primero: {name}',
     found: 'Álbumes encontrados: {count}',
     songs: 'Canciones: {count}',
     folder: 'Destino',

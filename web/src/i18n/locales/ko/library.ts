@@ -17,6 +17,7 @@ export const library = {
     archive: 'zip 압축 파일만 지원합니다. 먼저 압축을 풀어 주세요: {name}',
     encrypted: '압축 파일에 비밀번호가 걸려 있습니다. 먼저 압축을 풀어 주세요: {name}',
     broken: '압축 파일을 열 수 없습니다. 다운로드가 완료되지 않았을 수 있습니다: {name}',
+    tooLarge: '압축을 풀면 용량이 너무 큽니다. 먼저 압축을 풀어 주세요: {name}',
     found: '앨범 {count}장을 찾았습니다',
     songs: '{count}곡',
     folder: '저장 위치',

@@ -380,7 +380,7 @@ func (s *Server) matchIncoming(c *gin.Context) {
 		return
 	}
 	s.startImportJob(c, func(sess *importSession, _ *importJob) (any, error) {
-		st, err := stagedFiles(sess.ctx, sess)
+		st, err := s.stagedFiles(sess.ctx, sess)
 		if err != nil {
 			return nil, err
 		}
@@ -449,7 +449,7 @@ func hasCue(files []stageFile) bool {
 }
 
 func (s *Server) placeIncoming(ctx context.Context, sess *importSession, j *importJob, w store.Wish, r *musicbrainz.Release, of map[string]incomingTrack, replace map[string][]string) (any, error) {
-	st, err := stagedFiles(ctx, sess)
+	st, err := s.stagedFiles(ctx, sess)
 	if err != nil {
 		return nil, err
 	}
@@ -503,7 +503,7 @@ func (s *Server) placeIncoming(ctx context.Context, sess *importSession, j *impo
 	errs := []tagFileError{}
 	for _, f := range incomingNames(songs, st.companions, r, of, after) {
 		dst := path.Join(folder, f.sub)
-		err := s.tags.lib.Add(dst, filepath.Join(sess.dir, filepath.FromSlash(f.rel)))
+		err := s.addMusic(dst, filepath.Join(sess.dir, filepath.FromSlash(f.rel)), f.size)
 		_, song := of[f.rel]
 		if song {
 			j.files.Add(1)
@@ -515,12 +515,12 @@ func (s *Server) placeIncoming(ctx context.Context, sess *importSession, j *impo
 			}
 		case errors.Is(err, tagfile.ErrExists):
 			skipped++
-		case isDiskFull(err):
-			errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: "diskFull"})
+		case diskCode(err) != "":
+			errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: diskCode(err)})
 		default:
 			errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: tagFileCode(err)})
 		}
-		if isDiskFull(err) {
+		if diskCode(err) != "" {
 			break
 		}
 	}

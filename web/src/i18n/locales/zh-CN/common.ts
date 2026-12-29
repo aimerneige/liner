@@ -93,6 +93,7 @@ export const common = {
     lastfmExpired: '这次授权已过期，请重新点「关联」',
     importGone: '这次导入已经失效，请重新拖入文件',
     diskFull: '磁盘空间不足',
+    diskLow: '磁盘剩余空间不足，需要留出一部分不能占用',
     webFontUnreachable: '字体下载失败，请检查网络后重试',
     webFontDamaged: '下载到的字体文件与原版不符，已丢弃，请稍后重试',
     backupFailed: '备份失败，详情见日志',

@@ -95,6 +95,7 @@ export const common = {
     lastfmExpired: 'Questa richiesta è scaduta; ripeti il collegamento',
     importGone: 'Questa importazione non è più disponibile; trascina di nuovo i file',
     diskFull: 'Il disco è pieno',
+    diskLow: 'Spazio libero su disco insufficiente; una parte deve restare libera',
     webFontUnreachable: 'Impossibile scaricare il carattere. Controlla la rete e riprova.',
     webFontDamaged: 'I file scaricati non corrispondono agli originali e sono stati eliminati. Riprova più tardi.',
     backupFailed: 'Backup non riuscito; il motivo è nel registro',

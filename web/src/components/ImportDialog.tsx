@@ -3,8 +3,8 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, importApi, type ImportAlbum, type ImportPlan } from '../api/client'
-import { useT } from '../i18n'
-import { chosen, sendFiles, sortPicked, useImport, type Picked, type Sorted } from '../lib/importMusic'
+import { serverErrorMessage, useT } from '../i18n'
+import { bytesOf, chosen, sendFiles, sortPicked, useImport, type Picked, type Sorted } from '../lib/importMusic'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import { springs } from '../lib/motion'
 import { Switch } from '../pages/settings/parts'
@@ -47,7 +47,7 @@ export function ImportDialog({ dropped, onClose }: { dropped?: Promise<Picked[]>
     const total = left.take.length
     setStep({ at: 'reading', done: 0, total, part: 0 })
     try {
-      const session = (await importApi.start()).id
+      const session = (await importApi.start(bytesOf(left.take))).id
       if (signal.aborted) return void importApi.cancel(session).catch(() => {})
       id.current = session
       await sendFiles(session, left.take, signal, (p) => setStep({ at: 'reading', ...p }))
@@ -96,7 +96,7 @@ export function ImportDialog({ dropped, onClose }: { dropped?: Promise<Picked[]>
     try {
       const r = await importApi.apply(id.current!, { tidy, albums }, (part) => setStep({ at: 'copying', part }))
       id.current = undefined
-      if (r.errors.length) toast([t('library.import.failed', { count: r.errors.length }), r.errors[0].error].join('\n'), 'error')
+      if (r.errors.length) toast([t('library.import.failed', { count: r.errors.length }), serverErrorMessage(r.errors[0].code) ?? r.errors[0].error].join('\n'), 'error')
       if (r.albums) {
         toast(t('library.import.done', { count: r.albums }), 'success')
         useImport.setState((s) => ({ came: s.came + 1 }))

@@ -17,6 +17,7 @@ export const library = {
     archive: 'Nur ZIP-Archive werden unterstützt; bitte zuerst entpacken: {name}',
     encrypted: 'Dieses Archiv ist passwortgeschützt; bitte zuerst entpacken: {name}',
     broken: 'Dieses Archiv lässt sich nicht öffnen; möglicherweise wurde es nicht vollständig heruntergeladen: {name}',
+    tooLarge: 'Dieses Archiv ist entpackt zu groß; bitte zuerst entpacken: {name}',
     found: 'Gefundene Alben: {count}',
     songs: 'Titel: {count}',
     folder: 'Zielordner',

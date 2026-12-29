@@ -81,9 +81,11 @@ export interface Sending {
   part: number
 }
 
+export const bytesOf = (files: Picked[]) => files.reduce((n, f) => n + f.file.size, 0)
+
 /** Sends the files to an import on the server. */
 export async function sendFiles(session: string, files: Picked[], signal: AbortSignal, onSent: (s: Sending) => void) {
-  const bytes = files.reduce((n, f) => n + f.file.size, 0) || 1
+  const bytes = bytesOf(files) || 1
   let done = 0
   let sent = 0
   const show = () => !signal.aborted && onSent({ done, total: files.length, part: sent / bytes })

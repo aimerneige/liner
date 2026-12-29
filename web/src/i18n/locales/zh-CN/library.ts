@@ -15,6 +15,7 @@ export const library = {
     archive: '只支持 zip 压缩包，请先解压：{name}',
     encrypted: '压缩包有密码，请先解压：{name}',
     broken: '压缩包打不开，可能没有下载完整：{name}',
+    tooLarge: '压缩包解压后太大，请先解压：{name}',
     found: '找到 {count} 张专辑',
     songs: '{count} 首歌曲',
     folder: '存放位置',

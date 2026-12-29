@@ -17,6 +17,7 @@ export const library = {
     archive: 'zip ファイルのみ対応しています。先に展開してください：{name}',
     encrypted: 'パスワード付きの圧縮ファイルです。先に展開してください：{name}',
     broken: '圧縮ファイルを開けません。ダウンロードが途中で切れている可能性があります：{name}',
+    tooLarge: '展開後のサイズが大きすぎます。先に展開してください：{name}',
     found: '{count} 枚のアルバムが見つかりました',
     songs: '{count} 曲',
     folder: '保存先',

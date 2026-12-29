@@ -17,6 +17,7 @@ export const library = {
     archive: 'Only zip archives are supported; please unpack this one first: {name}',
     encrypted: 'This archive has a password; please unpack it first: {name}',
     broken: 'This archive cannot be opened; it may not have been downloaded completely: {name}',
+    tooLarge: 'This archive is too large to unpack here; please unpack it first: {name}',
     found: 'Albums found: {count}',
     songs: 'Songs: {count}',
     folder: 'Goes to',

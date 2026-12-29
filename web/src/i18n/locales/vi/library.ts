@@ -17,6 +17,7 @@ export const library = {
     archive: 'Chỉ hỗ trợ tệp nén zip; hãy giải nén tệp này trước: {name}',
     encrypted: 'Tệp nén có mật khẩu; hãy giải nén trước: {name}',
     broken: 'Không mở được tệp nén; có thể chưa tải xong: {name}',
+    tooLarge: 'Tệp nén quá lớn sau khi giải nén; hãy giải nén trước: {name}',
     found: 'Đã tìm thấy {count} album',
     songs: '{count} bài hát',
     folder: 'Vị trí lưu',

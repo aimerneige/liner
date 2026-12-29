@@ -19,20 +19,43 @@ import (
 	"liner/internal/safename"
 )
 
-const (
-	maxEntries       = 20000
-	maxBytes   int64 = 64 << 30 // 64 GiB
-)
-
 var (
 	ErrEncrypted = errors.New("zip archive is encrypted")
 	ErrBroken    = errors.New("zip archive is broken")
 	ErrTooLarge  = errors.New("zip archive is too large")
 )
 
+// Limits is how much a zip may hold, which is checked before anything is
+// written, and what of it is wanted.
+type Limits struct {
+	Files int
+	Bytes int64
+	// Keep says from its name whether a file is wanted; nil wants all.
+	Keep func(name string) bool
+	// Room returns an error when there is no room for need more bytes. It is
+	// asked at the start and again now and then; may be nil.
+	Room func(need int64) error
+}
+
+// Extracted is what came out of a zip.
+type Extracted struct {
+	Files int
+	Bytes int64
+	Left  []string // the files that were not wanted
+}
+
+// roomStep is how much is written before Room is asked again.
+const roomStep = 64 << 20
+
 // Extract unpacks the zip file into dir, which must not exist yet.
 // On any error after dir is created, dir is removed.
-func Extract(ctx context.Context, file, dir string) error {
+func Extract(ctx context.Context, file, dir string, lim Limits) (Extracted, error) {
+	var out Extracted
+	err := extract(ctx, file, dir, lim, &out)
+	return out, err
+}
+
+func extract(ctx context.Context, file, dir string, lim Limits, out *Extracted) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -52,7 +75,7 @@ func Extract(ctx context.Context, file, dir string) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrBroken, err)
 	}
-	if len(zr.File) > maxEntries {
+	if len(zr.File) > lim.Files {
 		return ErrTooLarge
 	}
 
@@ -75,6 +98,46 @@ func Extract(ctx context.Context, file, dir string) error {
 		}
 	}
 
+	type entry struct {
+		zf    *zip.File
+		parts []string
+	}
+	var wanted []entry
+	var left int64 // still to be written
+	for _, zf := range zr.File {
+		if zf.Mode()&fs.ModeSymlink != 0 || strings.IndexByte(zf.Name, 0) >= 0 {
+			continue
+		}
+		name := decodeName(zf, bestEnc)
+		if strings.IndexByte(name, 0) >= 0 {
+			continue
+		}
+		isDir := zf.FileInfo().IsDir() || strings.HasSuffix(name, "/") || strings.HasSuffix(name, "\\")
+		parts, keep := safeParts(name, isDir)
+		if !keep || isDir {
+			continue
+		}
+		if lim.Keep != nil && !lim.Keep(parts[len(parts)-1]) {
+			out.Left = append(out.Left, path.Join(parts...))
+			continue
+		}
+		// no file gets larger than it says here, see copyExact
+		if zf.UncompressedSize64 > uint64(max(lim.Bytes-left, 0)) {
+			return ErrTooLarge
+		}
+		left += int64(zf.UncompressedSize64)
+		wanted = append(wanted, entry{zf, parts})
+	}
+	room := func() error {
+		if lim.Room == nil {
+			return nil
+		}
+		return lim.Room(left)
+	}
+	if err := room(); err != nil {
+		return err
+	}
+
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return err
 	}
@@ -90,37 +153,26 @@ func Extract(ctx context.Context, file, dir string) error {
 
 	dirs := map[string]string{}
 	taken := map[string]bool{}
-	var total int64
-
-	for _, zf := range zr.File {
+	since := 0
+	wrote := func(n int) error {
+		left -= int64(n)
+		if since += n; since < roomStep {
+			return nil
+		}
+		since = 0
+		return room()
+	}
+	for _, e := range wanted {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if zf.Mode()&fs.ModeSymlink != 0 || strings.IndexByte(zf.Name, 0) >= 0 {
-			continue
-		}
-		name := decodeName(zf, bestEnc)
-		if strings.IndexByte(name, 0) >= 0 {
-			continue
-		}
-		isDir := zf.FileInfo().IsDir() || strings.HasSuffix(name, "/") || strings.HasSuffix(name, "\\")
-		parts, keep := safeParts(name, isDir)
-		if !keep || isDir {
-			continue
-		}
-		if zf.UncompressedSize64 > uint64(maxBytes) || int64(zf.UncompressedSize64) > maxBytes-total {
-			return ErrTooLarge
-		}
-		rel := uniquePath(parts, dirs, taken)
-		dst := filepath.Join(dir, filepath.FromSlash(rel))
-		n, err := extractFile(ctx, zf, dst, int64(zf.UncompressedSize64))
+		dst := filepath.Join(dir, filepath.FromSlash(uniquePath(e.parts, dirs, taken)))
+		n, err := extractFile(ctx, e.zf, dst, int64(e.zf.UncompressedSize64), wrote)
 		if err != nil {
 			return err
 		}
-		total += n
-		if total > maxBytes {
-			return ErrTooLarge
-		}
+		out.Files++
+		out.Bytes += n
 	}
 
 	ok = true
@@ -240,7 +292,7 @@ func uniquePath(parts []string, dirs map[string]string, taken map[string]bool) s
 	return full
 }
 
-func extractFile(ctx context.Context, zf *zip.File, dst string, declared int64) (int64, error) {
+func extractFile(ctx context.Context, zf *zip.File, dst string, declared int64, wrote func(int) error) (int64, error) {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return 0, err
 	}
@@ -254,7 +306,7 @@ func extractFile(ctx context.Context, zf *zip.File, dst string, declared int64) 
 	if err != nil {
 		return 0, err
 	}
-	n, err := copyExact(ctx, out, rc, declared)
+	n, err := copyExact(ctx, out, rc, declared, wrote)
 	if err != nil {
 		out.Close()
 		return 0, err
@@ -274,8 +326,9 @@ func extractFile(ctx context.Context, zf *zip.File, dst string, declared int64) 
 
 // copyExact copies from rc into out, verifying that rc yields no more than
 // declared bytes and reaches EOF so archive/zip verifies the entry's CRC.
-// Read errors are wrapped as ErrBroken; write errors (such as ENOSPC) pass through.
-func copyExact(ctx context.Context, out io.Writer, rc io.Reader, declared int64) (int64, error) {
+// Read errors are wrapped as ErrBroken; write errors (such as ENOSPC) and those of
+// wrote, which is told of every write, pass through.
+func copyExact(ctx context.Context, out io.Writer, rc io.Reader, declared int64, wrote func(int) error) (int64, error) {
 	buf := make([]byte, 32*1024)
 	var total int64
 	for {
@@ -294,6 +347,9 @@ func copyExact(ctx context.Context, out io.Writer, rc io.Reader, declared int64)
 			}
 			if nw != nr {
 				return total, io.ErrShortWrite
+			}
+			if err := wrote(nw); err != nil {
+				return total, err
 			}
 		}
 		if rerr == io.EOF {

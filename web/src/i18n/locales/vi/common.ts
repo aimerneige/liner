@@ -95,6 +95,7 @@ export const common = {
     lastfmExpired: 'Yêu cầu này đã hết hạn; hãy liên kết lại',
     importGone: 'Lần nhập này không còn hiệu lực; hãy thả lại các tệp',
     diskFull: 'Ổ đĩa đã đầy',
+    diskLow: 'Không đủ dung lượng trống trên ổ đĩa; cần chừa lại một phần',
     webFontUnreachable: 'Không thể tải phông chữ. Hãy kiểm tra mạng rồi thử lại.',
     webFontDamaged: 'Tệp phông chữ tải về không khớp với bản gốc nên đã bị loại bỏ. Hãy thử lại sau.',
     backupFailed: 'Sao lưu thất bại; xem lý do trong nhật ký',

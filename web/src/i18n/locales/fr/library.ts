@@ -17,6 +17,7 @@ export const library = {
     archive: 'Seules les archives zip sont prises en charge ; veuillez d’abord extraire : {name}',
     encrypted: 'Cette archive est protégée par mot de passe ; veuillez d’abord l’extraire : {name}',
     broken: 'Impossible d’ouvrir cette archive ; le téléchargement est peut-être incomplet : {name}',
+    tooLarge: 'Cette archive est trop volumineuse une fois extraite ; veuillez d’abord l’extraire : {name}',
     found: 'Albums trouvés : {count}',
     songs: 'Titres : {count}',
     folder: 'Destination',

@@ -95,6 +95,7 @@ export const common = {
     lastfmExpired: 'Permintaan ini sudah kedaluwarsa; tautkan ulang',
     importGone: 'Impor ini tidak lagi tersedia; silakan jatuhkan file lagi',
     diskFull: 'Ruang disk penuh',
+    diskLow: 'Ruang disk kosong tidak cukup; sebagian harus tetap kosong',
     webFontUnreachable: 'Font tidak dapat diunduh. Periksa jaringan lalu coba lagi.',
     webFontDamaged: 'Berkas font yang diunduh berbeda dari aslinya dan telah dibuang. Coba lagi nanti.',
     backupFailed: 'Pencadangan gagal; penyebabnya ada di log',

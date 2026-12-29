@@ -17,6 +17,7 @@ export const library = {
     archive: 'Apenas arquivos zip são suportados; extraia este primeiro: {name}',
     encrypted: 'Este arquivo compactado tem senha; extraia-o primeiro: {name}',
     broken: 'Não foi possível abrir este arquivo compactado; o download pode estar incompleto: {name}',
+    tooLarge: 'Este arquivo compactado fica grande demais ao ser extraído; extraia-o primeiro: {name}',
     found: 'Álbuns encontrados: {count}',
     songs: 'Músicas: {count}',
     folder: 'Destino',

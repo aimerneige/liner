@@ -7,9 +7,9 @@ import { facts } from '../components/FindRelease'
 import { Working } from '../components/ImportDialog'
 import { MobileBack } from '../components/MobileNavigation'
 import { Select } from '../components/Select'
-import { useT } from '../i18n'
+import { serverErrorMessage, useT } from '../i18n'
 import { fmtTime } from '../lib/format'
-import { chosen, sendFiles, sortPicked, useImport, type Picked, type Sending } from '../lib/importMusic'
+import { bytesOf, chosen, sendFiles, sortPicked, useImport, type Picked, type Sending } from '../lib/importMusic'
 import { assign, assignedBy, replaced, tagConflicts, type Assigned } from '../lib/incoming'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import { useMobile } from '../lib/mobile'
@@ -87,7 +87,7 @@ export default function IncomingAlbumPage() {
     const { signal } = (stop.current = new AbortController())
     setStep({ at: 'reading', done: 0, total: sorted.take.length, part: 0 })
     try {
-      const started = (await importApi.start()).id
+      const started = (await importApi.start(bytesOf(sorted.take))).id
       if (signal.aborted) return void importApi.cancel(started).catch(() => {})
       session.current = started
       await sendFiles(started, sorted.take, signal, (p) => setStep({ at: 'reading', ...p }))
@@ -146,7 +146,7 @@ export default function IncomingAlbumPage() {
         (part) => setStep({ at: 'copying', part }),
       )
       session.current = undefined
-      if (r.errors.length) toast([t('library.import.failed', { count: r.errors.length }), r.errors[0].error].join('\n'), 'error')
+      if (r.errors.length) toast([t('library.import.failed', { count: r.errors.length }), serverErrorMessage(r.errors[0].code) ?? r.errors[0].error].join('\n'), 'error')
       if (r.skipped) toast(t('library.import.partly', { count: r.skipped }), 'info')
       setStep({ at: 'pick' })
       if (!r.files) return

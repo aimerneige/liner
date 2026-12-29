@@ -17,6 +17,7 @@ export const library = {
     archive: 'Hanya arsip zip yang didukung; silakan ekstrak dahulu: {name}',
     encrypted: 'Arsip ini memakai kata sandi; silakan ekstrak dahulu: {name}',
     broken: 'Arsip ini tidak dapat dibuka; mungkin unduhannya belum selesai: {name}',
+    tooLarge: 'Arsip ini terlalu besar setelah diekstrak; silakan ekstrak dahulu: {name}',
     found: '{count} album ditemukan',
     songs: '{count} lagu',
     folder: 'Lokasi penyimpanan',

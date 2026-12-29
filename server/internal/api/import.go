@@ -55,8 +55,10 @@ var archiveExts = map[string]bool{
 
 type importStore struct {
 	dir string
-	mu  sync.Mutex
-	s   map[string]*importSession
+	// space is diskSpace, but for tests
+	space func(dir string) (free, total uint64, err error)
+	mu    sync.Mutex
+	s     map[string]*importSession
 }
 
 type importSession struct {
@@ -72,10 +74,14 @@ type importSession struct {
 
 	unpacked    bool
 	zipProblems []importProblem
-	tagCache    map[string]cachedAudio
-	keys        map[string]string
-	nextKey     int
-	plan        *importPlanState
+	// of all zips so far: what was unpacked, and how many files were of no use
+	zipBytes   int64
+	zipFiles   int
+	zipIgnored int
+	tagCache   map[string]cachedAudio
+	keys       map[string]string
+	nextKey    int
+	plan       *importPlanState
 }
 
 type cachedAudio struct {
@@ -139,7 +145,7 @@ type importPlanResponse struct {
 }
 
 func newImportStore(dataDir string) *importStore {
-	st := &importStore{s: map[string]*importSession{}, dir: filepath.Join(dataDir, "import")}
+	st := &importStore{space: diskSpace, s: map[string]*importSession{}, dir: filepath.Join(dataDir, "import")}
 	if dataDir != "" { // tests may go without
 		_ = os.RemoveAll(st.dir)
 	}
@@ -189,14 +195,24 @@ func importFail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, errImportGone):
 		importGone(c)
-	case isDiskFull(err):
-		c.AbortWithStatusJSON(http.StatusInsufficientStorage, gin.H{"error": "not enough disk space", "code": "diskFull"})
+	case diskCode(err) != "":
+		c.AbortWithStatusJSON(http.StatusInsufficientStorage, gin.H{"error": "not enough disk space", "code": diskCode(err)})
 	default:
 		fail(c, err)
 	}
 }
 
 func (s *Server) importCreate(c *gin.Context) {
+	// how much will be uploaded, to refuse it before it is sent; may be left out
+	var body struct {
+		Bytes int64 `json:"bytes"`
+	}
+	if c.Request.ContentLength != 0 {
+		if err := c.ShouldBindJSON(&body); err != nil {
+			badImport(c, "bad request")
+			return
+		}
+	}
 	now := time.Now()
 	s.imports.pruneExpired(now)
 
@@ -206,6 +222,11 @@ func (s *Server) importCreate(c *gin.Context) {
 
 	dir := filepath.Join(s.imports.dir, id)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
+		importFail(c, err)
+		return
+	}
+	if err := s.imports.room(dir, body.Bytes); err != nil {
+		_ = os.Remove(dir)
 		importFail(c, err)
 		return
 	}
@@ -247,6 +268,10 @@ func (s *Server) importUpload(c *gin.Context) {
 	}
 	dst := filepath.Join(sess.dir, filepath.FromSlash(rel))
 	dstDir := filepath.Dir(dst)
+	if err := s.imports.room(sess.dir, c.Request.ContentLength); err != nil {
+		importFail(c, err)
+		return
+	}
 
 	tmp, err := createUploadTemp(dstDir)
 	if err != nil {
@@ -271,9 +296,9 @@ func (s *Server) importUpload(c *gin.Context) {
 		}
 	}()
 
-	n, err := io.Copy(tmp, c.Request.Body)
+	n, err := io.Copy(&roomWriter{Writer: tmp, room: func(need int64) error { return s.imports.room(sess.dir, need) }}, c.Request.Body)
 	if err != nil {
-		if isDiskFull(err) {
+		if diskCode(err) != "" {
 			importFail(c, err)
 			return
 		}
@@ -494,7 +519,7 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 			dst := path.Join(targetDir, f.sub)
 			src := filepath.Join(sess.dir, filepath.FromSlash(f.rel))
 			pack := isPackDoc(path.Base(f.rel)) && readPackFile(src) != nil
-			err := s.tags.lib.Add(dst, src)
+			err := s.addMusic(dst, src, f.size)
 			j.files.Add(1)
 			if err == nil {
 				// with both folders on one disk there may not be room for everything twice
@@ -510,8 +535,8 @@ func (s *Server) applyImport(sess *importSession, j *importJob, body importChoic
 				skipped++
 				continue
 			}
-			if isDiskFull(err) {
-				errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: "diskFull"})
+			if code := diskCode(err); code != "" {
+				errs = append(errs, tagFileError{Path: dst, Error: err.Error(), Code: code})
 				stopped = true
 				break
 			}
@@ -615,15 +640,39 @@ type staged struct {
 	ignored           int
 }
 
-func stagedFiles(ctx context.Context, sess *importSession) (st staged, err error) {
+type fileKind int
+
+const (
+	kindOther fileKind = iota
+	kindAudio
+	kindCompanion
+	kindArchive
+)
+
+// kindOf says from its name what a file is to an import.
+func kindOf(name string) fileKind {
+	ext := strings.ToLower(path.Ext(name))
+	switch {
+	case tagfile.IsAudio(name):
+		return kindAudio
+	case archiveExts[ext]:
+		return kindArchive
+	case !strings.HasPrefix(name, ".") && companionExts[ext], isPackDoc(name):
+		return kindCompanion
+	}
+	return kindOther
+}
+
+func (s *Server) stagedFiles(ctx context.Context, sess *importSession) (st staged, err error) {
 	if !sess.unpacked {
-		if err := unpackSessionZips(ctx, sess); err != nil {
+		if err := s.unpackSessionZips(ctx, sess); err != nil {
 			return st, err
 		}
 		sess.unpacked = true
 	}
 
 	st.problems = append([]importProblem{}, sess.zipProblems...)
+	st.ignored = sess.zipIgnored
 
 	err = filepath.WalkDir(sess.dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -655,15 +704,14 @@ func stagedFiles(ctx context.Context, sess *importSession) (st staged, err error
 			return nil
 		}
 		name := d.Name()
-		ext := strings.ToLower(path.Ext(name))
 		sf := stageFile{rel: rel, dir: dir, name: name, size: info.Size(), modTime: info.ModTime()}
 
-		switch {
-		case tagfile.IsAudio(name):
+		switch kindOf(name) {
+		case kindAudio:
 			st.audio = append(st.audio, sf)
-		case archiveExts[ext]:
+		case kindArchive:
 			st.problems = append(st.problems, importProblem{Name: rel, Code: "archive"})
-		case !strings.HasPrefix(name, ".") && companionExts[ext], isPackDoc(name):
+		case kindCompanion:
 			st.companions = append(st.companions, sf)
 		default:
 			st.ignored++
@@ -681,7 +729,7 @@ func stagedFiles(ctx context.Context, sess *importSession) (st staged, err error
 }
 
 func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*importPlanResponse, error) {
-	st, err := stagedFiles(ctx, sess)
+	st, err := s.stagedFiles(ctx, sess)
 	if err != nil {
 		return nil, err
 	}
@@ -790,7 +838,7 @@ func (s *Server) buildImportPlan(ctx context.Context, sess *importSession) (*imp
 	return out, nil
 }
 
-func unpackSessionZips(ctx context.Context, sess *importSession) error {
+func (s *Server) unpackSessionZips(ctx context.Context, sess *importSession) error {
 	var zips []string
 	err := filepath.WalkDir(sess.dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -833,9 +881,26 @@ func unpackSessionZips(ctx context.Context, sess *importSession) error {
 			}
 			target = filepath.Join(sess.dir, filepath.FromSlash(fmt.Sprintf("%s (%d)", base, n)))
 		}
-		err := unzip.Extract(ctx, full, target)
+		got, err := unzip.Extract(ctx, full, target, unzip.Limits{
+			Files: maxUnpackedFiles - sess.zipFiles,
+			Bytes: maxUnpacked - sess.zipBytes,
+			Keep: func(name string) bool {
+				k := kindOf(name)
+				return k == kindAudio || k == kindCompanion
+			},
+			Room: func(need int64) error { return s.imports.room(sess.dir, need) },
+		})
 		if err == nil {
 			_ = os.Remove(full)
+			sess.zipBytes += got.Bytes
+			sess.zipFiles += got.Files
+			for _, name := range got.Left {
+				if kindOf(path.Base(name)) == kindArchive {
+					sess.zipProblems = append(sess.zipProblems, importProblem{Name: base + "/" + name, Code: "archive"})
+				} else {
+					sess.zipIgnored++
+				}
+			}
 			unwrap(target)
 			continue
 		}
@@ -843,7 +908,10 @@ func unpackSessionZips(ctx context.Context, sess *importSession) error {
 		case errors.Is(err, unzip.ErrEncrypted):
 			sess.zipProblems = append(sess.zipProblems, importProblem{Name: rel, Code: "encrypted"})
 			_ = os.Remove(full)
-		case errors.Is(err, unzip.ErrBroken), errors.Is(err, unzip.ErrTooLarge):
+		case errors.Is(err, unzip.ErrTooLarge):
+			sess.zipProblems = append(sess.zipProblems, importProblem{Name: rel, Code: "tooLarge"})
+			_ = os.Remove(full)
+		case errors.Is(err, unzip.ErrBroken):
 			sess.zipProblems = append(sess.zipProblems, importProblem{Name: rel, Code: "broken"})
 			_ = os.Remove(full)
 		default:

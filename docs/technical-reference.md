@@ -79,6 +79,12 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 导入旧版本 Liner 导出的专辑时，`liner.json` 和 `Scans/` 一起复制进音乐文件夹。库同步在 Navidrome 的歌曲里按真实路径找到这些文件后，把资料写到新的 ID 上，所以同样需要「报告真实路径」。没有找到时会在以后每次同步时再试，30 天后放弃。更早导出的包没有原图和裁切参数，恢复的是裁切后的图片。
 
+导入会先把文件暂存在数据目录，对磁盘占用有以下限制：
+
+- 上传、解压和复制进音乐文件夹时都会检查剩余空间，至少留出磁盘总容量的 5%（最少 1 GB，最多 5 GB），不够就停止并提示。有些网络文件夹不报告剩余空间，此时不检查。
+- 一次导入里的所有 zip 解压后合计最多 20 GB、2 万个文件，超出的 zip 不解压。更大的专辑请先解压，再拖入文件夹。
+- 只解压音乐和用得到的附属文件；zip 里的压缩包不会再解开。
+
 从 MusicBrainz 添加的专辑按文件里的 `MUSICBRAINZ_ALBUMID` 认出，不需要「报告真实路径」。待上传的专辑与「想要的唱片」同在数据库的 `wishes` 表（`awaiting`），库同步发现专辑后关联发行版本并删除这条记录。附带 CUE 时不改文件名。
 
 原因与排查见[报告真实路径](#报告真实路径)。
@@ -98,7 +104,7 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 | `tag-history/` | 标签编辑器和写回的历史，撤销时要用 | 需要 |
 | `fonts/` | 自己放的字体（Docker 中默认是另外挂载的 `/fonts`） | 需要 |
 | `webfonts/` | 管理员下载的中日韩歌词字体 | 不需要，可重新下载 |
-| `import/` | 导入时的暂存文件，重启时清空 | 不需要 |
+| `import/` | 导入时的暂存文件，重启或闲置 24 小时后清空 | 不需要 |
 | `backups/` | `backup` 命令生成的数据库备份 | 见下文 |
 
 包装和歌词本的扫描图以原图保存，在专辑的「纸品管理」页（`/album/:id/prints`）统一上传、查看和删除。在编辑页各处上传的扫描图、从发行版本下载的扫描图也都存在这里。扫描图已经在音乐文件夹里时，可以点「从音乐文件夹选择」直接选用，见「功能」中的「包装扫描图」。专辑封面是数字图片，单独管理，不在其中：上传的封面连同原文件一起保存，更换或移除封面时一并删除。把原图用到某个部位时，数据库只记录用的是哪张原图、旋转角度和裁切范围，不另存裁切后的图片，因此可以随时从原图重新裁切。正在使用的原图不能删除。
@@ -658,7 +664,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | POST | `/api/songs/:id/lyrics/auto` · `/api/albums/:id/lyrics/auto` | 管理员 | 自动匹配歌词；`first=netease`、`lrclib` 或 `score`（按匹配度）只在这一次改变优先来源；`overwrite=true` 重新匹配已保存的歌词，同时带 `first` 时只换成该来源的 |
 | PUT / PATCH / DELETE | `/api/songs/:id/accompaniment` · PUT / DELETE `/api/songs/:id/vocal` | 管理员 | 关联伴奏 |
 | PUT | `/api/songs/:id/kind` | 管理员 | 标记伴奏 / 纯音乐 |
-| POST · PUT | `/api/import` · `/api/import/:id/file?path=` | 管理员 | 开始一次导入；上传一个文件，请求体就是文件内容。需要 `LINER_MUSIC_DIR` |
+| POST · PUT | `/api/import` · `/api/import/:id/file?path=` | 管理员 | 开始一次导入，可传 `bytes`（将要上传的总字节数），放不下时返回 507；上传一个文件，请求体就是文件内容。需要 `LINER_MUSIC_DIR` |
 | POST · POST · GET | `/api/import/:id/plan` · `/api/import/:id/apply` · `/api/import/:id` | 管理员 | 解开 zip 并列出专辑；把选中的专辑复制进音乐文件夹（`{"tidy", "albums"}`）。超过一秒未完成时返回 `{"running": true, "done", "total"}`，用 GET 继续询问 |
 | DELETE | `/api/import/:id` | 管理员 | 放弃导入并清除已上传的文件 |
 | GET / POST | `/api/incoming` · GET `/api/incoming/releases?q=` | 管理员 | 待上传的专辑；POST `{releaseId}` 从 MusicBrainz 建立一张，已有时返回原来的；`releases` 查找发行版本。需要 `LINER_MUSIC_DIR` |

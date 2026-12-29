@@ -16,6 +16,8 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
+var plenty = Limits{Files: 1000, Bytes: 1 << 30}
+
 type zipEntry struct {
 	name    string
 	body    string
@@ -86,7 +88,7 @@ func TestExtractGBKAndShiftJIS(t *testing.T) {
 		{name: gbkAlbum, body: "gbk", nonUTF8: true},
 	})
 	dir := filepath.Join(t.TempDir(), "gbk")
-	if err := Extract(context.Background(), gbkZip, dir); err != nil {
+	if _, err := Extract(context.Background(), gbkZip, dir, plenty); err != nil {
 		t.Fatalf("gbk extract: %v", err)
 	}
 	wantGBK := []string{"張學友/經典專輯/01 吻別.flac"}
@@ -103,7 +105,7 @@ func TestExtractGBKAndShiftJIS(t *testing.T) {
 		{name: sjisName, body: "sjis", nonUTF8: true},
 	})
 	dir2 := filepath.Join(t.TempDir(), "sjis")
-	if err := Extract(context.Background(), sjisZip, dir2); err != nil {
+	if _, err := Extract(context.Background(), sjisZip, dir2, plenty); err != nil {
 		t.Fatalf("sjis extract: %v", err)
 	}
 	wantSJIS := []string{"音楽/表紙と歌詞/01 のぶなが.flac"}
@@ -130,7 +132,7 @@ func TestExtractSafeNamesAndJunkSkipped(t *testing.T) {
 		{name: "Album/bad\xff\x98.flac", body: "ok4", nonUTF8: true},
 	})
 	dir := filepath.Join(t.TempDir(), "safe")
-	if err := Extract(context.Background(), z, dir); err != nil {
+	if _, err := Extract(context.Background(), z, dir, plenty); err != nil {
 		t.Fatalf("extract: %v", err)
 	}
 	want := []string{
@@ -152,7 +154,7 @@ func TestExtractCollisions(t *testing.T) {
 		{name: "Album/a：b.flac", body: "four"},
 	})
 	dir := filepath.Join(t.TempDir(), "col")
-	if err := Extract(context.Background(), z, dir); err != nil {
+	if _, err := Extract(context.Background(), z, dir, plenty); err != nil {
 		t.Fatalf("extract: %v", err)
 	}
 	want := []string{
@@ -183,7 +185,7 @@ func TestExtractEncryptedBrokenAndCleanup(t *testing.T) {
 	os.WriteFile(encPath, encBytes, 0o644)
 
 	encDir := filepath.Join(t.TempDir(), "enc")
-	if err := Extract(context.Background(), encPath, encDir); !errors.Is(err, ErrEncrypted) {
+	if _, err := Extract(context.Background(), encPath, encDir, plenty); !errors.Is(err, ErrEncrypted) {
 		t.Fatalf("encrypted: got %v, want ErrEncrypted", err)
 	}
 	if _, err := os.Stat(encDir); !errors.Is(err, os.ErrNotExist) {
@@ -199,7 +201,7 @@ func TestExtractEncryptedBrokenAndCleanup(t *testing.T) {
 	crcPath := filepath.Join(t.TempDir(), "crc.zip")
 	os.WriteFile(crcPath, badCRC, 0o644)
 	crcDir := filepath.Join(t.TempDir(), "crc")
-	if err := Extract(context.Background(), crcPath, crcDir); !errors.Is(err, ErrBroken) {
+	if _, err := Extract(context.Background(), crcPath, crcDir, plenty); !errors.Is(err, ErrBroken) {
 		t.Fatalf("bad crc: got %v, want ErrBroken", err)
 	}
 	if _, err := os.Stat(crcDir); !errors.Is(err, os.ErrNotExist) {
@@ -210,17 +212,93 @@ func TestExtractEncryptedBrokenAndCleanup(t *testing.T) {
 	notZip := filepath.Join(t.TempDir(), "garbage.zip")
 	os.WriteFile(notZip, []byte("not a zip"), 0o644)
 	notDir := filepath.Join(t.TempDir(), "notzip")
-	if err := Extract(context.Background(), notZip, notDir); !errors.Is(err, ErrBroken) {
+	if _, err := Extract(context.Background(), notZip, notDir, plenty); !errors.Is(err, ErrBroken) {
 		t.Fatalf("not zip: got %v, want ErrBroken", err)
 	}
 
 	// pre-existing destination must fail and must NOT be removed
 	existing := t.TempDir()
 	os.WriteFile(filepath.Join(existing, "keep.txt"), []byte("keep"), 0o644)
-	if err := Extract(context.Background(), rawZip, existing); !errors.Is(err, fs.ErrExist) {
+	if _, err := Extract(context.Background(), rawZip, existing, plenty); !errors.Is(err, fs.ErrExist) {
 		t.Fatalf("existing dir: got %v, want ErrExist", err)
 	}
 	if _, err := os.Stat(filepath.Join(existing, "keep.txt")); err != nil {
 		t.Fatalf("existing dir was modified: %v", err)
+	}
+}
+
+func TestExtractLimits(t *testing.T) {
+	z := makeZip(t, []zipEntry{
+		{name: "Album/01.mp3", body: "12345678"},
+		{name: "Album/setup.exe", body: "not wanted, whatever its size"},
+		{name: "Album/cover.jpg", body: "1234"},
+	})
+	ctx := context.Background()
+	keep := func(name string) bool { return filepath.Ext(name) != ".exe" }
+	full := errors.New("no room")
+	for name, c := range map[string]struct {
+		lim  Limits
+		want error
+	}{
+		"bytes":      {Limits{Files: 10, Bytes: 11, Keep: keep}, ErrTooLarge},
+		"none left":  {Limits{Files: 10, Bytes: 0, Keep: keep}, ErrTooLarge},
+		"files":      {Limits{Files: 2, Bytes: 100, Keep: keep}, ErrTooLarge},
+		"no room":    {Limits{Files: 10, Bytes: 100, Keep: keep, Room: func(int64) error { return full }}, full},
+		"just right": {Limits{Files: 3, Bytes: 12, Keep: keep}, nil},
+	} {
+		dir := filepath.Join(t.TempDir(), "out")
+		got, err := Extract(ctx, z, dir, c.lim)
+		if !errors.Is(err, c.want) {
+			t.Errorf("%s: %v, want %v", name, err, c.want)
+		}
+		if c.want != nil {
+			if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("%s: something was written: %v", name, err)
+			}
+			continue
+		}
+		if got.Files != 2 || got.Bytes != 12 || !slices.Equal(got.Left, []string{"Album/setup.exe"}) {
+			t.Errorf("%s: got %+v", name, got)
+		}
+		if l := listRel(t, dir); !slices.Equal(l, []string{"Album/01.mp3", "Album/cover.jpg"}) {
+			t.Errorf("%s: files %v", name, l)
+		}
+	}
+}
+
+// The disk may fill up while a large file is written.
+func TestExtractAsksForRoomAgain(t *testing.T) {
+	const size = 3 * roomStep
+	p := filepath.Join(t.TempDir(), "zeros.zip")
+	f, err := os.Create(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	w, _ := zw.Create("01.wav")
+	zeros := make([]byte, 1<<20)
+	for range size >> 20 {
+		if _, err := w.Write(zeros); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(zw.Close(), f.Close()); err != nil {
+		t.Fatal(err)
+	}
+
+	full := errors.New("no room")
+	var asked []int64
+	dir := filepath.Join(t.TempDir(), "out")
+	_, err = Extract(context.Background(), p, dir, Limits{Files: 1, Bytes: size, Room: func(need int64) error {
+		if asked = append(asked, need); len(asked) == 3 {
+			return full
+		}
+		return nil
+	}})
+	if !errors.Is(err, full) || !slices.Equal(asked, []int64{size, size - roomStep, size - 2*roomStep}) {
+		t.Fatalf("err %v, asked for %v", err, asked)
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("what was written is still there: %v", err)
 	}
 }

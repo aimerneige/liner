@@ -95,6 +95,7 @@ export const common = {
     lastfmExpired: 'Diese Anfrage ist abgelaufen; starte das Verknüpfen neu',
     importGone: 'Dieser Import ist nicht mehr verfügbar; bitte ziehe die Dateien erneut hinein',
     diskFull: 'Die Festplatte ist voll',
+    diskLow: 'Nicht genug freier Speicherplatz; ein Teil muss frei bleiben',
     webFontUnreachable: 'Die Schrift konnte nicht heruntergeladen werden. Prüfe die Netzwerkverbindung und versuche es erneut.',
     webFontDamaged: 'Die heruntergeladenen Schriftdateien weichen vom Original ab und wurden verworfen. Versuche es später erneut.',
     backupFailed: 'Das Backup ist fehlgeschlagen; der Grund steht im Protokoll',
