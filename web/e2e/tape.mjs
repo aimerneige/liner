@@ -52,9 +52,13 @@ await step('playback', async () => {
   await page.waitForSelector('.tp-keys [aria-label="暂停"][aria-pressed=false]')
   await page.locator('.tp-seek').click()
   assert.ok(Math.abs((await time()) - 261 / 2) < 2)
+  // Scrolling a line into view must not pull the whole deck off its shelf.
+  const shelf = page.locator('.tp-shelf')
+  const beforeSeek = await shelf.boundingBox()
   await page.locator('.tp-line[data-line="33"]').click()
   await paused(false)
   assert.ok(Math.abs((await time()) - 132) < 1)
+  assert.deepEqual(await shelf.boundingBox(), beforeSeek)
 })
 
 await step('winding', async () => {
@@ -86,9 +90,16 @@ await step('door', async () => {
   await paused(true)
   await page.waitForTimeout(700)
   await shot('open')
+  const door = await page.locator('.tp-door').boundingBox()
+  const well = await page.locator('.tp-well').boundingBox()
+  const screen = await page.locator('.tp-screen').boundingBox()
+  assert.ok(door.y > well.y + well.height * 0.1, 'the open door should reveal the transport')
+  assert.ok(door.x + door.width < screen.x, 'the tilted door covers the meters')
+  assert.equal(await page.locator('.tp-spindle').first().isVisible(), false)
   await press('播放')
   await paused(false)
   await page.waitForSelector('.tp-well[data-open=false]')
+  await page.waitForSelector('.tp-spindle')
 })
 
 // Tones of our own go in where the song does, and are measured at the meters.

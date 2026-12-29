@@ -35,13 +35,12 @@ function LevelMeters({ still }: { still: boolean }) {
       m.mark = mark
       const bar = row.querySelector<HTMLElement>('.tp-lit')!
       // whole segments only: the lit row, and the held peak beyond it
-      const at = (n: number) => `${(n / SEGMENTS) * 100}%`
-      bar.style.clipPath = `polygon(0 0, ${at(lit)} 0, ${at(lit)} 100%, 0 100%, 0 0, ${at(mark - 1)} 0, ${at(mark)} 0, ${at(mark)} 100%, ${at(mark - 1)} 100%, ${at(mark - 1)} 0)`
-      bar.style.visibility = mark ? 'visible' : 'hidden'
+      bar.style.setProperty('--level', String(lit))
+      bar.style.setProperty('--peak', String(mark))
     })
   })
   return (
-    <div className="tp-levels" ref={rows}>
+    <div className="tp-levels" ref={rows} aria-hidden="true" style={{ '--segments': SEGMENTS } as CSSProperties}>
       {['L', 'R'].map((channel) => (
         <div key={channel} className="tp-level">
           <b>{channel}</b>
@@ -181,6 +180,7 @@ function Deck({ track, tape, tapeId, song, still }: { track: StyleProps['track']
   )
   return (
     <div className="tp-deck" data-playing={playing}>
+      <div className="tp-feet" aria-hidden="true" />
       <div className="tp-well" data-open={open}>
         <div className="tp-chassis" aria-hidden="true"><i /><i /><b /></div>
         <div className="tp-door">

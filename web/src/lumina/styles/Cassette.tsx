@@ -1,30 +1,126 @@
 import { useLayoutEffect, useRef } from 'react'
 import { engine } from '../core/engine'
 import { useFrame } from '../core/hooks'
-import { HUB, REEL, SHELL, reels, tapePath, tapePosition, type Tape } from './tapeGeometry'
+import { HUB, REEL, ROLLER, SHELL, reels, tapePath, tapePosition, type Tape } from './tapeGeometry'
 
 // The scene is mounted anew for every song. Remembering where the tape stood
 // lets the reels run on to the next song instead of starting there.
 const last = { id: '', position: 0 }
 
-const mirror = SHELL.width - REEL.x
+/** The light stays fixed to the deck. Only the clamp, teeth and drive dog turn. */
+function Reel({ x }: { x: number }) {
+  const pack = x === REEL.x ? 'tp-left' : 'tp-right'
+  return (
+    <g transform={`translate(${x} ${REEL.y})`}>
+      <defs><circle id={pack} className="tp-pack" /></defs>
+      <use href={`#${pack}`} fill="url(#tp-windings)" stroke="#1d110b" strokeWidth=".4" />
+      <use href={`#${pack}`} fill="url(#tp-sheen)" />
+      <circle r={HUB} fill="url(#tp-ivory)" stroke="#201a13" strokeWidth=".45" />
+      <circle r="9.5" fill="none" stroke="#776953" strokeWidth=".35" />
+      <circle r="9.1" fill="none" stroke="#fffef4" strokeWidth=".4" />
+      <circle r="6.6" fill="#100f0d" stroke="url(#tp-steel)" strokeWidth=".7" />
+      <g className="tp-hub">
+        <path d="M-1.9 -10.8h3.8l-.6 3h-2.6Z" fill="#c15222" stroke="#6e391d" strokeWidth=".3" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <g key={i} transform={`rotate(${i * 60})`}>
+            <path d="M-1.2 -6.8H1.2L.85 -4.4H-.85Z" fill="#f8f3df" stroke="#bfb6a0" strokeWidth=".25" />
+            <path d="M2.6 -7.4L5 -6" stroke="#9b907d" strokeWidth=".85" strokeLinecap="round" />
+          </g>
+        ))}
+        <g className="tp-spindle">
+          {[30, 150, 270].map((a) => (
+            <rect key={a} x="-.9" y="-5.4" width="1.8" height="4" rx=".4" fill="#a6a59e" transform={`rotate(${a})`} />
+          ))}
+        </g>
+      </g>
+      <g className="tp-spindle">
+        <circle r="3.3" fill="url(#tp-steel)" stroke="#212323" strokeWidth=".4" />
+        <circle r="1.8" fill="url(#tp-steel)" stroke="#353435" strokeWidth=".45" />
+      </g>
+    </g>
+  )
+}
 
-function Hub() {
+function Materials() {
+  return (
+    <defs>
+      <linearGradient id="tp-steel" x2=".55" y2="1">
+        <stop stopColor="#474a47" />
+        <stop offset=".32" stopColor="#fffef1" />
+        <stop offset=".68" stopColor="#797c78" />
+        <stop offset="1" stopColor="#d2ccba" />
+      </linearGradient>
+      <linearGradient id="tp-ivory" x2=".35" y2="1">
+        <stop stopColor="#a29985" />
+        <stop offset=".23" stopColor="#fffcef" />
+        <stop offset=".85" stopColor="#e3dece" />
+        <stop offset="1" stopColor="#8b8373" />
+      </linearGradient>
+      {/* Fixed pitch, even when the pack shrinks to the size of its hub. */}
+      <radialGradient id="tp-windings" gradientUnits="userSpaceOnUse" cx="0" cy="0" r=".93" spreadMethod="repeat">
+        <stop stopColor="#201510" />
+        <stop offset=".32" stopColor="#42281b" />
+        <stop offset="1" stopColor="#201510" />
+      </radialGradient>
+      <linearGradient id="tp-sheen" x1="0" y1=".8" x2="1" y2=".2">
+        <stop stopColor="#0d0806" stopOpacity=".4" />
+        <stop offset=".38" stopColor="#140d0b" stopOpacity=".2" />
+        <stop offset=".5" stopColor="#ffbf81" stopOpacity=".28" />
+        <stop offset=".58" stopColor="#be9b80" stopOpacity=".1" />
+        <stop offset=".73" stopColor="#1a0d08" stopOpacity=".5" />
+        <stop offset="1" stopColor="#ffdeb9" stopOpacity=".14" />
+      </linearGradient>
+      <linearGradient id="tp-shell" x2=".2" y2="1">
+        <stop stopColor="#bbc4bf" stopOpacity=".24" />
+        <stop offset=".5" stopColor="#7b8172" stopOpacity=".03" />
+        <stop offset="1" stopColor="#271e19" stopOpacity=".4" />
+      </linearGradient>
+      <pattern id="tp-ribs" width="2" height="1.1" patternUnits="userSpaceOnUse">
+        <path d="M0 .15H2" stroke="#e3ebdf" strokeOpacity=".34" strokeWidth=".25" />
+        <path d="M0 .6H2" stroke="#000" strokeOpacity=".6" strokeWidth=".4" />
+      </pattern>
+      <g id="tp-screw">
+        <circle r="2.65" fill="#171810" stroke="#e4e7d7" strokeOpacity=".46" strokeWidth=".35" />
+        <circle r="1.93" fill="url(#tp-steel)" />
+        <path d="M-1.22 0h2.44M0 -1.22v2.44" stroke="#221f1d" strokeWidth=".58" />
+      </g>
+    </defs>
+  )
+}
+
+/** Moulded edges, guide rollers and the raised bridge over the pressure pad. */
+function Shell() {
   return (
     <>
-      <circle r={HUB} fill="#f4f1e8" stroke="#8d8a82" strokeWidth=".3" />
-      <circle r="9.7" fill="none" stroke="#cfcabd" strokeWidth=".5" />
-      <path d="M-1.6 -10.9h3.2l-.6 2.4h-2Z" fill="#b9b4a7" />
-      <circle r="6.4" fill="#15171a" stroke="#a9a599" strokeWidth=".4" />
-      {Array.from({ length: 6 }, (_, i) => (
-        <rect key={i} x="-.75" y="-6.5" width="1.5" height="2.5" rx=".3" fill="#f4f1e8" transform={`rotate(${i * 60})`} />
+      <rect x=".5" y=".5" width="99.4" height="62.8" rx="3.6" fill="url(#tp-shell)" stroke="url(#tp-steel)" strokeWidth=".55" />
+      <rect x="1.5" y="1.5" width="97.4" height="60.8" rx="2.7" fill="none" stroke="#0f1412" strokeWidth=".65" />
+      <rect x="6.4" y="2.5" width="87.6" height="43.8" rx="3.4" fill="none" stroke="#eee9db" strokeOpacity=".35" strokeWidth=".32" />
+      {['', `translate(${SHELL.width} 0) scale(-1 1)`].map((transform) => (
+        <g key={transform} transform={transform}>
+          <rect x="1.9" y="8" width="3.6" height="37.4" rx="1" fill="url(#tp-ribs)" />
+          <path d="M7 47.8H19L16.5 61H11V53Z" fill="url(#tp-ribs)" stroke="#d4d6ca" strokeOpacity=".4" strokeWidth=".35" />
+          <g transform={`translate(${ROLLER.x} ${ROLLER.y})`}>
+            <circle r={ROLLER.radius} fill="url(#tp-ivory)" stroke="#26241f" strokeWidth=".35" />
+            <circle r="1.32" fill="url(#tp-steel)" stroke="#635b4b" strokeWidth=".5" />
+          </g>
+          <use href="#tp-screw" transform="translate(4.6 4.6) rotate(30)" />
+          <use href="#tp-screw" transform="translate(4.6 49.5) rotate(76)" />
+        </g>
       ))}
-      <g className="tp-spindle">
-        <circle r="3" fill="#8d9296" stroke="#2c3033" strokeWidth=".3" />
-        {[0, 120, 240].map((a) => (
-          <rect key={a} x="-.6" y="-4.3" width="1.2" height="3" rx=".4" fill="#c5cacd" transform={`rotate(${a + 30})`} />
-        ))}
-        <circle r="1.4" fill="#e4e7e8" />
+      <path d="M20.5 63.4L23.3 48.6H77.1L79.9 63.4Z" fill="#1b2120" fillOpacity=".77" stroke="url(#tp-steel)" strokeWidth=".55" />
+      <path d="M22 62L24.4 50H76L78.4 62Z" fill="url(#tp-ribs)" stroke="#0d100f" strokeWidth=".6" />
+      <g fill="#0c0e0d" stroke="url(#tp-steel)" strokeWidth=".45">
+        <circle cx="33" cy="57.6" r="2.4" />
+        <circle cx="67.4" cy="57.6" r="2.4" />
+        <rect x="40.2" y="55.8" width="3.4" height="3.6" rx=".4" />
+        <rect x="56.8" y="55.8" width="3.4" height="3.6" rx=".4" />
+      </g>
+      <use href="#tp-screw" x="50.2" y="53" />
+      <path d="M46 60h8" stroke="#b98646" strokeWidth="1" />
+      <path d="M47.5 60h5.4" stroke="#ded0b3" strokeWidth="2" />
+      <rect x="40.2" y="32.7" width="20" height="5.8" rx=".9" fill="#191511" fillOpacity=".36" stroke="#fff8dc" strokeOpacity=".3" strokeWidth=".25" />
+      <g stroke="#fff7e6" strokeWidth=".42">
+        {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${41.2 + i * 1.8} 34v${i % 5 ? 1.6 : 3.3}`} />)}
       </g>
     </>
   )
@@ -80,52 +176,12 @@ export function Cassette({ id, tape, song, title, artist, still }: { id: string;
   return (
     <div className="tp-cassette" aria-hidden="true">
       <svg ref={svg} viewBox={`0 0 ${SHELL.width} ${SHELL.height}`}>
-        <defs>
-          <linearGradient id="tp-shell" x2=".7" y2="1">
-            <stop stopColor="#e9f3f4" stopOpacity=".5" />
-            <stop offset=".45" stopColor="#a9bec2" stopOpacity=".28" />
-            <stop offset="1" stopColor="#6d8388" stopOpacity=".42" />
-          </linearGradient>
-          <radialGradient id="tp-tape">
-            <stop offset=".4" stopColor="#241711" />
-            <stop offset=".8" stopColor="#3b271d" />
-            <stop offset="1" stopColor="#55392a" />
-          </radialGradient>
-          <g id="tp-screw">
-            <circle r="1.9" fill="#b9bfc0" stroke="#4c5557" strokeWidth=".35" />
-            <path d="M-1.1 0h2.2M0 -1.1v2.2" stroke="#3a4143" strokeWidth=".5" />
-          </g>
-        </defs>
-        <rect x=".3" y=".3" width="99.8" height="63.2" rx="3.4" fill="#c8d8d9" fillOpacity=".34" />
-        <path className="tp-run" fill="none" stroke="#4a3124" strokeWidth=".55" />
-        {[REEL.x, mirror].map((x) => (
-          <g key={x} transform={`translate(${x} ${REEL.y})`}>
-            <circle className="tp-pack" fill="url(#tp-tape)" stroke="#6b4a37" strokeWidth=".25" />
-            {/* light on the edges of the windings stays still as the pack turns */}
-            <path className="tp-sheen" d="M0 0L-15.5 -19.5A25 25 0 0 1 -8 -23.7ZM0 0L15.5 19.5A25 25 0 0 1 8 23.7Z" fill="#fff" fillOpacity=".09" />
-            <g className="tp-hub"><Hub /></g>
-          </g>
-        ))}
-        {[6.4, 94].map((x) => (
-          <g key={x} transform={`translate(${x} 57)`}>
-            <circle r="2.7" fill="#eceae2" stroke="#8d8a82" strokeWidth=".3" />
-            <circle r=".9" fill="#7e8486" />
-          </g>
-        ))}
-        {/* the front half of the shell, over everything inside */}
-        <rect x=".3" y=".3" width="99.8" height="63.2" rx="3.4" fill="url(#tp-shell)" stroke="#e8f1f1" strokeOpacity=".75" strokeWidth=".5" />
-        <rect x="1.7" y="1.7" width="97" height="60.4" rx="2.4" fill="none" stroke="#33464a" strokeOpacity=".35" strokeWidth=".3" />
-        <path d="M20.5 63.4L23.3 48.6H77.1L79.9 63.4Z" fill="#b9cbcd" fillOpacity=".62" stroke="#f3f9f9" strokeOpacity=".8" strokeWidth=".4" />
-        <g fill="#1b2224" stroke="#71868a" strokeWidth=".3">
-          <circle cx="33" cy="57.6" r="2.1" />
-          <circle cx="67.4" cy="57.6" r="2.1" />
-          <rect x="40.2" y="55.8" width="3.4" height="3.6" rx=".4" />
-          <rect x="56.8" y="55.8" width="3.4" height="3.6" rx=".4" />
-        </g>
-        {[[4.2, 4.2], [96.2, 4.2], [4.2, 50], [96.2, 50], [50.2, 53]].map(([x, y]) => <use key={`${x}/${y}`} href="#tp-screw" x={x} y={y} />)}
-        <g stroke="#eef7f7" strokeOpacity=".7" strokeWidth=".3" fill="#eef7f7" fontSize="2.3" textAnchor="middle">
-          {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${43.2 + i * 3.5} 34v2.4`} />)}
-        </g>
+        <Materials />
+        <rect x=".4" y=".4" width="99.6" height="63" rx="3.5" fill="#292d28" fillOpacity=".35" />
+        <path className="tp-run" fill="none" stroke="#321d11" strokeWidth=".85" />
+        <Reel x={REEL.x} />
+        <Reel x={SHELL.width - REEL.x} />
+        <Shell />
       </svg>
       <div className="tp-label">
         <b>A</b>
@@ -135,7 +191,6 @@ export function Cassette({ id, tape, song, title, artist, still }: { id: string;
         </div>
         <em>C-{tape.minutes}</em>
       </div>
-      <div className="tp-gloss" />
     </div>
   )
 }

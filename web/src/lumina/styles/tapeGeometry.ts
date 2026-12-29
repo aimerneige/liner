@@ -7,7 +7,7 @@ export const HUB = 11
 export const FULL = 24.7
 export const SHELL = { width: 100.4, height: 63.8 }
 export const REEL = { x: 28.95, y: 30 }
-const ROLLER = { x: 6.4, y: 57 }
+export const ROLLER = { x: 6.4, y: 57, radius: 3.1 }
 
 export interface Tape {
   /** the C-number: minutes on both sides together */
@@ -55,12 +55,19 @@ export function reels(capacity: number, position: number) {
 export function tapePath(left: number, right: number) {
   const dx = ROLLER.x - REEL.x
   const dy = ROLLER.y - REEL.y
-  const leave = (radius: number) => {
-    const angle = Math.atan2(dy, dx) + Math.acos(radius / Math.hypot(dx, dy))
-    return [REEL.x + radius * Math.cos(angle), REEL.y + radius * Math.sin(angle)]
+  const r = ROLLER.radius
+  // The straight length touches both rims on the same side, not the roller's centre.
+  const tangent = (radius: number, mirror: boolean) => {
+    const angle = Math.atan2(dy, dx) + Math.acos((radius - r) / Math.hypot(dx, dy))
+    const point = (centre: typeof REEL, distance: number) => {
+      const x = centre.x + distance * Math.cos(angle)
+      const y = centre.y + distance * Math.sin(angle)
+      return `${(mirror ? SHELL.width - x : x).toFixed(2)} ${y.toFixed(2)}`
+    }
+    return { pack: point(REEL, radius), roller: point(ROLLER, r) }
   }
-  const [lx, ly] = leave(left)
-  const [rx, ry] = leave(right)
-  const f = (n: number) => n.toFixed(2)
-  return `M${f(lx)} ${f(ly)}L${ROLLER.x} ${ROLLER.y}Q7 60.5 11 60.5H${f(SHELL.width - 11)}Q${f(SHELL.width - 7)} 60.5 ${f(SHELL.width - ROLLER.x)} ${ROLLER.y}L${f(SHELL.width - rx)} ${f(ry)}`
+  const from = tangent(left, false)
+  const to = tangent(right, true)
+  const arc = `A${r} ${r} 0 0 0 `
+  return `M${from.pack}L${from.roller}${arc}${ROLLER.x} ${ROLLER.y + r}H${SHELL.width - ROLLER.x}${arc}${to.roller}L${to.pack}`
 }
