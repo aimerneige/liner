@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: '음악 폴더에서 이 앨범의 파일을 찾을 수 없습니다',
     albumInMusicRoot: '이 앨범의 파일이 음악 폴더 바로 아래에 있어 어떤 이미지가 이 앨범의 것인지 알 수 없습니다. 앨범을 별도 폴더에 넣어 주세요',
     navidromeMadeUpPaths: 'Navidrome가 실제 파일 경로를 알려주지 않아 이 앨범의 파일을 찾을 수 없습니다. 켜는 방법은 「설정 › 음악 파일」을 참고하세요',
-    albumEmpty: '이 앨범에는 곡이 없습니다',
     writebackConflict: '기록하면 다른 파일을 덮어쓰게 되어 취소했습니다',
     badRequest: '잘못된 요청입니다',
   },

@@ -290,9 +290,9 @@ export const settings = {
   files: {
     title: 'Musikdateien',
   },
-  export: {
-    title: 'Export & Dateinamen',
-    intro: 'Wähle ein Album. „Exportieren“ lädt eine Kopie mit vollständigen Tags, Songtexten und Scans herunter; die Originaldateien bleiben unverändert. „In Musikdateien schreiben“ schreibt die Angaben aus Liner in die Originaldateien und ordnet Ordner- und Dateinamen; vorher werden alle Änderungen angezeigt.',
+  writeback: {
+    title: 'Zurückschreiben & Dateinamen',
+    intro: 'Wähle ein Album, um die Angaben aus Liner in seine Musikdateien zu schreiben und Ordner- und Dateinamen zu ordnen. Vorher werden alle Änderungen angezeigt.',
     more: 'Mehr anzeigen',
   },
   jobs: {

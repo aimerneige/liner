@@ -1,19 +1,26 @@
 import { AnimatePresence } from 'motion/react'
-import { Download, FileAudio, FolderOpen, FolderSync } from 'lucide-react'
-import { useState } from 'react'
+import { FileAudio, FolderOpen, FolderSync } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, tagsApi, type AlbumDetail } from '../api/client'
+import { tagsApi, type AlbumDetail, type TagsStatus } from '../api/client'
 import { useT } from '../i18n'
 import { desktopBridge, isDesktop } from '../lib/desktop'
+import { TagsStatusNote } from '../pages/tags/TagsStatusNote'
 import { WritebackDialog } from '../pages/WritebackDialog'
 import { toast } from '../store/ui'
 import { AlbumEditions } from './AlbumEditions'
 
-/** An album's music files: download a copy, open them in the tag editor, or write Liner's data into them. */
+/** An album's music files: open them in the tag editor, or write Liner's data into them. */
 export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged: () => Promise<void> }) {
   const t = useT()
   const navigate = useNavigate()
   const [writeback, setWriteback] = useState(false)
+  // without the music folder there is nothing to do here but set it up
+  const setUp = !!album.canEditFiles || isDesktop
+  const [status, setStatus] = useState<TagsStatus>()
+  useEffect(() => {
+    if (!setUp) void tagsApi.status().then(setStatus, () => {})
+  }, [setUp])
 
   // the tag editor, in the folder that holds the album's files
   const openFiles = async () => {
@@ -36,13 +43,8 @@ export function AlbumFiles({ album, onChanged }: { album: AlbumDetail; onChanged
 
   return (
     <>
+      {!setUp && status && <TagsStatusNote status={status} />}
       <div className="ed-files">
-        <div>
-          <a className="btn sm" href={api.albumExportUrl(album.id)} download>
-            <Download size={15} /> {t('library.album.export')}
-          </a>
-          <span className="faint">{t('library.album.exportHint')}</span>
-        </div>
         {isDesktop && (
           <div>
             <button className="btn sm" onClick={() => void showFiles()}>

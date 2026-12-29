@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: 'Bạn không có quyền chỉnh sửa album này',
     inspectFullscreen: 'Xem 360° toàn màn hình',
     albumPage: 'Trang album',
-    export: 'Xuất',
-    exportHint: 'Tải album này: tệp nhạc với đầy đủ thẻ, lời bài hát, ảnh scan và liner.json',
     writeback: 'Ghi vào tệp nhạc',
     writebackHint: 'Ghi thông tin trong Liner vào tệp nhạc của album này và sắp xếp lại tên tệp',
   },

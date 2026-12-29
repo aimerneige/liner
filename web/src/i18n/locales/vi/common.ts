@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: 'Không tìm thấy tệp nào của album này trong thư mục nhạc',
     albumInMusicRoot: 'Các tệp của album này nằm ngay trong thư mục nhạc nên không biết ảnh nào thuộc về nó. Hãy đặt album vào một thư mục riêng',
     navidromeMadeUpPaths: 'Navidrome không báo đường dẫn thật của tệp nên không tìm thấy tệp của album này. Cách bật xem ở Cài đặt › Tệp nhạc',
-    albumEmpty: 'Album này không có bài hát',
     writebackConflict: 'Việc ghi sẽ đè lên tệp khác nên đã hủy',
     badRequest: 'Yêu cầu không hợp lệ',
   },

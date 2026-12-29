@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: '이 앨범을 편집할 권한이 없습니다',
     inspectFullscreen: '360° 전체 화면 보기',
     albumPage: '앨범 페이지',
-    export: '내보내기',
-    exportHint: '이 앨범 다운로드: 전체 태그가 포함된 음악 파일, 가사, 스캔 이미지와 liner.json',
     writeback: '음악 파일에 기록',
     writebackHint: 'Liner의 정보를 이 앨범의 음악 파일에 기록하고 파일 이름을 정리합니다',
   },

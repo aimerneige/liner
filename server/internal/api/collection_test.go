@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -108,20 +107,6 @@ func TestWishes(t *testing.T) {
 	}
 	if body := admin.do("GET", "/api/wishes", nil).Body.String(); body != `{"wishes":[]}` {
 		t.Error(body)
-	}
-}
-
-func TestCopyIsExported(t *testing.T) {
-	s, root, _, _ := wbLiner(t)
-	s.cfg.EnableCollection = true
-	root.want(200, "PUT", "/api/albums/a1/copy", gin.H{"shop": "Tower", "price": "10", "currency": "EUR"})
-	s.cfg.EnableCollection = false // hidden, but not left out
-	p, err := s.albumPackage(context.Background(), "a1", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c := s.linerDocument(p).Album.Copy; c == nil || c.Shop != "Tower" || c.Currency != "EUR" {
-		t.Errorf("%+v", c)
 	}
 }
 

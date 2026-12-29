@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: '沒有編輯這張唱片的權限',
     inspectFullscreen: '360° 全螢幕檢視',
     albumPage: '專輯頁',
-    export: '匯出',
-    exportHint: '下載這張專輯：附完整標籤的音樂檔案、歌詞、掃描圖和 liner.json',
     writeback: '寫回音樂檔案',
     writebackHint: '把 Liner 裡的資料寫進這張專輯的音樂檔案，並整理檔名',
   },

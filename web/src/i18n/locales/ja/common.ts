@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: '音楽フォルダにこのアルバムのファイルが見つかりません',
     albumInMusicRoot: 'このアルバムのファイルは音楽フォルダの直下にあるため、どの画像がこのアルバムのものか判断できません。アルバム専用のフォルダに入れてください',
     navidromeMadeUpPaths: 'Navidrome が実際のファイルパスを返していないため、このアルバムのファイルが見つかりません。有効にする方法は「設定 › 音楽ファイル」を参照してください',
-    albumEmpty: 'このアルバムには曲がありません',
     writebackConflict: '書き戻すと他のファイルを上書きするため、中止しました',
     badRequest: '無効なリクエストです',
   },

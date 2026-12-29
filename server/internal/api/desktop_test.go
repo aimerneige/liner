@@ -196,10 +196,7 @@ func TestDesktopBackupErrors(t *testing.T) {
 		t.Errorf("before first byte: %v", m)
 	}
 
-	// Failure after the first byte aborts the HTTP connection instead of
-	// ending the chunked response cleanly. A stored file larger than the zip
-	// and HTTP buffers sorts before liner.db so headers and bytes are on the
-	// wire before liner.db fails.
+	// So does a broken database: they are copied before anything is sent.
 	badData := filepath.Join(t.TempDir(), "data")
 	writeFile(t, filepath.Join(badData, "liner", "a.webp"), string(bytes.Repeat([]byte("w"), 32<<10)))
 	writeFile(t, filepath.Join(badData, "liner", "liner.db"), "not a sqlite database")
@@ -208,6 +205,26 @@ func TestDesktopBackupErrors(t *testing.T) {
 	token2, err := s2.LocalSession()
 	if err != nil {
 		t.Fatal(err)
+	}
+	me = &browser{t: t, h: s2.Router(), cookie: DesktopCookie + "=" + token2}
+	if m := me.want(500, "GET", "/api/backup", nil); m["code"] != "backupFailed" {
+		t.Errorf("broken database: %v", m)
+	}
+
+	// Failure after the first byte aborts the HTTP connection instead of
+	// ending the chunked response cleanly: a file that cannot be read, after
+	// one larger than the zip and HTTP buffers.
+	if err := os.Remove(filepath.Join(badData, "liner", "liner.db")); err != nil {
+		t.Fatal(err)
+	}
+	locked := filepath.Join(badData, "liner", "b.webp")
+	writeFile(t, locked, "x")
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := os.Open(locked); err == nil {
+		f.Close()
+		t.Skip("permissions do not stop this user")
 	}
 	ts := httptest.NewServer(s2.Router())
 	defer ts.Close()

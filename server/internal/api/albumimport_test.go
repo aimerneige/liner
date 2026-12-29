@@ -5,9 +5,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"image/png"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -17,44 +17,15 @@ import (
 	"liner/internal/subsonic"
 )
 
-// exported is album a1 of wbLiner with prints, a booklet, an extra and links.
+// exported is album a1 of wbLiner with prints, a booklet, an extra and links,
+// as Liner exported it when it still did.
 func exported(t *testing.T) []byte {
 	t.Helper()
-	s, root, _, _ := wbLiner(t)
-	var scan bytes.Buffer
-	if err := png.Encode(&scan, quarters(40, 20)); err != nil {
+	pack, err := os.ReadFile("testdata/exported.zip")
+	if err != nil {
 		t.Fatal(err)
 	}
-	sum := sha(scan.Bytes())
-	if err := s.files.Assets.Put(sum, scan.Bytes()); err != nil {
-		t.Fatal(err)
-	}
-	add := func(v any) {
-		t.Helper()
-		if err := s.db.Create(v).Error; err != nil {
-			t.Fatal(err)
-		}
-	}
-	o := store.Asset{AlbumID: "a1", Kind: store.KindOriginal, Name: "my scan.png", Mime: "image/png", SHA256: sum, Width: 40, Height: 20, Size: int64(scan.Len())}
-	add(&o)
-	const cut = `{"rotation":0,"x":0,"y":0,"w":0.5,"h":1}`
-	add(&store.Asset{AlbumID: "a1", Kind: store.KindDisc, DiscNo: 1, OriginalID: o.ID, Cut: cut, SHA256: sum, Mime: "image/jpeg", Width: 20, Height: 20})
-	page := store.Asset{AlbumID: "a1", Kind: store.KindBooklet, OriginalID: o.ID, Cut: cut, SHA256: sum, Mime: "image/jpeg", Width: 20, Height: 20}
-	add(&page)
-	add(&store.BookletPage{AlbumID: "a1", AssetID: &page.ID, Title: "p1", SongID: "s1"})
-	x := store.Extra{AlbumID: "a1", Kind: "ticket", Title: "Lottery", Format: "card", Opens: "side"}
-	add(&x)
-	add(&store.BookletPage{AlbumID: "a1", ExtraID: x.ID, Text: "win"})
-	add(&store.SongAccompaniment{SongID: "s1", AccompanimentSongID: "s2", OffsetMs: 120, ShowLyrics: true})
-	add(&store.SongMark{SongID: "s2", Kind: store.SongKindAccompaniment, FromLink: true})
-	add(&store.LyricTranslation{SongID: "s1", Lang: "zh-CN", Content: "[00:01.00]啦啦\n", AI: true})
-	s.db.Model(&store.AlbumMeta{}).Where("album_id = ?", "a1").Updates(map[string]any{"packaging": `{"type":"digipak"}`, "color": "#112233", "owned_copy": `{"purchased":"2020","shop":"Tower"}`})
-
-	w := root.do("GET", "/api/albums/a1/export", nil)
-	if w.Code != 200 {
-		t.Fatalf("export: %d %s", w.Code, w.Body)
-	}
-	return w.Body.Bytes()
+	return pack
 }
 
 // packTarget is an empty Liner whose Navidrome lists nothing of the export yet.

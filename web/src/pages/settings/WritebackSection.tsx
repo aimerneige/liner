@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { Download, FolderSync } from 'lucide-react'
+import { FolderSync } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, sized, tagsApi, type Album, type TagsStatus } from '../../api/client'
@@ -13,8 +13,8 @@ import '../tags/tags.css'
 
 const PAGE = 30
 
-/** Albums to download, or to write back into tidily named files: the same two actions as on the album's page. */
-export function ExportSection() {
+/** Albums to write back into tidily named files, as in the album's editor. */
+export function WritebackSection() {
   const t = useT()
   const [status, setStatus] = useState<TagsStatus>()
   const [error, setError] = useState('')
@@ -63,7 +63,7 @@ export function ExportSection() {
 
   return (
     <>
-      <p className="set-note set-export-intro">{t('settings.export.intro')}</p>
+      <p className="set-note set-intro">{t('settings.writeback.intro')}</p>
       {status && (!ready || (status.paths && status.paths !== 'found')) && (
         <Group title={t('library.album.writeback')}>
           <div className="tg-status-card">
@@ -71,7 +71,7 @@ export function ExportSection() {
           </div>
         </Group>
       )}
-      <SearchField value={query} onChange={setQuery} loading={loading} className="library-search set-export-search" />
+      <SearchField value={query} onChange={setQuery} loading={loading} className="library-search set-search" />
       {error && <p className="set-error">{error}</p>}
       <Group title={searching ? undefined : t('library.sort.newest')}>
         {shown?.map((a) => (
@@ -82,9 +82,6 @@ export function ExportSection() {
               <small>{[a.artist, a.year].filter(Boolean).join(' · ')}</small>
             </div>
             <div className="set-inline">
-              <a className="btn sm" href={api.albumExportUrl(a.id)} download title={t('library.album.exportHint')}>
-                <Download size={15} /> {t('library.album.export')}
-              </a>
               <button className="btn sm" disabled={!ready} title={t('library.album.writebackHint')} onClick={() => setWriteback(a)}>
                 <FolderSync size={15} /> {t('library.album.writeback')}
               </button>
@@ -96,7 +93,7 @@ export function ExportSection() {
       </Group>
       {!searching && hasMore && (
         <button className="btn" disabled={busy} onClick={() => void load(next.current)}>
-          {busy && <span className="spinner" />} {t('settings.export.more')}
+          {busy && <span className="spinner" />} {t('settings.writeback.more')}
         </button>
       )}
       <AnimatePresence>

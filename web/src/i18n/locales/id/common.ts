@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: 'Tidak ada file album ini yang ditemukan di folder musik',
     albumInMusicRoot: 'File album ini berada langsung di folder musik, jadi tidak dapat diketahui gambar mana yang termasuk album ini. Pindahkan album ke foldernya sendiri',
     navidromeMadeUpPaths: 'Navidrome tidak melaporkan jalur asli file, sehingga file album ini tidak ditemukan. Cara mengaktifkannya ada di Pengaturan › File musik',
-    albumEmpty: 'Album ini tidak punya lagu',
     writebackConflict: 'Penulisan akan menimpa file lain, dibatalkan',
     badRequest: 'Permintaan tidak valid',
   },

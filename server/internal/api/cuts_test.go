@@ -184,7 +184,7 @@ func TestPartsAreCutFromOriginals(t *testing.T) {
 		t.Error("the original is not served as it was uploaded")
 	}
 	if data, err := s.pictureFile(o1(t, s).SHA256, `{"x":0,"y":0,"w":0.5,"h":1}`, 100); err != nil || http.DetectContentType(data) != "image/jpeg" {
-		t.Errorf("export: %v", err)
+		t.Errorf("write-back: %v", err)
 	}
 
 	var list struct{ Originals []OriginalView }

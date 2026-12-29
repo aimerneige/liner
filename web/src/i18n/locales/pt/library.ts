@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: 'Você não tem permissão para editar este álbum',
     inspectFullscreen: '360° em tela cheia',
     albumPage: 'Página do álbum',
-    export: 'Exportar',
-    exportHint: 'Baixar este álbum: arquivos de música com todas as tags, letras, digitalizações e liner.json',
     writeback: 'Gravar nos arquivos',
     writebackHint: 'Gravar as informações do Liner nos arquivos de música deste álbum e organizar os nomes',
   },

@@ -38,17 +38,17 @@ await step('settings entry', async () => {
   await page.waitForURL(/\/tags/)
 })
 
-await step('export and write-back entry', async () => {
-  await page.goto(base + '/settings/export')
-  await expect(page.locator('.settings-nav a.on')).toHaveText('导出与整理文件名')
-  await page.fill('.set-export-search input', '范特西')
+await step('write-back entry', async () => {
+  await page.goto(base + '/settings/writeback')
+  await expect(page.locator('.settings-nav a.on')).toHaveText('写回与整理文件名')
+  await page.fill('.set-search input', '范特西')
   const row = page.locator('.set-album', { hasText: '范特西' }).first()
-  await expect(row.locator('a[download]')).toHaveAttribute('href', /\/api\/albums\/.+\/export$/)
-  await shot('export')
+  await expect(row).toBeVisible()
+  await shot('writeback')
   await row.locator('button', { hasText: '写回音乐文件' }).click()
   // the plan only: nothing is written here
   await expect(page.locator('.writeback .wb-actions')).toBeVisible()
-  await shot('export-writeback')
+  await shot('writeback-plan')
   await page.locator('.writeback .pick-head .icon-btn').click()
   await expect(page.locator('.writeback')).toHaveCount(0)
   await page.goto(base + '/tags')
@@ -264,7 +264,6 @@ await step('edit page entry', async () => {
   await desk.locator('.album-tools button', { hasText: '编辑' }).click()
   await desk.locator('.edit-nav a[href="#ed-files"]').click()
   const files = desk.locator('#ed-files')
-  await expect(files.locator('a[download]')).toHaveAttribute('href', `/api/albums/${album.id}/export`)
   await files.locator('button', { hasText: '写回音乐文件' }).click()
   await expect(desk.locator('.writeback .wb-actions')).toBeVisible()
   await desk.locator('.writeback .pick-head .icon-btn').click()

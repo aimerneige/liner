@@ -69,9 +69,9 @@ export function ReleasesSection() {
 
   return (
     <>
-      <p className="set-note set-export-intro">{t('settings.releases.intro')}</p>
+      <p className="set-note set-intro">{t('settings.releases.intro')}</p>
       {!lib.enabled && (
-        <p className="set-note set-export-intro" role="note">
+        <p className="set-note set-intro" role="note">
           {t('common.errors.releaseLookupOff')}
           <Link className="set-link" to="/settings/online">
             {t('settings.online.title')}
@@ -102,7 +102,7 @@ export function ReleasesSection() {
         }}
         loading={false}
         placeholder={t('settings.library.searchAlbum')}
-        className="library-search set-export-search"
+        className="library-search set-search"
       />
       <Group>
         {matching.slice(0, limit).map((a) => (
@@ -154,7 +154,7 @@ export function ReleasesSection() {
       </Group>
       {matching.length > limit && (
         <button className="btn" onClick={() => setLimit(limit + PAGE)}>
-          {t('settings.export.more')}
+          {t('settings.writeback.more')}
         </button>
       )}
       {picker.dialog}

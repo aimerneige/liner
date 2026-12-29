@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: 'None of this album’s files was found in the music folder',
     albumInMusicRoot: 'This album’s files are directly in the music folder, so Liner cannot tell which pictures belong to it. Put the album in a folder of its own',
     navidromeMadeUpPaths: 'Navidrome does not report the files’ real paths, so this album’s files cannot be found. See Settings › Music files for how to turn it on',
-    albumEmpty: 'The album has no songs',
     writebackConflict: 'Writing back would overwrite other files; nothing was changed',
     badRequest: 'Invalid request',
   },

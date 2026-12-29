@@ -8,7 +8,6 @@ import { AccountSection } from './AccountSection'
 import { AISection } from './AISection'
 import { ClientSection } from './ClientSection'
 import { CollectionSection } from './CollectionSection'
-import { ExportSection } from './ExportSection'
 import { FilesSection } from './FilesSection'
 import { InterfaceSection } from './InterfaceSection'
 import { JobsSection } from './JobsSection'
@@ -20,6 +19,7 @@ import { PlaybackSection } from './PlaybackSection'
 import { ReleasesSection } from './ReleasesSection'
 import { ScrobblingSection } from './ScrobblingSection'
 import { UsersSection } from './UsersSection'
+import { WritebackSection } from './WritebackSection'
 
 export interface SettingsSection {
   /** last part of the URL: /settings/<id> */
@@ -73,7 +73,7 @@ const GROUPS: readonly SettingsGroup[] = [
       { id: 'jobs', labelKey: 'settings.jobs.title', icon: ListChecks, component: JobsSection, admin: true },
       { id: 'library', labelKey: 'settings.library.title', icon: Link2, component: LibrarySection, admin: true },
       { id: 'files', labelKey: 'settings.files.title', icon: Tags, component: FilesSection, admin: true },
-      { id: 'export', labelKey: 'settings.export.title', icon: FolderSync, component: ExportSection, admin: true },
+      { id: 'writeback', labelKey: 'settings.writeback.title', icon: FolderSync, component: WritebackSection, admin: true },
     ],
   },
   { sections: [{ id: 'about', labelKey: 'desktop.about.title', icon: Info, component: AboutSection, client: true }] },

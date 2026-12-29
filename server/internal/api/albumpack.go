@@ -18,8 +18,7 @@ import (
 // An album package is what Liner knows of an album, put the way music files
 // carry it: the tags each file should have, a tidy name for every file and
 // for the album's folder, the lyrics beside the songs and the pictures in a
-// Scans folder. The export puts it in a zip with copies of the files; the
-// write-back applies it to the music folder itself.
+// Scans folder. The write-back applies it to the music folder.
 //
 // Tags carry only what Liner sets or knows better than the file: nothing the
 // file has is emptied. The year is the first release's (ORIGINALDATE) and the
@@ -52,9 +51,6 @@ type packImage struct {
 	SHA256 string
 	Cut    string // of the picture with that hash, see store.Asset
 	Mime   string
-	row    store.Asset
-	// sum is the hash of the file as it was exported; "" when it was not
-	sum string
 }
 
 type albumPack struct {
@@ -124,7 +120,7 @@ func imageExt(mime string) string {
 	return ".jpg"
 }
 
-// albumPackage gathers an album for export or write-back. locate finds a
+// albumPackage gathers an album for the write-back. locate finds a
 // song's file in the music folder (nil when there is none).
 func (s *Server) albumPackage(ctx context.Context, id string, locate func(navPath string) (string, bool)) (*albumPack, error) {
 	a, err := s.sub.Album(ctx, s.creds(), id)
@@ -358,7 +354,7 @@ func (s *Server) packImages(p *albumPack) error {
 		if a.Kind == store.KindCover {
 			p.Cover = a
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime})
 	}
 
 	var pages []store.BookletPage
@@ -390,13 +386,13 @@ func (s *Server) packImages(p *albumPack) error {
 		if pg.ExtraID != 0 {
 			name = fmt.Sprintf("extra%d-%02d", extraNo[pg.ExtraID], n[pg.ExtraID])
 		}
-		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
+		p.Images = append(p.Images, packImage{Name: name + imageExt(a.Mime), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime})
 	}
 
 	var photos []store.Asset
 	s.db.Where("album_id = ? AND kind = ?", id, store.KindPhoto).Order("id").Find(&photos)
 	for i, a := range photos {
-		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime, row: a})
+		p.Images = append(p.Images, packImage{Name: fmt.Sprintf("photo-%02d%s", i+1, imageExt(a.Mime)), SHA256: a.SHA256, Cut: a.Cut, Mime: a.Mime})
 	}
 
 	scans, err := store.AlbumScans(s.db, id)
@@ -405,7 +401,7 @@ func (s *Server) packImages(p *albumPack) error {
 	}
 	for _, sc := range scans {
 		name := "caa-" + strings.TrimSuffix(sc.Info.File, path.Ext(sc.Info.File))
-		p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime, row: sc.Asset})
+		p.Images = append(p.Images, packImage{Name: fileNamePart(name) + imageExt(sc.Mime), SHA256: sc.SHA256, Mime: sc.Mime})
 	}
 	taken := map[string]bool{}
 	for i := range p.Images {
@@ -420,6 +416,17 @@ func pageAssetIDs(pages []store.BookletPage) []uint {
 		ids = append(ids, *pg.AssetID)
 	}
 	return ids
+}
+
+// uniqueName adds " (2)" and so on before the extension of a name taken.
+func uniqueName(taken map[string]bool, name string) string {
+	ext := path.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	for n := 2; taken[strings.ToLower(name)]; n++ {
+		name = fmt.Sprintf("%s (%d)%s", base, n, ext)
+	}
+	taken[strings.ToLower(name)] = true
+	return name
 }
 
 // imageData reads a picture of the package.

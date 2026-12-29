@@ -232,14 +232,6 @@ try {
     for (const outside of ['..', '../..', profile]) assert.equal(await client('showAlbumFolder', outside), false, outside)
     assert.equal(await client('showAlbumFolder', 'Noise/01 Long.flac'), false)
   })
-  await step('exports an album and says so', async () => {
-    const target = join(work, 'Noise.zip')
-    await app.evaluate(({ session }, file) => void session.defaultSession.on('will-download', (_e, item) => item.setSavePath(file)), target)
-    await page.locator('.ed-files a[download]').click()
-    await page.waitForSelector('.toast.success', { timeout: 30_000 })
-    await page.screenshot({ path: join(shots, '5-exported.png') })
-    assert.equal(readFileSync(target).subarray(0, 2).toString(), 'PK')
-  })
   await step('imports albums that are dropped on it or picked', async () => {
     const tags = { artist: 'Import', album_artist: 'Import', album: 'Fresh', date: 2001 }
     song('../incoming/rip/CD1', '01  One.flac', 3, 'sine=300:r=44100', { title: 'One', track: 1, ...tags }, 'flac')

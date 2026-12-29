@@ -1,12 +1,9 @@
 package api
 
 import (
-	"archive/zip"
 	"bytes"
-	"encoding/json"
 	"image"
 	"image/png"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -192,53 +189,6 @@ func TestWritebackConflict(t *testing.T) {
 	root.want(409, "POST", "/api/tags/album/a1/writeback", nil)
 	if got := listFiles(t, music); !slices.Equal(got, before) {
 		t.Fatalf("files changed: %v", got)
-	}
-}
-
-func TestExportAlbum(t *testing.T) {
-	_, root, music, _ := wbLiner(t)
-	before := listFiles(t, music)
-	w := root.do("GET", "/api/albums/a1/export", nil)
-	if w.Code != 200 || w.Header().Get("Content-Type") != "application/zip" {
-		t.Fatalf("export: %d %s", w.Code, w.Body)
-	}
-	z, err := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var names []string
-	var doc linerDoc
-	for _, f := range z.File {
-		names = append(names, f.Name)
-		if strings.HasSuffix(f.Name, "liner.json") {
-			r, _ := f.Open()
-			b, _ := io.ReadAll(r)
-			if err := json.Unmarshal(b, &doc); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	sort.Strings(names)
-	want := []string{
-		"Artist - Album! (2009)/01 いち.flac",
-		"Artist - Album! (2009)/01 いち.lrc",
-		"Artist - Album! (2009)/01 いち.zh-CN.lrc",
-		"Artist - Album! (2009)/02 Two.flac",
-		"Artist - Album! (2009)/Scans/cover.png",
-		"Artist - Album! (2009)/cover.png",
-		"Artist - Album! (2009)/liner.json",
-	}
-	if !slices.Equal(names, want) {
-		t.Fatalf("zip:\n%v\nwant:\n%v", names, want)
-	}
-	if doc.Album.Name != "Album!" || doc.Album.Year != 2009 || doc.Album.ReleaseDate != "2016-03-02" || doc.Album.Notes != "liner notes" {
-		t.Fatalf("album: %+v", doc.Album)
-	}
-	if tr := doc.Tracks[0]; tr.Title != "いち" || tr.OriginalTitle != "One" || tr.Lyrics == nil || len(tr.Lyrics.Translations) != 1 {
-		t.Fatalf("track: %+v", tr)
-	}
-	if got := listFiles(t, music); !slices.Equal(got, before) {
-		t.Fatalf("the music folder changed: %v", got)
 	}
 }
 

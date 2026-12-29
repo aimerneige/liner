@@ -232,7 +232,6 @@ func (s *Server) Router() *gin.Engine {
 	discs.POST("/wishes/:id/bought", s.wishBought)
 	e.GET("/albums/:id/editions", s.getEditions)
 	e.PUT("/albums/:id/editions", s.putEditions)
-	e.GET("/albums/:id/export", s.exportAlbum)
 	e.PUT("/albums/:id/language", s.putAlbumLanguage)
 	e.PATCH("/albums/:id/song-titles", s.patchSongTitles)
 	e.GET("/albums/:id/titles/vgmdb", s.vgmdbDiscs)

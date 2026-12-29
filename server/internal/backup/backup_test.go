@@ -160,6 +160,7 @@ func TestRoundTripWithLiveWALDatabases(t *testing.T) {
 
 	// Caches, temp files and symlinks must be excluded.
 	writeTestFile(t, filepath.Join(data, "liner", "cache", "thumbs", "x"), []byte("thumb"))
+	writeTestFile(t, filepath.Join(data, "liner", "import", "1", "song.flac"), []byte("on its way"))
 	writeTestFile(t, filepath.Join(data, "liner", "webfonts", "a@1.0.0", "400.css"), []byte("downloaded again"))
 	writeTestFile(t, filepath.Join(data, "navidrome", "cache", "transcoding", "y"), []byte("trans"))
 	writeTestFile(t, filepath.Join(data, "liner", "assets", "ab", ".tmp-123"), []byte("tmp"))
@@ -213,7 +214,7 @@ func TestRoundTripWithLiveWALDatabases(t *testing.T) {
 	byName := map[string]*zip.File{}
 	for _, f := range zr.File {
 		byName[f.Name] = f
-		if strings.Contains(f.Name, "/cache/") || strings.HasSuffix(f.Name, "-wal") || strings.HasSuffix(f.Name, "-shm") ||
+		if strings.Contains(f.Name, "/cache/") || strings.HasPrefix(f.Name, "liner/import/") || strings.HasSuffix(f.Name, "-wal") || strings.HasSuffix(f.Name, "-shm") ||
 			strings.HasSuffix(f.Name, ".tmp") || strings.Contains(f.Name, ".tmp-") ||
 			strings.Contains(f.Name, ".liner-tags-") || strings.Contains(f.Name, ".tagger-") ||
 			strings.Contains(f.Name, ".liner-write-test-") || f.Name == "liner/link" {
@@ -506,8 +507,7 @@ func TestAbortedContextLeavesNoTempFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	db.Close()
-	// z.webp sorts after liner.db and is stored uncompressed, so the DB
-	// snapshot runs first and z.webp flushes through zip.Writer to trigger ctx.
+	// z.webp comes after the database and is stored uncompressed, so z.webp flushes through zip.Writer to trigger ctx.
 	writeTestFile(t, filepath.Join(data, "liner", "z.webp"), bytes.Repeat([]byte("a"), 128<<10))
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -526,6 +526,26 @@ func TestAbortedContextLeavesNoTempFiles(t *testing.T) {
 		if e.Name() != "data" {
 			t.Errorf("leftover temp entry beside data: %s", e.Name())
 		}
+	}
+}
+
+// A picture saved while the backup is being written is in it when the copy of
+// the database may refer to it: the files are listed after the copy is made.
+func TestDatabasesAreCopiedFirst(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	db := openWAL(t, filepath.Join(data, "liner", "liner.db"))
+	defer db.Close()
+	writeTestFile(t, filepath.Join(data, "liner", "assets", "aa", "aaa"), []byte("x"))
+	var buf bytes.Buffer
+	if err := Write(t.Context(), &buf, data, "1.0"); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(zr.File) != 3 || zr.File[1].Name != "liner/liner.db" || zr.File[2].Name != "liner/assets/aa/aaa" {
+		t.Errorf("entries: %v", zr.File)
 	}
 }
 

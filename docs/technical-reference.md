@@ -77,13 +77,15 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 标签编辑器从「设置 → 音乐文件」进入；管理员在专辑的编辑页「音乐文件」点「打开标签编辑器」，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。Liner 靠 Navidrome 报告的文件路径找到专辑的文件，所以要让 Navidrome 为 Liner 的播放器打开「报告真实路径」（Report Real Path）。在「设置 → Navidrome」保存连接时 Liner 会自动打开；用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 连接时在启动时打开。旧版本保存的连接没有打开这一项：重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面手动打开。「设置 → 音乐文件」会显示路径能否对应上。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
 
-导入 Liner 导出的专辑时，`liner.json` 和 `Scans/` 一起复制进音乐文件夹。库同步在 Navidrome 的歌曲里按真实路径找到这些文件后，把资料写到新的 ID 上，所以同样需要「报告真实路径」。没有找到时会在以后每次同步时再试，30 天后放弃。旧版本导出的包没有原图和裁切参数，恢复的是裁切后的图片。
+导入旧版本 Liner 导出的专辑时，`liner.json` 和 `Scans/` 一起复制进音乐文件夹。库同步在 Navidrome 的歌曲里按真实路径找到这些文件后，把资料写到新的 ID 上，所以同样需要「报告真实路径」。没有找到时会在以后每次同步时再试，30 天后放弃。更早导出的包没有原图和裁切参数，恢复的是裁切后的图片。
 
 从 MusicBrainz 添加的专辑按文件里的 `MUSICBRAINZ_ALBUMID` 认出，不需要「报告真实路径」。待上传的专辑与「想要的唱片」同在数据库的 `wishes` 表（`awaiting`），库同步发现专辑后关联发行版本并删除这条记录。附带 CUE 时不改文件名。
 
 原因与排查见[报告真实路径](#报告真实路径)。
 
-### 图片与备份
+### 数据目录与图片
+
+备份的步骤见[备份与还原](#备份与还原)。
 
 图片以文件形式保存在数据目录（Docker 中是 `/data`，即 `./liner-data`），数据库只记录它们的信息：
 
@@ -93,17 +95,74 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 | `assets/` | 上传和获取的原图，以内容的 SHA-256 命名，相同的图片只存一份 | 需要 |
 | `scans/` | 旧版本存档的 Cover Art Archive 扫描图。升级后自动移到 `assets/`，成为所关联专辑的原图；没有专辑关联的发行版本留在这里，关联后再移 | 需要 |
 | `cache/` | 图片的 WebP 压缩副本和外站图片缓存 | 不需要，可随时删除 |
+| `tag-history/` | 标签编辑器和写回的历史，撤销时要用 | 需要 |
+| `fonts/` | 自己放的字体（Docker 中默认是另外挂载的 `/fonts`） | 需要 |
 | `webfonts/` | 管理员下载的中日韩歌词字体 | 不需要，可重新下载 |
+| `import/` | 导入时的暂存文件，重启时清空 | 不需要 |
+| `backups/` | `backup` 命令生成的数据库备份 | 见下文 |
 
 包装和歌词本的扫描图以原图保存，在专辑的「纸品管理」页（`/album/:id/prints`）统一上传、查看和删除。在编辑页各处上传的扫描图、从发行版本下载的扫描图也都存在这里。扫描图已经在音乐文件夹里时，可以点「从音乐文件夹选择」直接选用，见「功能」中的「包装扫描图」。专辑封面是数字图片，单独管理，不在其中：上传的封面连同原文件一起保存，更换或移除封面时一并删除。把原图用到某个部位时，数据库只记录用的是哪张原图、旋转角度和裁切范围，不另存裁切后的图片，因此可以随时从原图重新裁切。正在使用的原图不能删除。
 
-界面和 3D 包装只显示据此生成的 WebP 副本（长边 128 到 2048 像素，质量 85；歌词本放大镜和把 3D 包装放大到 1.2 倍以上时用最大 4096 像素的一档），只有在「纸品管理」里点开才加载原图。导出和写回时直接从原图按裁切范围生成 JPEG（嵌入音频文件的封面最大 2048 像素）。例外有两种：旧版本上传的图片只有裁切结果，没有原图，照常使用；OBI 或外壳单独替换其中一面时，新的展开图由多张图拼成，单独存一份。单张原图最多 1 亿像素，JPEG 按 EXIF 方向转正后裁切。原图不会被改动。副本在上传后和启动时由后台逐张生成，每处理一张就停顿同样长的时间，避免占满服务器；还没生成的在第一次访问时生成。删除 `cache/` 后重启会重新生成。
-
-备份时先停止 Liner，再复制数据库、`assets/` 和 `scans/`。不停机时先用 `sqlite3 liner.db ".backup 备份.db"` 导出数据库，再复制 `assets/` 和 `scans/`；不要直接复制运行中的 `liner.db`，最近的修改可能还在 `liner.db-wal` 里。
-
-数据库里有 API 密钥、Navidrome 的登录令牌、Last.fm 的 secret，以及用户的 ListenBrainz 令牌和 Last.fm 会话密钥。Liner 每次启动都会把 `liner.db`（及 `-wal`、`-shm`）的权限设为只有所有者可读写（`0600`），所以要用 `PUID` 对应的用户或 root 来备份。自己导出的备份文件不受此保护，请自行限制权限（`chmod 600`）。
+界面和 3D 包装只显示据此生成的 WebP 副本（长边 128 到 2048 像素，质量 85；歌词本放大镜和把 3D 包装放大到 1.2 倍以上时用最大 4096 像素的一档），只有在「纸品管理」里点开才加载原图。写回时直接从原图按裁切范围生成 JPEG（嵌入音频文件的封面最大 2048 像素）。例外有两种：旧版本上传的图片只有裁切结果，没有原图，照常使用；OBI 或外壳单独替换其中一面时，新的展开图由多张图拼成，单独存一份。单张原图最多 1 亿像素，JPEG 按 EXIF 方向转正后裁切。原图不会被改动。副本在上传后和启动时由后台逐张生成，每处理一张就停顿同样长的时间，避免占满服务器；还没生成的在第一次访问时生成。删除 `cache/` 后重启会重新生成。
 
 旧版本把图片存在数据库里。升级后第一次启动会自动把它们移到 `assets/`，逐张校验后才从数据库删除，并缩小 SQLite 文件。升级前请备份数据库：迁移后不能直接换回旧版本。
+
+### 备份与还原
+
+网页版用命令行备份，不需要停止 Liner。桌面版在「设置 → 客户端 → 备份」操作，见[桌面版](#桌面版)。
+
+**备份**分两步，顺序不能颠倒：先备份数据库，再复制图片，这样数据库里提到的图片都已经在硬盘上。
+
+```bash
+# 1. 生成数据库备份：liner-data/backups/liner-<日期>-<时间>.db
+docker compose exec liner /app/entrypoint.sh backup
+
+# 2. 把数据目录复制到另一块硬盘或另一台机器
+sudo rsync -a --exclude='/liner.db*' --exclude=/cache --exclude=/webfonts --exclude=/import \
+  ./liner-data/ /备份位置/liner-data/
+```
+
+- `backup` 生成的是完整、检查过的 SQLite 数据库，成功后输出文件路径，失败时不留下文件。也可以指定文件：`backup /data/backups/before-upgrade.db`；已存在的文件不会覆盖。不用 Docker 时在 Liner 的工作目录运行 `liner backup`，环境变量或 `.env` 要与服务相同。
+- 第 2 步排除了运行中的 `liner.db`：最近的修改可能还在 `liner.db-wal` 里，直接复制得不到完整的数据库。
+- 图片保存后不再改动，所以再次备份时 `rsync` 只传新增的。不加 `--delete` 时，在 Liner 里删掉的图片仍留在备份里，旧的数据库备份也就还能用。
+- 旧的数据库备份不会自动删除，请自行清理 `backups/`。
+- 音乐文件、Navidrome 的数据（`navidrome-data/`，包括播放次数）、`docker-compose.yml` 和 `.env` 不在其中，需要另外备份。
+
+每天自动备份时，把两步写进脚本，由 root 的 cron 运行：
+
+```bash
+#!/bin/sh
+set -e
+cd /path/to/liner   # docker-compose.yml 所在的文件夹
+docker compose exec -T liner /app/entrypoint.sh backup
+rsync -a --exclude='/liner.db*' --exclude=/cache --exclude=/webfonts --exclude=/import \
+  ./liner-data/ /备份位置/liner-data/
+# 只保留最近 30 天的数据库备份
+find ./liner-data/backups /备份位置/liner-data/backups -name 'liner-*.db' -mtime +30 -delete
+```
+
+**备份里有密钥**：数据库里有 API 密钥、Navidrome 的登录令牌、Last.fm 的 secret，以及用户的 ListenBrainz 令牌和 Last.fm 会话密钥。Liner 每次启动都会把 `liner.db`（及 `-wal`、`-shm`）的权限设为只有所有者可读写（`0600`），`backup` 生成的文件也是如此，所以要用 `PUID` 对应的用户或 root 来复制。复制到别处后请同样保管好。
+
+**还原**时先停止 Liner，把现在的数据移到一边，确认没有问题后再删除：
+
+```bash
+docker compose stop liner
+sudo mv liner-data liner-data.before-restore
+sudo rsync -a /备份位置/liner-data/ ./liner-data/
+sudo cp -p ./liner-data/backups/liner-<日期>-<时间>.db ./liner-data/liner.db
+docker compose up -d liner
+```
+
+- 不要只覆盖 `liner.db` 而留下原来的 `liner.db-wal` 和 `liner.db-shm`：它们属于旧数据库，会损坏还原的内容。上面的做法换掉整个文件夹，不会有这个问题。
+- 文件的所有者要与 `PUID` / `PGID` 一致，否则 Liner 打不开数据库；用 root 执行 `rsync -a` 和 `cp -p` 会保留所有者。换了机器、`PUID` 也不同时，执行 `sudo chown -R <PUID>:<PGID> liner-data`。
+- 用相同或更新的版本打开备份，不要用比备份时更旧的版本。`cache/` 会自动重新生成，歌词字体在设置里重新下载。
+
+**PostgreSQL / MySQL**：`backup` 只支持 SQLite。第 1 步改用数据库自己的工具，第 2 步相同：
+
+```bash
+docker compose exec -T postgres pg_dump -U liner -Fc liner > liner.dump       # 还原：pg_restore --clean --if-exists
+docker compose exec -T mysql mysqldump -u liner -p密码 --single-transaction liner > liner.sql
+```
 
 ### 字体
 
@@ -141,7 +200,7 @@ Electron ──▶ liner-desktop（Go，127.0.0.1 随机端口）──▶ Navid
 - **标准输出和标准输入是与 Electron 对话的通道**：每行一个 JSON。`liner-desktop` 先报告地址和会话，之后需要访问外网时询问 `{"proxyFor": "https://…"}`，Electron 按系统代理设置（含 PAC）回答；所以在线搜索与浏览器走同一条路。`HTTP_PROXY` 等环境变量优先。
 - **音乐文件夹不见了**（移动硬盘拔出、网络断开）：Navidrome 仍会列出专辑。界面在 `GET /api/desktop/music-folder` 报告缺失时提示，文件夹回来后自动重新启动服务。
 - **桌面歌词**是单独的透明窗口，页面为 `web/desktop-lyrics.html`，通过 BroadcastChannel 接收主窗口的歌词和进度。锁定后鼠标穿透，只能从设置页或托盘解锁。Wayland 不允许程序决定窗口的位置和层级，在那里能否置顶取决于桌面环境。
-- **备份与还原**：`GET /api/backup` 在运行中生成 zip，数据库用 `VACUUM INTO` 取得一致的快照，不含 `cache/` 和 `webfonts/`。还原由 Electron 停下服务后运行 `liner-desktop -data <文件夹> -restore <zip>`：先完整解压并检查数据库，再整体替换；原来的数据留在 `data.before-restore`，只保留最近一次。
+- **备份与还原**：`GET /api/backup` 在运行中生成 zip，数据库用 `VACUUM INTO` 取得一致的快照，不含 `cache/`、`webfonts/` 和导入用的暂存文件夹 `import/`。先复制数据库、再列出图片，备份期间上传的图片不会缺失。还原由 Electron 停下服务后运行 `liner-desktop -data <文件夹> -restore <zip>`：先完整解压并检查数据库，再整体替换；原来的数据留在 `data.before-restore`，只保留最近一次。
 - **使用其他电脑上的 Liner 服务器**：窗口直接打开那台服务器的网页，本机的服务不启动。它在单独的浏览器分区中运行，只能使用 `linerClient`（托盘、桌面歌词、返回本机），碰不到本机文件；`linerDesktop` 只提供给本机的页面。
 - **新版本**：每天向 GitHub 查询一次 Releases，只提示，不下载也不安装；可在「设置 → 关于」关闭。
 
@@ -204,7 +263,7 @@ docker compose exec liner /app/entrypoint.sh reset-admin <用户名>
 Navidrome 默认不告诉客户端文件在哪里，只给一个按标签拼出来的相对路径（如 `艺人/专辑/01-02 - 曲名.flac`）。以下功能需要真实路径：
 
 - 多碟专辑没有写碟号标签、只按 `CD1`、`Disc 2 标题` 这样的文件夹分碟时，从文件夹名识别碟号和碟名（有标签时以标签为准）；
-- 从专辑的编辑页打开这张专辑的音乐文件夹，以及在编辑页或「设置 → 导出与整理文件名」写回音乐文件（需要 `LINER_MUSIC_DIR`）；
+- 从专辑的编辑页打开这张专辑的音乐文件夹，以及在编辑页或「设置 → 写回与整理文件名」写回音乐文件（需要 `LINER_MUSIC_DIR`）；
 - 在「纸品管理」里选用专辑文件夹中的扫描图（需要 `LINER_MUSIC_DIR`，只读挂载即可）。
 
 真实路径是 Navidrome 每个播放器（一个账号 + 一个客户端）各自的设置，只能通过要求密码的 Navidrome 原生接口修改。所以 Liner 在知道密码的时候为自己的播放器打开「报告真实路径」（Report Real Path），不影响其他客户端：
@@ -389,7 +448,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `LINER_MUSICBRAINZ` | `true` | 允许编辑者在 MusicBrainz 查找专辑的发行版本、从 Cover Art Archive 获取扫描图（会把专辑名、艺术家名和曲目时长发给 MusicBrainz），无需密钥 ※ |
 | `LINER_FANART_API_KEY` / `LINER_FANART_CLIENT_KEY` | 空 | 前者为项目密钥，后者为个人密钥。自部署只需[申请并配置个人密钥](fanart.md)，同时开启 MusicBrainz。手动查找时把艺术家名发给 MusicBrainz，把艺术家或发行组 ID 发给 Fanart.tv ※ |
 | `LINER_SCAN_ARCHIVE` | `false` | 允许批量下载 Cover Art Archive 的扫描图：一个发行版本的全部，或整个曲库（需同时开启 MusicBrainz）。逐张下载不受影响。关闭只隐藏入口，已下载的图片保留 ※ |
-| `LINER_COLLECTION` | `true` | 记录实体收藏和想要的唱片。关闭后界面不再显示，相关接口返回 501；已填写的内容保留，导出专辑时仍会写入 `liner.json` ※ |
+| `LINER_COLLECTION` | `true` | 记录实体收藏和想要的唱片。关闭后界面不再显示，相关接口返回 501；已填写的内容保留 ※ |
 | `LINER_VGMDB` | `false` | 允许编辑者从 VGMdb 查找其他语言的歌名（会把那张碟片的曲目时长发给 VGMdb），无需密钥 ※ |
 
 ## 手机操作
@@ -426,7 +485,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
   - 留空时用文件里的：Navidrome 的年份优先取首发日期标签（`ORIGINALDATE`），发行日期只来自 `RELEASEDATE` 标签，没有标签就不显示日期。只知道发行日期时，年份取它的年份。
   - 曲库可以按年份或发行日期排序，两者都计入 Liner 里填写的值。按年份排序时，同一年的再按发行日期；按发行日期排序时，没有日期的按年份，排在同年有具体日期的前面（逆序则在后）。都没有的总在最后。艺术家页的专辑按年份从新到旧排列。
 - **网络专辑**：只在网络上发行、没有实体版的专辑可以在编辑页标记（关联的 MusicBrainz 版本全是 Digital Media 时也会提示）。封面墙、专辑页和唱片柜会显示标记，包装仍照常生成。
-- **实体收藏**：每张专辑可以记录一份实体唱片的购入日期（`YYYY`、`YYYY-MM` 或 `YYYY-MM-DD`）、价格与币种（ISO 代码）、店铺、品相、存放位置和备注，全部可选，只存在 Liner，不写入音乐文件；导出专辑时写入 `liner.json`，导入时恢复。按购入日期排序时，没有日期的排在最后。只读用户只能得到 `owned`，得不到具体内容。
+- **实体收藏**：每张专辑可以记录一份实体唱片的购入日期（`YYYY`、`YYYY-MM` 或 `YYYY-MM-DD`）、价格与币种（ISO 代码）、店铺、品相、存放位置和备注，全部可选，只存在 Liner，不写入音乐文件；旧版本导出的 `liner.json` 里有时，导入时恢复。按购入日期排序时，没有日期的排在最后。只读用户只能得到 `owned`，得不到具体内容。
 - **想要的唱片**：一份所有人可见的清单，由管理员维护；备注只有管理员能看到。点「已买到」后，对应的专辑标记为有实体，还没有关联发行版本的会关联到清单里的版本，已填写的内容不会被覆盖。
 - **唱片柜**：侧脊颜色从封面自动取色，点一张取出查看；支持查找、按流派筛选，有网络专辑时还可以只看实体专辑或网络专辑（选择保存在浏览器中），管理员可拖动侧脊调整摆放顺序，对所有人生效。
 - **套装盒**：实体是一个大盒、曲库里却是多张专辑时，可以把它们收进同一个套装盒。管理员在「整理唱片柜 → 批量移动」中选中专辑，点「装进套装盒」；再选中一个套装盒和别的专辑，就能把它们加进去。点盒子可以改名、调整盒内顺序、选择印在盒面上的封面、取出单张或整盒拆掉。
@@ -706,12 +765,12 @@ claude mcp add --transport http liner http://localhost:8080/api/mcp --header "Au
 
 ```
 server/
-  cmd/liner            入口；reset-admin 子命令
+  cmd/liner            入口；reset-admin 和 backup 子命令
   cmd/liner-desktop    桌面版的服务端：没有登录，自带 Navidrome
   cmd/liner-bench      压力测试客户端
   internal/app         两个入口共用的启动与退出
   internal/desktop     启动并看管 Navidrome；向 Electron 询问系统代理
-  internal/backup      桌面版的备份与还原
+  internal/backup      复制运行中的数据库；桌面版的备份与还原
   internal/unzip       解开导入的 zip，修复旧编码的文件名
   internal/config      环境变量
   internal/store       GORM 模型、迁移与多数据库驱动；图片文件

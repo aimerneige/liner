@@ -290,9 +290,9 @@ export const settings = {
   files: {
     title: 'Music files',
   },
-  export: {
-    title: 'Export & file names',
-    intro: 'Pick an album. “Export” downloads a copy with full tags, lyrics and scans, and leaves the original files alone. “Write to music files” writes what Liner knows into the original files and tidies the folder and file names; every change is listed first.',
+  writeback: {
+    title: 'Write-back & file names',
+    intro: 'Pick an album to write what Liner knows into its music files and tidy the folder and file names. Every change is listed first.',
     more: 'Show more',
   },
   jobs: {

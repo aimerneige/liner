@@ -1,5 +1,6 @@
 // Package backup writes a zip of the desktop client's data folder while Liner
-// and Navidrome are running, and restores one before they start.
+// and Navidrome are running, and restores one before they start. For a server
+// it copies the database alone (Database).
 package backup
 
 import (
@@ -68,10 +69,6 @@ func Write(ctx context.Context, w io.Writer, data, version string) error {
 	if !st.IsDir() {
 		return fmt.Errorf("%s is not a folder", absData)
 	}
-	files, err := listFiles(ctx, absData)
-	if err != nil {
-		return err
-	}
 	// Create the scratch folder beside data before writing the first byte so an
 	// unwritable parent fails cleanly before any zip output starts.
 	tmpDir, err := os.MkdirTemp(filepath.Dir(absData), ".liner-backup-*")
@@ -80,15 +77,36 @@ func Write(ctx context.Context, w io.Writer, data, version string) error {
 	}
 	defer os.RemoveAll(tmpDir)
 
+	// The databases come first and the files are listed after them: a picture
+	// is on disk before the database refers to it, so all those the copy of
+	// the database knows are found.
+	dbs, err := snapshotDBs(ctx, absData, tmpDir)
+	if err != nil {
+		return err
+	}
+	files, err := listFiles(ctx, absData)
+	if err != nil {
+		return err
+	}
+
 	zw := zip.NewWriter(ctxWriter{ctx: ctx, w: w})
 	if err := writeManifest(zw, version); err != nil {
 		return err
 	}
-	for i, e := range files {
+	for _, db := range dbs {
+		if err := copySnapshot(ctx, zw, db); err != nil {
+			return err
+		}
+		_ = os.Remove(db.full)
+	}
+	for _, e := range files {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := addFile(ctx, zw, e, tmpDir, i); err != nil {
+		if isSQLiteFile(e.rel) {
+			continue
+		}
+		if err := addRegularFile(ctx, zw, e.full, e.rel); err != nil {
 			return err
 		}
 	}
@@ -152,7 +170,7 @@ func listFiles(ctx context.Context, absData string) ([]fileEntry, error) {
 			}
 			rel = filepath.ToSlash(rel)
 			if d.IsDir() {
-				if isCacheDir(rel) {
+				if isLeftOut(rel) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -170,21 +188,85 @@ func listFiles(ctx context.Context, absData string) ([]fileEntry, error) {
 	return out, nil
 }
 
-func addFile(ctx context.Context, zw *zip.Writer, e fileEntry, tmpDir string, seq int) error {
-	st, err := os.Lstat(e.full)
+// snapshot is a copy of a database in the scratch folder.
+type snapshot struct {
+	fileEntry // full is the copy, rel its name in the zip
+	modTime   time.Time
+}
+
+func snapshotDBs(ctx context.Context, absData, tmpDir string) ([]snapshot, error) {
+	files, err := listFiles(ctx, absData)
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
+		return nil, err
+	}
+	var out []snapshot
+	for _, e := range files {
+		if !isSQLiteFile(e.rel) {
+			continue
 		}
+		st, err := os.Lstat(e.full)
+		if err == nil {
+			err = checkSQLiteHeader(e.full)
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		snap := filepath.Join(tmpDir, fmt.Sprintf("snap-%d.db", len(out)))
+		if err == nil {
+			err = vacuumInto(ctx, e.full, snap)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", e.rel, err)
+		}
+		out = append(out, snapshot{fileEntry{full: snap, rel: e.rel}, st.ModTime()})
+	}
+	return out, nil
+}
+
+// Database copies the SQLite database src to the new file dst while Liner is
+// running. dst appears complete and checked or not at all, and only its owner
+// can read it: it holds API keys and tokens.
+func Database(ctx context.Context, src, dst string) (err error) {
+	if err := checkSQLiteHeader(src); err != nil {
+		return fmt.Errorf("%s: %w", src, err)
+	}
+	if _, err := os.Lstat(dst); err == nil {
+		return fmt.Errorf("%s: %w", dst, fs.ErrExist)
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if !st.Mode().IsRegular() {
-		return nil
+	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		return err
 	}
-	if isSQLiteFile(e.rel) {
-		return addDBSnapshot(ctx, zw, e.full, e.rel, st.ModTime(), tmpDir, seq)
+	// SQLite writes into an empty file that is there, and leaves its
+	// permissions (0600) alone.
+	f, err := os.CreateTemp(filepath.Dir(dst), ".tmp-backup-*")
+	if err != nil {
+		return err
 	}
-	return addRegularFile(ctx, zw, e.full, e.rel)
+	tmp := f.Name()
+	defer func() {
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := vacuumInto(ctx, src, tmp); err != nil {
+		return err
+	}
+	if err := quickCheck(ctx, tmp); err != nil {
+		return err
+	}
+	if f, err = os.OpenFile(tmp, os.O_RDWR, 0); err != nil {
+		return err
+	}
+	syncErr := f.Sync()
+	if err := errors.Join(syncErr, f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp, dst)
 }
 
 func addRegularFile(ctx context.Context, zw *zip.Writer, full, rel string) error {
@@ -222,24 +304,6 @@ func addRegularFile(ctx context.Context, zw *zip.Writer, full, rel string) error
 	return err
 }
 
-func addDBSnapshot(ctx context.Context, zw *zip.Writer, full, rel string, modTime time.Time, tmpDir string, seq int) error {
-	if err := checkSQLiteHeader(full); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		return fmt.Errorf("%s: %w", rel, err)
-	}
-	snap := filepath.Join(tmpDir, fmt.Sprintf("snap-%d.db", seq))
-	defer os.Remove(snap)
-	if err := vacuumInto(ctx, full, snap); err != nil {
-		return fmt.Errorf("%s: %w", rel, err)
-	}
-	if err := copySnapshot(ctx, zw, snap, rel, modTime); err != nil {
-		return err
-	}
-	return os.Remove(snap)
-}
-
 func vacuumInto(ctx context.Context, src, dst string) error {
 	db, err := sql.Open(sqlite.DriverName, sqliteDSN(src))
 	if err != nil {
@@ -254,16 +318,16 @@ func vacuumInto(ctx context.Context, src, dst string) error {
 	return closeErr
 }
 
-func copySnapshot(ctx context.Context, zw *zip.Writer, snap, rel string, modTime time.Time) error {
-	f, err := os.Open(snap)
+func copySnapshot(ctx context.Context, zw *zip.Writer, db snapshot) error {
+	f, err := os.Open(db.full)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	hdr := &zip.FileHeader{
-		Name:     rel,
+		Name:     db.rel,
 		Method:   zip.Deflate,
-		Modified: modTime,
+		Modified: db.modTime,
 	}
 	hdr.SetMode(0o600)
 	ew, err := zw.CreateHeader(hdr)
@@ -306,9 +370,14 @@ func sqliteDSN(p string) string {
 	return u.String()
 }
 
-// isCacheDir tells folders whose contents can be made or downloaded again.
-func isCacheDir(rel string) bool {
-	return strings.EqualFold(rel, "liner/webfonts") || strings.EqualFold(rel, "liner/cache") || strings.EqualFold(rel, "navidrome/cache")
+// isLeftOut tells folders whose contents can be made or downloaded again, and
+// that of music on its way into the music folder, which a restart empties.
+func isLeftOut(rel string) bool {
+	switch strings.ToLower(rel) {
+	case "liner/webfonts", "liner/cache", "liner/import", "navidrome/cache":
+		return true
+	}
+	return false
 }
 
 func isSQLiteFile(rel string) bool {

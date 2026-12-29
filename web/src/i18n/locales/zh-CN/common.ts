@@ -173,7 +173,6 @@ export const common = {
     albumFilesNotFound: '在音乐文件夹里找不到这张专辑的文件',
     albumInMusicRoot: '这张专辑的文件直接放在音乐文件夹的最外层，无法判断哪些图片属于它。请把专辑放进单独的文件夹',
     navidromeMadeUpPaths: 'Navidrome 没有报告文件的真实路径，找不到这张专辑的文件。打开方法见「设置 › 音乐文件」',
-    albumEmpty: '这张专辑没有歌曲',
     writebackConflict: '写回会覆盖其他文件，已取消',
     badRequest: '请求无效',
   },

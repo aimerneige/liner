@@ -274,8 +274,6 @@ export const library = {
     noEditPermission: '没有编辑这张唱片的权限',
     inspectFullscreen: '360° 全屏检视',
     albumPage: '专辑页',
-    export: '导出',
-    exportHint: '下载这张专辑：带完整标签的音乐文件、歌词、扫描图和 liner.json',
     writeback: '写回音乐文件',
     writebackHint: '把 Liner 里的信息写进这张专辑的音乐文件，并整理文件名',
   },

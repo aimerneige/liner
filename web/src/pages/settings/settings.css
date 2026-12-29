@@ -396,10 +396,10 @@ ul.set-note {
 .settings-body .select option {
   background: var(--bg-2);
 }
-.set-export-intro {
+.set-intro {
   margin-bottom: 16px;
 }
-.settings-body .search-box.set-export-search {
+.settings-body .search-box.set-search {
   width: 100%;
   margin-bottom: 16px;
 }

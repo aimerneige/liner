@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: 'Anda tidak punya izin untuk mengedit album ini',
     inspectFullscreen: '360° Layar Penuh',
     albumPage: 'Halaman Album',
-    export: 'Ekspor',
-    exportHint: 'Unduh album ini: file musik dengan tag lengkap, lirik, pindaian, dan liner.json',
     writeback: 'Tulis ke file musik',
     writebackHint: 'Tulis info dari Liner ke file musik album ini dan rapikan nama file',
   },

@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: 'Keine Datei dieses Albums wurde im Musikordner gefunden',
     albumInMusicRoot: 'Die Dateien dieses Albums liegen direkt im Musikordner, daher ist nicht erkennbar, welche Bilder dazugehören. Lege das Album in einen eigenen Ordner',
     navidromeMadeUpPaths: 'Navidrome meldet nicht die echten Dateipfade, daher werden die Dateien dieses Albums nicht gefunden. Wie man es einschaltet, steht unter Einstellungen › Musikdateien',
-    albumEmpty: 'Das Album hat keine Titel',
     writebackConflict: 'Das Zurückschreiben würde andere Dateien überschreiben; nichts wurde geändert',
     badRequest: 'Ungültige Anfrage',
   },

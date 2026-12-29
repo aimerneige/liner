@@ -175,7 +175,6 @@ export const common = {
     albumFilesNotFound: '喺音樂資料夾入面搵唔到呢張專輯嘅檔案',
     albumInMusicRoot: '這張專輯的檔案直接放在音樂資料夾的最外層，無法判斷哪些圖片屬於它。請把專輯放進獨立的資料夾',
     navidromeMadeUpPaths: 'Navidrome 沒有回報檔案的真實路徑，找不到這張專輯的檔案。開啟方法見「設定 › 音樂檔案」',
-    albumEmpty: '這張專輯沒有歌曲',
     writebackConflict: '寫回會覆蓋其他檔案，已取消',
     badRequest: '請求無效',
   },

@@ -27,7 +27,7 @@ Streaming put all music within reach, and shrank the record to a thumbnail. The 
 - **Lyrics on stage**: twelve visual styles, from Classic KTV to a 3D dome concert, plus visualizers for instrumentals.
 - **Turntable and CD player**: drag the stylus to seek, press the buttons on the machine, turn the volume knob.
 - **Lyrics tools**: search LRCLIB and NetEase Cloud Music, time lyrics by hand, and translate or romanize them with an AI model of your choice.
-- **Library care**: a spreadsheet-like tag editor with undo, garbled text repair, drag-and-drop import, and album export.
+- **Library care**: a spreadsheet-like tag editor with undo, garbled text repair, and drag-and-drop import.
 - **Your shelf on record**: when you bought a disc, for how much and where it is kept, plus a list of records you want.
 - **Away from home**: download albums to your phone to play offline (self-hosted only), and stream at a lower bit rate on mobile data.
 - **Listening history**: what you really listened to, which albums you played from start to finish, and which are gathering dust.

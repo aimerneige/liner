@@ -276,8 +276,6 @@ export const library = {
     noEditPermission: 'このアルバムを編集する権限がありません',
     inspectFullscreen: '360° フルスクリーン',
     albumPage: 'アルバムページ',
-    export: 'エクスポート',
-    exportHint: 'このアルバムをダウンロード：完全なタグ付きの音楽ファイル、歌詞、スキャン画像と liner.json',
     writeback: '音楽ファイルに書き戻す',
     writebackHint: 'Liner の情報をこのアルバムの音楽ファイルに書き込み、ファイル名を整えます',
   },

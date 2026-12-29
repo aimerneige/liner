@@ -23,7 +23,7 @@ import (
 	"liner/internal/subsonic"
 )
 
-// An album exported by Liner brings its liner.json along when it is imported.
+// An album exported by an earlier Liner brings its liner.json along when it is imported.
 // The file goes into the music folder with the songs, and once Navidrome has
 // scanned them what it says is saved for their new ids. It only fills in: what
 // Liner has of the album already stays as it is.
@@ -35,6 +35,113 @@ const (
 	packPatience = time.Hour
 	packTTL      = 30 * 24 * time.Hour
 )
+
+// packDocName is the file in an export that says what the others cannot.
+// Liner no longer makes exports, but still reads those people have: the fields
+// stay as they were written.
+const packDocName = "liner.json"
+
+type exportLyrics struct {
+	Format       string              `json:"format"`
+	Content      string              `json:"content"`
+	Romaji       string              `json:"romaji,omitempty"`
+	OffsetMs     int                 `json:"offsetMs,omitempty"`
+	Source       string              `json:"source,omitempty"`
+	Credits      string              `json:"credits,omitempty"`
+	Instrumental bool                `json:"instrumental,omitempty"`
+	Translations []exportTranslation `json:"translations,omitempty"`
+}
+
+type exportTranslation struct {
+	Lang    string `json:"lang"`
+	AI      bool   `json:"ai,omitempty"`
+	Content string `json:"content"`
+}
+
+type exportTrack struct {
+	File          string            `json:"file"`
+	Disc          int               `json:"disc"`
+	Track         int               `json:"track"`
+	Title         string            `json:"title"`
+	OriginalTitle string            `json:"originalTitle,omitempty"`
+	Titles        map[string]string `json:"titles,omitempty"`
+	TitleLang     string            `json:"titleLang,omitempty"` // of Title, when it is one of Titles
+	Artist        string            `json:"artist,omitempty"`
+	Duration      int               `json:"duration"`
+	MusicBrainzID string            `json:"musicBrainzId,omitempty"`
+	Kind          string            `json:"kind,omitempty"`
+	Language      string            `json:"language,omitempty"`
+	// Accompaniment is the file of the song's off-vocal version.
+	Accompaniment           string        `json:"accompaniment,omitempty"`
+	AccompanimentOffsetMs   int           `json:"accompanimentOffsetMs,omitempty"`
+	AccompanimentShowLyrics bool          `json:"accompanimentShowLyrics,omitempty"`
+	Lyrics                  *exportLyrics `json:"lyrics,omitempty"`
+}
+
+type exportPage struct {
+	Title string `json:"title,omitempty"`
+	Text  string `json:"text,omitempty"`
+	Image string `json:"image,omitempty"` // in Scans
+	Song  string `json:"song,omitempty"`  // file of the song it is the lyrics of
+}
+
+type exportExtra struct {
+	Kind        string       `json:"kind"`
+	Title       string       `json:"title,omitempty"`
+	Format      string       `json:"format,omitempty"`
+	Opens       string       `json:"opens,omitempty"`
+	SingleSided bool         `json:"singleSided,omitempty"`
+	Pages       []exportPage `json:"pages"`
+}
+
+// kindScan is what exports call an original from the Cover Art Archive.
+const kindScan = "musicbrainz-scan"
+
+type exportImage struct {
+	File       string `json:"file"` // in Scans
+	Kind       string `json:"kind"`
+	DiscNo     int    `json:"discNo,omitempty"`
+	Source     string `json:"source,omitempty"`
+	SourceInfo string `json:"sourceInfo,omitempty"`
+	Name       string `json:"name,omitempty"` // of an original
+	SHA256     string `json:"sha256,omitempty"`
+	// Original is the file it is cut from, and Cut which part of that (pictureCut).
+	Original string          `json:"original,omitempty"`
+	Cut      json.RawMessage `json:"cut,omitempty"`
+}
+
+type linerDoc struct {
+	Liner      int    `json:"liner"`
+	ExportedAt string `json:"exportedAt"`
+	Album      struct {
+		Name        string          `json:"name"`
+		Artist      string          `json:"artist"`
+		Artists     []string        `json:"artists,omitempty"`
+		Year        int             `json:"year,omitempty"`
+		ReleaseDate string          `json:"releaseDate,omitempty"`
+		Digital     bool            `json:"digital,omitempty"`
+		Genre       string          `json:"genre,omitempty"`
+		Language    string          `json:"language,omitempty"`
+		ReleaseID   string          `json:"musicBrainzReleaseId,omitempty"`
+		Notes       string          `json:"notes,omitempty"`
+		ObiText     string          `json:"obiText,omitempty"`
+		Color       string          `json:"color,omitempty"`
+		Ink         string          `json:"ink,omitempty"`
+		Packaging   json.RawMessage `json:"packaging,omitempty"`
+		// Copy is the disc its owner has
+		Copy *store.OwnedCopy `json:"copy,omitempty"`
+	} `json:"album"`
+	Discs   []exportDisc  `json:"discs,omitempty"`
+	Tracks  []exportTrack `json:"tracks"`
+	Images  []exportImage `json:"images,omitempty"`
+	Booklet []exportPage  `json:"booklet,omitempty"`
+	Extras  []exportExtra `json:"extras,omitempty"`
+}
+
+type exportDisc struct {
+	No    int    `json:"no"`
+	Title string `json:"title"`
+}
 
 func isPackDoc(name string) bool { return strings.EqualFold(name, packDocName) }
 

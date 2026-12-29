@@ -93,12 +93,21 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 	return db, nil
 }
 
+// SQLitePath is the file of a SQLite DSN, "" for a database in memory.
+func SQLitePath(dsn string) string {
+	path, _, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
+	if strings.HasPrefix(path, ":memory:") {
+		return ""
+	}
+	return path
+}
+
 // keepPrivate lets only the owner read the SQLite database, which holds the
 // API keys and Navidrome's token. SQLite gives the files it adds later the
 // permissions of the database. The folder is left alone, others may use it too.
 func keepPrivate(dsn string) {
-	path, _, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
-	if path == "" || strings.HasPrefix(path, ":memory:") {
+	path := SQLitePath(dsn)
+	if path == "" {
 		return
 	}
 	for _, p := range []string{path, path + "-wal", path + "-shm"} {

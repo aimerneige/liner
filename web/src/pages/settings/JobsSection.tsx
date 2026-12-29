@@ -21,7 +21,7 @@ export function JobsSection() {
   const archive = settings.scanArchive.value ? undefined : t('common.errors.scanArchiveOff')
   return (
     <>
-      <p className="set-note set-export-intro">{t('settings.jobs.intro')}</p>
+      <p className="set-note set-intro">{t('settings.jobs.intro')}</p>
       <Group title="MusicBrainz">
         <ReleaseScan off={musicbrainz} />
       </Group>

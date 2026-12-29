@@ -1374,7 +1374,6 @@ export const api = {
   editions: (id: string) => request<Editions>('GET', `/albums/${encodeURIComponent(id)}/editions`),
   saveEditions: (id: string, e: EditionsInput) => request<Editions>('PUT', `/albums/${encodeURIComponent(id)}/editions`, e),
   /** a zip of the album: its files tagged with what Liner knows, lyrics, scans and liner.json */
-  albumExportUrl: (id: string) => `/api/albums/${encodeURIComponent(id)}/export`,
   /** replaces all titles of the songs given; an empty `main` shows the file's */
   saveSongTitles: (id: string, songs: Record<string, { main: string; titles: Record<string, string> }>) =>
     request<AlbumDetail>('PATCH', `/albums/${encodeURIComponent(id)}/song-titles`, { songs }).then(withExtraDiscs),
