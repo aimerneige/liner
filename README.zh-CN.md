@@ -10,7 +10,7 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md)
 
-<img src="docs/images/jewel-case.jpg" alt="打开的 3D 珠宝盒：左侧是歌词本封面，右侧是碟片，旁边是曲目与播放按钮" width="860">
+<img src="docs/images/jewel-case.zh-CN.jpg" alt="打开的 3D 珠宝盒：左侧是歌词本封面，右侧是碟片，旁边是曲目与播放按钮" width="860">
 
 </div>
 
@@ -24,12 +24,16 @@ Liner 是一款音乐播放器，把音乐库里的专辑还原成可以拿在�
 
 侧脊排在木质唱片柜里，取出一张，可以拿在手里翻转。套装盒、多碟盒、Digipak、纸套和 OBI 腰封，都按实物的方式打开。封面和内页可以用自己的扫描图，也可以从 Cover Art Archive 获取，缺少的部分由 Liner 自动设计。
 
+<p align="center">
+  <img src="docs/images/cabinet.zh-CN.jpg" alt="唱片柜：两层木质搁板上排满各色侧脊，其中有一个套装盒" width="760">
+</p>
+
 ### 值得盯着看的歌词
 
 歌词逐字亮起，附带翻译和罗马音。十二种视觉风格，从经典 KTV 到 3D 巨蛋演唱会。可以在线搜索歌词、手动对轨，也可以用你选的 AI 模型翻译。
 
 <p align="center">
-  <img src="docs/images/now-playing.jpg" alt="「流光」风格的正在播放：左侧封面，右侧逐字高亮的日文歌词，附罗马音和中文翻译" width="860">
+  <img src="docs/images/now-playing.zh-CN.jpg" alt="「流光」风格的正在播放：左侧封面，右侧逐字高亮的日文歌词，附罗马音和中文翻译" width="860">
 </p>
 
 ### 能上手操作的唱机
@@ -37,7 +41,7 @@ Liner 是一款音乐播放器，把音乐库里的专辑还原成可以拿在�
 拖动黑胶唱机的唱头定位，或者按下 CD 机的按键切歌、转动旋钮调音量。
 
 <p align="center">
-  <img src="docs/images/cd-player.jpg" alt="「CD 机」风格：一组拟物 CD 机、功放和频谱仪，右侧是同步显示歌词的点阵屏" width="860">
+  <img src="docs/images/cd-player.zh-CN.jpg" alt="「CD 机」风格：一组拟物 CD 机、功放和频谱仪，右侧是同步显示歌词的点阵屏" width="860">
 </p>
 
 ### 还有这些
@@ -48,6 +52,10 @@ Liner 是一款音乐播放器，把音乐库里的专辑还原成可以拿在�
 - **一家人用**：每人一个账号，播放可以在设备之间转移。\*
 
 支持 15 种界面语言。\* 仅服务器版。
+
+<p align="center">
+  <img src="docs/images/mobile-lyrics.zh-CN.jpg" alt="手机上的歌词页面：逐字高亮的歌词与底部播放控制" width="280">
+</p>
 
 ## 开始使用
 
@@ -93,3 +101,5 @@ docker compose up -d
 ## 许可证
 
 [AGPL-3.0](LICENSE)。把修改过的 Liner 部署成网络服务时，需要向使用者提供修改后的源代码。
+
+截图中的音乐采用 CC0、CC BY 许可或已进入公有领域，见[致谢](docs/images/CREDITS.md)。

@@ -24,12 +24,16 @@ Install it on Windows, macOS or Linux, or run it on your own server and listen f
 
 Browse the spines in a wooden cabinet, then take an album out and turn it around. Box sets, multi-disc cases, Digipaks, slipcases and OBI strips all open the way they do in your hands. Use your own scans or get them from the Cover Art Archive; Liner designs whatever is missing.
 
+<p align="center">
+  <img src="docs/images/cabinet.jpg" alt="The CD cabinet: two wooden shelves of spines in every colour, with a box set among them" width="760">
+</p>
+
 ### Lyrics worth watching
 
 Lyrics light up word by word, with translations and romanization, in twelve styles from classic KTV to a 3D dome concert. Search for them online, time them by hand, or translate them with an AI model of your choice.
 
 <p align="center">
-  <img src="docs/images/now-playing.jpg" alt="Now Playing in the Flow style: the cover on the left, Japanese lyrics lit word by word on the right, with romaji and a Chinese translation" width="860">
+  <img src="docs/images/now-playing.jpg" alt="Now Playing in the Flow style: the cover on the left, Japanese lyrics lit word by word on the right, with romaji and an English translation" width="860">
 </p>
 
 ### Players you can touch
@@ -48,6 +52,10 @@ Drag the stylus on the turntable to seek, or press the buttons and turn the volu
 - **Share it at home**: separate accounts for the family, and playback that moves between devices.\*
 
 Available in 15 languages. \* Server version only.
+
+<p align="center">
+  <img src="docs/images/mobile-lyrics.jpg" alt="Lyrics on a phone, with playback controls at the bottom" width="280">
+</p>
 
 ## Get started
 
@@ -93,3 +101,5 @@ To update, run `docker compose pull && docker compose up -d`.
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified Liner as a network service, you must offer its users the modified source code.
+
+Pictures show music under CC0 and CC BY, and in the public domain: [credits](docs/images/CREDITS.md).

@@ -10,7 +10,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語**
 
-<img src="docs/images/jewel-case.jpg" alt="開いた 3D のジュエルケース。左にブックレット、右にディスク、その横に曲目と再生ボタン" width="860">
+<img src="docs/images/jewel-case.ja.jpg" alt="開いた 3D のジュエルケース。左にブックレット、右にディスク、その横に曲目と再生ボタン" width="860">
 
 </div>
 
@@ -24,12 +24,16 @@ Windows、macOS、Linux にインストールして使えるほか、自分の�
 
 木製ラックに並んだ背から 1 枚を取り出し、裏返して眺められます。ボックスセット、複数枚組、デジパック、スリーブ、帯も、実物と同じように開きます。画像は手持ちの CD のスキャンのほか、Cover Art Archive からも取り込めます。足りない部分は Liner が自動でデザインします。
 
+<p align="center">
+  <img src="docs/images/cabinet.ja.jpg" alt="CD ラック。2 段の木製の棚に色とりどりの背が並び、ボックスセットも収まっている" width="760">
+</p>
+
 ### 見とれる歌詞
 
 訳やローマ字とともに、歌詞が一語ずつ光ります。クラシック KTV から 3D のドームライブまで 12 種類のスタイル。オンラインでの検索、手動でのタイミング合わせ、好みの AI モデルによる翻訳もできます。
 
 <p align="center">
-  <img src="docs/images/now-playing.jpg" alt="「フロー」スタイルの再生画面。左にジャケット、右に一語ずつ光る日本語の歌詞とローマ字、中国語訳" width="860">
+  <img src="docs/images/now-playing.ja.jpg" alt="「フロー」スタイルの再生画面。左にジャケット、右に一語ずつ光る日本語の歌詞とローマ字、英語訳" width="860">
 </p>
 
 ### 触って操作できるプレーヤー
@@ -37,7 +41,7 @@ Windows、macOS、Linux にインストールして使えるほか、自分の�
 レコードプレーヤーの針を動かして再生位置を変えたり、CD プレーヤーのボタンで曲を送り、つまみで音量を調整したりできます。
 
 <p align="center">
-  <img src="docs/images/cd-player.jpg" alt="「CD プレーヤー」スタイル。CD プレーヤー、アンプ、スペクトラムアナライザーと、歌詞を映すドットマトリクス表示" width="860">
+  <img src="docs/images/cd-player.ja.jpg" alt="「CD プレーヤー」スタイル。CD プレーヤー、アンプ、スペクトラムアナライザーと、歌詞を映すドットマトリクス表示" width="860">
 </p>
 
 ### そのほかの機能
@@ -48,6 +52,10 @@ Windows、macOS、Linux にインストールして使えるほか、自分の�
 - **家族で使う**：アカウントを一人ずつ分けられ、再生を別の端末に引き継げます。\*
 
 15 の表示言語に対応しています。\* サーバー版のみ。
+
+<p align="center">
+  <img src="docs/images/mobile-lyrics.ja.jpg" alt="スマートフォンの歌詞画面と、下部の再生コントロール" width="280">
+</p>
 
 ## はじめかた
 
@@ -93,3 +101,5 @@ docker compose up -d
 ## ライセンス
 
 [AGPL-3.0](LICENSE)。改変した Liner をネットワークサービスとして提供する場合は、利用者に改変後のソースコードを提供する必要があります。
+
+画面写真の音楽は、CC0 または CC BY で公開されたもの、もしくはパブリックドメインです（[クレジット](docs/images/CREDITS.md)）。
