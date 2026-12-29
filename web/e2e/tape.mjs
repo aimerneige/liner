@@ -30,6 +30,11 @@ await step('playback', async () => {
   await page.waitForSelector('.tp-line[aria-current=true] .tp-roman')
   await page.waitForTimeout(1500)
   await shot('playing')
+  // the highlighter is on the line being sung, and stays on those above
+  const stroke = (line) => page.locator(`.tp-line${line} .w`).first().evaluate((el) => getComputedStyle(el, '::before').content)
+  assert.notEqual(await stroke('[aria-current=true]'), 'none')
+  assert.notEqual(await stroke('[data-sung]'), 'none')
+  assert.equal(await stroke(':not([data-sung], [aria-current=true])'), 'none')
   assert.ok((await packs())[1] > right, 'the tape did not move to the right reel')
   const before = await hub()
   await page.waitForTimeout(200)

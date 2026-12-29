@@ -262,6 +262,9 @@ function Cases({ track, tape }: { track: StyleProps['track']; tape: Tape }) {
   )
 }
 
+// The lines sung last keep the highlighter on them; those further up are out of sight.
+const MARKED = 12
+
 function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { side: string; minutes: number }) {
   const t = useT()
   const number = usePlayer((s) => s.queue[s.index]?.track || s.index + 1)
@@ -270,6 +273,7 @@ function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { si
   const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.08 : 0.36)
   return (
     <section className="tp-inlay" aria-label={t('lyrics.lumina.settings.lyricsDisplay')}>
+      <i className="tp-masking" aria-hidden="true" />
       <div className="tp-spine" aria-hidden="true">
         <b>{side}</b>
         <span>{track.album || track.title}</span>
@@ -292,7 +296,16 @@ function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { si
           ) : (
             <div className="tp-list" ref={listRef} style={{ transform: `translateY(${-y}px)` }}>
               {lines.map((line, i) => (
-                <div key={line.id} data-line={i} className="tp-line" aria-current={i === index} onClick={() => seekToLine(line)}>
+                <div
+                  key={line.id}
+                  data-line={i}
+                  className="tp-line"
+                  aria-current={i === index}
+                  data-sung={i < index && i >= index - MARKED ? '' : undefined}
+                  data-swipe={line.wordTimed ? undefined : ''}
+                  style={line.wordTimed ? undefined : ({ '--n': line.words.length } as CSSProperties)}
+                  onClick={() => seekToLine(line)}
+                >
                   <LineText sync={i === index} className="tp-main" words={line.words} text={line.text} pangu={settings.pangu} />
                   {settings.showRoman && line.romanization && <div className="tp-roman">{line.romanization}</div>}
                   {settings.showTranslation && line.translation && <Tr className="tp-tr">{line.translation}</Tr>}
@@ -306,6 +319,7 @@ function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { si
           <b>TYPE II &nbsp; CrO₂</b>
         </div>
       </div>
+      <i className="tp-marker" aria-hidden="true" />
     </section>
   )
 }

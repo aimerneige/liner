@@ -3,8 +3,11 @@
 .st-tape {
   --fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.28' d='M0 0H180V180H0z'/%3E%3C/svg%3E");
   --birch: url("data:image/svg+xml,%3Csvg preserveAspectRatio='none' viewBox='0 0 700 260' width='700' height='260' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .11' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.6' d='M0 0H700V260H0z'/%3E%3C/svg%3E");
+  --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 24' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd016'/%3E%3Cstop offset='.2' stop-color='%23ffe44e'/%3E%3Cstop offset='.72' stop-color='%23ffe146'/%3E%3Cstop offset='1' stop-color='%23ffcd10'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 1.6C16 .4 30 2.6 52 1.4S92 .2 118 1.8 170 2.8 196 1.2 226 2.4 240 1.6V22.4C222 23.4 204 21.6 180 22.6S132 23.6 108 22 62 21.2 40 22.8 12 21.8 0 22.4Z'/%3E%3C/svg%3E");
   --ink: #20282b;
   --amber: #ffb347;
+  /* how much of the shelf's top shows in front of the wall */
+  --lip: 6.4vh;
   position: absolute;
   inset: 0;
   display: grid;
@@ -29,7 +32,7 @@
   margin-bottom: 4vh;
 }
 /* the shelf runs under the deck and the card */
-.tp-layout::before {
+.tp-layout::before, .tp-shelf::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -39,12 +42,13 @@
   height: 60vh;
   transform: translateX(-50%);
   background:
-    linear-gradient(#0000 6.4vh, #3b281699 6.5vh, #0000 11vh),
+    linear-gradient(#0000 var(--lip), #3b281699 calc(var(--lip) + 0.1vh), #0000 calc(var(--lip) + 4.6vh)),
     var(--birch) center top / 100% 40%,
-    linear-gradient(#e2c59a, #d2b081 6.4vh, #a9875a 6.5vh, #7d5f3c 11vh, #2b3533 11.1vh, #1b2625);
+    linear-gradient(#e2c59a, #d2b081 var(--lip), #a9875a calc(var(--lip) + 0.1vh), #7d5f3c calc(var(--lip) + 4.6vh), #2b3533 calc(var(--lip) + 4.7vh), #1b2625);
   background-blend-mode: normal, soft-light, normal;
   box-shadow: 0 -1px #f5dfba80;
 }
+.tp-shelf::before { display: none; }
 
 /* ---------- on top of the deck ---------- */
 .tp-shelf {
@@ -447,7 +451,8 @@
 .tp-switches button:active { transform: translateY(0.2cqw); }
 .tp-deck :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-/* ---------- the inlay card, opened out: its spine and the inside ---------- */
+/* ---------- the inlay card, opened out and taped to the wall: its spine, still
+   bent from the case, and the inside ---------- */
 .tp-inlay {
   position: relative;
   align-self: stretch;
@@ -455,7 +460,55 @@
   container-type: size;
   margin-bottom: 1.2vh;
   display: flex;
-  filter: drop-shadow(0.6vh 1vh 1.4vh #0b151499);
+  perspective: 1400px;
+}
+/* The tape holds the top to the wall and the foot stands out on the shelf, so
+   the shadow on the wall widens downwards. */
+.tp-inlay::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 5%;
+  background: #07100f;
+  opacity: 0.55;
+  transform-origin: 50% 0;
+  transform: skewX(1.7deg);
+  filter: blur(0.9vh);
+}
+.tp-inlay::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -0.5vh 3%;
+  height: 1vh;
+  border-radius: 50%;
+  background: #2a1a0c;
+  opacity: 0.55;
+  filter: blur(0.4vh);
+}
+/* masking tape, torn off the roll by hand */
+.tp-masking {
+  position: absolute;
+  z-index: 1;
+  left: 53%;
+  top: 0;
+  width: 17cqw;
+  height: 4.6cqw;
+  translate: -50% -50%;
+  rotate: -2.4deg;
+  filter: drop-shadow(0 1px 1px #0000005c);
+}
+.tp-masking::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #6f531b17 0 1px, transparent 1px 3px),
+    var(--fiber),
+    linear-gradient(#ffffff59, transparent 28% 72%, #6f531b24),
+    #ecdca6e0;
+  background-blend-mode: normal, soft-light, normal, normal;
+  clip-path: polygon(0 0, 3% 13%, 0.6% 27%, 3.4% 41%, 1% 56%, 3% 70%, 0.2% 85%, 2.6% 100%, 98% 100%, 100% 86%, 97% 71%, 99.4% 57%, 96.6% 42%, 99% 28%, 97.2% 14%, 100% 0);
 }
 .tp-spine {
   position: relative;
@@ -466,12 +519,16 @@
   gap: 3cqh;
   padding: 3cqh 0;
   writing-mode: vertical-rl;
-  border-radius: 0.6cqw 0 0 0.6cqw;
+  border-radius: 2px 0 0 2px;
+  /* it leans out of the wall, away from the light */
+  transform-origin: 100% 50%;
+  transform: rotateY(27deg);
   background:
-    linear-gradient(90deg, #0002, transparent 30% 84%, #0003),
+    linear-gradient(90deg, #0b151424, #0b15145c),
     var(--fiber),
     linear-gradient(90deg, #f1ecdd 72%, var(--c1) 72% 86%, var(--c2) 86%);
   background-blend-mode: normal, soft-light, normal;
+  box-shadow: inset 1px 0 #ffffffa6, inset 0 1px #ffffff73, inset 0 -1px #0000002e;
 }
 .tp-spine b, .tp-spine em { writing-mode: horizontal-tb; font: 900 5cqw/1 Arial, sans-serif; padding-right: 2.4cqw; }
 .tp-spine em { font-size: 2.5cqw; }
@@ -486,21 +543,46 @@
   padding-right: 2.4cqw;
 }
 .tp-card {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   --pad: 5cqw;
   padding: var(--pad) var(--pad) 2.6cqw;
-  border-radius: 0 0.6cqw 0.6cqw 0;
+  border-radius: 0 2px 2px 0;
+  /* the fold, a slight bow across the sheet, and edges yellowed with the years */
   background:
-    linear-gradient(90deg, #0000002e, transparent 2.5%),
+    linear-gradient(90deg, #0b15146b, #0b151424 0.5%, transparent 3.2%),
+    linear-gradient(97deg, transparent 52%, #ffffff8c 76%, transparent 93%, #0b15141f),
+    radial-gradient(125% 95% at 42% 40%, transparent 58%, #a888482e),
     var(--fiber),
-    linear-gradient(160deg, #fdfaf1, #f4efe1 60%, #e6dfcd);
-  background-blend-mode: normal, soft-light, normal;
+    linear-gradient(160deg, #fffcf3, #f5f0e2 56%, #e3dbc7);
+  background-blend-mode: normal, soft-light, normal, soft-light, normal;
+  box-shadow: inset 0 1px #ffffffd9, inset -1px 0 #0000001f, inset 0 -1px #00000038, 0.1vh 0.2vh 0.3vh #07100f8c;
+}
+/* the loose corner stands off the wall and catches the light */
+.tp-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16cqw;
+  height: 16cqw;
+  border-radius: 0 0 2px;
+  background: linear-gradient(315deg, #ffffffd9, #ffffff4d 18%, #fff0 42%);
+  pointer-events: none;
 }
 .tp-heading { display: flex; align-items: center; gap: 4cqw; }
-.tp-heading img { flex: none; width: 19cqw; aspect-ratio: 1; object-fit: cover; box-shadow: 0 0 0 1px #20282b40; }
+/* printed on the card: the paper shows through the picture */
+.tp-heading img {
+  flex: none;
+  width: 19cqw;
+  aspect-ratio: 1;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+  box-shadow: 0 0 0 1px #20282b33;
+}
 .tp-info { flex: 1; min-width: 0; }
 .tp-track {
   display: flex;
@@ -518,6 +600,7 @@
   height: 2.6cqw;
   margin: 3.4cqw calc(-1 * var(--pad)) 0;
   background: linear-gradient(var(--c1) 0 42%, transparent 42% 52%, var(--c2) 52% 78%, transparent 78% 88%, var(--ink) 88%);
+  mix-blend-mode: multiply;
 }
 .tp-scroll {
   position: relative;
@@ -528,7 +611,7 @@
 }
 .tp-list { position: relative; transition: transform 0.58s cubic-bezier(0.22, 0.78, 0.22, 1); }
 .tp-line {
-  padding: 1.7cqw 0.6cqw 1.5cqw;
+  padding: 1.7cqw 1.6cqw 1.5cqw;
   border-bottom: 1px solid #7fa0ab73;
   color: #6b777b;
   cursor: pointer;
@@ -537,18 +620,37 @@
 }
 .tp-main {
   display: block;
+  isolation: isolate;
   font-size: calc(clamp(16px, 4.8cqw, 38px) * var(--scale));
   font-weight: calc(600 + var(--wadj));
   line-height: 1.42;
+  transition: opacity 0.32s;
 }
-.tp-main .w { display: inline-block; max-width: 100%; }
+.tp-main .w { position: relative; display: inline-block; max-width: 100%; }
 .tp-main .w.gap { margin-left: 0.22em; }
 .tp-roman, .tp-tr { margin-top: 0.4cqw; font-size: calc(max(12px, 3cqw) * var(--scale)); line-height: 1.35; }
 .tp-line[aria-current='true'], .app:not(.no-lyric-seek) .tp-line:hover { color: #121a1d; }
-/* the sung words are marked with a highlighter */
-.tp-line[aria-current='true'] .tp-main .w {
-  background: linear-gradient(#ffd83dd9, #ffd02ecc) left 70% / calc(var(--p) * 100%) 66% no-repeat;
+/* The sung words are marked with a highlighter: a felt tip with an uneven edge,
+   run a little past each word so that the strokes join. */
+.tp-line:is([aria-current='true'], [data-sung]) .tp-main .w::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.2em -0.14em 0.07em;
+  background: var(--stroke) calc(var(--i) * -1.03em) 0 / 10em 100%;
 }
+.tp-line[aria-current='true'] .tp-main .w::before { clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0); }
+/* a line without timed words is marked in one stroke, word after word */
+.tp-line[aria-current='true'][data-swipe] .tp-main .w::before {
+  clip-path: none;
+  animation: tp-stroke calc(0.5s / var(--n)) linear calc(var(--i) * 0.5s / var(--n)) both;
+}
+@keyframes tp-stroke {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+/* and the ink stays on the lines above, paler once it has dried */
+.tp-line[data-sung] .tp-main { color: #121a1d; opacity: 0.56; }
 .tp-foot {
   display: flex;
   align-items: center;
@@ -563,6 +665,44 @@
 .tp-scroll .no-lyrics { inset: 0 0 2cqw; gap: 1cqw; color: var(--ink); }
 .tp-scroll .nl-hint { opacity: 1; }
 .tp-scroll .idle-visual { height: 100%; mix-blend-mode: multiply; }
+/* the highlighter, left on the shelf with its cap off */
+.tp-marker {
+  position: absolute;
+  right: 13cqw;
+  top: calc(100% + 1.3vh);
+  width: 36cqw;
+  height: 4.6cqw;
+  rotate: -1.6deg;
+  border-radius: 1.5cqw 0.3cqw 0.3cqw 1.5cqw;
+  background:
+    linear-gradient(#ffffffa6, #fff0 30% 58%, #5a4a0061),
+    linear-gradient(90deg, #0000 17.6%, #7a6a004d 17.6% 18.4%, #0000 18.4%),
+    linear-gradient(90deg, #0000 30%, #1d2224 30% 78%, #0000 78%) center / 100% 58% no-repeat,
+    #f7e31c;
+  filter: drop-shadow(0.4cqw 0.5cqw 0.35cqw #2a1a0c99);
+}
+.tp-marker::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: 9cqw;
+  background:
+    linear-gradient(#ffffff66, #fff0 30% 58%, #00000059),
+    linear-gradient(90deg, #2a2f31 18%, #15191a 18% 62%, #f3de17 62%);
+  clip-path: polygon(0 3%, 18% 3%, 18% 13%, 62% 25%, 62% 32%, 100% 39%, 91% 69%, 62% 69%, 62% 75%, 18% 87%, 18% 97%, 0 97%);
+}
+.tp-marker::after {
+  content: 'TEXT MARKER';
+  position: absolute;
+  inset: 21% 22% 21% 30%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #f4f1e6;
+  font: 700 1.5cqw/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
 
 @container (max-width: 530px) {
   .tp-deck { height: 61cqw; }
@@ -581,13 +721,21 @@
     height: calc(100% - 108px);
     gap: 3.2vh;
   }
-  .tp-layout::before { top: 34%; height: 100vh; }
+  /* The card hangs from the front of the shelf, well clear of the wall below. */
+  .st-tape { --lip: 3.6vh; }
+  .tp-layout::before { display: none; }
+  .tp-shelf::before { display: block; height: 100vh; }
   .tp-shelf { width: min(100%, 52vh); }
   .tp-case:not(.tp-album) { display: none; }
   .tp-inlay { width: 100%; }
+  .tp-inlay::before { inset: 7% 3% -1.5vh; transform: none; opacity: 0.5; filter: blur(2.2vh); }
+  .tp-inlay::after, .tp-marker { display: none; }
 }
 @media (max-height: 680px) {
   .tp-layout { margin-bottom: 48px; }
+}
+@media (max-height: 500px) {
+  .tp-marker { display: none; }
 }
 @media (max-height: 680px) and (orientation: landscape) {
   .tp-layout { width: min(92vw, 170vh, 230vh - 178px); }
