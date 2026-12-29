@@ -79,7 +79,11 @@ export default function App() {
           <OfflinePage key="offline" />
         ) : me === undefined ? (
           <motion.div key="boot" className="boot" exit={{ opacity: 0 }}>
-            <div className="brand-disc" style={{ width: 42, height: 42, margin: '45vh auto' }} />
+            <svg className="brand-loading" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" opacity=".35" />
+              <path d="M32 4a28 28 0 0 1 28 28" />
+              <circle cx="32" cy="32" r="8" />
+            </svg>
           </motion.div>
         ) : me === null ? (
           <LoginPage key="login" />
@@ -204,7 +208,7 @@ function Shell() {
       <LayoutGroup>
         {mobile ? !offline && <MobileNavigation /> : <nav className="sidebar">
           <div className="brand">
-            <span className="brand-disc" /> Liner
+            <img className="brand-mark" src="/favicon.svg" alt="" /> Liner
           </div>
           {(offline ? OFFLINE_NAV : NAV).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>

@@ -69,7 +69,7 @@ export function LibraryHeader({ actions, children }: { actions?: ReactNode; chil
     <header className="library-head">
       <div className="mobile-heading">
         <h1>
-          <span className="brand-disc" />
+          <img className="brand-mark" src="/favicon.svg" alt="" />
           Liner
         </h1>
         {actions}

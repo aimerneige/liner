@@ -227,14 +227,17 @@ img {
   line-height: 1.2;
   letter-spacing: 0.01em;
 }
-.brand-disc {
+.brand-mark {
+  flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  background: conic-gradient(from 30deg, #c4b5fd, #f0abfc, #67e8f9, #a7f3d0, #c4b5fd);
-  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 24%);
-  mask: radial-gradient(circle, transparent 0 22%, #000 24%);
-  animation: spin 6s linear infinite;
+}
+.brand-loading {
+  display: block;
+  width: 42px;
+  margin: 45vh auto;
+  color: var(--accent-fg);
+  animation: spin 1.6s linear infinite;
 }
 .nav-link {
   position: relative;
