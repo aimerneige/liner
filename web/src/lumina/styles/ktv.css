@@ -158,14 +158,22 @@
   position: absolute;
   left: 5vw;
   right: 5vw;
-  bottom: 16vh;
+  top: 82px;
+  bottom: max(16vh, var(--lyric-dock));
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 2;
+}
+.ktv-duet {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 3.2vh;
-  z-index: 2;
+  gap: 3vh;
 }
 .ktv-row {
   min-height: 1.4em;
+  pointer-events: auto;
   cursor: pointer;
   font-size: calc(clamp(28px, 4.4vw, 76px) * var(--scale));
   font-weight: calc(900 + var(--wadj));
@@ -193,21 +201,18 @@
 .ktv-line-wrap {
   position: relative;
   display: inline-flex;
-  width: max-content;
+  max-width: 100%;
   align-items: center;
   gap: 0.25em;
-  transform: scale(var(--fit, 1));
-  transform-origin: left center;
-}
-.ktv-row.b .ktv-line-wrap {
-  transform-origin: right center;
+  vertical-align: top;
 }
 .ktv-stack {
   position: relative;
-  white-space: nowrap;
+  min-width: 0;
 }
 .ktv-base,
 .ktv-fill {
+  text-wrap: balance;
   letter-spacing: 0.02em;
   line-height: 1.25;
   padding: 0.05em 0.1em;
@@ -226,7 +231,13 @@
   text-shadow:
     0 0 0.25em color-mix(in srgb, var(--fillc) 70%, transparent),
     0.04em 0.06em 0.1em rgba(0, 0, 0, 0.5);
-  clip-path: inset(-30% calc(100% - var(--sweep, 0%)) -30% -2%);
+  visibility: hidden;
+}
+.ktv-stack.done .ktv-fill, .ktv-stack.partial .ktv-fill { visibility: visible; }
+.ktv-stack.partial .ktv-fill {
+  /* All previous rows, then just the sung part of this row. */
+  clip-path: polygon(-2% -2%, 102% -2%, 102% var(--row-top, 0%),
+    var(--sweep, 0%) var(--row-top, 0%), var(--sweep, 0%) var(--row-end, 0%), -2% var(--row-end, 0%));
   will-change: clip-path;
 }
 .ktv-stack.singing {
@@ -238,7 +249,7 @@
 .ktv-comet {
   position: absolute;
   left: var(--sweep, 0%);
-  bottom: 92%;
+  top: var(--row-top, 0%);
   width: 0.15em;
   height: 0.15em;
   border-radius: 50%;
@@ -259,6 +270,11 @@
   background: linear-gradient(transparent, #fffd 35%, var(--fillc) 80%, transparent);
   clip-path: polygon(50% 0, 85% 60%, 50% 100%, 15% 60%);
   mix-blend-mode: screen;
+}
+.wrapped .ktv-comet {
+  background: none;
+  box-shadow: none;
+  --hop: 0;
 }
 .sweeping .ktv-comet {
   opacity: 1;
@@ -319,6 +335,7 @@
   paint-order: stroke fill;
   display: flex;
   width: fit-content;
+  max-width: 100%;
   gap: 0.4em;
   align-items: center;
   animation: ktv-in 0.5s 0.2s both;
@@ -344,17 +361,24 @@
 }
 .ktv-roman,
 .ktv-tr {
-  font-size: 0.42em;
+  font-size: clamp(0.46em, 12px, 0.64em);
+  line-height: 1.4;
   font-weight: 700;
   margin-top: 0.15em;
   -webkit-text-stroke: 0.14em rgba(0, 0, 0, 0.85);
   paint-order: stroke fill;
   color: #f4f4f4;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+}
+.ktv-roman {
+  font-size: clamp(0.4em, 11px, 0.58em);
+  font-weight: 600;
+  color: #d6e7ff;
 }
 @media (max-width: 700px) {
   .ktv-rows {
-    bottom: 22vh;
+    top: 120px;
+    bottom: max(19vh, var(--lyric-dock));
     left: 4vw;
     right: 4vw;
   }

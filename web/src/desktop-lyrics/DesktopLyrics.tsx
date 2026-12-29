@@ -2,7 +2,8 @@ import { AArrowDown, AArrowUp, Lock, Pause, Play, SkipBack, SkipForward, X } fro
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { STORAGE_KEY, useI18nStore, useT, type Locale } from '../i18n'
 import { client, type ClientSettings } from '../lib/desktop'
-import { LYRICS_CHANNEL, type LyricsMessage } from '../lib/lyricsFeed'
+import { LYRICS_CHANNEL, type LyricsMessage } from '../lib/lyricsChannel'
+import { observeLyricFit } from '../lumina/core/fit'
 import { findLineIndex, wordProgress } from '../lumina/core/lines'
 import type { LyricLine } from '../lyrics/types'
 
@@ -21,6 +22,8 @@ export function DesktopLyrics() {
   const [settings, setSettings] = useState<ClientSettings>()
   const clock = useRef<Clock>({ type: 'clock', time: 0, at: 0, rate: 1, playing: false })
   const line = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLDivElement>(null)
+  const refresh = useRef<() => void>(undefined)
 
   useEffect(() => {
     const channel = new BroadcastChannel(LYRICS_CHANNEL)
@@ -30,6 +33,7 @@ export function DesktopLyrics() {
       if (m.type === 'clock') {
         clock.current = m
         setPlaying(m.playing)
+        refresh.current?.()
       }
     })
     channel.postMessage({ type: 'hello' } satisfies LyricsMessage)
@@ -47,23 +51,44 @@ export function DesktopLyrics() {
 
   const lines = song?.lines
   const current = lines?.[index]
-  useEffect(() => {
+  useLayoutEffect(() => {
     let raf = 0
+    const words = line.current?.children
+    const last = new Int16Array(current?.words.length ?? 0).fill(-1)
     const paint = () => {
       const now = timeOf(clock.current)
-      setIndex(lines ? findLineIndex(lines, now) : -1)
-      const words = line.current?.children
-      if (current?.wordTimed && words) current.words.forEach((w, i) => (words[i] as HTMLElement | undefined)?.style.setProperty('--sung', `${wordProgress(w, now) * 100}%`))
-      raf = requestAnimationFrame(paint)
+      const next = lines ? findLineIndex(lines, now) : -1
+      if (next !== index) {
+        setIndex(next)
+        return
+      }
+      if (current?.wordTimed && words) {
+        current.words.forEach((w, i) => {
+          const sung = Math.round(wordProgress(w, now) * 1000)
+          if (sung === last[i]) return
+          last[i] = sung
+          ;(words[i] as HTMLElement).style.setProperty('--sung', `${sung / 10}%`)
+        })
+      }
+      if (clock.current.playing && lines?.length) raf = requestAnimationFrame(paint)
+    }
+    refresh.current = () => {
+      cancelAnimationFrame(raf)
+      paint()
     }
     paint()
-    return () => cancelAnimationFrame(raf)
-  }, [lines, current])
+    return () => {
+      refresh.current = undefined
+      cancelAnimationFrame(raf)
+    }
+  }, [lines, current, index])
 
   const title = song?.song ? [song.song.title, song.song.artist].filter(Boolean).join(' – ') : 'Liner'
   const below = current ? (current.translation ?? lines?.[index + 1]?.text) : song?.none ? t('desktop.lyrics.none') : lines?.[0]?.text
   const size = settings?.lyrics.size ?? 34
   const locked = !!settings?.lyrics.locked
+
+  useLayoutEffect(() => observeLyricFit(text.current!), [size, current, title, below])
 
   const drag = {
     onPointerDown: (e: PointerEvent) => {
@@ -103,42 +128,17 @@ export function DesktopLyrics() {
           <X size={17} />
         </button>
       </div>
-      <Fitted key={current ? `l${current.id}` : 'title'} className="dl-line" size={size} text={current?.text ?? title} lang={langOf(current)}>
-        <div ref={line} className={current && !current.wordTimed ? 'sung' : ''}>
-          {current?.wordTimed ? current.words.map((w, i) => <span key={i}>{w.text}</span>) : (current?.text ?? title)}
+      <div className="dl-area">
+        <div ref={text} className="dl-text">
+          <div ref={line} className={'dl-line' + (current && !current.wordTimed ? ' sung' : '')} lang={langOf(current)}>
+            {current?.wordTimed ? current.words.map((w, i) => <span key={i}>{w.text}</span>) : (current?.text ?? title)}
+          </div>
+          {current?.romanization && <div className="dl-roman">{current.romanization}</div>}
+          {below && <div className="dl-below" lang={current?.translation ? undefined : langOf(lines?.[index + 1])}>{below}</div>}
         </div>
-      </Fitted>
-      {current?.romanization && (
-        <Fitted className="dl-below" size={size * 0.4} text={current.romanization}>
-          <div>{current.romanization}</div>
-        </Fitted>
-      )}
-      <Fitted className="dl-below" size={size * 0.56} text={below ?? ''} lang={current?.translation ? undefined : langOf(lines?.[index + 1])}>
-        <div>{below}</div>
-      </Fitted>
+      </div>
     </div>
   )
 }
 
 const langOf = (l: LyricLine | undefined) => (l && l.lang !== 'mixed' ? l.lang : undefined)
-
-/** One line of text, made smaller when it is too long for the window. */
-function Fitted({ className, size, text, lang, children }: { className: string; size: number; text: string; lang?: string; children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = box.current!
-    const fit = () => {
-      el.style.fontSize = `${size}px`
-      const wide = (el.firstElementChild as HTMLElement).offsetWidth
-      if (wide > el.clientWidth) el.style.fontSize = `${Math.max(size * 0.4, (size * el.clientWidth) / wide)}px`
-    }
-    fit()
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [size, text])
-  return (
-    <div ref={box} className={className} lang={lang}>
-      {children}
-    </div>
-  )
-}

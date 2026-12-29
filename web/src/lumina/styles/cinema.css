@@ -190,13 +190,18 @@
   position: absolute;
   left: 8vw;
   right: 8vw;
-  bottom: max(120px, calc(var(--bar) + 7vh));
+  top: calc(var(--bar) + 2vh);
+  bottom: max(var(--lyric-dock), calc(var(--bar) + 5vh));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  pointer-events: none;
   z-index: 2;
   display: grid;
   justify-items: center;
 }
 .cn-sub {
   grid-area: 1 / 1;
+  max-width: 100%;
+  pointer-events: auto;
   text-align: center;
   align-self: end;
   cursor: pointer;
@@ -225,7 +230,7 @@
 .cn-cur .w {
   display: inline-block;
   max-width: 100%;
-  opacity: calc(0.58 + var(--p) * 0.42);
+  opacity: calc(0.7 + var(--p) * 0.3);
   animation: cn-focus 650ms var(--ease) calc(160ms * var(--order)) backwards;
 }
 .cn-cur .w[data-s='1'] {
@@ -240,19 +245,21 @@
 }
 .cn-tr {
   animation: cn-fade 480ms 120ms ease backwards;
-  margin-top: 0.6em;
-  font-size: calc(clamp(13px, 1.15vw, 19px) * var(--scale));
+  margin-top: 0.4em;
+  font-size: calc(clamp(15px, 1.36vw, 24px) * var(--scale));
   font-style: italic;
-  letter-spacing: 0.14em;
-  opacity: 0.72;
+  letter-spacing: 0.065em;
+  line-height: 1.45;
+  opacity: 0.9;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 .cn-roman {
   animation: cn-fade 480ms 60ms ease backwards;
   margin-top: 0.4em;
-  font-size: calc(clamp(12px, 1.05vw, 17px) * var(--scale));
-  letter-spacing: 0.08em;
-  opacity: 0.66;
+  font-size: calc(clamp(13px, 1.15vw, 20px) * var(--scale));
+  letter-spacing: 0.045em;
+  line-height: 1.4;
+  opacity: 0.8;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 .cn-bgv {
@@ -266,7 +273,7 @@
   position: absolute;
   left: 15%;
   right: 15%;
-  top: -0.55em;
+  bottom: -0.55em;
   height: 2px;
   pointer-events: none;
   background: linear-gradient(

@@ -60,13 +60,17 @@ select {
   cursor: none;
 }
 
-/* CJK typographic niceties shared by all styles */
-.lt {
-  line-break: strict;
-  word-break: normal;
+/* Preserve words where possible, including on the smaller caption lines. */
+.lyr-tr, .lyr-roman, .lt, .sp-text, .sp-next-text, .cn-bgv {
   overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: balance;
+}
+.lt {
+  word-break: normal;
   font-feature-settings: 'palt' 0;
-  text-autospace: normal;
+  /* Mixed-script gaps are controlled by the spacing preference. */
+  text-autospace: no-autospace;
 }
 .lt[lang='ja'] {
   font-feature-settings: 'palt' 1;
@@ -75,6 +79,13 @@ select {
 .stage {
   position: absolute;
   inset: 0;
+  --lyric-dock: 116px;
+}
+@media (max-width: 860px) {
+  .stage { --lyric-dock: 148px; }
+}
+@media (max-width: 860px) and (max-height: 520px) and (orientation: landscape) {
+  .stage { --lyric-dock: 74px; }
 }
 /* changing style: out, swap, in (FADE_MS in Stage.tsx) */
 .stage-layer {

@@ -53,16 +53,26 @@ body {
   margin: 0 6px;
   background: var(--line);
 }
-/* readable on whatever is below: the one place where text needs a shadow */
-.dl-line,
-.dl-below {
+.dl-area {
+  display: grid;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  display: flex;
-  justify-content: center;
-  white-space: pre;
+}
+/* Keep the lead, pronunciation and translation together as the window shrinks. */
+.dl-text {
+  --scale: 1;
+  font-size: calc(var(--size) * var(--scale));
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-wrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  /* readable on whatever is below: the one place where text needs a shadow */
   filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.9)) drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
 }
-.dl-line .sung {
+.dl-line.sung {
   color: var(--lit);
 }
 .dl-line span {
@@ -71,6 +81,11 @@ body {
   background-clip: text;
   color: transparent;
 }
+.dl-roman {
+  font-size: 0.46em;
+  color: #dce7f6;
+}
 .dl-below {
-  opacity: 0.92;
+  font-size: 0.58em;
+  opacity: 0.95;
 }

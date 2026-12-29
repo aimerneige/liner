@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { engine, type FrameInfo } from './engine'
+import { observeLyricFit } from './fit'
 import { clamp01, findLineIndex } from './lines'
+import type { Settings } from './store'
 import type { LyricLine, Lyrics } from './types'
 
 export { clamp01, findLineIndex, wordProgress } from './lines'
@@ -62,7 +64,8 @@ export function useLyricState(lyrics: Lyrics | undefined): LyricState {
 }
 
 /** Keep the singing line anchored even when fonts, translations or the viewport change. */
-export function useLyricScroll(lines: LyricLine[], index: number, anchor: number) {
+export function useLyricScroll(lines: LyricLine[], index: number, anchor: number, settings: Settings) {
+  const { font, translationFont, fontScale, weight, pangu, showRoman, showTranslation } = settings
   const viewRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [y, setY] = useState(0)
@@ -81,9 +84,9 @@ export function useLyricScroll(lines: LyricLine[], index: number, anchor: number
       const top = Math.min(view.clientHeight * anchor, (view.clientHeight - target.offsetHeight) / 2)
       setY(target.offsetTop - Math.max(0, top))
     }
-    measure()
+    // The faded edges are for context, never for the active translation.
+    const stopFitting = observeLyricFit(target, 0.76, view, measure)
     const observer = new ResizeObserver(measure)
-    observer.observe(view)
     observer.observe(list)
     observer.observe(target)
     let frame = requestAnimationFrame(() => {
@@ -91,9 +94,10 @@ export function useLyricScroll(lines: LyricLine[], index: number, anchor: number
     })
     return () => {
       observer.disconnect()
+      stopFitting()
       cancelAnimationFrame(frame)
     }
-  }, [index, lines, anchor])
+  }, [index, lines, anchor, font, translationFont, fontScale, weight, pangu, showRoman, showTranslation])
   return { viewRef, listRef, y }
 }
 

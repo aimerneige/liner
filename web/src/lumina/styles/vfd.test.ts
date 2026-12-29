@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import ark from './ld80-ark.bin?url&inline'
 import fusion from './ld80-fusion.bin?url&inline'
 import unifont from './ld80-unifont.bin?url&inline'
-import { digitMetrics, gridSize, loadFont, typeset } from './vfd'
+import { digitMetrics, gridSize, lyricPage, loadFont, typeset } from './vfd'
 
 const urls = { ark, fusion, unifont }
 const font = await loadFont('ark', true, urls)
@@ -50,6 +50,18 @@ describe('LD-80 bitmap display', () => {
     const rows = typeset(font, word.text, 24, [word])
     expect(rows.map((row) => row.width)).toEqual([24, 24])
     expect(rows[1].cells[0]).toMatchObject({ x: 0, span: 48, offset: 24, word })
+  })
+
+  it('keeps the timed word on the matrix while paging its captions independently', () => {
+    const word = { text: '星空の下', start: 1, end: 3 }
+    const lead = typeset(font, word.text, 24, [word])
+    const captions = typeset(font, '春夏秋冬', 12)
+    expect(lyricPage(lead, captions, 3, 0.9, 2.8)).toEqual([...lead, captions[3]])
+    expect(lyricPage(lead, captions, 2, 0.65, 1.9)).toEqual([lead[0], captions[2]])
+    expect(lyricPage(lead, captions, 2, 0.65, 2.1)).toEqual([lead[1], captions[2]])
+    expect(lyricPage(lead, captions, 1, 1, 3)).toEqual([captions[3]])
+    expect(lyricPage(lead, captions, 1, 0, 1)).toEqual([lead[0]])
+    expect(lyricPage(lead, [], 2, 1, 3)).toEqual(lead)
   })
 
   it.each([1, 1.25, 1.5, 2, 3])('fits only whole physical dots at device scale %s', (dpr) => {

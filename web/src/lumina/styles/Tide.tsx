@@ -33,7 +33,8 @@ function Lighthouse() {
 export default function Tide({ settings, lyrics, track, accent }: StyleProps) {
   const { line, waiting } = useCue(lyrics)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const type = useFitPhrase(line, settings, 0.177)
+  const type = useFitPhrase<HTMLButtonElement>(line, settings, 0.185)
+  const caption = useFitPhrase(line, settings)
   const scene = useRef({ settings, accent, start: line?.start })
   scene.current = { settings, accent, start: line?.start }
   const renderer = useRef<ReturnType<typeof createTide>>(undefined)
@@ -91,16 +92,18 @@ export default function Tide({ settings, lyrics, track, accent }: StyleProps) {
       <Lighthouse />
       <div className="td-shade" />
       {line ? (
-        <div key={line.id} className={'td-voice' + (waiting ? ' waiting' : '')} ref={type}>
-          <button className="td-type" onClick={() => seekToLine(line)}>
+        <div key={line.id} className={'td-voice' + (waiting ? ' waiting' : '')}>
+          <button className="td-type" ref={type} onClick={() => seekToLine(line)}>
             <LineText className="td-main" text={line.text} words={line.words} pangu={settings.pangu} />
           </button>
-          <div className="td-caption">
-            {line.background && (
-              <LineText className="td-backing" words={line.background.words} pangu={settings.pangu} />
-            )}
-            {settings.showRoman && line.romanization && <div className="td-roman">{line.romanization}</div>}
-            {settings.showTranslation && line.translation && <Tr>{line.translation}</Tr>}
+          <div className="td-caption-area">
+            <div className="td-caption" ref={caption}>
+              {line.background && (
+                <LineText className="td-backing" words={line.background.words} pangu={settings.pangu} />
+              )}
+              {settings.showRoman && line.romanization && <div className="td-roman lyr-roman">{line.romanization}</div>}
+              {settings.showTranslation && line.translation && <Tr>{line.translation}</Tr>}
+            </div>
           </div>
         </div>
       ) : (

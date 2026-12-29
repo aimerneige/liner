@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as THREE from 'three'
 import { useT } from '../../i18n'
 import { engine } from '../core/engine'
-import { clamp01, computeState, useLyricState, wordProgress } from '../core/hooks'
+import { clamp01, computeState, wordProgress } from '../core/hooks'
 import type { LyricLine } from '../core/types'
 import { agentLabel, NoLyrics, seekToLine, type StyleProps } from './common'
 import {
@@ -15,11 +15,11 @@ import {
   computeMirroredCameraPose,
   createArcRibbonGeometry,
   createCrystalGeometry,
-  formatLyricTokens,
-  type WordBox,
 } from './prismMath'
 import './prism.css'
-import { Tr, useLyricFonts, withLang } from '../components/Tr'
+import { useLyricFonts } from '../components/Tr'
+import { boxProgress, drawCaptions, layoutCardText, type CardText } from './cardText'
+import { CardFallback } from './CardFallback'
 
 const CARD_H = 2.15
 const BEAM_SEGS = 22
@@ -35,10 +35,7 @@ interface LyricArcCard {
   tex: THREE.CanvasTexture
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
-  boxes: WordBox[]
-  bgBoxes: WordBox[]
-  fontPx: number
-  bgFontPx: number
+  text: CardText
   lastSig: string
 }
 
@@ -80,7 +77,6 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
   const [orbited, setOrbited] = useState(false)
   const resetOrbitRef = useRef<(() => void) | null>(null)
   const coverHandlerRef = useRef<((tex: THREE.Texture | null) => void) | null>(null)
-  const fallbackState = useLyricState(webglFailed ? lyrics : undefined)
 
   useEffect(() => {
     const el = mount.current
@@ -88,11 +84,17 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
 
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('webgl2', {
         antialias: settings.perf !== 'eco',
         alpha: false,
         powerPreference: 'high-performance',
       })
+      if (!context) {
+        setWebglFailed(true)
+        return
+      }
+      renderer = new THREE.WebGLRenderer({ canvas, context })
     } catch {
       setWebglFailed(true)
       return
@@ -106,7 +108,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
     el.appendChild(renderer.domElement)
 
     const texW = perf === 'high' ? 1600 : perf === 'balanced' ? 1280 : 1024
-    const texH = Math.round(texW * 0.285)
+    let texH = Math.round(texW * 0.285)
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1)
 
     const scene = new THREE.Scene()
@@ -923,120 +925,10 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         `,
       })
 
-    const layoutCard = (card: LyricArcCard) => {
-      const { ctx, line } = card
-      const { settings } = live.current
-      const maxW = texW * 0.84
-      const baseScale = texW / 1600
-      let fontPx = Math.min(116 * baseScale, 96 * baseScale * settings.fontScale)
-      const weight = Math.max(300, Math.min(900, 800 + (settings.weight ?? 0) * 100))
-
-      const formatted = formatLyricTokens(line.words, settings.pangu)
-      const badge = agentLabel(line.agent)
-      let boxes: WordBox[] = []
-
-      for (let attempt = 0; attempt < 18; attempt++) {
-        ctx.font = `${weight} ${fontPx}px ${fontStack}`
-        const badgeReserve = badge ? fontPx * 0.92 : 0
-        const rows: { x: number; w: number; fullW: number; text: string; wordIndex: number }[][] = [[]]
-        let x = badgeReserve
-
-        formatted.forEach((rawText, idx) => {
-          const fullW = ctx.measureText(rawText).width
-          const trimmed = rawText.replace(/[\s\u2009]+$/u, '')
-          const drawW = trimmed ? ctx.measureText(trimmed).width : fullW
-          if (x + drawW > maxW && rows[rows.length - 1].length > 0) {
-            rows.push([])
-            x = 0
-          }
-          if (trimmed) {
-            rows[rows.length - 1].push({ x, w: drawW, fullW, text: trimmed, wordIndex: idx })
-          }
-          x += fullW
-        })
-
-        const hasRoman = !!line.romanization && settings.showRoman
-        const hasBg = !!line.background?.words.length
-        const hasTr = !!line.translation && settings.showTranslation
-        const lh = fontPx * 1.17
-        const extraTop = hasRoman ? fontPx * 0.48 : 0
-        const extraBot = (hasBg ? fontPx * 0.56 : 0) + (hasTr ? fontPx * 0.56 : 0)
-        const totalH = extraTop + rows.length * lh + extraBot
-
-        if (rows.length <= 2 && totalH <= texH * 0.82 && rows.every((r) => r.every((b) => b.w <= maxW))) {
-          boxes = []
-          let y0 = (texH - totalH) / 2 + extraTop + fontPx * 0.86
-          rows.forEach((row, rIdx) => {
-            const rRight = row.length ? row[row.length - 1].x + row[row.length - 1].w : 0
-            const rLeft = rIdx === 0 ? 0 : row[0]?.x ?? 0
-            const spanW = rRight - rLeft
-            const offset = (texW - spanW) / 2 - rLeft
-            for (const b of row) {
-              boxes.push({
-                x: b.x + offset,
-                y: y0,
-                w: b.w,
-                text: b.text,
-                wordIndex: b.wordIndex,
-              })
-            }
-            y0 += lh
-          })
-          break
-        }
-        fontPx *= 0.86
-      }
-
-      // Optional backing-vocal boxes
-      const bgBoxes: WordBox[] = []
-      const bgFontPx = fontPx * 0.46
-      if (line.background?.words.length) {
-        ctx.font = `600 ${bgFontPx}px ${fontStack}`
-        const bgTokens = formatLyricTokens(line.background.words, settings.pangu)
-        let bx = 0
-        const tmp: { x: number; w: number; text: string; wordIndex: number }[] = []
-        bgTokens.forEach((raw, idx) => {
-          const fullW = ctx.measureText(raw).width
-          const trimmed = raw.replace(/[\s\u2009]+$/u, '')
-          const drawW = trimmed ? ctx.measureText(trimmed).width : fullW
-          if (trimmed) tmp.push({ x: bx, w: drawW, text: trimmed, wordIndex: idx })
-          bx += fullW
-        })
-        const totalBgW = tmp.length ? tmp[tmp.length - 1].x + tmp[tmp.length - 1].w : 0
-        const scaleDown = totalBgW > maxW ? maxW / totalBgW : 1
-        const effBgPx = bgFontPx * scaleDown
-        if (scaleDown < 1) {
-          ctx.font = `600 ${effBgPx}px ${fontStack}`
-          bx = 0
-          tmp.length = 0
-          bgTokens.forEach((raw, idx) => {
-            const fullW = ctx.measureText(raw).width
-            const trimmed = raw.replace(/[\s\u2009]+$/u, '')
-            const drawW = trimmed ? ctx.measureText(trimmed).width : fullW
-            if (trimmed) tmp.push({ x: bx, w: drawW, text: trimmed, wordIndex: idx })
-            bx += fullW
-          })
-        }
-        const finalW = tmp.length ? tmp[tmp.length - 1].x + tmp[tmp.length - 1].w : 0
-        const off = (texW - finalW) / 2
-        const lastMainY = boxes.length ? boxes[boxes.length - 1].y : texH * 0.52
-        const bgY = lastMainY + fontPx * 0.54
-        for (const item of tmp) {
-          bgBoxes.push({ x: item.x + off, y: bgY, w: item.w, text: item.text, wordIndex: item.wordIndex })
-        }
-        card.bgFontPx = effBgPx
-      } else {
-        card.bgFontPx = bgFontPx
-      }
-
-      card.boxes = boxes
-      card.bgBoxes = bgBoxes
-      card.fontPx = fontPx
-    }
-
     const drawCard = (card: LyricArcCard, timeSec: number, active: boolean) => {
-      const { ctx, line, boxes, bgBoxes, fontPx, bgFontPx } = card
-      const { settings, accent: curAccent } = live.current
+      const { ctx, line } = card
+      const { boxes, bgBoxes, fontPx, bgFontPx, weight, captions } = card.text
+      const { accent: curAccent } = live.current
       const sig = !active
         ? 'q'
         : line.wordTimed
@@ -1046,20 +938,9 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       if (sig === card.lastSig) return
       card.lastSig = sig
 
-      const weight = Math.max(300, Math.min(900, 800 + (settings.weight ?? 0) * 100))
       ctx.clearRect(0, 0, texW, texH)
       ctx.textBaseline = 'alphabetic'
       ctx.textAlign = 'left'
-
-      // 1. Romaji / phonetic line above main lyric (shown on active focal card for uncluttered 3D cues)
-      if (active && line.romanization && settings.showRoman) {
-        const firstY = boxes.length ? boxes[0].y : texH * 0.5
-        ctx.font = `500 ${Math.max(13, fontPx * 0.34)}px ${fontStack}`
-        ctx.fillStyle = 'rgba(188, 228, 255, 0.86)'
-        ctx.textAlign = 'center'
-        ctx.fillText(line.romanization, texW / 2, firstY - fontPx * 0.96, texW * 0.86)
-        ctx.textAlign = 'left'
-      }
 
       // 2. Duet / singer pill badge
       const badge = agentLabel(line.agent)
@@ -1084,7 +965,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       // 3. Unsung base main glyphs
       ctx.font = `${weight} ${fontPx}px ${fontStack}`
       ctx.shadowBlur = 0
-      ctx.fillStyle = active ? 'rgba(208, 224, 255, 0.42)' : 'rgba(232, 240, 255, 0.84)'
+      ctx.fillStyle = active ? 'rgba(208, 224, 255, 0.61)' : 'rgba(232, 240, 255, 0.84)'
       for (const b of boxes) ctx.fillText(b.text, b.x, b.y)
 
       // 4. Sung chromatic-illuminated main glyphs
@@ -1093,7 +974,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           for (const b of boxes) {
             const w = line.words[b.wordIndex]
             if (!w) continue
-            const p = wordProgress(w, timeSec)
+            const p = boxProgress(b, w, timeSec)
             if (p <= 0) continue
             ctx.save()
             ctx.beginPath()
@@ -1150,12 +1031,12 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       // 5. Backing vocals (shown on active focal card)
       if (active && bgBoxes.length && line.background) {
         ctx.font = `600 ${bgFontPx}px ${fontStack}`
-        ctx.fillStyle = 'rgba(195, 214, 248, 0.45)'
+        ctx.fillStyle = 'rgba(195, 214, 248, 0.65)'
         for (const b of bgBoxes) ctx.fillText(b.text, b.x, b.y)
         ctx.fillStyle = 'rgba(240, 248, 255, 0.92)'
         for (const b of bgBoxes) {
           const w = line.background.words[b.wordIndex]
-          const p = w ? wordProgress(w, timeSec) : 0
+          const p = w ? boxProgress(b, w, timeSec) : 0
           if (p <= 0) continue
           ctx.save()
           ctx.beginPath()
@@ -1166,18 +1047,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         }
       }
 
-      // 6. Translation (shown on active focal card so queued 3D neighbor arcs stay airy & overlap-free)
-      if (active && line.translation && settings.showTranslation) {
-        const anchorY = bgBoxes.length
-          ? bgBoxes[bgBoxes.length - 1].y + fontPx * 0.52
-          : (boxes.length ? boxes[boxes.length - 1].y : texH * 0.52) + fontPx * 0.62
-        ctx.font = `600 ${Math.max(15, fontPx * 0.43)}px ${live.current.trFont}`
-        ctx.fillStyle = 'rgba(235, 244, 255, 0.9)'
-        ctx.textAlign = 'center'
-        withLang(ctx, live.current.trLang, () => ctx.fillText(line.translation!, texW / 2, anchorY, texW * 0.88))
-        ctx.textAlign = 'left'
-      }
-
+      if (active) drawCaptions(ctx, captions)
       card.tex.needsUpdate = true
     }
 
@@ -1221,13 +1091,9 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         tex,
         canvas,
         ctx,
-        boxes: [],
-        bgBoxes: [],
-        fontPx: 84,
-        bgFontPx: 38,
+        text: layoutCardText(ctx, line, live.current, agentLabel(line.agent)),
         lastSig: '',
       }
-      layoutCard(card)
       return card
     }
 
@@ -1390,6 +1256,12 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       if (!w || !h) return
       renderer.setSize(w, h, false)
       camera.aspect = w / h
+      // Portrait framing leaves more vertical space for multi-line captions.
+      const height = Math.round(texW * (camera.aspect < 0.85 ? 0.46 : 0.285))
+      if (height !== texH) {
+        texH = height
+        for (const i of cards.keys()) disposeCard(i)
+      }
       camera.fov = w < h ? 58 : 48
       camera.updateProjectionMatrix()
       mirrorCam.aspect = camera.aspect
@@ -1407,7 +1279,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
 
     const refreshTypography = () => {
       for (const c of cards.values()) {
-        layoutCard(c)
+        c.text = layoutCardText(c.ctx, c.line, live.current, agentLabel(c.line.agent))
         c.lastSig = ''
       }
     }
@@ -1451,7 +1323,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       const animT = I > 0 ? simClock : 0
 
       // Sync typography & color changes immediately
-      const sigNow = `${curFont}|${live.current.trFont}|${st.showTranslation}|${st.showRoman}|${st.pangu}|${st.weight}|${st.fontScale}|${acc}`
+      const sigNow = `${curFont}|${live.current.trFont}|${live.current.trLang}|${st.showTranslation}|${st.showRoman}|${st.pangu}|${st.weight}|${st.fontScale}|${acc}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
         fontStack = curFont
@@ -1489,7 +1361,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       crystalHalo.scale.setScalar(4.5 + engine.beat * 0.7 * I)
 
       // Crystal levitation + gyroscopic gimbal precession
-      crystalRig.position.y = CRYSTAL_BASE.y + Math.sin(animT * 1.4) * 0.1 * Math.min(1.2, I)
+      crystalRig.position.y = CRYSTAL_BASE.y + (camera.aspect < 0.85 ? 1 : 0.28) + Math.sin(animT * 1.4) * 0.1 * Math.min(1.2, I)
       crystalGroup.rotation.y = animT * (0.48 + engine.energy * 0.55)
       crystalGroup.rotation.x = Math.sin(animT * 0.72) * 0.12 * Math.min(1, I)
       crystalGroup.rotation.z = Math.cos(animT * 0.54) * 0.08 * Math.min(1, I)
@@ -1579,7 +1451,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
 
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       // Automatically step back on portrait screens so the full 3D arc & crystal stay framed
-      const minHorizontalDist = 5.4 / Math.max(0.28, camera.aspect * halfH)
+      const minHorizontalDist = 5.4 / Math.max(0.1, camera.aspect * halfH)
       const baseDist = Math.max(11.1, minHorizontalDist) * orbit.zoom
       const idleAz = Math.sin(animT * 0.28) * 0.035 * Math.min(1, I)
       const totalAz = orbit.az + parallaxSmooth.x + idleAz
@@ -1617,11 +1489,14 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         if (!cards.has(i)) cards.set(i, createCard(i, lines[i]))
       }
 
+      // The next card sits behind the lower half of the ribbon. Fade its ink
+      // out on crowded layouts, keeping the glass but never two sets of words.
+      const crowded = camera.aspect < 0.85 || cards.get(lState.index)?.text.multiline
       let activeLeadLocked = false
       for (const [i, c] of cards) {
         const d = i - focus
         const isCurrent = i === lState.index && !lState.gap
-        const isCueHead = lState.index < 0 && i === 0
+        const isCueHead = lState.gap && i === Math.round(focus)
         const active = isCurrent || isCueHead
 
         const fade = d < 0 ? Math.max(0, 1 + d * 1.42) * 0.36 : Math.max(0, 1 - d / 2.35) ** 1.85
@@ -1630,7 +1505,8 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         if (!c.group.visible) continue
 
         const scale = active ? 1 + engine.beat * 0.016 * Math.min(1, I) : Math.max(0.76, 0.88 - Math.max(0, d) * 0.07)
-        const minSafeY = FLOOR_Y + CARD_H * 0.48 * scale
+        const scaleY = scale * (texH / texW) * (ARC_RADIUS * ARC_SPAN / CARD_H)
+        const minSafeY = FLOOR_Y + CARD_H * 0.48 * scaleY
         const rawY =
           d >= 0
             ? -0.22 - d * 1.18 + Math.sin(animT * 1.6 + i) * 0.025 * Math.min(1, I)
@@ -1641,14 +1517,15 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
 
         c.group.position.set(0, y, z)
         c.group.rotation.set(rotX, 0, 0)
-        c.group.scale.setScalar(scale)
+        c.group.scale.set(scale, scaleY, scale)
         c.group.updateMatrixWorld()
 
-        c.textMat.opacity = opacity
-        drawCard(c, f.t, active)
+        c.textMat.opacity = active ? opacity : opacity * (crowded ? clamp01(1 - Math.abs(d) * 1.6) : 0.65)
+        c.textMesh.visible = c.textMat.opacity > 0.01
+        if (c.textMesh.visible) drawCard(c, f.t, active)
 
         const lead = computeLeadUV(
-          c.boxes,
+          c.text.boxes,
           c.line.words,
           f.t,
           c.line.start,
@@ -1656,7 +1533,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           !!c.line.wordTimed,
           texW,
           texH,
-          c.fontPx,
+          c.text.fontPx,
         )
 
         c.glassMat.uniforms.uActive.value = active ? 1 : 0
@@ -1877,7 +1754,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       renderer.forceContextLoss()
       dom.remove()
     }
-  }, [settings.perf])
+  }, [settings.perf, webglFailed])
 
   // Load album cover artwork into the crystal plasma core & sky aurora when track changes
   useEffect(() => {
@@ -1909,8 +1786,6 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
     }
   }, [track.cover])
 
-  const fbLine = lyrics?.lines[Math.max(0, fallbackState.index)]
-
   return (
     <div className="st-prism" style={{ '--acc': accent } as CSSProperties}>
       {!webglFailed ? (
@@ -1919,18 +1794,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
           <div className="pr-vignette" />
         </>
       ) : (
-        <div className="pr-fallback">
-          <div className="pr-fb-gem" aria-hidden />
-          {fbLine && (
-            <>
-              <button className="pr-fb-line" onClick={() => seekToLine(fbLine)}>
-                {fbLine.text}
-              </button>
-              {settings.showRoman && fbLine.romanization && <div className="pr-fb-sub">{fbLine.romanization}</div>}
-              {settings.showTranslation && fbLine.translation && <Tr className="pr-fb-sub">{fbLine.translation}</Tr>}
-            </>
-          )}
-        </div>
+        <CardFallback lyrics={lyrics} settings={settings} prism />
       )}
 
       <div className="pr-meta">
@@ -1943,12 +1807,12 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       </div>
 
       <div className="pr-hud-right">
-        {orbited && (
+        {!webglFailed && orbited && (
           <button className="pr-reset" onClick={() => resetOrbitRef.current?.()}>
             {t('lyrics.lumina.prism.resetView')}
           </button>
         )}
-        <div className="pr-hint">{t('lyrics.lumina.prism.hint')}</div>
+        {!webglFailed && <div className="pr-hint">{t('lyrics.lumina.prism.hint')}</div>}
       </div>
 
       {!lyrics?.lines.length && <NoLyrics track={track} />}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as THREE from 'three'
 import { engine } from '../core/engine'
 import { computeState, wordProgress } from '../core/hooks'
@@ -6,21 +6,14 @@ import type { LyricLine } from '../core/types'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
 import { useT } from '../../i18n'
 import './space.css'
-import { useLyricFonts, withLang } from '../components/Tr'
+import { useLyricFonts } from '../components/Tr'
+import { boxProgress, drawCaptions, layoutCardText, type CardText } from './cardText'
+import { CardFallback } from './CardFallback'
 
 const TEX_W = 1600
 const TEX_H = 440
-/** the romanization's height between a line and its translation, in the line's font size */
-const ROMAN_ROOM = 0.48
 const PLANE_W = 12
 const PLANE_H = (PLANE_W * TEX_H) / TEX_W
-
-interface WordBox {
-  x: number
-  y: number
-  w: number
-  text: string
-}
 
 interface Card {
   line: LyricLine
@@ -28,8 +21,7 @@ interface Card {
   tex: THREE.CanvasTexture
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
-  boxes: WordBox[]
-  fontPx: number
+  text: CardText
   lastSig: string
 }
 
@@ -39,17 +31,30 @@ function linePos(i: number) {
 
 export default function SpaceStyle({ track, lyrics, palette, accent, settings }: StyleProps) {
   const t = useT()
+  const [failed, setFailed] = useState(false)
   const mount = useRef<HTMLDivElement>(null)
   const { font, trFont, trLang } = useLyricFonts(settings)
   const P = useRef({ lyrics, palette, accent, settings, font, trFont, trLang })
   P.current = { lyrics, palette, accent, settings, font, trFont, trLang }
 
   useEffect(() => {
-    const el = mount.current!
+    const el = mount.current
+    if (!el) return
     const canvas = document.createElement('canvas')
-    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
-    if (!context) return // Keep the instrumental contour fallback visible.
-    const renderer = new THREE.WebGLRenderer({ canvas, context })
+    let renderer: THREE.WebGLRenderer
+    try {
+      const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
+      if (!context) {
+        setFailed(true)
+        return
+      }
+      renderer = new THREE.WebGLRenderer({ canvas, context })
+    } catch {
+      setFailed(true)
+      return
+    }
+    const onLost = () => setFailed(true)
+    canvas.addEventListener('webglcontextlost', onLost)
     const dprCap = P.current.settings.perf === 'high' ? 2 : P.current.settings.perf === 'balanced' ? 1.25 : 1
     renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap))
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -191,75 +196,36 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     /* ---------------- lyric cards ---------------- */
     const cards = new Map<number, Card>()
     const cardGeo = new THREE.PlaneGeometry(PLANE_W, PLANE_H)
-    let fontStack = P.current.font
+    let texH = TEX_H
     let layoutSig = ''
 
-    const layout = (card: Card) => {
+    const draw = (card: Card, t: number, active: boolean, preview: boolean) => {
       const { ctx, line } = card
-      const maxW = TEX_W * 0.88
-      let fontPx = Math.min(128, 112 * P.current.settings.fontScale)
-      const weight = 800 + (P.current.settings.weight ?? 0) * 100
-      let boxes: WordBox[] = []
-      for (let attempt = 0; attempt < 20; attempt++) {
-        ctx.font = `${weight} ${fontPx}px ${fontStack}`
-        boxes = []
-        const rows: WordBox[][] = [[]]
-        let x = 0
-        for (const w of line.words) {
-          const t = w.text
-          const width = ctx.measureText(t).width
-          if (x + ctx.measureText(t.trimEnd()).width > maxW && rows[rows.length - 1].length) {
-            rows.push([])
-            x = 0
-          }
-          rows[rows.length - 1].push({ x, y: 0, w: ctx.measureText(t.trimEnd()).width, text: t.trimEnd() })
-          x += width
-        }
-        const { showRoman, showTranslation } = P.current.settings
-        const lh = fontPx * 1.18
-        const total = rows.length * lh + (showRoman && line.romanization ? fontPx * ROMAN_ROOM : 0) + (showTranslation && line.translation ? fontPx * 0.62 : 0)
-        if (rows.length <= 2 && total <= TEX_H * 0.96 && rows.every((row) => row.every((b) => b.w <= maxW))) {
-          let y0 = (TEX_H - total) / 2 + fontPx * 0.92
-          for (const row of rows) {
-            const rw = row.length ? row[row.length - 1].x + row[row.length - 1].w : 0
-            const off = (TEX_W - rw) / 2
-            for (const b of row) boxes.push({ ...b, x: b.x + off, y: y0 })
-            y0 += lh
-          }
-          break
-        }
-        fontPx *= 0.84
-      }
-      card.boxes = boxes
-      card.fontPx = fontPx
-    }
-
-    const draw = (card: Card, t: number, active: boolean) => {
-      const { ctx, line, boxes, fontPx } = card
-      const sig = !active ? 'idle' : line.wordTimed ? line.words.map((w) => wordProgress(w, t).toFixed(2)).join() : 'lit'
+      const { boxes, fontPx, bgBoxes, bgFontPx, weight, captions } = card.text
+      const progress = (words: LyricLine['words']) => words.map((w) => Math.round(wordProgress(w, t) * 100)).join(',')
+      const sig = active
+        ? (line.wordTimed ? progress(line.words) : 'lit') + (line.background ? '|' + progress(line.background.words) : '')
+        : preview ? 'preview' : 'idle'
       if (sig === card.lastSig) return
       card.lastSig = sig
-      const weight = 800 + (P.current.settings.weight ?? 0) * 100
-      ctx.clearRect(0, 0, TEX_W, TEX_H)
-      ctx.font = `${weight} ${fontPx}px ${fontStack}`
+      ctx.clearRect(0, 0, TEX_W, texH)
+      ctx.font = `${weight} ${fontPx}px ${P.current.font}`
       ctx.textBaseline = 'alphabetic'
       // base
       ctx.shadowBlur = 0
-      ctx.fillStyle = active ? 'rgba(225,235,255,0.56)' : 'rgba(255,255,255,0.85)'
+      ctx.fillStyle = active ? 'rgba(225,235,255,0.66)' : 'rgba(255,255,255,0.85)'
       for (const b of boxes) ctx.fillText(b.text, b.x, b.y)
       if (active) {
         ctx.save()
         ctx.shadowColor = P.current.accent
         ctx.shadowBlur = 12
         ctx.fillStyle = '#ffffff'
-        line.words.forEach((w, i) => {
-          const b = boxes[i]
-          if (!b) return
-          const p = wordProgress(w, t)
+        boxes.forEach((b) => {
+          const p = boxProgress(b, line.words[b.wordIndex], t)
           if (p <= 0) return
           ctx.save()
           ctx.beginPath()
-          ctx.rect(b.x - 4, b.y - fontPx, b.w * p + 8, fontPx * 1.4)
+          ctx.rect(b.x - 4, b.y - fontPx, b.w * p + (p === 1 ? 8 : 4), fontPx * 1.4)
           ctx.clip()
           ctx.fillText(b.text, b.x, b.y)
           ctx.restore()
@@ -272,30 +238,21 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         })
         ctx.restore()
       }
-      const { showRoman, showTranslation } = P.current.settings
-      const roman = showRoman && line.romanization
-      const lastY = boxes.length ? boxes[boxes.length - 1].y : TEX_H / 2
-      if (roman) {
-        ctx.font = `500 ${fontPx * 0.36}px ${fontStack}`
-        ctx.fillStyle = 'rgba(255,255,255,0.62)'
-        ctx.textAlign = 'center'
-        ctx.fillText(roman, TEX_W / 2, lastY + fontPx * 0.62, TEX_W * 0.9)
-        ctx.textAlign = 'left'
+      if (active && line.background) {
+        ctx.font = `600 ${bgFontPx}px ${P.current.font}`
+        for (const b of bgBoxes) {
+          ctx.fillStyle = `rgba(225, 235, 255, ${0.6 + 0.4 * boxProgress(b, line.background.words[b.wordIndex], t)})`
+          ctx.fillText(b.text, b.x, b.y)
+        }
       }
-      if (line.translation && showTranslation) {
-        ctx.font = `600 ${fontPx * 0.48}px ${P.current.trFont}`
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'
-        ctx.textAlign = 'center'
-        withLang(ctx, P.current.trLang, () => ctx.fillText(line.translation!, TEX_W / 2, lastY + fontPx * (roman ? 0.76 + ROMAN_ROOM : 0.76), TEX_W * 0.9))
-        ctx.textAlign = 'left'
-      }
+      if (active || preview) drawCaptions(ctx, captions)
       card.tex.needsUpdate = true
     }
 
     const makeCard = (i: number, line: LyricLine): Card => {
       const canvas = document.createElement('canvas')
       canvas.width = TEX_W
-      canvas.height = TEX_H
+      canvas.height = texH
       const ctx = canvas.getContext('2d')!
       const tex = new THREE.CanvasTexture(canvas)
       tex.colorSpace = THREE.SRGBColorSpace
@@ -310,8 +267,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       mesh.userData.index = i
       mat.opacity = 0
       scene.add(mesh)
-      const card: Card = { line, mesh, tex, canvas, ctx, boxes: [], fontPx: 100, lastSig: '' }
-      layout(card)
+      const card: Card = { line, mesh, tex, canvas, ctx, text: layoutCardText(ctx, line, P.current), lastSig: '' }
       return card
     }
     const dropCard = (i: number) => {
@@ -354,6 +310,11 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       if (!w || !h) return
       renderer.setSize(w, h, false)
       camera.aspect = w / h
+      const height = camera.aspect < 0.85 ? 880 : TEX_H
+      if (height !== texH) {
+        texH = height
+        for (const i of cards.keys()) dropCard(i)
+      }
       camera.fov = w < h ? 72 : 55
       camera.updateProjectionMatrix()
     }
@@ -367,7 +328,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     const look = new THREE.Vector3(0, 0, 0)
     const refreshFonts = () => {
       for (const c of cards.values()) {
-        layout(c)
+        c.text = layoutCardText(c.ctx, c.line, P.current)
         c.lastSig = ''
       }
     }
@@ -377,10 +338,9 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const { lyrics, settings } = P.current
       const lines = lyrics?.lines ?? []
       const st = computeState(lyrics, f.t)
-      const sigNow = `${P.current.font}|${P.current.trFont}|${settings.showTranslation}|${settings.showRoman}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
+      const sigNow = `${P.current.font}|${P.current.trFont}|${P.current.trLang}|${settings.pangu}|${settings.showTranslation}|${settings.showRoman}|${settings.weight}|${settings.fontScale}|${P.current.accent}`
       if (sigNow !== layoutSig) {
         layoutSig = sigNow
-        fontStack = P.current.font
         refreshFonts()
       }
       const I = settings.intensity
@@ -433,11 +393,12 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
         mat.opacity = active ? Math.max(0.85, fade) : fade
         c.mesh.visible = mat.opacity > 0.015
         if (!c.mesh.visible) continue
-        c.mesh.position.y = -d * (5.6 + Math.max(0, d - 1) * 1.8) + Math.sin(f.now / 1800 + i) * 0.09 * I
+        c.mesh.position.y = -d * (5.6 * (texH / TEX_H) + Math.max(0, d - 1) * 1.8) + Math.sin(f.now / 1800 + i) * 0.09 * I
         c.mesh.rotation.z = Math.sin(i * 1.3) * (0.012 + Math.min(1, Math.abs(d)) * 0.06)
         const s = active ? 1 + engine.beat * 0.02 * I : 0.94
         c.mesh.scale.setScalar(c.mesh.scale.x + (s - c.mesh.scale.x) * Math.min(1, f.dt * 8))
-        draw(c, f.t, active)
+        c.mesh.scale.y *= texH / TEX_H
+        draw(c, f.t, active, st.gap && i === Math.round(focus))
       }
       const cur = cards.get(st.index)
       glow.visible = !!cur
@@ -466,6 +427,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
 
     return () => {
       unsub()
+      canvas.removeEventListener('webglcontextlost', onLost)
       document.fonts.removeEventListener('loadingdone', refreshFonts)
       ro.disconnect()
       renderer.domElement.removeEventListener('pointermove', onMove)
@@ -482,18 +444,18 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       renderer.forceContextLoss()
       renderer.domElement.remove()
     }
-  }, [settings.perf])
+  }, [settings.perf, failed])
 
   return (
     <div className="st-space" style={{ '--acc': accent } as CSSProperties}>
-      <div className="sx-mount" ref={mount} />
+      {!failed && <div className="sx-mount" ref={mount} />}
       <div className="sx-vignette" />
       <div className="sx-meta">
         <div className="sx-t">{track.title}</div>
         {track.altTitle && <div className="alt-title">{track.altTitle}</div>}
         <div className="sx-a">{track.artist}</div>
       </div>
-      <div className="sx-hint">{t('lyrics.lumina.space.hint')}</div>
+      {failed ? <CardFallback lyrics={lyrics} settings={settings} /> : <div className="sx-hint">{t('lyrics.lumina.space.hint')}</div>}
       {!lyrics?.lines.length && <NoLyrics track={track} />}
     </div>
   )

@@ -17,6 +17,8 @@ function Butterfly({ line, intensity }: { line: LyricLine; intensity: number }) 
   useLayoutEffect(() => {
     const main = ref.current!.parentElement!.querySelector<HTMLElement>('.bl-main')!
     const measure = () => {
+      // A single horizontal flight path would point at the wrong row after wrapping.
+      ref.current!.hidden = main.offsetHeight > parseFloat(getComputedStyle(main).lineHeight) * 1.5
       extent.current = main.offsetWidth
       route.current = Array.from(main.querySelectorAll<HTMLElement>('.w'), (word) => ({
         x: word.offsetLeft,
@@ -31,7 +33,7 @@ function Butterfly({ line, intensity }: { line: LyricLine; intensity: number }) 
 
   useFrame(({ t, dt }) => {
     const el = ref.current
-    if (!el || !intensity) return
+    if (!el || el.hidden || !intensity) return
     const stops = route.current
     let x = 0
     if (line.wordTimed) {
@@ -68,26 +70,26 @@ function Butterfly({ line, intensity }: { line: LyricLine; intensity: number }) 
 
 export default function Bloom({ track, settings, lyrics, accent }: StyleProps) {
   const { waiting, line, prev, next } = useCue(lyrics)
-  const poem = useFitPhrase(line, settings, 0.45)
+  const phrase = useFitPhrase<HTMLButtonElement>(line, settings, 0.68)
   return (
     <div className="st-bloom" style={{ '--bl-ink': accent, '--bl-dim': settings.bgDim } as CSSProperties}>
       <Botanicals intensity={settings.perf === 'eco' ? 0 : settings.intensity} />
       {line ? (
-        <div className="bl-poem" ref={poem}>
+        <div className="bl-poem">
           {prev && (
             <button className="bl-neighbor before" key={'p' + prev.id} onClick={() => seekToLine(prev)}>
               {prev.text}
             </button>
           )}
-          <button className={'bl-line' + (waiting ? ' preview' : '')} onClick={() => seekToLine(line)} key={line.id}>
+          <button ref={phrase} className={'bl-line' + (waiting ? ' preview' : '')} onClick={() => seekToLine(line)} key={line.id}>
             <span className="bl-phrase">
               <LineText className="bl-main" words={line.words} text={line.text} pangu={settings.pangu} />
-              <Butterfly line={line} intensity={settings.intensity} />
+              {settings.intensity > 0 && <Butterfly line={line} intensity={settings.intensity} />}
             </span>
             {line.background && (
               <LineText className="bl-backing" words={line.background.words} pangu={settings.pangu} />
             )}
-            {settings.showRoman && line.romanization && <span className="bl-roman">{line.romanization}</span>}
+            {settings.showRoman && line.romanization && <span className="bl-roman lyr-roman">{line.romanization}</span>}
             {settings.showTranslation && line.translation && <Tr as="span" className="bl-tr">{line.translation}</Tr>}
           </button>
           {next && (

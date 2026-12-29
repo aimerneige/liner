@@ -613,7 +613,7 @@
 .tp-line {
   padding: 1.7cqw 1.6cqw 1.5cqw;
   border-bottom: 1px solid #7fa0ab73;
-  color: #6b777b;
+  color: #58686d;
   cursor: pointer;
   overflow-wrap: anywhere;
   transition: color 0.32s;
@@ -628,7 +628,8 @@
 }
 .tp-main .w { position: relative; display: inline-block; max-width: 100%; }
 .tp-main .w.gap { margin-left: 0.22em; }
-.tp-roman, .tp-tr { margin-top: 0.4cqw; font-size: calc(max(12px, 3cqw) * var(--scale)); line-height: 1.35; }
+.tp-roman, .tp-tr { margin-top: 0.65cqw; font-size: calc(max(13px, 3.25cqw) * var(--scale)); line-height: 1.4; }
+.tp-roman { font-size: calc(max(12px, 3cqw) * var(--scale)); opacity: 0.8; }
 .tp-line[aria-current='true'], .app:not(.no-lyric-seek) .tp-line:hover { color: #121a1d; }
 /* The sung words are marked with a highlighter: a felt tip with an uneven edge,
    run a little past each word so that the strokes join. */

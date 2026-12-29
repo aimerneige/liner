@@ -131,20 +131,9 @@
   transform: scale(0.95);
 }
 
-/* Graceful CSS 3D fallback if WebGL context is unavailable */
-.pr-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 16px;
-  padding: 24px 28px 116px;
-  text-align: center;
-  perspective: 900px;
-}
-
 .pr-fb-gem {
+  margin: 3vh 0;
+  flex: none;
   width: 78px;
   height: 78px;
   transform: rotateX(22deg) rotateZ(45deg);
@@ -155,22 +144,8 @@
     inset 0 0 18px rgba(255, 255, 255, 0.75);
 }
 
-.pr-fb-line {
-  max-width: min(86vw, 880px);
-  padding: 18px 28px;
-  border-radius: 20px;
-  background: rgba(8, 12, 26, 0.68);
-  border: 1px solid color-mix(in srgb, var(--acc) 38%, rgba(255, 255, 255, 0.12));
-  font-size: clamp(1.35rem, 3.2vw, 2.35rem);
-  font-weight: 800;
-  line-height: 1.35;
-  color: #fff;
-  cursor: pointer;
-}
-
-.pr-fb-sub {
-  font-size: 0.96rem;
-  opacity: 0.74;
+@media (max-height: 680px) {
+  .pr-fb-gem { display: none; }
 }
 
 @media (max-width: 760px) {

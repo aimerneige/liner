@@ -270,7 +270,7 @@ function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { si
   const number = usePlayer((s) => s.queue[s.index]?.track || s.index + 1)
   const { index } = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
-  const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.08 : 0.36)
+  const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.08 : 0.36, settings)
   return (
     <section className="tp-inlay" aria-label={t('lyrics.lumina.settings.lyricsDisplay')}>
       <i className="tp-masking" aria-hidden="true" />
@@ -307,7 +307,7 @@ function InlayCard({ track, lyrics, settings, side, minutes }: StyleProps & { si
                   onClick={() => seekToLine(line)}
                 >
                   <LineText sync={i === index} className="tp-main" words={line.words} text={line.text} pangu={settings.pangu} />
-                  {settings.showRoman && line.romanization && <div className="tp-roman">{line.romanization}</div>}
+                  {settings.showRoman && line.romanization && <div className="tp-roman lyr-roman">{line.romanization}</div>}
                   {settings.showTranslation && line.translation && <Tr className="tp-tr">{line.translation}</Tr>}
                 </div>
               ))}

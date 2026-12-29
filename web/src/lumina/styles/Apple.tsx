@@ -15,11 +15,18 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
   const lines = lyrics?.lines ?? []
   const idx = st.index
 
-  const { viewRef, listRef, y: scroll } = useLyricScroll(lines, idx, 0.36)
+  const { viewRef, listRef, y: scroll } = useLyricScroll(lines, idx, 0.36, settings)
   useEffect(() => () => clearTimeout(manualTimer.current), [])
 
   const onWheel = (e: React.WheelEvent) => {
-    setManual((m) => (m ?? scroll) + e.deltaY)
+    const list = listRef.current
+    const view = viewRef.current
+    if (!list || !view) return
+    const first = list.querySelector<HTMLElement>('[data-line]')!
+    const last = list.querySelector<HTMLElement>(`[data-line="${lines.length - 1}"]`)!
+    const min = first.offsetTop - view.clientHeight * 0.36
+    const max = Math.max(last.offsetTop - view.clientHeight * 0.36, last.offsetTop + last.offsetHeight - view.clientHeight * 0.82)
+    setManual((m) => Math.max(min, Math.min(max, (m ?? scroll) + e.deltaY)))
     clearTimeout(manualTimer.current)
     manualTimer.current = window.setTimeout(() => setManual(null), 2600)
   }
@@ -75,11 +82,13 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
               const d = i - idx
               const dist = Math.abs(d)
               const active = i === idx && !st.gap
-              const delay = manual !== null ? 0 : Math.max(0, Math.min(5, d + 1)) * 35
+              const delay = manual !== null ? 0 : Math.max(0, Math.min(4, d + 1)) * 24
               return (
                 <div key={l.id} style={{ display: 'contents' }}>
                   <div
                     data-line={i}
+                    aria-current={active}
+                    data-near={dist === 1 || undefined}
                     className={
                       'ap-line' +
                       (active ? ' active' : '') +
@@ -92,7 +101,7 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
                       {
                         transform: `translateY(${-y}px) scale(${active ? 1 : 0.965})`,
                         transitionDelay: `${delay}ms, ${delay}ms, 0ms, 0ms`,
-                        filter: blurOn && !active && dist < 8 && manual === null ? `blur(${Math.min(4, dist * 0.9)}px)` : 'none',
+                        filter: blurOn && dist > 1 && dist < 8 && manual === null ? `blur(${Math.min(3, (dist - 1) * 0.7)}px)` : 'none',
                       } as CSSProperties
                     }
                     onClick={() => seekToLine(l)}
@@ -103,7 +112,7 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
                         <LineText sync={active} className="ap-bgv" words={l.background.words} pangu={settings.pangu} />
                       </div>
                     )}
-                    {settings.showRoman && l.romanization && <div className="ap-roman">{l.romanization}</div>}
+                    {settings.showRoman && l.romanization && <div className="ap-roman lyr-roman">{l.romanization}</div>}
                     {settings.showTranslation && l.translation && <Tr className="ap-tr">{l.translation}</Tr>}
                   </div>
                   {i === idx && st.interlude && lines[i + 1] && (

@@ -1,7 +1,7 @@
 .st-space {
   position: absolute;
   inset: 0;
-  background: #000;
+  background: radial-gradient(ellipse at center, #122447, #02030b 75%);
   overflow: hidden;
   font-family: var(--font);
 }
@@ -24,10 +24,16 @@
 }
 .sx-meta {
   position: absolute;
+  max-width: 62%;
   left: 32px;
   top: 26px;
   pointer-events: none;
   text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+}
+.sx-t, .sx-a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sx-t {
   font-weight: 800;

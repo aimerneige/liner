@@ -54,6 +54,15 @@ describe('LineText', () => {
     root.unmount()
   })
 
+  it('keeps leading spaces outside the highlighted word without adding a mixed-script gap', () => {
+    const { el, render, root } = mountLine()
+    render({ words: [{ text: '夜', start: 0, end: 1 }, { text: ' sky', start: 1, end: 2 }] })
+    expect(el.textContent).toBe('夜 sky')
+    expect(el.querySelector('[data-w="1"]')?.textContent).toBe('sky')
+    expect(el.querySelector('.gap')).toBeNull()
+    root.unmount()
+  })
+
   it('preserves grapheme clusters and resets the word nodes on lyric replacement', () => {
     const { el, render, states, tick, root } = mountLine()
     render({ words: lineWords('é🎙️', 0), chars: true })

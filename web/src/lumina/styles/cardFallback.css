@@ -1,0 +1,36 @@
+.lyr-fallback {
+  position: absolute;
+  inset: 102px 6% var(--lyric-dock);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  perspective: 900px;
+}
+.lyr-fb-area {
+  display: grid;
+  place-items: center;
+  width: min(100%, 1040px);
+  flex: 1;
+  min-height: 0;
+}
+.lyr-fb-line {
+  width: 100%;
+  color: #fff;
+  text-align: center;
+  font-size: calc(clamp(26px, 4vw, 64px) * var(--scale));
+  font-weight: clamp(300, 800 + var(--wadj), 900);
+  line-height: 1.35;
+  cursor: pointer;
+}
+.lyr-fb-line > span { display: block; }
+.lyr-fb-line .w {
+  color: rgb(220 235 255 / calc(0.65 + 0.35 * var(--p)));
+}
+.lyr-fb-line .w[data-s='1'] { color: #fff; text-shadow: 0 0 0.3em var(--acc); }
+.lyr-fb-line .w.gap { margin-left: 0.16em; }
+.lyr-fb-line > span + span {
+  margin-top: 0.45em;
+  font-size: 0.58em;
+  font-weight: 600;
+}
+.lyr-fb-line .lyr-roman { font-size: 0.52em; color: #bfd2eb; }

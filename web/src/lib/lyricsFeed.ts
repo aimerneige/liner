@@ -2,16 +2,7 @@ import { engine } from '../audio/engine'
 import { useStore, type Settings } from '../lumina/core/store'
 import type { LyricLine } from '../lyrics/types'
 import { usePlayer } from '../store/player'
-
-/** From the page that plays to the desktop lyrics' window, which only shows. */
-export type LyricsMessage =
-  | { type: 'song'; song: { title: string; artist: string } | null; lines: LyricLine[]; none: boolean; accent: string }
-  /** the lyrics' time at `at` (Date.now()) */
-  | { type: 'clock'; time: number; at: number; rate: number; playing: boolean }
-  /** from the window: it has opened */
-  | { type: 'hello' }
-
-export const LYRICS_CHANNEL = 'liner.desktop-lyrics'
+import { LYRICS_CHANNEL, type LyricsMessage } from './lyricsChannel'
 
 /** the lines without what the player's settings hide */
 export const shownLines = (lines: LyricLine[], { showRoman, showTranslation }: Pick<Settings, 'showRoman' | 'showTranslation'>) =>

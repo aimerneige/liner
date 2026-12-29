@@ -14,7 +14,7 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
   const st = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
   const idx = st.index
-  const { viewRef, listRef, y } = useLyricScroll(lines, idx, 0.32)
+  const { viewRef, listRef, y } = useLyricScroll(lines, idx, 0.32, settings)
   const meter = useRef<HTMLSpanElement>(null)
   useFrame(({ t }) => {
     if (meter.current && lines[idx]) meter.current.style.transform = `scaleY(${lineProgress(lines[idx], t)})`
@@ -52,12 +52,13 @@ export default function SpotifyStyle({ track, lyrics, palette, settings, accent 
                   <div
                     key={l.id}
                     data-line={i}
+                    aria-current={i === idx}
                     className={'sp-line' + (i === idx ? ' active' : i < idx ? ' past' : '')}
                     onClick={() => seekToLine(l)}
                   >
                     {i === idx && <span className="sp-meter" aria-hidden><span ref={meter} /></span>}
                     <span className="sp-text">{settings.pangu ? panguSpace(l.text) : l.text}</span>
-                    {settings.showRoman && l.romanization && <span className="sp-roman">{l.romanization}</span>}
+                    {settings.showRoman && l.romanization && <span className="sp-roman lyr-roman">{l.romanization}</span>}
                     {settings.showTranslation && l.translation && <Tr as="span" className="sp-tr">{l.translation}</Tr>}
                   </div>
                 ))}

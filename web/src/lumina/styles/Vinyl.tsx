@@ -134,7 +134,7 @@ function Insert({ track, lyrics, settings }: StyleProps) {
   const number = usePlayer((s) => s.queue[s.index]?.track || s.index + 1)
   const { index } = useLyricState(lyrics)
   const lines = lyrics?.lines ?? []
-  const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.12 : 0.36)
+  const { viewRef, listRef, y } = useLyricScroll(lines, index, index <= 0 ? 0.12 : 0.36, settings)
   return (
     <section className="vn-insert" aria-label={t('lyrics.lumina.settings.lyricsDisplay')}>
       <div className="vn-sheet">
@@ -165,7 +165,7 @@ function Insert({ track, lyrics, settings }: StyleProps) {
                   <span className="vn-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                   <div>
                     <LineText sync={i === index} className="vn-main" words={line.words} text={line.text} pangu={settings.pangu} />
-                    {settings.showRoman && line.romanization && <div className="vn-roman">{line.romanization}</div>}
+                    {settings.showRoman && line.romanization && <div className="vn-roman lyr-roman">{line.romanization}</div>}
                     {settings.showTranslation && line.translation && <Tr className="vn-tr">{line.translation}</Tr>}
                   </div>
                 </div>

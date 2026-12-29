@@ -6,6 +6,7 @@ import { LineText } from '../components/LineText'
 import { AmbientBg } from '../visual/AmbientBg'
 import { backdropPhotos, PhotoBackdrop } from '../visual/PhotoBackdrop'
 import { NoLyrics, seekToLine, type StyleProps } from './common'
+import { useFitPhrase } from './cue'
 import './cinema.css'
 import { Tr } from '../components/Tr'
 
@@ -26,6 +27,7 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
   const [opening, setOpening] = useState(() => engine.time < (lines[0]?.start ?? 8) - 0.8)
   const idx = st.index
   const cur = idx >= 0 && !st.gap ? lines[idx] : undefined
+  const phrase = useFitPhrase(cur, settings)
   useFrame((f) => {
     const tc = tcRef.current
     const code = timecode(f.t)
@@ -46,7 +48,7 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
         ) : track.cover && settings.bgMode !== 'palette' ? (
           <div className="cn-bg" style={{ backgroundImage: `url(${track.cover})` }} />
         ) : (
-          <AmbientBg palette={palette} meshMix={1} brightness={0.5} saturate={0.8} intensity={0.5} speed={0.4} />
+          <AmbientBg palette={palette} meshMix={1} brightness={0.5} saturate={0.8} intensity={0.5 * settings.intensity} speed={0.4} />
         )}
         <div className="cn-grade" />
         <div className="cn-vignette" style={{ opacity: 0.6 + settings.bgDim * 0.5 }} />
@@ -94,13 +96,14 @@ export default function CinemaStyle({ track, lyrics, palette, settings }: StyleP
           {cur && (
             <motion.div
               className="cn-sub"
+              ref={phrase}
               key={cur.id}
               exit={{ opacity: 0, y: -18, scale: 1.035, transition: { duration: settings.intensity ? 0.26 : 0 } }}
               onClick={() => seekToLine(cur)}
             >
               <div className="cn-cur">
                 <LineText className="cn-main" words={cur.words} text={cur.text} pangu={settings.pangu} />
-                {settings.showRoman && cur.romanization && <div className="cn-roman">{cur.romanization}</div>}
+                {settings.showRoman && cur.romanization && <div className="cn-roman lyr-roman">{cur.romanization}</div>}
                 {cur.background && <div className="cn-bgv">({cur.background.text})</div>}
                 {settings.showTranslation && cur.translation && <Tr className="cn-tr">{cur.translation}</Tr>}
               </div>

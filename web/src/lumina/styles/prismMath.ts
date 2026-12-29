@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { clamp01, lineProgress, wordProgress } from '../core/hooks'
-import { isCJK } from '../core/text'
+import { clamp01, lineProgress } from '../core/hooks'
+import { boxProgress, type WordBox } from './cardText'
 import type { Word } from '../core/types'
 
 export const FLOOR_Y = -2.72
@@ -15,14 +15,6 @@ export interface RibbonSample {
   nx: number
   ny: number
   nz: number
-}
-
-export interface WordBox {
-  x: number
-  y: number
-  w: number
-  text: string
-  wordIndex: number
 }
 
 export interface LeadPoint {
@@ -211,27 +203,6 @@ export function computeMirroredCameraPose(
 }
 
 /**
- * Formats lyric words for Canvas2D measurement while preserving 1-to-1 indices
- * with `words` and optionally inserting CJK-Latin pangu hair-spaces.
- */
-export function formatLyricTokens(words: Word[], pangu: boolean): string[] {
-  if (!words.length) return []
-  const texts = words.map((w) => (pangu ? w.text.replace(/([\u3040-\u30ff\u3400-\u9fff])([A-Za-z0-9])/g, '$1\u2009$2').replace(/([A-Za-z0-9])([\u3040-\u30ff\u3400-\u9fff])/g, '$1\u2009$2') : w.text))
-  if (!pangu) return texts
-  for (let i = 0; i < texts.length - 1; i++) {
-    const cur = texts[i]
-    const nxt = texts[i + 1]
-    if (!cur || !nxt || /\s$/.test(cur) || /^\s/.test(nxt)) continue
-    const lastCh = cur[cur.length - 1]
-    const nextCh = nxt[0]
-    const boundary =
-      (isCJK(lastCh) && /[A-Za-z0-9]/.test(nextCh)) || (/[A-Za-z0-9]/.test(lastCh) && isCJK(nextCh))
-    if (boundary) texts[i] += '\u2009'
-  }
-  return texts
-}
-
-/**
  * Computes the normalized UV point of the active singing leading edge on the
  * lyric ribbon texture so the 3D laser beam tracks syllables at native frame rate.
  */
@@ -267,7 +238,7 @@ export function computeLeadUV(
     for (const box of boxes) {
       const w = words[box.wordIndex]
       if (!w) continue
-      const p = wordProgress(w, t)
+      const p = boxProgress(box, w, t)
       if (p > 0) {
         anyStarted = true
         chosen = box

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { engine } from '../core/engine'
+import { observeLyricFit } from '../core/fit'
 import { lineProgress, useLyricState } from '../core/hooks'
 import { fmtTime } from '../core/text'
 import { seekToLine, type StyleProps } from './common'
-import { digitMetrics, gridSize, icons, matrix, typeset, useFont } from './vfd'
+import { digitMetrics, gridSize, icons, lyricPage, matrix, typeset, useFont, type Row } from './vfd'
 import { Tr } from '../components/Tr'
 
 interface DisplayProps extends Pick<StyleProps, 'lyrics' | 'track' | 'settings'> {
@@ -98,11 +99,11 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
       const line = lines[focus]
       const width = cols - 14
       const original = typeset(font, line.text, width, line.wordTimed ? line.words : undefined, pangu)
-      const active = [
-        ...original,
+      const captions = [
         ...(showRoman && line.romanization ? typeset(font, line.romanization, width) : []),
         ...(showTranslation && line.translation ? typeset(font, line.translation, width) : []),
       ]
+      const active = [...original, ...captions]
       const step = Math.max(12, ...active.map((r) => r.height)) + 3
       const capacity = Math.max(1, Math.floor((height + 3) / step))
       const blockHeight = Math.max(1, Math.min(capacity, active.length)) * step - 3
@@ -131,29 +132,31 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
       }
       setTargets(hits.sort((a, b) => a.index - b.index))
       if (index === focus) icon(play, 3, start + 3)
-      let page = -1
-      const pages = Math.ceil(active.length / capacity)
+      const paged = active.length > capacity
+      let previous: Row[] = []
+      let lastTime = NaN
       const paint = (t: number) => {
-        const next = Math.max(0, Math.min(pages - 1, Math.floor(lineProgress(line, t) * pages)))
-        const changed = page !== next
-        if (!changed && !line.wordTimed) return
-        if (changed && page !== -1) {
-          for (let y = start; y < start + blockHeight; y++) for (let x = 12; x < cols; x++) dot(x, y, 0)
-        }
-        page = next
-        for (let r = 0; r < capacity; r++) {
-          const i = page * capacity + r
-          const row = active[i]
-          if (!row) break
-          const main = i < original.length
-          if (!changed && !main) continue
+        if (t === lastTime) return
+        lastTime = t
+        const page = paged ? lyricPage(original, captions, capacity, lineProgress(line, t), t) : active
+        for (let r = 0; r < Math.max(previous.length, page.length); r++) {
+          const row = page[r]
+          const y = start + r * step
+          const changed = previous[r] !== row
+          if (changed && previous[r]) {
+            for (let dy = 0; dy < previous[r].height; dy++) for (let x = 12; x < cols; x++) dot(x, y + dy, 0)
+          }
+          if (!row) continue
+          const main = !captions.includes(row)
           const timed = main && line.wordTimed && index === focus
+          if (!changed && !timed) continue
           const level = index !== focus ? 2 : !main ? 3 : timed ? 4 : 5
-          ink(row, 12, start + r * step, level, 1, timed ? t : undefined)
+          ink(row, 12, y, level, 1, timed ? t : undefined)
         }
+        previous = page
       }
       paint(engine.time)
-      if (line.wordTimed || pages > 1) unsubscribe = engine.subscribe(({ t }) => paint(t))
+      if (line.wordTimed || paged) unsubscribe = engine.subscribe(({ t }) => paint(t))
     }
     const observer = new ResizeObserver(draw)
     observer.observe(view)
@@ -165,6 +168,17 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
       window.removeEventListener('resize', draw)
     }
   }, [font, lyrics, index, number, playing, title, artist, album, duration, message, fontScale, showRoman, showTranslation, pangu])
+
+  useLayoutEffect(() => {
+    if (!failed) return
+    const view = screen.current!
+    const active = view.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!active) return
+    const center = () => {
+      view.scrollTop = active.offsetTop - Math.max(0, (view.clientHeight - active.offsetHeight) / 2)
+    }
+    return observeLyricFit(active, 0.94, view, center)
+  }, [failed, index, lyrics, showRoman, showTranslation, fontScale])
 
   return (
     <div className="hf-vfd">
@@ -185,7 +199,7 @@ export function CDDisplay({ lyrics, track, settings, number, playing, duration, 
                 <button
                   key={line.id}
                   data-line={i}
-                  style={{ top: top * 100 + '%', height: height * 100 + '%' }}
+                  style={failed ? undefined : { top: top * 100 + '%', height: height * 100 + '%' }}
                   tabIndex={i === Math.max(0, index) ? 0 : -1}
                   aria-current={i === index}
                   onClick={() => seekToLine(line)}

@@ -46,7 +46,7 @@ export const STYLE_OPTIONS: Record<StyleId, StyleOptions> = {
   apple: { ...base, accent: false, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']], spectrum: true },
   ktv: { ...base, bg: [['photo', 'auto'], ['cover'], ['palette'], ['solid']] },
   spotify: { ...base, motion: 'toggle', bgDim: false, spectrum: true },
-  space: { ...base, pangu: false, bgDim: false },
+  space: { ...base, bgDim: false },
   cinema: { ...base, accent: false, bg: [['photo', 'auto'], ['cover', 'solid'], ['palette']] },
   live: { ...base, beatSync: true },
   livehouse: { ...base, beatSync: true },

@@ -45,7 +45,7 @@
   top: 40%;
   left: 50%;
   translate: -50% -50%;
-  width: min(56vw, 96vh);
+  width: min(60vw, 123vh);
   color: white;
   font-size: calc(clamp(15px, min(1.48vw, 2.65vh), 34px) * var(--scale));
   line-height: 1.4;
@@ -78,7 +78,7 @@
     100deg,
     white calc(130% * var(--p) - 24%),
     var(--light) calc(130% * var(--p) - 7%),
-    color-mix(in srgb, var(--light) 72%, white) calc(130% * var(--p))
+    color-mix(in srgb, var(--light) 88%, white) calc(130% * var(--p))
   );
   background-clip: text;
   transform: translateY(calc(-0.04em * var(--pulse) * var(--int)));
@@ -91,8 +91,8 @@
 }
 .concert-roman {
   color: var(--light);
-  font-size: 0.8em;
-  letter-spacing: .055em;
+  font-size: 0.89em;
+  letter-spacing: .035em;
 }
 .concert-cue {
   font-size: .75em;
@@ -103,7 +103,7 @@
   from { opacity: 0; transform: translateY(0.25em); }
 }
 @media (max-aspect-ratio: 6/5) {
-  .concert-phrase { width: 78vw; }
+  .concert-phrase { width: 84vw; }
   .concert-main { font-size: calc(6.5vw * var(--scale)); }
 }
 @media (max-height: 520px) {

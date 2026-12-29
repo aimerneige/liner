@@ -224,6 +224,42 @@ export function typeset(font: Font, text: string, limit: number, words?: Word[],
   return rows
 }
 
+/** Page the lead and its captions separately so a long translation never
+ * displaces the word being sung. A one-row display has to alternate them. */
+export function lyricPage(lead: Row[], captions: Row[], capacity: number, progress: number, time: number) {
+  const pageStart = (count: number, size: number) => {
+    const pages = Math.ceil(count / size)
+    return Math.min(pages - 1, Math.floor(progress * pages)) * size
+  }
+  if (!lead.length && !captions.length) return []
+  if (capacity === 1) {
+    const i = pageStart(lead.length + captions.length, 1)
+    return i < lead.length ? [lead[i]] : [captions[i - lead.length]]
+  }
+  const slots = lead.length < capacity || !captions.length
+    ? Math.min(lead.length, capacity)
+    : Math.max(Math.ceil(capacity / 2), capacity - captions.length)
+  let start = 0
+  if (lead.length > slots) {
+    // A word may straddle two pages. Follow its illuminated column, not an
+    // assumed uniform duration for all words in the phrase.
+    if (lead[0].cells[0].word) {
+      for (let i = slots; i < lead.length; i += slots) {
+        const { word, span, offset } = lead[i].cells[0]
+        if (!word || time < word.start || wordProgress(word, time) * span < offset) break
+        start = i
+      }
+    } else start = pageStart(lead.length, slots)
+  }
+  const rows = lead.slice(start, start + slots)
+  if (captions.length) {
+    const count = capacity - slots
+    const from = pageStart(captions.length, count)
+    rows.push(...captions.slice(from, from + count))
+  }
+  return rows
+}
+
 // Every visible element, down to the transport icon and dividers, addresses
 // the same fixed matrix. The gutter is part of a cell, never a CSS overlay.
 const levels = ['#061714', '#387468', '#59b3a0', '#79e3cb', '#89ffe0', '#e0fff8']

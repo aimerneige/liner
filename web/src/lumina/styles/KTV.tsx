@@ -16,6 +16,8 @@ import { albumCache } from '../../lib/cache'
 import { fmtTime } from '../../lib/format'
 import { isTitledAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
 import { syncSongKinds } from '../../lib/songKind'
+import { useFitPhrase } from './cue'
+import { sweepEdge, type Fragment } from './sweep'
 import './ktv.css'
 import { Tr } from '../components/Tr'
 import { Range } from '../../components/Range'
@@ -40,59 +42,71 @@ function KtvRow({
   pangu: boolean
 }) {
   const t = useT()
-  const wrap = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
   const stack = useRef<HTMLDivElement>(null)
   const dots = useRef<HTMLDivElement>(null)
-  const pos = useRef<{ l: number; w: number }[]>([])
-  const total = useRef(1)
+  const positions = useRef<Fragment[][]>([])
+  const lastTime = useRef(NaN)
 
-  // measure word positions & fit the line into the available width
+  // Cache the wrapped word fragments in percentages. The entrance transform
+  // scales the base and its words alike, and never changes the sweep path.
   useLayoutEffect(() => {
+    const el = base.current
+    if (!el) return
     const measure = () => {
-      const b = base.current
-      const w = wrap.current
-      if (!b || !w) return
-      const lw = stack.current!.parentElement!
-      lw.style.setProperty('--fit', '1')
-      const spans = Array.from(b.querySelectorAll<HTMLElement>('[data-w]'))
-      pos.current = spans.map((s) => ({ l: s.offsetLeft, w: s.offsetWidth }))
-      total.current = b.scrollWidth
-      const avail = (w.parentElement?.clientWidth ?? w.clientWidth) * 0.92
-      const fit = Math.min(1, avail / Math.max(1, lw.scrollWidth))
-      lw.style.setProperty('--fit', fit.toFixed(3))
+      const box = el.getBoundingClientRect()
+      if (!box.width || !box.height) return
+      lastTime.current = NaN
+      const rows = Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight))
+      stack.current?.classList.toggle('wrapped', rows > 1)
+      const halfRow = (parseFloat(getComputedStyle(el).lineHeight) / el.offsetHeight) * 50
+      positions.current = Array.from(el.querySelectorAll<HTMLElement>('[data-w]'), (word) =>
+        Array.from(word.getClientRects(), (r) => {
+          const center = ((r.top + r.height / 2 - box.top) / box.height) * 100
+          return {
+            x: ((r.left - box.left) / box.width) * 100,
+            width: (r.width / box.width) * 100,
+            top: center - halfRow,
+            bottom: center + halfRow,
+          }
+        }),
+      )
     }
     measure()
     const ro = new ResizeObserver(measure)
-    if (wrap.current?.parentElement) ro.observe(wrap.current.parentElement)
-    if (base.current) ro.observe(base.current)
-    void document.fonts?.ready.then(measure)
-    return () => ro.disconnect()
+    ro.observe(el)
+    document.fonts.addEventListener('loadingdone', measure)
+    return () => {
+      ro.disconnect()
+      document.fonts.removeEventListener('loadingdone', measure)
+    }
   }, [line, pangu])
 
-  useFrame((f) => {
+  useFrame(({ t }) => {
     const el = stack.current
-    if (!line || !el) return
-    const t = f.t
+    if (!line || !el || lastTime.current === t) return
+    lastTime.current = t
     const words = line.words
-    let x = 0
     let hop = 0
+    let edge
     for (let i = 0; i < words.length; i++) {
-      const w = words[i]
-      const p = pos.current[i]
-      if (!p) break
-      if (t >= w.end) x = p.l + p.w
-      else if (t > w.start) {
-        const progress = wordProgress(w, t)
-        x = p.l + p.w * progress
-        hop = 4 * progress * (1 - progress)
+      const progress = wordProgress(words[i], t)
+      if (progress === 0) break
+      if (progress < 1) hop = 4 * progress * (1 - progress)
+      if (progress < 1 || !words[i + 1] || t <= words[i + 1].start) {
+        edge = sweepEdge(positions.current[i] ?? [], progress)
         break
-      } else break
+      }
     }
     const done = t >= (words.at(-1)?.end ?? line.end)
-    const pct = done ? 100 : Math.min(100, (x / Math.max(1, total.current)) * 100)
-    el.style.setProperty('--sweep', `${pct.toFixed(3)}%`)
-    el.style.setProperty('--hop', hop.toFixed(3))
+    el.classList.toggle('done', done)
+    el.classList.toggle('partial', !!edge && !done)
+    if (edge && !done) {
+      el.style.setProperty('--sweep', `${edge.x}%`)
+      el.style.setProperty('--row-top', `${edge.top}%`)
+      el.style.setProperty('--row-end', `${edge.bottom}%`)
+      el.style.setProperty('--hop', hop.toFixed(3))
+    }
     el.classList.toggle('singing', t >= line.start && t < line.end)
     el.classList.toggle('sweeping', hop > 0)
     // countdown dots before the line, if preceded by a long gap
@@ -104,7 +118,7 @@ function KtvRow({
     }
   })
 
-  if (!line) return <div className={`ktv-row ${side}`} ref={wrap} />
+  if (!line) return <div className={`ktv-row ${side}`} />
   const singer =
     line.agent === 'v2'
       ? t('lyrics.lumina.ktv.singerFemale')
@@ -114,7 +128,7 @@ function KtvRow({
           ? t('lyrics.lumina.ktv.singerMale')
           : ''
   return (
-    <div className={`ktv-row ${side}`} ref={wrap} style={{ '--fillc': color } as CSSProperties} onClick={() => seekToLine(line)}>
+    <div className={`ktv-row ${side}`} style={{ '--fillc': color } as CSSProperties} onClick={() => seekToLine(line)}>
       {line.background && (
         <div className="ktv-bgv">
           <span className="ktv-bgv-tag">{t('lyrics.lumina.ktv.bgVocalTag')}</span>
@@ -139,7 +153,7 @@ function KtvRow({
           {line.wordTimed && <span className="ktv-comet" aria-hidden />}
         </div>
       </div>
-      {showRoman && line.romanization && <div className="ktv-roman">{line.romanization}</div>}
+      {showRoman && line.romanization && <div className="ktv-roman lyr-roman">{line.romanization}</div>}
       {showTr && line.translation && <Tr className="ktv-tr">{line.translation}</Tr>}
     </div>
   )
@@ -538,6 +552,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   }
   const rowA = lines[evenIdx]
   const rowB = lines[oddIdx]
+  const duet = useFitPhrase(lines[baseIdx], settings)
 
   const srcLabel = usingTrack
     ? accLoading
@@ -631,26 +646,28 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
         <NoLyrics track={track} />
       ) : (
         <div className={'ktv-rows' + (showTitle ? ' hide' : '')}>
-          <KtvRow
-            key={'a' + evenIdx}
-            line={rowA}
-            prevEnd={lines[evenIdx - 1]?.end ?? 0}
-            side="a"
-            color={colorOf(rowA)}
-            showTr={settings.showTranslation}
-            showRoman={settings.showRoman}
-            pangu={settings.pangu}
-          />
-          <KtvRow
-            key={'b' + oddIdx}
-            line={rowB}
-            prevEnd={lines[oddIdx - 1]?.end ?? 0}
-            side="b"
-            color={colorOf(rowB)}
-            showTr={settings.showTranslation}
-            showRoman={settings.showRoman}
-            pangu={settings.pangu}
-          />
+          <div className="ktv-duet" ref={duet}>
+            <KtvRow
+              key={'a' + evenIdx}
+              line={rowA}
+              prevEnd={lines[evenIdx - 1]?.end ?? 0}
+              side="a"
+              color={colorOf(rowA)}
+              showTr={settings.showTranslation}
+              showRoman={settings.showRoman}
+              pangu={settings.pangu}
+            />
+            <KtvRow
+              key={'b' + oddIdx}
+              line={rowB}
+              prevEnd={lines[oddIdx - 1]?.end ?? 0}
+              side="b"
+              color={colorOf(rowB)}
+              showTr={settings.showTranslation}
+              showRoman={settings.showRoman}
+              pangu={settings.pangu}
+            />
+          </div>
         </div>
       )}
     </div>

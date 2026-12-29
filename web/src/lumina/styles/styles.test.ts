@@ -11,8 +11,8 @@ import {
   computeMirroredCameraPose,
   createArcRibbonGeometry,
   createCrystalGeometry,
-  formatLyricTokens,
 } from './prismMath'
+import { formatLyricTokens } from './cardText'
 import { STYLES, styleById } from './registry'
 import { buildDomeAudience } from './concert/scene'
 

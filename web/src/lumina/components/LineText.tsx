@@ -55,11 +55,12 @@ function LineTextImpl({ words, className, pangu = true, chars = false, sync = tr
   return (
     <span ref={ref} className={'lt ' + (className ?? '')} lang={lang} style={style}>
       {words.map((w, i) => {
-        const core = w.text.replace(/\s+$/, '')
-        const trailing = w.text.length !== core.length
+        const core = w.text.trim()
+        const leading = core && /^\s/.test(w.text)
+        const trailing = /\s$/.test(w.text)
         const prev = words[i - 1]
         let gap = false
-        if (pangu && prev && !/\s$/.test(prev.text)) {
+        if (pangu && prev && !leading && !/\s$/.test(prev.text)) {
           const a = lastChar(prev.text)
           const b = core[0] ?? ''
           gap = (isCJK(a) && /[A-Za-z0-9]/.test(b)) || (/[A-Za-z0-9]/.test(a) && isCJK(b))
@@ -67,6 +68,7 @@ function LineTextImpl({ words, className, pangu = true, chars = false, sync = tr
         const dur = Math.max(0.05, w.end - w.start)
         return (
           <span key={i}>
+            {leading ? ' ' : ''}
             <span
               data-w={i}
               className={'w' + (gap ? ' gap' : '') + (dur > 1.1 && core.length < 8 ? ' long' : '')}

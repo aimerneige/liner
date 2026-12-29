@@ -10,21 +10,7 @@ import { Tr } from '../components/Tr'
 export function Concert({ venue, settings, lyrics, track, accent }: StyleProps & { venue: Venue }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { line, waiting } = useCue(lyrics)
-  const text = useFitPhrase(line, settings, 0.16)
-  // Translations, backing vocals and romaji can wrap independently. Keep the
-  // entire group clear of the stage equipment after fitting the lead line.
-  useLayoutEffect(() => {
-    const area = text.current
-    const phrase = area?.querySelector('button')
-    if (!area || !phrase) return
-    const fit = new ResizeObserver(() => {
-      const scale = Math.min(1, area.clientHeight * 0.3 / Math.max(phrase.offsetHeight, 1))
-      phrase.style.scale = String(scale)
-    })
-    fit.observe(area)
-    fit.observe(phrase)
-    return () => fit.disconnect()
-  }, [line?.id, text])
+  const text = useFitPhrase<HTMLButtonElement>(line, settings, 0.31)
 
   const { perf } = settings
   const intensity = useRef(settings.intensity)
@@ -74,11 +60,11 @@ export function Concert({ venue, settings, lyrics, track, accent }: StyleProps &
       <canvas ref={canvas} aria-hidden />
       <div className="concert-shade" style={{ opacity: settings.bgDim }} />
       {line ? (
-        <div className="concert-lyrics" key={line.id} ref={text}>
-          <button className="concert-phrase" onClick={() => seekToLine(line)}>
+        <div className="concert-lyrics" key={line.id}>
+          <button className="concert-phrase" ref={text} onClick={() => seekToLine(line)}>
             <LineText className="concert-main" words={line.words} text={line.text} pangu={settings.pangu} />
             {line.background && <LineText className="concert-echo" words={line.background.words} pangu={settings.pangu} />}
-            {settings.showRoman && line.romanization && <span className="concert-roman">{line.romanization}</span>}
+            {settings.showRoman && line.romanization && <span className="concert-roman lyr-roman">{line.romanization}</span>}
             {settings.showTranslation && line.translation && <Tr as="span">{line.translation}</Tr>}
             {waiting && <span className="concert-cue" aria-hidden>•••</span>}
           </button>

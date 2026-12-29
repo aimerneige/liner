@@ -369,7 +369,7 @@
   letter-spacing: .06em;
 }
 .art-collapse svg { position: absolute; left: 5vw }
-.lumina .app .mobile-dock {
+.lumina .app .mobile-dock.dock {
   position: absolute;
   bottom: max(8px, env(safe-area-inset-bottom));
   left: 50%;
@@ -451,7 +451,6 @@
   .lumina .lp .drawer-head .icon-btn { width: 44px; height: 44px; flex: none }
   .lp-tabs { overflow: auto; padding-inline: 10px }
   .lp-tabs .seg button { height: 38px; padding-inline: 10px }
-  .lumina .app .ap-view { mask-image: linear-gradient(transparent 75px, #000 130px, #000 64%, transparent calc(100% - 112px)) }
   .lumina .app .ap-meta { min-width: 0 }
   .lumina .app :is(.ap-title, .ap-artist) { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
   .lumina .app .stage { top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom) }
@@ -463,7 +462,6 @@
   .mobile-song strong { font-size: 19px }
   .mobile-song span { font-size: 14px }
   .lumina .app .mobile-dock.expanded { width: 44vw; left: 72%; bottom: 50%; translate: -50% 50% }
-  .lumina .app .ap-view { mask-image: linear-gradient(transparent 42px, #000 35%, #000 68%, transparent 88%) }
   .lumina .app .mobile-dock:not(.expanded, .stereo) { flex-direction: row; width: 94vw; gap: 12px }
   .lumina .mobile-dock:not(.expanded) .dock-center { flex-direction: row }
   .mobile-dock:not(.expanded) .mobile-transport { max-width: 145px }
