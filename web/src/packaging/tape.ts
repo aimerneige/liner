@@ -249,7 +249,7 @@ function obi(album: Details, p: Press): string {
     ${panel('front', rear + depth, face, `${vertical(album.title, rear + depth + face * (face > 160 ? 0.66 : 0.5), top + 24, foot - top - 60, { max: Math.min(92, face * 0.34), min: Math.min(24, face * 0.34), align: 'start', bold: true, font: MONO, fill: p.type })}
       ${face > 160 ? vertical(album.artist, rear + depth + face * 0.22, top + 24, foot - top - 60, { max: Math.min(40, face * 0.14), min: Math.min(18, face * 0.14), align: 'start', font: MONO, fill: p.type }) : ''}
       ${face > 130 ? `${rule(`M${rear + depth} ${foot}h${face}`, p.form)}<g transform="translate(${rear + depth + face / 2} ${foot + 130}) rotate(-7)" opacity=".85"><rect x="${-face / 2 + 22}" y="-62" width="${face - 44}" height="124" rx="10" fill="none" stroke="${p.stamp}" stroke-width="5"/>${block(small, 0, small.lines.length > 1 ? -small.size * 0.2 : small.size * 0.36, { anchor: 'middle', bold: true, fill: p.stamp }, 1.15)}</g>` : ''}`)}
-    ${face > 130 ? text('STEREO', rear + depth + face / 2, 56, 32, { anchor: 'middle', bold: true, fill: p.light, spacing: 4 }) : ''}
+    ${face > 130 ? text('STEREO', rear + depth + face / 2, 56, Math.min(32, face * 0.16), { anchor: 'middle', bold: true, fill: p.light, spacing: Math.min(4, face * 0.02) }) : ''}
     ${rule(`M${rear} 0V${height}M${rear + depth} 0V${height}`, p.form, 2)}`)
 }
 

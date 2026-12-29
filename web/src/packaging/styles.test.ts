@@ -47,6 +47,13 @@ describe('the added print styles', () => {
     }
   })
 
+  it('print whole words on the narrow front of a standard OBI', () => {
+    for (const artworkStyle of ['halftone', 'tape', 'rings', 'glow'] as const) {
+      const obi = svgOf(caseArt(album('jewel', { artworkStyle, coverUrl: '' }), 0, null).obi!.url)
+      expect([artworkStyle, obi.includes('>COMPACT<'), obi.includes('…')]).toEqual([artworkStyle, true, false])
+    }
+  })
+
   it('name every track, also of a large set', () => {
     const discs = [1, 2, 3, 4, 5].map((n) => ({ id: `d${n}`, tracks: tracks(22) }))
     for (const artworkStyle of added) {

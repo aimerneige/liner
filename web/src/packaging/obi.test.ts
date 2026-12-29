@@ -7,8 +7,8 @@ describe('OBI dimensions', () => {
   it('follows standard dimensions by default and adapts to variable case thickness and case types', () => {
     const depth = getCaseDepth({})
     const mm = (value: number) => Math.round((value * 300) / 118 * 1e6) / 1e6
-    // 印刷厂标准宝丽盒：高 121、正背各 30、侧脊为外壳厚度 10.4。
-    expect(getObiLayout({})).toEqual({ frontWidth: mm(30), backWidth: mm(30), height: mm(121), depth, width: mm(30) * 2 + depth })
+    // 印刷厂标准宝丽盒：高 121、正面 15、背面 30、侧脊为外壳厚度 10.4。
+    expect(getObiLayout({})).toEqual({ frontWidth: mm(15), backWidth: mm(30), height: mm(121), depth, width: mm(30) + depth + mm(15) })
 
     // 显式指定外盒厚度（如 14mm 限定盒、24mm Fatbox、5.2mm 薄盒）时，OBI 侧脊同步匹配外盒厚度
     const thickAlbum = { spineWidthMm: 6.5, caseThicknessMm: 14 }

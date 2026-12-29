@@ -171,13 +171,14 @@ function obi(album: Details, p: Press): string {
   const message = album.obiText?.trim() || DISC_FORMAT_MARK[getDiscFormat(discsOf(album)[0])].split(' · ')[0]
   const note = (value: string, x: number, at: number, wide: number, size: number, bold = false) => block(fit(value, wide, { max: size, min: size * 0.55, lines: 2, bold }), x, at, { fill: p.light, bold })
   const length = cut - 150 - 36
+  const pad = Math.min(26, face * 0.1)
   return sheet(album, 'rings', 'data-cd-obi="rings"', width, height, `${solid(0, 0, width, height, p.ground)}${bars}
     <g data-obi-panel="back">${rear > 120 ? note(album.artist, 26, 72, rear - 52, 34, true) + note(album.title, 26, 170, rear - 52, 27) + note(joinMeta(album.year, album.genre), 26, 262, rear - 52, 22) : ''}</g>
     <g data-obi-panel="spine">${solid(rear, 0, depth, height, blend(p.ground, p.light, 0.08))}
       ${vertical(album.title, rear + depth / 2, 44, height * 0.6, { max: Math.min(68, depth * 0.62), min: Math.min(16, depth * 0.62), align: 'start', bold: true, fill: p.light })}
       ${vertical(album.artist, rear + depth / 2, height - 40, height * 0.28, { max: Math.min(42, depth * 0.46), min: Math.min(15, depth * 0.46), align: 'end', fill: p.light })}</g>
-    <g data-obi-panel="front">${face > 100 ? note(message, rear + depth + 26, 72, face - 52, 34, true) : ''}
-      ${vertical(album.title, rear + depth + face * (face > 160 ? 0.68 : 0.5), 150, length, { max: Math.min(98, face * 0.35), min: Math.min(24, face * 0.35), align: 'start', bold: true, fill: p.light })}
+    <g data-obi-panel="front">${face > 100 ? note(message, rear + depth + pad, 72, face - pad * 2, 34, true) : ''}
+      ${vertical(album.title, rear + depth + face * (face > 160 ? 0.68 : 0.5), 150, length, { max: Math.min(98, face * 0.35), min: Math.min(face > 160 ? 24 : 19, face * 0.35), align: 'start', bold: true, fill: p.light })}
       ${face > 160 ? vertical(album.artist, rear + depth + face * 0.22, 150, length, { max: Math.min(42, face * 0.15), min: Math.min(18, face * 0.15), align: 'start', fill: p.light }) : ''}</g>`)
 }
 

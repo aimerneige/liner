@@ -289,6 +289,7 @@ function obi(album: ArtworkDetails, p: Press): string {
   const flap = (x: number, width: number) => picture(p, { x, y: cut, width, height: height - cut, scale: Math.max(height - cut, width) * 1.5, color: p.tone, coarse: 0.9 })
   const message = album.obiText?.trim() || DISC_FORMAT_MARK[getDiscFormat(album.discs?.[0] ?? {})].split(' · ')[0]
   const [pad, top] = [26, 150]
+  const facePad = Math.min(pad, front * 0.1)
   const length = cut - top - 30
   const mainSize = Math.max(18, Math.min(104, front * 0.36, length / textWidth(album.title, 1, true)))
   return sheet(album, 'data-cd-obi="halftone"', rear + depth + front, height, `${solid(0, 0, rear + depth + front, height, p.stock)}
@@ -305,7 +306,7 @@ function obi(album: ArtworkDetails, p: Press): string {
     </g>
     <g data-obi-panel="front">
       ${solid(rear + depth, 0, front, 118, band)}
-      ${front > 100 ? line(message, rear + depth + pad, 28, front - pad * 2, 38, onBand, true) : ''}
+      ${front > 100 ? line(message, rear + depth + facePad, 28, front - facePad * 2, 38, onBand, true) : ''}
       ${flap(rear + depth, front)}
       ${vertical(album.title, rear + depth + front - Math.max(44, mainSize * 0.78), top, length, { max: mainSize, min: mainSize, align: 'start', bold: true, fill: p.key })}
       ${front > 160 ? vertical(album.artist, rear + depth + front * 0.22, top, length, { max: Math.min(42, front * 0.15, mainSize * 0.8), min: Math.min(18, mainSize * 0.8), align: 'start', fill: p.key }) : ''}

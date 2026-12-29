@@ -1,12 +1,13 @@
 import type { Album, ObiDimensions } from './types'
 import { getCaseSpec, getCaseThicknessMm, MAX_CASE_THICKNESS_MM, MIN_CASE_THICKNESS_MM, SCENE_UNITS_PER_MM } from './album'
 
-// 日本印刷厂宝丽盒帯模板（協和産業）：塑料盒高 121 mm（上下留约 2 mm）、
+// 日本 CD 最常见的帯（印刷厂「30-15」规格，与实物扫描一致）：正面 15 mm、背面 30 mm；
+// 塑料盒高 121 mm（協和産業模板，上下留约 2 mm）、
 // 纸盒/纸套（Digipak / Mini-LP）通常与 125 mm 外封等高；侧脊跟随实际专辑盒厚度。
 export const OBI_HEIGHT_MM = 121
 export const CARDBOARD_OBI_HEIGHT_MM = 125
 export const OBI_DIMENSION_LIMITS = {
-  frontWidthMm: { min: 5, max: 142, default: 30 },
+  frontWidthMm: { min: 5, max: 142, default: 15 },
   backWidthMm: { min: 5, max: 142, default: 30 },
   spineWidthMm: { min: MIN_CASE_THICKNESS_MM, max: MAX_CASE_THICKNESS_MM, default: 10.4 },
   heightMm: { min: 60, max: 125, default: OBI_HEIGHT_MM },
