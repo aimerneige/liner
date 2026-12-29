@@ -129,14 +129,6 @@ export const STYLES: StyleDef[] = [
     ...lazyStyle(() => import('./Tide')),
   },
   {
-    id: 'vinyl',
-    name: '黑胶',
-    desc: '胡桃木唱机 · 拖动唱针 · 纸质歌词页',
-    icon: Turntable,
-    color: '#d9a46c',
-    ...lazyStyle(() => import('./Vinyl')),
-  },
-  {
     id: 'bloom',
     name: '花间',
     desc: '立体纸花 · 蝴蝶引唱 · 花瓣飘落',
@@ -152,6 +144,14 @@ export const STYLES: StyleDef[] = [
     icon: Gem,
     color: '#e599f7',
     ...lazyStyle(() => import('./Prism')),
+  },
+  {
+    id: 'vinyl',
+    name: '黑胶',
+    desc: '胡桃木唱机 · 拖动唱针 · 纸质歌词页',
+    icon: Turntable,
+    color: '#d9a46c',
+    ...lazyStyle(() => import('./Vinyl')),
   },
   {
     id: 'cd',
