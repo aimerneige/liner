@@ -268,29 +268,100 @@ func (s *Server) tagsSave(c *gin.Context) {
 		return
 	}
 	e := &taghistory.Entry{Time: time.Now(), User: session(c).Username, Folder: tagfile.Clean(body.Folder), Note: body.Note}
-	files, errs := s.applyTags(body.Changes, e)
-	s.finishTags(c, e, files, errs)
+	j := s.beginHistory(c, e)
+	if j == nil {
+		return
+	}
+	files, errs := s.applyTags(body.Changes, j)
+	s.finishTags(c, j, e, files, errs)
 }
 
-func (s *Server) applyTags(changes []tagfile.Change, e *taghistory.Entry) ([]tagfile.File, []tagFileError) {
+// beginHistory starts the journal of a change to the music files, or answers
+// the request and returns nil: what could not be undone is not done.
+func (s *Server) beginHistory(c *gin.Context, e *taghistory.Entry) *taghistory.Journal {
+	j, err := s.tags.hist.Begin(e)
+	if err != nil {
+		log.Printf("tag history: %v", err)
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "code": "tagHistoryFailed"})
+		return nil
+	}
+	return j
+}
+
+func (s *Server) applyTags(changes []tagfile.Change, j *taghistory.Journal) ([]tagfile.File, []tagFileError) {
 	files, errs := []tagfile.File{}, []tagFileError{}
 	for _, ch := range changes {
-		before, after, err := s.tags.lib.Write(ch)
+		after, err := s.writeTags(j, ch)
 		if err != nil {
 			errs = append(errs, tagFileError{tagfile.Clean(ch.Path), err.Error(), tagFileCode(err)})
 			continue
 		}
 		files = append(files, after)
-		e.Files = append(e.Files, taghistory.FileChange{Path: after.Path, Before: before.Tags, After: after.Tags})
 	}
 	return files, errs
 }
 
+// writeTags changes the tags of one file as a step of j.
+func (s *Server) writeTags(j *taghistory.Journal, ch tagfile.Change) (tagfile.File, error) {
+	_, after, err := s.tags.lib.WriteWith(ch, func(before tagfile.File, write func() (tagfile.File, error)) error {
+		f := &taghistory.FileChange{Path: before.Path, Before: before.Tags}
+		return j.Do(taghistory.Step{File: f}, func() error {
+			after, err := write()
+			f.After = after.Tags
+			return err
+		})
+	})
+	return after, err
+}
+
+// recoverHistory makes the changes undoable that Liner was stopped in.
+func (s *Server) recoverHistory() {
+	if !s.tags.ready() {
+		return
+	}
+	entries, err := s.tags.hist.Recover(s.tags.happened)
+	if err != nil {
+		log.Printf("tag history: %v", err)
+	}
+	for _, e := range entries {
+		log.Printf("tag history: Liner was stopped while it changed music files in %q; what was done can be undone in the tag editor's history", e.Folder)
+		if e.NavRoot != "" {
+			s.keepMoves(e)
+		}
+	}
+	if len(entries) > 0 {
+		go s.rescanNavidrome()
+	}
+}
+
+// happened tells whether a step was done that Liner was stopped in.
+func (te *tagEditor) happened(st *taghistory.Step) bool {
+	switch {
+	case st.File != nil:
+		cur, err := te.lib.Read(st.File.Path)
+		if err != nil || cur.Error != "" || sameTags(cur.Tags, st.File.Before) {
+			return false
+		}
+		st.File.After = cur.Tags
+		return true
+	case st.Move != nil:
+		return !te.lib.Exists(st.Move.From) && te.lib.Exists(st.Move.To)
+	case st.Picture != nil:
+		data, err := te.lib.Image(st.Picture.Path)
+		return err == nil && len(data) > 0 && sha(data) == st.Picture.After
+	case st.Added != nil:
+		data, err := te.lib.ReadFile(st.Added.Path)
+		return err == nil && sha(data) == st.Added.SHA256
+	}
+	return false
+}
+
 // finishTags records the save and asks Navidrome to read the changed files.
-func (s *Server) finishTags(c *gin.Context, e *taghistory.Entry, files []tagfile.File, errs []tagFileError) {
+func (s *Server) finishTags(c *gin.Context, j *taghistory.Journal, e *taghistory.Entry, files []tagfile.File, errs []tagFileError) {
 	res := gin.H{"files": files, "errors": errs}
+	err := j.End()
 	if len(e.Files) > 0 {
-		if err := s.tags.hist.Add(e); err != nil {
+		if err != nil {
 			log.Printf("tag history: %v", err)
 			res["historyError"] = err.Error()
 		} else {
@@ -396,10 +467,13 @@ func (s *Server) tagsUndo(c *gin.Context) {
 		return
 	}
 	e := &taghistory.Entry{Time: time.Now(), User: session(c).Username, Folder: old.Folder, Note: "undo", UndoOf: old.ID}
-	files, errs := s.applyTags(changes, e)
+	j := s.beginHistory(c, e)
+	if j == nil {
+		return
+	}
+	files, errs := s.applyTags(changes, j)
 	if len(e.Files) > 0 {
-		e.ID = taghistory.NewID(e.Time)
 		_ = s.tags.hist.Update(old.ID, func(o *taghistory.Entry) { o.UndoneBy = e.ID })
 	}
-	s.finishTags(c, e, files, errs)
+	s.finishTags(c, j, e, files, errs)
 }

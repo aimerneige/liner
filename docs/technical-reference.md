@@ -75,7 +75,7 @@ LINER_DB_DRIVER=mysql    LINER_DB_DSN="user:pass@tcp(host:3306)/liner"
 
 只想在「纸品管理」里选用音乐文件夹中的扫描图时，同样设置 `LINER_MUSIC_DIR`，但可以只读挂载（`./music:/music:ro`），这时标签编辑器无法写入。
 
-标签编辑器从「设置 → 音乐文件」进入；管理员在专辑的编辑页「音乐文件」点「打开标签编辑器」，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。Liner 靠 Navidrome 报告的文件路径找到专辑的文件，所以要让 Navidrome 为 Liner 的播放器打开「报告真实路径」（Report Real Path）。在「设置 → Navidrome」保存连接时 Liner 会自动打开；用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 连接时在启动时打开。旧版本保存的连接没有打开这一项：重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面手动打开。「设置 → 音乐文件」会显示路径能否对应上。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。
+标签编辑器从「设置 → 音乐文件」进入；管理员在专辑的编辑页「音乐文件」点「打开标签编辑器」，可以直接打开这张专辑所在的文件夹（按 Navidrome 报告的文件路径末尾匹配，两边的挂载路径不同也能找到）。Liner 靠 Navidrome 报告的文件路径找到专辑的文件，所以要让 Navidrome 为 Liner 的播放器打开「报告真实路径」（Report Real Path）。在「设置 → Navidrome」保存连接时 Liner 会自动打开；用 `LINER_NAVIDROME_USER` / `LINER_NAVIDROME_PASSWORD` 连接时在启动时打开。旧版本保存的连接没有打开这一项：重新输入一次密码并保存，或在 Navidrome 网页的「播放器」页面手动打开。「设置 → 音乐文件」会显示路径能否对应上。编辑历史保存在数据目录的 `tag-history/` 中，备份时一并保留即可撤销以前的修改。每一步改动之前先写入日志（`*.journal`）：保存或写回到一半时 Liner 被结束，下次启动会把已经完成的部分变成一条可以撤销的历史。历史写不进去时（例如数据目录所在的磁盘已满）不会改动音乐文件。
 
 导入旧版本 Liner 导出的专辑时，`liner.json` 和 `Scans/` 一起复制进音乐文件夹。库同步在 Navidrome 的歌曲里按真实路径找到这些文件后，把资料写到新的 ID 上，所以同样需要「报告真实路径」。没有找到时会在以后每次同步时再试，30 天后放弃。更早导出的包没有原图和裁切参数，恢复的是裁切后的图片。
 

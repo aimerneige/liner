@@ -135,6 +135,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		log.Printf("album editions: %v", err)
 	}
 	s.createFirstAdmin()
+	s.recoverHistory()
 	s.migrateCoverRotation()
 	go s.pruneRemoteCache()
 	go s.reportRealPathsFromEnv(s.sub)

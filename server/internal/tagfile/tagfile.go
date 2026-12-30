@@ -270,6 +270,12 @@ type Change struct {
 
 // Write applies a change and returns the tags before and after it.
 func (l *Library) Write(c Change) (before, after File, err error) {
+	return l.WriteWith(c, nil)
+}
+
+// WriteWith is Write for who has to know the tags before they are replaced:
+// begin gets them, and calls write to do it. An error of begin is returned.
+func (l *Library) WriteWith(c Change, begin func(before File, write func() (File, error)) error) (before, after File, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -312,16 +318,24 @@ func (l *Library) Write(c Change) (before, after File, err error) {
 	if c.Replace {
 		opts = taglib.Clear
 	}
-	if err := rewrite(full, st.Mode().Perm(), props, func(tmp string) error {
-		if err := taglib.WriteTags(tmp, tags, opts); err != nil {
-			return fmt.Errorf("write tags: %w", err)
+	write := func() (File, error) {
+		if err := rewrite(full, st.Mode().Perm(), props, func(tmp string) error {
+			if err := taglib.WriteTags(tmp, tags, opts); err != nil {
+				return fmt.Errorf("write tags: %w", err)
+			}
+			return nil
+		}); err != nil {
+			return after, err
 		}
-		return nil
-	}); err != nil {
-		return before, after, err
+		after = readFile(full, rel)
+		return after, nil
 	}
-	after = readFile(full, rel)
-	return before, after, nil
+	if begin != nil {
+		err = begin(before, write)
+	} else {
+		_, err = write()
+	}
+	return before, after, err
 }
 
 // rewrite changes a copy beside the original (same filesystem, same

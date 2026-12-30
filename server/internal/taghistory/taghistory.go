@@ -85,6 +85,8 @@ var ErrNotFound = errors.New("history entry not found")
 type Store struct {
 	dir string
 	mu  sync.Mutex
+	// OnStep is for tests: called right before and after each step of a journal.
+	OnStep func()
 }
 
 func Open(dir string) (*Store, error) {
@@ -132,11 +134,7 @@ func (s *Store) write(e *Entry) error {
 	if err := os.MkdirAll(s.dir, 0o755); err != nil {
 		return err
 	}
-	tmp := s.file(e.ID) + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.file(e.ID))
+	return writeFile(s.file(e.ID), b)
 }
 
 func (s *Store) Get(id string) (*Entry, error) {
@@ -207,11 +205,35 @@ func (s *Store) PutBlob(data []byte) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return "", err
+	return name, writeFile(p, data)
+}
+
+// writeFile puts data at p, whole or not at all, and on the disk: the music
+// files are changed next.
+func writeFile(p string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(p), ".tmp-*")
+	if err != nil {
+		return err
 	}
-	return name, os.Rename(tmp, p)
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Chmod(0o644)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), p)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+		return err
+	}
+	syncDir(filepath.Dir(p))
+	return nil
 }
 
 func (s *Store) Blob(name string) ([]byte, error) {

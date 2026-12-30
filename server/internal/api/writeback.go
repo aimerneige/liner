@@ -344,6 +344,10 @@ func (s *Server) applyWriteback(c *gin.Context) {
 	lib := s.tags.lib
 	e := &taghistory.Entry{Time: time.Now(), User: session(c).Username, Kind: taghistory.KindWriteback,
 		Folder: pl.Folder.To, Note: pl.pack.Detail.Artist + " - " + pl.pack.Detail.Name, NavRoot: pl.navRoot}
+	j := s.beginHistory(c, e)
+	if j == nil {
+		return
+	}
 	errs := []tagFileError{}
 	failed := func(p string, err error) {
 		errs = append(errs, tagFileError{p, err.Error(), tagFileCode(err)})
@@ -351,51 +355,38 @@ func (s *Server) applyWriteback(c *gin.Context) {
 	files := []tagfile.File{}
 	err = func() error {
 		if pl.Folder.From != pl.Folder.To {
-			if err := lib.Move(pl.Folder.From, pl.Folder.To); err != nil {
+			if err := moveFile(lib, j, pl.Folder.From, pl.Folder.To); err != nil {
 				failed(pl.Folder.From, err)
 				return err
 			}
-			e.Moves = append(e.Moves, taghistory.Move{From: pl.Folder.From, To: pl.Folder.To})
 		}
-		if err := s.renameFiles(pl, e, failed); err != nil {
+		if err := s.renameFiles(pl, j, failed); err != nil {
 			return err
 		}
 		for _, f := range pl.Files {
 			if len(f.changes) > 0 {
-				before, after, err := lib.Write(tagfile.Change{Path: f.To, Tags: f.changes})
+				after, err := s.writeTags(j, tagfile.Change{Path: f.To, Tags: f.changes})
 				if err != nil {
 					failed(f.To, err)
 					return err
 				}
 				files = append(files, after)
-				e.Files = append(e.Files, taghistory.FileChange{Path: f.To, Before: before.Tags, After: after.Tags})
 			}
 			if f.Cover {
-				before, err := lib.SetImage(f.To, pl.cover)
-				if err == nil {
-					var blob, after string
-					if len(before) > 0 {
-						blob, err = s.tags.hist.PutBlob(before)
-					}
-					if err == nil {
-						after, err = s.tags.hist.PutBlob(pl.cover)
-					}
-					e.Pictures = append(e.Pictures, taghistory.Picture{Path: f.To, Before: blob, After: after})
-				}
-				if err != nil {
+				if err := s.embedCover(j, f.To, pl.cover); err != nil {
 					failed(f.To, err)
 					return err
 				}
 			}
 			for _, p := range f.Lyrics {
-				if err := s.addFile(e, p, f.lyrics[p]); err != nil {
+				if err := s.addFile(j, p, f.lyrics[p]); err != nil {
 					failed(p, err)
 					return err
 				}
 			}
 		}
 		for _, p := range pl.Scans {
-			if err := s.addFile(e, p, pl.scans[p]); err != nil {
+			if err := s.addFile(j, p, pl.scans[p]); err != nil {
 				failed(p, err)
 				return err
 			}
@@ -414,7 +405,35 @@ func (s *Server) applyWriteback(c *gin.Context) {
 	if err := store.PutFileMoves(s.db, moves); err != nil {
 		log.Printf("write-back %s: keep the new paths: %v", pl.pack.Album.ID, err)
 	}
-	s.finishWriteback(c, e, files, errs)
+	s.finishWriteback(c, j, e, files, errs)
+}
+
+// moveFile renames a file or a folder as a step of j.
+func moveFile(lib *tagfile.Library, j *taghistory.Journal, from, to string) error {
+	return j.Do(taghistory.Step{Move: &taghistory.Move{From: from, To: to}}, func() error { return lib.Move(from, to) })
+}
+
+// embedCover replaces a file's picture as a step of j; the old one is kept
+// before it goes.
+func (s *Server) embedCover(j *taghistory.Journal, p string, cover []byte) error {
+	lib, hist := s.tags.lib, s.tags.hist
+	before, err := lib.Image(p)
+	if err != nil {
+		return err
+	}
+	pic := &taghistory.Picture{Path: p}
+	if len(before) > 0 {
+		if pic.Before, err = hist.PutBlob(before); err != nil {
+			return err
+		}
+	}
+	if pic.After, err = hist.PutBlob(cover); err != nil {
+		return err
+	}
+	return j.Do(taghistory.Step{Picture: pic}, func() error {
+		_, err := lib.SetImage(p, cover)
+		return err
+	})
 }
 
 // currentPath is where the history's moves took rel.
@@ -432,7 +451,7 @@ func currentPath(e *taghistory.Entry, rel string) string {
 
 // renameFiles gives the songs, and the files that go with them, their new
 // names. A name another song has now is freed first, through a temporary one.
-func (s *Server) renameFiles(pl *wbPlan, e *taghistory.Entry, failed func(string, error)) error {
+func (s *Server) renameFiles(pl *wbPlan, j *taghistory.Journal, failed func(string, error)) error {
 	lib := s.tags.lib
 	moved := func(rel string) string {
 		return currentPath(&taghistory.Entry{Moves: []taghistory.Move{{From: pl.Folder.From, To: pl.Folder.To}}}, rel)
@@ -452,11 +471,10 @@ func (s *Server) renameFiles(pl *wbPlan, e *taghistory.Entry, failed func(string
 	for _, m := range moves {
 		if from[m.To] && m.To != m.From {
 			tmp := path.Join(path.Dir(m.From), ".liner-move-"+sha([]byte(m.From))[:12]+path.Ext(m.From))
-			if err := lib.Move(m.From, tmp); err != nil {
+			if err := moveFile(lib, j, m.From, tmp); err != nil {
 				failed(m.From, err)
 				return err
 			}
-			e.Moves = append(e.Moves, taghistory.Move{From: m.From, To: tmp})
 			later = append(later, taghistory.Move{From: tmp, To: m.To})
 			continue
 		}
@@ -467,11 +485,10 @@ func (s *Server) renameFiles(pl *wbPlan, e *taghistory.Entry, failed func(string
 		return boolInt(strings.HasPrefix(path.Base(a.From), ".liner-move-")) - boolInt(strings.HasPrefix(path.Base(b.From), ".liner-move-"))
 	})
 	for _, m := range later {
-		if err := lib.Move(m.From, m.To); err != nil {
+		if err := moveFile(lib, j, m.From, m.To); err != nil {
 			failed(m.From, err)
 			return err
 		}
-		e.Moves = append(e.Moves, m)
 	}
 	return nil
 }
@@ -483,8 +500,9 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// addFile writes a file beside the music, keeping what it replaces.
-func (s *Server) addFile(e *taghistory.Entry, p string, data []byte) error {
+// addFile writes a file beside the music as a step of j, keeping what it
+// replaces.
+func (s *Server) addFile(j *taghistory.Journal, p string, data []byte) error {
 	lib := s.tags.lib
 	a := taghistory.Added{Path: p, SHA256: sha(data)}
 	if old, err := lib.ReadFile(p); err == nil {
@@ -492,17 +510,14 @@ func (s *Server) addFile(e *taghistory.Entry, p string, data []byte) error {
 			return err
 		}
 	}
-	if err := lib.Put(p, data); err != nil {
-		return err
-	}
-	e.Added = append(e.Added, a)
-	return nil
+	return j.Do(taghistory.Step{Added: &a}, func() error { return lib.Put(p, data) })
 }
 
-func (s *Server) finishWriteback(c *gin.Context, e *taghistory.Entry, files []tagfile.File, errs []tagFileError) {
+func (s *Server) finishWriteback(c *gin.Context, j *taghistory.Journal, e *taghistory.Entry, files []tagfile.File, errs []tagFileError) {
 	res := gin.H{"files": files, "errors": errs}
+	err := j.End()
 	if len(e.Files) > 0 || len(e.Moves) > 0 || len(e.Added) > 0 || len(e.Pictures) > 0 {
-		if err := s.tags.hist.Add(e); err != nil {
+		if err != nil {
 			log.Printf("tag history: %v", err)
 			res["historyError"] = err.Error()
 		} else {
@@ -543,6 +558,10 @@ func (s *Server) undoWriteback(c *gin.Context, old *taghistory.Entry, force bool
 	}
 	e := &taghistory.Entry{Time: time.Now(), User: session(c).Username, Kind: taghistory.KindWriteback,
 		Folder: old.Folder, Note: "undo", UndoOf: old.ID, NavRoot: old.NavRoot}
+	j := s.beginHistory(c, e)
+	if j == nil {
+		return
+	}
 	errs := []tagFileError{}
 	failed := func(p string, err error) {
 		errs = append(errs, tagFileError{p, err.Error(), tagFileCode(err)})
@@ -593,30 +612,26 @@ func (s *Server) undoWriteback(c *gin.Context, old *taghistory.Entry, force bool
 				tags[k] = []string{}
 			}
 		}
-		before, after, err := lib.Write(tagfile.Change{Path: f.Path, Tags: tags})
+		after, err := s.writeTags(j, tagfile.Change{Path: f.Path, Tags: tags})
 		if err != nil {
 			failed(f.Path, err)
 			continue
 		}
 		files = append(files, after)
-		e.Files = append(e.Files, taghistory.FileChange{Path: f.Path, Before: before.Tags, After: after.Tags})
 	}
 	for i := len(old.Moves) - 1; i >= 0; i-- {
 		m := old.Moves[i]
-		if err := lib.Move(m.To, m.From); err != nil {
+		if err := moveFile(lib, j, m.To, m.From); err != nil {
 			failed(m.To, err)
-			continue
 		}
-		e.Moves = append(e.Moves, taghistory.Move{From: m.To, To: m.From})
 	}
 	if old.NavRoot != "" && len(e.Moves) > 0 {
-		s.keepUndoneMoves(old, e)
+		s.keepMoves(e)
 	}
 	if len(e.Files) > 0 || len(e.Moves) > 0 {
-		e.ID = taghistory.NewID(e.Time)
 		_ = hist.Update(old.ID, func(o *taghistory.Entry) { o.UndoneBy = e.ID })
 	}
-	s.finishWriteback(c, e, files, errs)
+	s.finishWriteback(c, j, e, files, errs)
 }
 
 // laterMoves are the moves made after m.
@@ -625,19 +640,26 @@ func laterMoves(moves []taghistory.Move, m taghistory.Move) []taghistory.Move {
 	return moves[i+1:]
 }
 
-// keepUndoneMoves records where the songs of an undone write-back are again,
-// found by the paths Navidrome has them at now.
-func (s *Server) keepUndoneMoves(old, undo *taghistory.Entry) {
+// keepMoves records where the moves of e took the songs, found by the paths
+// Navidrome had them at when the library was last read.
+func (s *Server) keepMoves(e *taghistory.Entry) {
 	var refs []store.SongRef
-	s.db.Where("gone_at IS NULL AND path LIKE ?", old.NavRoot+old.Folder+"%").Find(&refs)
+	if err := s.db.Select("song_id", "album_id", "path").Where("gone_at IS NULL AND path <> ''").Find(&refs).Error; err != nil {
+		log.Printf("write-back: keep the paths: %v", err)
+		return
+	}
 	var moves []store.FileMove
 	for _, r := range refs {
-		rel := strings.TrimPrefix(strings.ReplaceAll(r.Path, "\\", "/"), old.NavRoot)
-		if back := currentPath(undo, rel); back != rel {
-			moves = append(moves, store.FileMove{SongID: r.SongID, AlbumID: r.AlbumID, Path: old.NavRoot + back, CreatedAt: time.Now().UTC()})
+		// on Windows, the paths have both kinds of slashes
+		rel, ok := strings.CutPrefix(strings.ReplaceAll(r.Path, "\\", "/"), e.NavRoot)
+		if !ok {
+			continue
+		}
+		if to := currentPath(e, rel); to != rel {
+			moves = append(moves, store.FileMove{SongID: r.SongID, AlbumID: r.AlbumID, Path: e.NavRoot + to, CreatedAt: time.Now().UTC()})
 		}
 	}
 	if err := store.PutFileMoves(s.db, moves); err != nil {
-		log.Printf("undo write-back: keep the paths: %v", err)
+		log.Printf("write-back: keep the paths: %v", err)
 	}
 }
