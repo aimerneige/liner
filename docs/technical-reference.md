@@ -44,8 +44,8 @@ docker compose up -d
 
 | 标签 | 内容 |
 | --- | --- |
-| `edge` | 最新发布的版本，包括测试版；在 Actions 页面手动运行也会更新它。compose 默认用这个 |
-| `latest` | 最新的正式版 |
+| `latest` | 最新的正式版。compose 默认用这个 |
+| `edge` | 最新发布的版本，包括测试版；在 Actions 页面手动运行也会更新它。想提前试用新功能时改用这个，先[备份](#备份与还原) |
 | `1.2.3` | 固定版本 |
 
 更新用 `docker compose pull && docker compose up -d`；在仓库里用 `docker compose up -d --build` 则从源码构建。
