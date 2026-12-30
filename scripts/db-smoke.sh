@@ -53,7 +53,7 @@ curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" >/dev/n
 URL=$(curl -sf -b "$JAR" -F kind=cover -F "file=@$IMG" "$B/albums/$AID/assets" | json 'd["url"]') || fail upload2
 [ "$(curl -sf -b "$JAR" "http://127.0.0.1:8091$URL" | cmp - "$IMG" && echo same)" = same ] || fail "picture roundtrip"
 [ "$(curl -sf -b "$JAR" "$B/albums/$AID" | json 'len([a for a in d["assets"] if a["kind"]=="cover"])')" = 1 ] || fail "cover replaced"
-[ "$(curl -sf -o /dev/null -w '%{content_type}' -b "$JAR" "http://127.0.0.1:8091$URL?size=100")" = image/jpeg ] || fail "smaller copy"
+[ "$(curl -sf -o /dev/null -w '%{content_type}' -b "$JAR" "http://127.0.0.1:8091$URL?size=100")" = image/webp ] || fail "smaller copy"
 [ "$(find "$DATA/assets" -type f | wc -l)" = 1 ] || fail "picture files"
 
 # avatar (replaces the previous one), then a saved setting
