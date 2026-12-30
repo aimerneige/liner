@@ -188,4 +188,20 @@ await step('cover-colours', async () => {
   await expect.poll(async () => (await detail(stray)).packaging.coverSwatches).toEqual(saved)
 })
 
+// Packaging is saved whole and a moment later: a change that is saved at once
+// meanwhile must not be undone by it.
+await step('saves-in-a-row', async () => {
+  await edit(railgun)
+  await expect(page.locator('.ed-sheet[data-sheet=obi] .ed-check input')).not.toBeChecked()
+  await page.evaluate(() => {
+    document.querySelector('#ed-pack .ed-swatch:last-of-type').click()
+    document.querySelector('.ed-sheet[data-sheet=obi] .ed-check input').click()
+  })
+  await expect.poll(async () => (await detail(railgun)).packaging?.obiEnabled).toBe(true)
+  await page.waitForTimeout(800) // the save that waited would have come by now
+  const p = (await detail(railgun)).packaging
+  expect(p.obiEnabled).toBe(true)
+  expect(p.artworkPalette).toBeTruthy()
+})
+
 await finish()

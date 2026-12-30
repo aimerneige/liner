@@ -151,11 +151,19 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
   }
   const refresh = async () => applyAlbum(await api.album(album.id))
   const timer = useRef(0)
+  // The settings are saved whole, so every save starts from the newest ones and
+  // takes the place of one that still waits: it would undo what came after it.
+  const newest = useRef({ of: album.packaging, packaging: album.packaging })
+  if (newest.current.of !== album.packaging) newest.current = { of: album.packaging, packaging: album.packaging }
+  const withPatch = (patch: Packaging) => {
+    clearTimeout(timer.current)
+    return (newest.current.packaging = { ...newest.current.packaging, ...patch })
+  }
+  const savePackaging = (patch: Packaging) => api.savePackaging(album.id, withPatch(patch))
   // update the case at once, save a moment later (sliders send many changes)
   const setPackaging = (patch: Packaging) => {
-    const next = { ...album.packaging, ...patch }
+    const next = withPatch(patch)
     onChanged({ ...album, packaging: next })
-    clearTimeout(timer.current)
     const save = () => void api.savePackaging(album.id, next).catch((e) => toast((e as Error).message, 'error'))
     if ('blankPanels' in patch || 'blankDiscs' in patch) save()
     else timer.current = window.setTimeout(save, 350)
@@ -212,7 +220,7 @@ export function AlbumEditor({ album, onChanged, onShowCase, request, onRequested
     'ed-copy': <CopyForm key={JSON.stringify(album.copy)} album={album} onSaved={refresh} />,
     'ed-titles': <TitlesEditor album={album} onChanged={applyAlbum} />,
     'ed-langs': <LangTools album={album} onChanged={refresh} />,
-    'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} onChanged={refresh} onShowCase={onShowCase} />,
+    'ed-art': <ArtworkSheets handle={art} album={album} set={setPackaging} savePack={savePackaging} onChanged={refresh} onShowCase={onShowCase} />,
     'ed-pack': <PackagingForm set={setPackaging} album={album} onChanged={onChanged} />,
     'ed-booklet': <BookletEditor handle={booklet} album={album} set={setPackaging} onChanged={onChanged} />,
     'ed-extras': <ExtrasEditor album={album} onChanged={onChanged} />,
@@ -386,7 +394,7 @@ interface ArtHandle {
   toggle: (key: 'obi' | 'slipcase', on: boolean) => Promise<boolean>
 }
 
-function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: RefObject<ArtHandle | null>; album: AlbumDetail; set: (patch: Packaging) => void; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
+function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: { handle: RefObject<ArtHandle | null>; album: AlbumDetail; set: (patch: Packaging) => void; savePack: (patch: Packaging) => Promise<unknown>; onChanged: () => Promise<void>; onShowCase?: (view: 'open') => void }) {
   const t = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const [crop, cropper] = useCropper()
@@ -398,7 +406,6 @@ function ArtworkSheets({ handle, album, set, onChanged, onShowCase }: { handle: 
   const originals = useCaseArt(album, 0, true)
   const find = (kind: Asset['kind'], disc?: number) => album.assets.find((a) => a.kind === kind && (disc === undefined || a.discNo === disc))
 
-  const savePack = (patch: Packaging) => api.savePackaging(album.id, { ...album.packaging, ...patch })
   /** false when fn says so or failed */
   const run = async (key: string, fn: () => Promise<boolean | void>) => {
     setBusy(key)
