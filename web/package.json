@@ -2,7 +2,7 @@
   "name": "liner-web",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "0.2.0-alpha",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
