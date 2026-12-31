@@ -609,7 +609,7 @@
   --cap: linear-gradient(#d05d20, #ff9149 12%, #fe7730 40%, #e95c17 75%, #ff9448 78%, #aa400f 81%, #742408);
 }
 .tp-keys svg { width: 2.9cqw; height: 2.9cqw; margin-bottom: 2cqw; fill: currentColor; stroke-width: 1.6; }
-.tp-deck button:hover { filter: brightness(1.1); }
+:where(.app:not(.idle)) .tp-deck button:hover { filter: brightness(1.1); }
 .tp-keys button:active, .tp-keys [aria-pressed='true'] {
   transform: translateY(0.54cqw) scaleY(0.87);
   filter: brightness(0.92);
@@ -797,7 +797,7 @@
 .tp-main .w.gap { margin-left: 0.22em; }
 .tp-roman, .tp-tr { margin-top: 0.65cqw; font-size: calc(max(13px, 3.25cqw) * var(--scale)); line-height: 1.4; }
 .tp-roman { font-size: calc(max(12px, 3cqw) * var(--scale)); opacity: 0.8; }
-.tp-line[aria-current='true'], .app:not(.no-lyric-seek) .tp-line:hover { color: #121a1d; }
+.tp-line[aria-current='true'], .app:not(.no-lyric-seek, .idle) .tp-line:hover { color: #121a1d; }
 /* The sung words are marked with a highlighter: a felt tip with an uneven edge,
    run a little past each word so that the strokes join. */
 .tp-line:is([aria-current='true'], [data-sung]) .tp-main .w::before {

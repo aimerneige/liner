@@ -65,7 +65,8 @@ export default function AppleStyle({ track, lyrics, palette, settings }: StylePr
           {!!lines.length && settings.showSpectrum && <Spectrum variant="mirror" bars={40} color="rgba(255,255,255,.55)" className="ap-spec" />}
         </div>
       </aside>
-      <div className={'ap-view' + (manual !== null ? ' manual' : '')} ref={viewRef} onWheel={onWheel}>
+      <div className={'ap-view' + (manual !== null ? ' manual' : '')} onWheel={onWheel}>
+        {!!lines.length && <div className="ap-area" ref={viewRef} />}
         {!lines.length ? (
           <NoLyrics track={track} />
         ) : (

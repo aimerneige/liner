@@ -130,7 +130,7 @@
   box-shadow: 0 0 0.2cqw #151613, inset 0 0 0 0.18cqw #fff9, 0 0.7cqw 0.7cqw #000c, 3cqw 1.6cqw 4cqw #190d0770;
   transition: filter 0.25s;
 }
-.hf-case:hover { filter: brightness(1.08); }
+:where(.app:not(.idle)) .hf-case:hover { filter: brightness(1.08); }
 .hf-case::before {
   content: '';
   position: absolute;
@@ -161,7 +161,7 @@
 }
 .hf-case.hf-case-real::before,
 .hf-case.hf-case-real::after { content: none; }
-.hf-case.hf-case-real:hover { filter: brightness(1.06); }
+:where(.app:not(.idle)) .hf-case.hf-case-real:hover { filter: brightness(1.06); }
 .hf-case-real .jc-stage { flex: none; }
 .hf-case .cover {
   position: absolute;
@@ -666,7 +666,7 @@
   background: linear-gradient(#d45c20, #ff9957 58%, #ffc58f);
   border-bottom-color: #ffe2bd;
 }
-.hf-rack button:enabled:hover { filter: brightness(1.09); }
+:where(.app:not(.idle)) .hf-rack button:enabled:hover { filter: brightness(1.09); }
 .hf-rack button:enabled:active {
   --btn-top: 0.14cqw;
   transform: translateY(-0.22cqw);

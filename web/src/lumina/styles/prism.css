@@ -48,6 +48,21 @@
   z-index: 2;
 }
 
+/* The scene's own captions and its button leave with the controls. */
+.pr-meta,
+.pr-hud-right {
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
+}
+.app.idle :is(.pr-meta, .pr-hud-right) {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+.app.idle .pr-reset {
+  pointer-events: none;
+}
+
 .pr-kicker {
   display: inline-flex;
   align-items: center;
@@ -122,7 +137,7 @@
     transform 0.2s;
 }
 
-.pr-reset:hover {
+:where(.app:not(.idle)) .pr-reset:hover {
   background: color-mix(in srgb, var(--acc) 22%, rgba(18, 24, 44, 0.8));
   border-color: var(--acc);
 }

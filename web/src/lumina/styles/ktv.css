@@ -464,9 +464,6 @@
 .app.idle .ktv-rows {
   translate: 0 calc(var(--above-dock) - max(5vh, 20px));
 }
-.app.idle .ktv-row {
-  cursor: none;
-}
 
 /* ---------- KTV accompaniment source selector & popover ---------- */
 .ktv-controls {

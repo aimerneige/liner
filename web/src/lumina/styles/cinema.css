@@ -197,6 +197,12 @@
   z-index: 2;
   display: grid;
   justify-items: center;
+  transition: translate 0.6s var(--ease);
+}
+/* In a low window the controls hold the subtitles up. Without them they go
+   down to where the letterbox puts them. */
+.app.idle .cn-subs {
+  translate: 0 calc(max(var(--lyric-dock), var(--bar) + 5vh) - var(--bar) - 5vh);
 }
 .cn-sub {
   grid-area: 1 / 1;

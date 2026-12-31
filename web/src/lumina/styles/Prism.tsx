@@ -20,6 +20,7 @@ import './prism.css'
 import { useLyricFonts } from '../components/Tr'
 import { boxProgress, drawCaptions, layoutCardText, type CardText } from './cardText'
 import { CardFallback } from './CardFallback'
+import { chrome } from '../core/chrome'
 
 const CARD_H = 2.15
 const BEAM_SEGS = 22
@@ -1444,8 +1445,10 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
       orbit.el += (orbit.targetEl - orbit.el) * damp
       orbit.zoom += (orbit.targetZoom - orbit.zoom) * damp
 
-      const pxGoalX = orbit.pointerInside && !orbit.dragging ? orbit.pointerNdc.x * 0.06 * Math.min(1, I) : 0
-      const pxGoalY = orbit.pointerInside && !orbit.dragging ? orbit.pointerNdc.y * 0.04 * Math.min(1, I) : 0
+      // a pointer hidden with the controls counts as one that has left
+      const pointing = orbit.pointerInside && !chrome.hidden
+      const pxGoalX = pointing && !orbit.dragging ? orbit.pointerNdc.x * 0.06 * Math.min(1, I) : 0
+      const pxGoalY = pointing && !orbit.dragging ? orbit.pointerNdc.y * 0.04 * Math.min(1, I) : 0
       parallaxSmooth.x += (pxGoalX - parallaxSmooth.x) * (1 - Math.exp(-f.dt * 4))
       parallaxSmooth.y += (pxGoalY - parallaxSmooth.y) * (1 - Math.exp(-f.dt * 4))
 
@@ -1539,7 +1542,7 @@ export default function PrismStyle({ track, lyrics, palette, accent, settings }:
         c.glassMat.uniforms.uActive.value = active ? 1 : 0
         c.glassMat.uniforms.uOpacity.value = opacity
         c.glassMat.uniforms.uProgress.value = isCurrent ? lead.lineProg : 0
-        c.glassMat.uniforms.uHover.value = orbit.hoveredCard === i ? 1 : 0
+        c.glassMat.uniforms.uHover.value = pointing && orbit.hoveredCard === i ? 1 : 0
         c.glassMat.uniforms.uDim.value = st.bgDim
         c.glassMat.uniforms.uAcc.value.set(acc)
         c.glassMat.uniforms.uVib.value.set(pal.vibrant)

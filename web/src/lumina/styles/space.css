@@ -30,6 +30,17 @@
   pointer-events: none;
   text-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
 }
+/* The scene's own captions leave with the controls. */
+.sx-meta,
+.sx-hint {
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
+}
+.app.idle :is(.sx-meta, .sx-hint) {
+  opacity: 0;
+  transform: translateY(-16px);
+}
 .sx-t, .sx-a {
   white-space: nowrap;
   overflow: hidden;

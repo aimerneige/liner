@@ -4,6 +4,10 @@ const DELAY = 450
 const GAP = 8
 const MARGIN = 8
 
+let dismiss = () => {}
+/** Takes the tooltip away where the pointer it follows is hidden: nothing is pointed at any more. */
+export const hideTooltip = () => dismiss()
+
 /**
  * Draws every `title` as Liner's own tooltip. While the mouse is over an element
  * its title is emptied, which keeps the browser's tooltip away, and the text is
@@ -99,6 +103,7 @@ export function TooltipHost() {
       if (!e.relatedTarget) release()
     }
 
+    dismiss = hide
     document.addEventListener('pointerover', over, true)
     document.addEventListener('pointerout', out, true)
     document.addEventListener('pointerdown', hide, true)
@@ -107,6 +112,7 @@ export function TooltipHost() {
     window.addEventListener('blur', release)
     return () => {
       release()
+      dismiss = () => {}
       document.removeEventListener('pointerover', over, true)
       document.removeEventListener('pointerout', out, true)
       document.removeEventListener('pointerdown', hide, true)

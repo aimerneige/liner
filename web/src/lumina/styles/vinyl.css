@@ -291,7 +291,7 @@
 .vn-mute[aria-pressed='true'] { color: #ff954e; }
 .vn-keys svg { width: 2.5cqw; height: 2.5cqw; fill: currentColor; }
 .vn-mute svg { width: 2.4cqw; height: 2.4cqw; }
-.vn-panel button:hover { filter: brightness(1.18); }
+:where(.app:not(.idle)) .vn-panel button:hover { filter: brightness(1.18); }
 .vn-panel button:active { transform: translateY(0.24cqw); filter: brightness(0.84); }
 .vn-panel .hf-meters { width: 30cqw; padding: 0.6cqw; }
 .vn-panel .hf-dial { width: 12.5cqw; }
@@ -438,7 +438,7 @@
   margin-top: 0.65cqw;
 }
 .vn-roman { font: italic calc(max(12px, 2.95cqw) * var(--scale))/1.4 Georgia, serif; opacity: 0.83; }
-.vn-line[aria-current='true'], .app:not(.no-lyric-seek) .vn-line:hover { color: #281a13; }
+.vn-line[aria-current='true'], .app:not(.no-lyric-seek, .idle) .vn-line:hover { color: #281a13; }
 .vn-line[aria-current='true'] .vn-no { color: transparent; }
 .vn-line[aria-current='true'] .vn-no::before {
   content: '';

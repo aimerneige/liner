@@ -113,7 +113,7 @@
   transform: scale(0.94);
 }
 .sp-text { display: block; }
-.sp-line:hover .sp-text {
+:where(.app:not(.idle)) .sp-line:hover .sp-text {
   text-decoration: underline;
   text-decoration-thickness: 0.06em;
   text-underline-offset: 0.12em;

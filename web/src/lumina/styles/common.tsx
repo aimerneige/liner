@@ -9,6 +9,7 @@ import { IdleVisual } from '../visual/IdleVisual'
 import { usePlayer } from '../../store/player'
 import type { LyricLine, Lyrics, Palette, Track } from '../core/types'
 import { engine } from '../core/engine'
+import { chrome } from '../core/chrome'
 import { useFrame, clamp01 } from '../core/hooks'
 
 export interface StyleProps {
@@ -21,7 +22,7 @@ export interface StyleProps {
 }
 
 export function seekToLine(line: LyricLine) {
-  if (!useStore.getState().settings.lyricSeek) return
+  if (chrome.waking || !useStore.getState().settings.lyricSeek) return
   engine.seekLyric(line.start - 0.05)
   if (engine.audio.paused) void engine.play()
 }

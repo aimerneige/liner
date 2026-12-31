@@ -59,6 +59,10 @@ select {
 .app.idle {
   cursor: none;
 }
+/* over a lyric, a knob or a 3D scene too: they set a cursor of their own */
+.app.idle .stage * {
+  cursor: none !important;
+}
 
 /* Preserve words where possible, including on the smaller caption lines. */
 .lyr-tr, .lyr-roman, .lt, .sp-text, .sp-next-text, .cn-bgv {

@@ -9,6 +9,7 @@ import './space.css'
 import { useLyricFonts } from '../components/Tr'
 import { boxProgress, drawCaptions, layoutCardText, type CardText } from './cardText'
 import { CardFallback } from './CardFallback'
+import { chrome } from '../core/chrome'
 
 const TEX_W = 1600
 const TEX_H = 440
@@ -280,14 +281,15 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
     }
 
     /* ---------------- interaction ---------------- */
-    const mouse = new THREE.Vector2(9, 9)
+    const gone = new THREE.Vector2(9, 9)
+    const mouse = gone.clone()
     const center = new THREE.Vector2()
     const mouseSmooth = new THREE.Vector2()
     const onMove = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect()
       mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     }
-    const onLeave = () => mouse.set(9, 9)
+    const onLeave = () => mouse.copy(gone)
     const ray = new THREE.Raycaster()
     const onClick = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect()
@@ -367,7 +369,9 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       const a = linePos(Math.floor(focus))
       const b = linePos(Math.floor(focus) + 1)
       const fp = a.lerp(b, focus - Math.floor(focus))
-      mouseSmooth.lerp(mouse.x > 5 ? center : mouse, Math.min(1, f.dt * 2.5))
+      // a pointer hidden with the controls counts as one that has left
+      const away = chrome.hidden || mouse.x > 5
+      mouseSmooth.lerp(away ? center : mouse, Math.min(1, f.dt * 2.5))
       // Frame the entire card on portrait screens. Settle directly on a seek.
       const sway = Math.sin(f.now / 4200) * 0.45 * I
       const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
@@ -415,7 +419,7 @@ export default function SpaceStyle({ track, lyrics, palette, accent, settings }:
       starMat.uniforms.uCamZ.value = camera.position.z
       starMat.uniforms.uTime.value = I ? f.now / 1000 : 0
       starMat.uniforms.uBeat.value = engine.beat * I
-      starMat.uniforms.uMouse.value.copy(mouse)
+      starMat.uniforms.uMouse.value.copy(away ? gone : mouse)
       starMat.uniforms.uC2.value.set(P.current.accent)
       for (const [k, s] of nebulae.entries()) {
         s.position.copy(camera.position).add(s.userData.off as THREE.Vector3)

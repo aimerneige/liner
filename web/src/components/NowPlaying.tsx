@@ -6,6 +6,7 @@ import { Music2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { api, sized, streamUrl, type AlbumDetail } from '../api/client'
 import { engine } from '../lumina/core/engine'
+import { chrome } from '../lumina/core/chrome'
 import { resolveFont, resolveTranslationFont } from '../lumina/core/fonts'
 import { useCustomFonts } from '../lumina/core/customFonts'
 import { songLanguage, textLanguage } from '../lumina/core/songLang'
@@ -37,6 +38,7 @@ import '../lumina/index.css'
 import '../lumina/app.css'
 import '../lumina/liner.css'
 import { confirmDialog } from './ConfirmDialog'
+import { hideTooltip } from './TooltipHost'
 import { nativeTitle } from '../lib/songTitles'
 import { useSecondTitleOf } from './SecondTitle'
 
@@ -218,18 +220,18 @@ export function NowPlaying() {
   const hides = !mobile || (settings.style === 'ktv' && !coverView && !bookletOpen)
   useEffect(() => {
     if (!hides) return
-    // the tap that brings the controls back presses none of them, nor a line
-    let waking = false
+    // the touch that brings the controls back presses none of them, nor a lyric
     const down = (e: PointerEvent) => {
-      waking = e.pointerType === 'touch' && !!document.querySelector('.np .app.idle')
+      chrome.waking = e.pointerType === 'touch' && !!document.querySelector('.np .app.idle')
       wake()
     }
     const click = (e: MouseEvent) => {
-      if (waking && (e.target as Element).closest('.chrome, .ktv-top, .ktv-row')) {
+      if (chrome.waking && (e.target as Element).closest('.chrome, .ktv-top, .pr-hud-right, .nl-visuals')) {
         e.preventDefault()
         e.stopPropagation()
       }
-      waking = false
+      // the lyric under it is asked after this
+      setTimeout(() => (chrome.waking = false))
     }
     const wake = () => {
       setIdle(false)
@@ -249,6 +251,7 @@ export function NowPlaying() {
     window.addEventListener('keydown', wake)
     return () => {
       clearTimeout(idleTimer.current)
+      chrome.waking = false
       window.removeEventListener('pointermove', wake)
       window.removeEventListener('pointerdown', down)
       window.removeEventListener('click', click, true)
@@ -329,6 +332,14 @@ export function NowPlaying() {
   const artwork = mobile && !!song && coverView && !bookletOpen && !previewing && (!panel || panel === 'queue')
   const hideChrome = idle && playing && !panel && hides
   const drawerOpen = panel === 'settings' || panel === 'help' || panel === 'styles'
+  // the scenes follow (see chrome.ts), and a tooltip goes with the pointer
+  useEffect(() => {
+    chrome.hidden = hideChrome
+    if (hideChrome) hideTooltip()
+    return () => {
+      chrome.hidden = false
+    }
+  }, [hideChrome])
   const closePanel = () => set({ panel: null })
 
   return (
