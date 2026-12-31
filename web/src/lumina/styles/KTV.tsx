@@ -18,6 +18,7 @@ import { isTitledAccompaniment, sortAccompanimentCandidates } from '../../lib/ac
 import { syncSongKinds } from '../../lib/songKind'
 import { useFitPhrase } from './cue'
 import { ktvBreak } from './ktvBreak'
+import { sungColor } from './ktvColor'
 import { sweepEdge, type Fragment } from './sweep'
 import './ktv.css'
 import { Tr } from '../components/Tr'
@@ -550,9 +551,8 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   const evenIdx = baseIdx % 2 === 0 ? baseIdx : baseIdx + 1
   const oddIdx = baseIdx % 2 === 1 ? baseIdx : baseIdx + 1
   const colorOf = (l?: LyricLine) => {
-    if (!l) return AGENT_COLORS.v1
-    if (l.agent === 'v1' || !l.agent) return settings.accent ?? AGENT_COLORS.v1
-    return AGENT_COLORS[l.agent]
+    const own = l && (l.agent === 'v2' || l.agent === 'both') ? AGENT_COLORS[l.agent] : undefined
+    return sungColor(own ?? settings.accent ?? AGENT_COLORS.v1)
   }
   const rowA = lines[evenIdx]
   const rowB = lines[oddIdx]

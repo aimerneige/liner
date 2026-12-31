@@ -236,21 +236,19 @@
   letter-spacing: 0.02em;
   line-height: 1.25;
   padding: 0.05em 0.1em;
+  /* Sung lyrics keep the dark outline: a light one closes up the strokes of
+     dense characters. Their colour is made to stand out from it (ktvColor.ts). */
   -webkit-text-stroke: 0.14em #0b1630;
   paint-order: stroke fill;
+  text-shadow: 0.04em 0.06em 0.1em rgba(0, 0, 0, 0.6);
 }
 .ktv-base {
   color: #fff;
-  text-shadow: 0.04em 0.06em 0.1em rgba(0, 0, 0, 0.6);
 }
 .ktv-fill {
   position: absolute;
   inset: 0;
   color: var(--fillc);
-  -webkit-text-stroke: 0.14em #fff;
-  text-shadow:
-    0 0 0.25em color-mix(in srgb, var(--fillc) 70%, transparent),
-    0.04em 0.06em 0.1em rgba(0, 0, 0, 0.5);
   visibility: hidden;
 }
 .ktv-stack.done .ktv-fill, .ktv-stack.partial .ktv-fill { visibility: visible; }
@@ -311,8 +309,8 @@
   place-items: center;
   border-radius: 50%;
   background: var(--fillc);
-  color: #fff;
-  border: 0.12em solid #fff;
+  color: #0b1630;
+  border: 0.12em solid #0b1630;
   box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.5);
   flex: none;
 }
@@ -333,7 +331,7 @@
   height: 0.24em;
   border-radius: 50%;
   background: var(--fillc);
-  border: 0.04em solid #fff;
+  border: 0.04em solid #0b1630;
   opacity: 0;
   transform: scale(0.4);
   transition:
