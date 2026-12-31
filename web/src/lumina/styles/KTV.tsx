@@ -17,6 +17,7 @@ import { fmtTime } from '../../lib/format'
 import { isTitledAccompaniment, sortAccompanimentCandidates } from '../../lib/accompaniment'
 import { syncSongKinds } from '../../lib/songKind'
 import { useFitPhrase } from './cue'
+import { ktvBreak } from './ktvBreak'
 import { sweepEdge, type Fragment } from './sweep'
 import './ktv.css'
 import { Tr } from '../components/Tr'
@@ -511,6 +512,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
   const [accError, setAccError] = useState(engine.accompanimentError)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [showTitle, setShowTitle] = useState(() => engine.time < Math.min((lines[0]?.start ?? 6) - 3.4, 9))
+  const [pause, setPause] = useState(() => ktvBreak(lines, engine.time))
   const prevErrRef = useRef(false)
 
   const ktvMode = settings.ktvMode
@@ -537,11 +539,13 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
     const first = lines[0]?.start ?? 6
     const want = f.t < Math.min(first - 3.4, 9) && f.t >= 0
     if (want !== showTitle) setShowTitle(want)
+    const now = ktvBreak(lines, f.t)
+    if (now !== pause) setPause(now)
   })
 
   useEffect(() => () => engine.setKaraoke(false), [])
 
-  let baseIdx = st.index < 0 ? 0 : st.gap ? st.index + 1 : st.index
+  let baseIdx = st.index < 0 ? 0 : st.gap && pause === 'sing' ? st.index + 1 : st.index
   if (baseIdx >= lines.length) baseIdx = lines.length - 1
   const evenIdx = baseIdx % 2 === 0 ? baseIdx : baseIdx + 1
   const oddIdx = baseIdx % 2 === 1 ? baseIdx : baseIdx + 1
@@ -645,7 +649,7 @@ export default function KTVStyle({ track, lyrics, palette, settings }: StyleProp
       {!lines.length ? (
         <NoLyrics track={track} />
       ) : (
-        <div className={'ktv-rows' + (showTitle ? ' hide' : '')}>
+        <div className={'ktv-rows' + (showTitle || pause === 'rest' ? ' hide' : '')}>
           <div className="ktv-duet" ref={duet}>
             <KtvRow
               key={'a' + evenIdx}

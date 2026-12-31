@@ -213,31 +213,48 @@ export function NowPlaying() {
   // panels are per visit
   useEffect(() => () => useStore.getState().set({ panel: null }), [])
 
-  // idle → hide chrome (only while playing and no panel open)
+  // idle → hide chrome (only while playing and no panel open); on a phone only
+  // on the KTV stage, where a tap brings it back
+  const hides = !mobile || (settings.style === 'ktv' && !coverView && !bookletOpen)
   useEffect(() => {
-    if (mobile) return
+    if (!hides) return
+    // the tap that brings the controls back presses none of them, nor a line
+    let waking = false
+    const down = (e: PointerEvent) => {
+      waking = e.pointerType === 'touch' && !!document.querySelector('.np .app.idle')
+      wake()
+    }
+    const click = (e: MouseEvent) => {
+      if (waking && (e.target as Element).closest('.chrome, .ktv-top, .ktv-row')) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      waking = false
+    }
     const wake = () => {
       setIdle(false)
       clearTimeout(idleTimer.current)
-      // the dock stays longer while the mouse rests on it
-      const delay = document.querySelector('.np .dock:hover') ? 8000 : 2800
+      // the controls stay longer while the mouse rests on them
+      const delay = document.querySelector('.np :is(.dock, .ktv-controls):hover') ? 8000 : 2800
       idleTimer.current = window.setTimeout(() => {
-        // a dropdown open on the dock keeps it there
-        if (document.querySelector('.np :is(.ui-select.open, .dock-pop)')) wake()
+        // something open or held down on them keeps them there
+        if (document.querySelector('.np :is(.ui-select.open, .dock-pop, .ktv-acc-pop, .dock:active), dialog[open]')) wake()
         else setIdle(true)
       }, delay)
     }
     wake()
     window.addEventListener('pointermove', wake)
-    window.addEventListener('pointerdown', wake)
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('click', click, true)
     window.addEventListener('keydown', wake)
     return () => {
       clearTimeout(idleTimer.current)
       window.removeEventListener('pointermove', wake)
-      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('click', click, true)
       window.removeEventListener('keydown', wake)
     }
-  }, [mobile])
+  }, [hides])
 
   // lumina's shortcuts; Space and Shift+←/→ are handled globally by the app
   useEffect(() => {
@@ -310,7 +327,7 @@ export function NowPlaying() {
 
   const def = styleById(settings.style)
   const artwork = mobile && !!song && coverView && !bookletOpen && !previewing && (!panel || panel === 'queue')
-  const hideChrome = idle && playing && !panel && !mobile
+  const hideChrome = idle && playing && !panel && hides
   const drawerOpen = panel === 'settings' || panel === 'help' || panel === 'styles'
   const closePanel = () => set({ panel: null })
 

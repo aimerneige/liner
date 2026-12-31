@@ -59,6 +59,15 @@
   justify-content: space-between;
   align-items: center;
   z-index: 3;
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
+}
+/* The stage's own controls leave with the dock: only the lyrics are left. */
+.app.idle .ktv-top {
+  opacity: 0;
+  transform: translateY(-16px);
+  pointer-events: none;
 }
 .ktv-chip {
   font-size: 0.9rem;
@@ -159,7 +168,8 @@
   left: 5vw;
   right: 5vw;
   top: 82px;
-  bottom: max(16vh, var(--lyric-dock));
+  --above-dock: max(16vh, var(--lyric-dock));
+  bottom: var(--above-dock);
   display: flex;
   align-items: flex-end;
   pointer-events: none;
@@ -209,6 +219,16 @@
 .ktv-stack {
   position: relative;
   min-width: 0;
+}
+/* the lyrics' own padding is not to set them off from the captions below */
+.ktv-row.a .ktv-stack {
+  margin-left: -0.1em;
+}
+.ktv-row.a .ktv-singer + .ktv-stack {
+  margin-left: 0;
+}
+.ktv-row.b .ktv-stack {
+  margin-right: -0.12em;
 }
 .ktv-base,
 .ktv-fill {
@@ -378,7 +398,7 @@
 @media (max-width: 700px) {
   .ktv-rows {
     top: 120px;
-    bottom: max(19vh, var(--lyric-dock));
+    --above-dock: max(19vh, var(--lyric-dock));
     left: 4vw;
     right: 4vw;
   }
@@ -431,11 +451,23 @@
 .ktv-rows {
   transition:
     opacity 0.6s,
-    transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1);
+    transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1),
+    translate 0.6s var(--ease);
 }
 .ktv-rows.hide {
   opacity: 0;
   transform: translateY(20px);
+}
+.ktv-rows.hide .ktv-row {
+  pointer-events: none;
+}
+/* Down into the room the dock leaves. Moved, not laid out again, so that the
+   text keeps its size and its line breaks. */
+.app.idle .ktv-rows {
+  translate: 0 calc(var(--above-dock) - max(5vh, 20px));
+}
+.app.idle .ktv-row {
+  cursor: none;
 }
 
 /* ---------- KTV accompaniment source selector & popover ---------- */
