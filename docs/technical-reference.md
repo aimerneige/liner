@@ -174,7 +174,7 @@ docker compose exec -T mysql mysqldump -u liner -p密码 --single-transaction li
 
 「正在播放 → 设置 → 字体」中除了「跟随风格」，还有三类字体：
 
-- **内置字体**：22 款免费开源字体（思源黑体、思源宋体、霞鹜文楷、站酷系列、马善政、志莽行书、Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL）。西文字体随 Liner 附带；中日韩字体共约 160 MB，不在镜像和安装包里，由管理员[下载到服务器](#下载中日韩字体)。浏览器只向 Liner 请求字体，并且只加载用到的字。
+- **内置字体**：32 款免费开源字体（思源黑体、思源宋体、霞鹜文楷、霞鹜 975 圆体、朱雀仿宋、得意黑、霞鹜漫黑、龙藏体、站酷系列、马善政、志莽行书、缝合像素，繁体的昭源環方、粉圓、霞鶩文楷 TC，Zen / Shippori / Kaisei、Klee One、DotGothic16、Playfair Display、Space Grotesk 等，均为 SIL OFL）。西文字体随 Liner 附带；中日韩字体共约 225 MB，不在镜像和安装包里，由管理员[下载到服务器](#下载中日韩字体)。浏览器只向 Liner 请求字体，并且只加载用到的字。
 - **服务器字体**：管理员把字体文件（TTF / OTF / WOFF / WOFF2，可放子文件夹）放进服务器的字体文件夹，适合只能在内部使用、不能公开分发的商业字体。Docker 中是 `/fonts`，即 compose 里的 `./fonts`；不用 Docker 时默认是数据目录下的 `fonts/`，可用 `LINER_FONT_DIR` 指定。字体文件只提供给已登录的 Liner 用户。字体名、字重和斜体从文件中读取（WOFF2 按文件名判断），同一家族的多个文件合为一项。放入或删除文件后，重新打开设置即可看到，无需重启。每个字重在第一次用到时才下载，之后保存在浏览器里（IndexedDB），刷新或重开都不再下载；文件更换后自动重新下载。
 - **本机字体**：用户在「添加字体文件…」中选择自己电脑上的字体文件，只保存在当前浏览器，不会上传到服务器，换浏览器或设备需重新添加。
 
@@ -182,9 +182,10 @@ docker compose exec -T mysql mysqldump -u liner -p密码 --single-transaction li
 
 #### 下载中日韩字体
 
-管理员在「设置 → 歌词 → 歌词字体」下载全部或其中几款；播放页的字体列表里，当前要用的字体还没下载时也会给出下载按钮。每款 1–15 MB，下载一次后所有用户都能使用。没有下载的字体用系统字体代替，歌词照常显示。
+管理员在「设置 → 歌词 → 歌词字体」下载全部或其中几款；播放页的字体列表里，当前要用的字体还没下载时也会给出下载按钮。每款 1–22 MB，下载一次后所有用户都能使用。没有下载的字体用系统字体代替，歌词照常显示。
 
 - Liner 服务端依次尝试 jsDelivr、unpkg 和 npmmirror，取固定版本的文件并核对 SHA-256，不符就丢弃。只在管理员点击后访问这些站点。
+- 霞鹜 975 圆体和朱雀仿宋不在 Fontsource 上，取自 `@free-fonts` 的切片包。npmmirror 不提供这两个包的文件，只能从 jsDelivr 或 unpkg 下载。
 - 文件保存在数据目录的 `webfonts/`，可以随时删除后重新下载，因此桌面版的备份不包含它们。
 - 服务器访问不了这些镜像时，用 `LINER_FONT_MIRROR` 指定自己的镜像；也可以在另一台 Liner 上下载好，再把 `webfonts/` 里的文件夹原样复制过来。
 - 字体清单是 `server/internal/webfonts/catalog.json`，由 `scripts/font-catalog.py` 生成；增加或更新字体时修改脚本里的列表再运行。

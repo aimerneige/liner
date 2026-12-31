@@ -47,8 +47,14 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     stack: `"LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif`,
     families: ['LXGW WenKai'],
   },
+  yuan: {
+    label: '圆体 · 霞鹜 975 圆体',
+    langs: ['zh-Hans'],
+    stack: `"LXGW 975 Yuan SC", "Yuanti SC", "YouYuan", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`,
+    families: ['LXGW 975 Yuan SC'],
+  },
   maru: {
-    label: '圆体 · Zen Maru Gothic',
+    label: '日文圆体 · Zen Maru Gothic',
     langs: ['ja'],
     stack: `"Zen Maru Gothic", "M PLUS Rounded 1c", "Noto Sans SC", "Yuanti SC", sans-serif`,
     families: ['Zen Maru Gothic', 'Noto Sans SC'],
@@ -76,6 +82,30 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     langs: ['zh-Hant'],
     stack: `"Noto Sans TC", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", sans-serif`,
     families: ['Noto Sans TC', 'Noto Sans JP'],
+  },
+  tcSerif: {
+    label: '繁體宋體 · 思源宋體 TC',
+    langs: ['zh-Hant'],
+    stack: `"Noto Serif TC", "Noto Serif JP", "Songti TC", "PMingLiU", serif`,
+    families: ['Noto Serif TC', 'Noto Serif JP'],
+  },
+  tcYuan: {
+    label: '繁體圓體 · 昭源環方',
+    langs: ['zh-Hant'],
+    stack: `"Chiron GoRound TC", "Yuanti TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`,
+    families: ['Chiron GoRound TC'],
+  },
+  tcKai: {
+    label: '繁體楷體 · 霞鶩文楷 TC',
+    langs: ['zh-Hant'],
+    stack: `"LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", serif`,
+    families: ['LXGW WenKai TC'],
+  },
+  huninn: {
+    label: '粉圓 · 圓潤可愛',
+    langs: ['zh-Hant'],
+    stack: `"Huninn", "Yuanti TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`,
+    families: ['Huninn', 'Noto Sans TC'],
   },
   kaku: {
     label: '清爽黑体 · Zen Kaku Gothic',
@@ -107,6 +137,12 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     stack: `"ZCOOL XiaoWei", "Shippori Mincho", "Noto Serif SC", "Songti SC", serif`,
     families: ['ZCOOL XiaoWei', 'Shippori Mincho'],
   },
+  fangsong: {
+    label: '仿宋 · 朱雀仿宋',
+    langs: ['zh-Hans'],
+    stack: `"Zhuque Fangsong", "STFangsong", "FangSong", "Noto Serif SC", "Songti SC", serif`,
+    families: ['Zhuque Fangsong'],
+  },
   klee: {
     label: '教科书体 · Klee One / 霞鹜文楷',
     langs: ['ja'],
@@ -131,11 +167,23 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     stack: `"Zhi Mang Xing", "Yuji Syuku", "Kaiti SC", "KaiTi", serif`,
     families: ['Zhi Mang Xing', 'Yuji Syuku'],
   },
+  longcang: {
+    label: '手写行书 · 龙藏体',
+    langs: ['zh-Hans'],
+    stack: `"Long Cang", "LXGW WenKai", "Kaiti SC", "KaiTi", cursive`,
+    families: ['Long Cang', 'LXGW WenKai'],
+  },
   kuaile: {
     label: '站酷快乐体 · 俏皮圆润',
     langs: ['zh-Hans'],
     stack: `"ZCOOL KuaiLe", "Zen Maru Gothic", "Noto Sans SC", sans-serif`,
     families: ['ZCOOL KuaiLe', 'Zen Maru Gothic'],
+  },
+  marker: {
+    label: '马克笔 · 霞鹜漫黑',
+    langs: ['zh-Hans', 'zh-Hant'],
+    stack: `"LXGW Marker Gothic", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`,
+    families: ['LXGW Marker Gothic'],
   },
   rocknroll: {
     label: '摇滚 · RocknRoll One',
@@ -155,11 +203,24 @@ export const FONTS: Record<BuiltinFontId, FontDef> = {
     stack: `"ZCOOL QingKe HuangYou", "Dela Gothic One", "Noto Sans SC", sans-serif`,
     families: ['ZCOOL QingKe HuangYou', 'Dela Gothic One'],
   },
+  // only has a slanted face, which browsers also take for upright text
+  smiley: {
+    label: '得意黑 · 窄斜标题',
+    langs: ['zh-Hans'],
+    stack: `"Smiley Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`,
+    families: ['Smiley Sans', 'Noto Sans SC'],
+  },
   pixel: {
     label: '像素 · DotGothic16',
     langs: ['ja'],
     stack: `"DotGothic16", "Noto Sans SC", "Noto Sans JP", monospace`,
     families: ['DotGothic16', 'Noto Sans SC'],
+  },
+  fusion: {
+    label: '中文像素 · 缝合像素',
+    langs: ['zh-Hans'],
+    stack: `"Fusion Pixel 12px Proportional SC", "DotGothic16", "Noto Sans SC", monospace`,
+    families: ['Fusion Pixel 12px Proportional SC'],
   },
   hoyoTeyvat: hoyo('Teyvat Black', '提瓦特文字 · 原神 · 蒙德'),
   hoyoInazuma: hoyo('Inazuma Brush', '稻妻文字 · 原神'),

@@ -20,7 +20,8 @@ import tempfile
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "server/internal/webfonts/catalog.json"
 
-# Family, version, weights. Those the styles use by themselves come first.
+# Family, version, sheets (a weight, or the name of one). Those the styles use
+# by themselves come first.
 FONTSOURCE = [
     ("Noto Sans SC", "5.3.2", [400, 500, 700, 900]),
     ("Noto Serif SC", "5.3.2", [400, 600, 900]),
@@ -44,9 +45,21 @@ FONTSOURCE = [
     ("ZCOOL XiaoWei", "5.3.1", [400]),
     ("ZCOOL KuaiLe", "5.3.1", [400]),
     ("ZCOOL QingKe HuangYou", "5.3.1", [400]),
+    ("Long Cang", "5.3.1", [400]),
+    ("Smiley Sans", "6.0.3", ["400-italic"]),
+    ("LXGW Marker Gothic", "6.0.1", [400]),
+    ("Fusion Pixel 12px Proportional SC", "6.0.2", [400]),
+    ("Chiron GoRound TC", "5.3.2", [400, 500, 700]),
+    ("Huninn", "5.3.2", [400]),
+    ("LXGW WenKai TC", "5.3.2", [300, 400, 700]),
 ]
 FONTS = [(f, "@fontsource/" + f.lower().replace(" ", "-"), v, [f"{w}.css" for w in ws], "LICENSE") for f, v, ws in FONTSOURCE]
 FONTS.insert(9, ("LXGW WenKai", "lxgw-wenkai-webfont", "1.7.0", [f"lxgwwenkai-{w}.css" for w in ("light", "regular", "bold")], "OFL.txt"))
+# Not on Fontsource: one sheet for all weights, in slices of 256 code points.
+FONTS += [
+    ("LXGW 975 Yuan SC", "@free-fonts/lxgw-975-yuan", "1.0.0", ["lxgw-975-yuan.css"], "LICENSE"),
+    ("Zhuque Fangsong", "@free-fonts/zhuque-fangsong", "1.0.0", ["zhuque-fangsong.css"], "LICENSE"),
+]
 
 
 def package(name, version, modules, tmp):
@@ -72,7 +85,8 @@ def main():
             root = package(name, version, modules, tmp)
             files = {*sheets, licence}
             for s in sheets:
-                files.update(re.findall(r"""url\(['"]?\./(files/[a-z0-9-]+\.woff2)['"]?\)""", (root / s).read_text()))
+                # the same files as fontURL in webfonts.go
+                files.update(re.findall(r"""url\(['"]?(?:\./)?((?:files|fonts)/[A-Za-z0-9-]+\.woff2)['"]?\)""", (root / s).read_text()))
             # the same sum as digest() in webfonts.go
             total, digest = 0, hashlib.sha256()
             for f in sorted(files):

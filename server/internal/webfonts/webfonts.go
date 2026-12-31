@@ -22,6 +22,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -264,7 +265,8 @@ func rename(from, to string) (err error) {
 	return err
 }
 
-var fontURL = regexp.MustCompile(`url\(['"]?\./(files/[a-z0-9-]+\.woff2)['"]?\)`)
+// Fontsource keeps the font files in files/, other packages in fonts/.
+var fontURL = regexp.MustCompile(`url\(['"]?(?:\./)?((?:files|fonts)/[A-Za-z0-9-]+\.woff2)['"]?\)`)
 
 // download puts a font's checked files into a new folder and returns that,
 // also when it fails halfway.
@@ -277,7 +279,7 @@ func (s *Store) download(ctx context.Context, f Font, progress func(int64)) (str
 		return "", err
 	}
 	// MkdirTemp's is for its owner only
-	if err := errors.Join(os.Chmod(tmp, 0o755), os.Mkdir(filepath.Join(tmp, "files"), 0o755)); err != nil {
+	if err := os.Chmod(tmp, 0o755); err != nil {
 		return tmp, err
 	}
 	sums := map[string][sha256.Size]byte{}
@@ -298,7 +300,13 @@ func (s *Store) download(ctx context.Context, f Font, progress func(int64)) (str
 		}
 	}
 	slices.Sort(files)
-	if err := s.fetchAll(ctx, f, tmp, slices.Compact(files), sums, progress); err != nil {
+	files = slices.Compact(files)
+	for _, name := range files {
+		if err := os.MkdirAll(filepath.Join(tmp, path.Dir(name)), 0o755); err != nil {
+			return tmp, err
+		}
+	}
+	if err := s.fetchAll(ctx, f, tmp, files, sums, progress); err != nil {
 		return tmp, err
 	}
 	if digest(sums) != f.SHA256 {
@@ -439,7 +447,7 @@ func (s *Store) Remove(id string) error {
 	return nil
 }
 
-var servable = regexp.MustCompile(`^[a-z0-9-]+@[0-9][0-9a-z.-]*/(files/)?[a-z0-9-]+\.(css|woff2)$`)
+var servable = regexp.MustCompile(`^[a-z0-9-]+@[0-9][0-9a-z.-]*/((files|fonts)/)?[A-Za-z0-9-]+\.(css|woff2)$`)
 
 // File is where a stylesheet or font file is, given "<folder>/<name>".
 func (s *Store) File(name string) (string, bool) {

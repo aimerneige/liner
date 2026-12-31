@@ -140,6 +140,48 @@ func TestInstallAndRemove(t *testing.T) {
 	}
 }
 
+// Packages that are not Fontsource's keep their files in another folder,
+// under names of their own.
+func TestOtherLayout(t *testing.T) {
+	files := map[string]string{
+		"OFL.txt":                      "OFL",
+		"round.css":                    "@font-face{src: url('fonts/Round-400-004E00.woff2') format('woff2')}",
+		"fonts/Round-400-004E00.woff2": "wOF2 round",
+	}
+	f := Font{ID: "round", Family: "Round", Package: "@x/round", Version: "1.0.0", Sheets: []string{"round.css"}, License: "OFL.txt"}
+	sums := map[string][sha256.Size]byte{}
+	for name, data := range files {
+		sums[name] = sha256.Sum256([]byte(data))
+		f.Size += int64(len(data))
+	}
+	f.SHA256 = digest(sums)
+	s := New(t.TempDir(), "")
+	s.catalog, s.mirrors = []Font{f}, []string{mirror(t, func(w http.ResponseWriter, name string) {
+		if data, ok := files[name]; ok {
+			_, _ = w.Write([]byte(data))
+			return
+		}
+		w.WriteHeader(404)
+	})}
+	if err := s.Install([]string{"round"}); err != nil {
+		t.Fatal(err)
+	}
+	if j := wait(t, s); j.Err != nil || j.Loaded != f.Size {
+		t.Fatalf("%+v", j)
+	}
+	for _, name := range []string{"round@1.0.0/round.css", "round@1.0.0/fonts/Round-400-004E00.woff2"} {
+		p, ok := s.File(name)
+		if _, err := os.Stat(p); !ok || err != nil {
+			t.Errorf("%s: %v %v", name, ok, err)
+		}
+	}
+	for _, name := range []string{"round@1.0.0/other/Round-400-004E00.woff2", "round@1.0.0/fonts/../round.css", "round@1.0.0/fonts/a/b.woff2", "round@1.0.0/OFL.txt"} {
+		if p, ok := s.File(name); ok {
+			t.Errorf("%q serves %s", name, p)
+		}
+	}
+}
+
 func TestDamagedFontIsNotInstalled(t *testing.T) {
 	s := testStore(t, mirror(t, func(w http.ResponseWriter, name string) {
 		if name == "files/a-2.woff2" {
