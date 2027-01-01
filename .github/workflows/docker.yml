@@ -1,6 +1,6 @@
-# Publishes the server as ghcr.io/<owner>/<repo>, once it has started and
-# answered. A tag like v1.2.3 gives :1.2.3, :latest and :edge; v1.2.3-alpha.1
-# leaves :latest alone; run by hand, it only renews :edge.
+# Publishes the server as ghcr.io/<owner>/<repo>, once all tests have passed and
+# it has started and answered. A tag like v1.2.3 gives :1.2.3, :latest and
+# :edge; v1.2.3-alpha.1 leaves :latest alone; run by hand, it only renews :edge.
 name: Docker
 
 on:
@@ -10,14 +10,38 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency: docker
 
 jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # the same Go as in the Dockerfile
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: server/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: go vet ./... && go test ./...
+        working-directory: server
+      - run: npm ci && npm test
+        working-directory: web
+
   image:
+    needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4

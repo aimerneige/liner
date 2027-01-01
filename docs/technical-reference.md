@@ -40,7 +40,7 @@ docker compose up -d
 
 容器以 root 启动，只用来修正 `/data`（`./liner-data`）的所有者，随后降权为普通用户运行。默认 uid/gid 为 1000；想让数据目录属于宿主机上的其他用户，在 compose 里设置 `PUID` / `PGID`（用 `id` 查看）。
 
-镜像由 `.github/workflows/docker.yml` 构建、试运行并发布到 `ghcr.io/aimerneige/liner`，支持 amd64 和 arm64：
+镜像由 `.github/workflows/docker.yml` 在服务端和前端测试全部通过后构建、试运行并发布到 `ghcr.io/aimerneige/liner`，支持 amd64 和 arm64：
 
 | 标签 | 内容 |
 | --- | --- |
@@ -241,6 +241,8 @@ Navidrome 和 ffmpeg 的版本、地址与 SHA-256 写在 `desktop/vendor.json`�
 Windows ARM64 版的界面和 Liner 服务端是原生程序；Navidrome 和 ffmpeg 没有发布这个架构的版本，所以附带 x64 版，由 Windows 11 自带的 x64 模拟运行。Windows 10 的 ARM 版不能运行 x64 程序，因此不支持。
 
 `.github/workflows/desktop.yml` 在各系统自己的机器上打包，并对打包结果运行 `desktop/test/smoke.mjs`。推送 `v1.2.3` 形式的标签会以它为版本号，生成一个**草稿** Release，检查后在 GitHub 上手动发布；也可以在 Actions 页面手动运行，只产生安装包。
+
+发布用的 Go 版本写在三处，升级时一起改：`Dockerfile`、`docker.yml` 和 `desktop.yml`。都只写到次版本号（如 `1.27`），每次取最新的补丁版本；`server/go.mod` 里的是源码要求的最低版本，不要用它来打包，否则会带上早已修复的标准库漏洞。
 
 安装包没有用证书签名。macOS 版带有不需要证书的 ad-hoc 签名，否则 Apple 芯片拒绝运行；它不能免去首次打开时的提醒。
 

@@ -56,9 +56,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      # The Go of the Dockerfile with its newest fixes, as it goes into the
+      # installers. go.mod names the oldest that will do, which has known holes.
       - uses: actions/setup-go@v7
         with:
-          go-version-file: server/go.mod
+          go-version: '1.27'
+          check-latest: true
           cache-dependency-path: server/go.sum
       - uses: actions/download-artifact@v8
         with:
