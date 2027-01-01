@@ -16,6 +16,7 @@ import { CaseViewer } from '../components/CaseViewer'
 import { Shelf } from '../components/Shelf'
 import { useCropper } from '../components/useCropper'
 import { useT } from '../i18n'
+import { foldGenre, genresOf } from '../lib/genre'
 import { useKeepScroll } from '../lib/keepScroll'
 import { useFlip } from '../lib/motion'
 import { readArtwork } from '../packaging/readArtwork'
@@ -132,11 +133,7 @@ export default function CabinetPage() {
     }, 650)
   }, [loading, openId, entries, albums, setParams, format])
 
-  const genres = useMemo(() => {
-    const n = new Map<string, number>()
-    for (const a of albums) if (a.genre) n.set(a.genre, (n.get(a.genre) ?? 0) + 1)
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)
-  }, [albums])
+  const genres = useMemo(() => genresOf(albums), [albums])
 
   // filtering shows the matching albums without the dividers, and out of their boxes
   const shown = useMemo(() => {
@@ -147,7 +144,7 @@ export default function CabinetPage() {
     return kept
       .flatMap((e) => albumsOf([e]).filter((a) =>
         (!format || !!a.digital === (format === 'digital')) &&
-        (!genre || a.genre === genre) &&
+        (!genre || foldGenre(a.genre ?? '') === genre) &&
         (!q || `${a.name} ${a.artist} ${e.kind === 'box' ? e.name : ''}`.toLowerCase().includes(q))))
       .map(albumEntry)
   }, [entries, format, query, genre, arranging])
@@ -308,7 +305,7 @@ export default function CabinetPage() {
                   flip.snapshot()
                   setGenre(g)
                 }}
-                options={[{ value: '', label: t('library.cabinet.allGenres') }, ...genres.map((g) => ({ value: g, label: g }))]}
+                options={[{ value: '', label: t('library.cabinet.allGenres') }, ...genres.map((g) => ({ value: g.key, label: g.name }))]}
               />
             )}
           </>

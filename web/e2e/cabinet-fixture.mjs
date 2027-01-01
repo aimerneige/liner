@@ -10,7 +10,7 @@ if (out) mkdirSync(out, { recursive: true })
 const titles = ['Parallel Lines', 'Sea Glass', '花束', 'Fragments', '春の庭', 'After Hours', 'Wind Chimes', 'Polaroid', '陽炎', 'A Room of One’s Own', 'Slow Motion', 'Silver Lake', '蓝色时刻', 'On the Train', 'Time Lapse', '星屑', 'Northern Lights']
 const palette = ['ocean', 'cream', 'clay', 'forest', 'midnight', 'mustard', 'charcoal', 'rose', 'sage']
 const albums = Array.from({ length: 95 }, (_, i) => ({
-  id: String(i), name: titles[i % titles.length], year: 1990 + i % 34, genre: i % 2 ? 'Jazz' : 'Ambient',
+  id: String(i), name: titles[i % titles.length], year: 1990 + i % 34, genre: i % 2 ? ['Jazz', 'Jazz', 'JAZZ', 'jazz '][(i >> 1) % 4] : 'Ambient',
   artist: ['North Atlantic', '島田 光', 'June Garden', '水辺', 'The Rain', 'Nina Blake', 'Sofia'][i % 7],
   packaging: {
     caseType: ({ 1: 'fatbox', 3: 'digipak', 5: 'slim', 8: 'sleeve' })[i % 14] ?? 'jewel',
@@ -447,6 +447,19 @@ try {
   assert.match(await page.locator('.cv-orbit-hint').textContent(), /1\.[1-9]/)
   await page.keyboard.press('Escape')
   await page.waitForSelector('.cv', { state: 'detached' })
+  // the spellings of a genre are one choice, and choose all its albums
+  const all = await spine.count()
+  const pickGenre = async name => {
+    await page.click('.page-head [aria-label="全部流派"]')
+    await page.click(`.ui-option-label:text-is("${name}")`)
+  }
+  await page.click('.page-head [aria-label="全部流派"]')
+  assert.deepEqual(await page.locator('[role="option"]').allTextContents(), ['全部流派', 'Ambient', 'Jazz'])
+  await page.keyboard.press('Escape')
+  await pickGenre('Jazz')
+  await page.waitForFunction(n => document.querySelectorAll('.shelf .spine').length === n, albums.filter(a => a.genre !== 'Ambient').length)
+  await pickGenre('全部流派')
+  await page.waitForFunction(n => document.querySelectorAll('.shelf .spine').length === n, all)
   await page.click('.page-head button:has-text("整理唱片柜")')
   await spine.nth(2).hover()
   await page.waitForTimeout(250)

@@ -395,6 +395,7 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 	artists := map[string]*artistStat{}
 	days := map[string]*statsBucket{}
 	genres, decades, sources := map[string]*statsBucket{}, map[string]*statsBucket{}, map[string]*statsBucket{}
+	playedGenres := genreNames{}
 	add := func(m map[string]*statsBucket, key string, p *store.Play) {
 		b := m[key]
 		if b == nil {
@@ -505,8 +506,9 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 		for _, n := range names {
 			artists[foldName(n)].Plays++
 		}
-		if p.Genre != "" {
-			add(genres, p.Genre, p)
+		if g := foldGenre(p.Genre); g != "" {
+			add(genres, g, p)
+			playedGenres.add(p.Genre)
 		}
 		if p.Year > 0 {
 			add(decades, strconv.Itoa(p.Year/10*10), p)
@@ -576,6 +578,14 @@ func summarize(plays []store.Play, looks []store.CaseLook, keys playKeys, views 
 		return cmp.Or(cmp.Compare(b.Plays, a.Plays), cmp.Compare(b.Seconds, a.Seconds), cmp.Compare(a.Name, b.Name))
 	})
 	res.Artists = top(res.Artists)
+	// a genre goes by the library's spelling, as in the cabinet
+	libraryGenres := genreNames{}
+	for _, v := range views {
+		libraryGenres.add(v.Genre)
+	}
+	for key, b := range genres {
+		b.Key = cmp.Or(libraryGenres.name(key), playedGenres.name(key))
+	}
 	res.Genres = top(sortedBuckets(genres))
 	res.Decades = sortedBuckets(decades)
 	slices.SortFunc(res.Decades, func(a, b statsBucket) int { return cmp.Compare(a.Key, b.Key) })
