@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { DISPLAY_COPY, sized, type AlbumDetail, type BookletPage, type Extra } from '../api/client'
 import { useT } from '../i18n'
 import { cardsOf, extraName, shownExtras } from '../lib/extras'
+import { AIMark } from './AIMark'
 import { BookletReader } from './BookletReader'
 import './extras.css'
 
@@ -194,6 +195,7 @@ function Cards({ extra }: { extra: Extra }) {
             <ChevronRight size={22} />
           </button>
         )}
+        {shown.ai && <AIMark />}
         {back && (
           <button className="bk-jump" onClick={flip}>
             <RefreshCw size={14} /> {label}

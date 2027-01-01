@@ -130,7 +130,8 @@ type Asset struct {
 	ID       uint   `gorm:"primaryKey"`
 	AlbumID  string `gorm:"size:64;index"`
 	ArtistID string `gorm:"size:64;index"`
-	// Source: "" for uploads, else where it was fetched from (e.g. "deezer").
+	// Source: "" for uploads, else where it was fetched from (e.g. "deezer") or
+	// SourceAI.
 	Source     string `gorm:"size:32"`
 	SourceInfo string `gorm:"type:text"` // original catalogue entry, including image ID and rights
 	Kind       string `gorm:"size:32;index"`

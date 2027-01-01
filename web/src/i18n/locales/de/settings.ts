@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm gewährt keinen Zugriff mehr; verknüpfe das Konto neu. Wartende Wiedergaben bleiben erhalten.',
   },
   llm: {
-    group: 'KI-Übersetzung',
+    group: 'KI-Modelle',
     title: 'Sprachmodell',
     hint: 'Übersetzung und Umschrift nutzen das ausgewählte Modell; beim Bearbeiten von Liedtexten kannst du vorübergehend ein anderes wählen.',
     default: 'Standard',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'Der Schlüssel bleibt auf dem Server und wird nie wieder angezeigt. Wenn Administratoren übersetzen, schickt der Liner-Server die Liedtextzeilen an diesen Endpunkt.',
     fromEnv: '{model} · aus der Umgebung',
     notConfigured: 'Nicht eingerichtet: KI-Übersetzung ist aus.',
+  },
+  images: {
+    title: 'Bildmodell',
+    hint: 'Restauriert Scans. Standardmäßig wird das ausgewählte Modell verwendet; du kannst jedes Mal ein anderes wählen.',
+    notConfigured: 'Nicht eingerichtet: Scans lassen sich nicht mit KI restaurieren.',
+    endpoint: 'Endpunkt (Gemini oder kompatibel mit images/edits von OpenAI)',
+    testOk: 'Einsatzbereit',
+    privacy: 'Der Schlüssel wird nach dem Speichern nie wieder angezeigt. Beim Restaurieren sendet Liner nur das Bild an diesen Endpunkt, ohne Albumnamen oder andere Angaben. Der Test fragt nur, ob es das Modell gibt, und erzeugt kein Bild.',
   },
   navidrome: {
     title: 'Navidrome',

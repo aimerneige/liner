@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm n’accorde plus l’accès ; associez à nouveau le compte. Les écoutes en attente sont conservées.',
   },
   llm: {
-    group: 'Traduction IA',
+    group: 'Modèles d’IA',
     title: 'Modèle de langage',
     hint: 'La traduction et la romanisation utilisent le modèle sélectionné ; vous pouvez en changer temporairement en modifiant les paroles.',
     default: 'Par défaut',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'La clé reste sur le serveur et n’est plus jamais affichée. Quand un administrateur traduit, le serveur Liner envoie les lignes des paroles à ce point d’accès.',
     fromEnv: '{model} · depuis l’environnement',
     notConfigured: 'Non configuré : la traduction IA est désactivée.',
+  },
+  images: {
+    title: 'Modèle d’image',
+    hint: 'Sert à restaurer les scans. Le modèle sélectionné est utilisé par défaut ; vous pouvez en choisir un autre à chaque fois.',
+    notConfigured: 'Non configuré : impossible de restaurer les scans avec l’IA.',
+    endpoint: 'Point d’accès (Gemini, ou compatible avec images/edits d’OpenAI)',
+    testOk: 'Prêt à l’emploi',
+    privacy: 'La clé n’est plus jamais affichée après l’enregistrement. Pour restaurer un scan, Liner envoie uniquement l’image à ce point d’accès, sans le nom de l’album ni aucune autre information. Le test vérifie seulement que le modèle existe et ne crée aucune image.',
   },
   navidrome: {
     title: 'Navidrome',

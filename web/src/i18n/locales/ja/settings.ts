@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm の許可が無効になりました。連携し直してください。未送信の記録は保持されます。',
   },
   llm: {
-    group: 'AI 翻訳',
+    group: 'AI モデル',
     title: '言語モデル',
     hint: '翻訳とローマ字付けには選択したモデルを使います。歌詞の編集中に一時的に別のモデルへ切り替えることもできます。',
     default: 'デフォルト',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'キーはサーバーにだけ保存され、再表示されません。管理者が翻訳すると、Liner のサーバーが歌詞の各行をこのエンドポイントに送ります。',
     fromEnv: '{model} · 環境変数から',
     notConfigured: '未設定のため AI 翻訳は使えません。',
+  },
+  images: {
+    title: '画像モデル',
+    hint: 'スキャンの修復に使います。通常は選択したモデルを使い、修復のたびに別のモデルも選べます。',
+    notConfigured: '未設定のため、AI でスキャンを修復できません。',
+    endpoint: 'エンドポイント（Gemini、または OpenAI の images/edits 互換）',
+    testOk: '利用できます',
+    privacy: 'キーは保存後に再表示されません。スキャンを修復するとき、Liner は画像だけをこのエンドポイントに送り、アルバム名などは送りません。テストではモデルの有無だけを確認し、画像は作成しません。',
   },
   navidrome: {
     title: 'Navidrome',

@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm no longer grants access; link again. Plays that wait are kept.',
   },
   llm: {
-    group: 'AI translation',
+    group: 'AI models',
     title: 'Language model',
     hint: 'Translation and romanization use the selected model; you can switch to another for now while editing lyrics.',
     default: 'Default',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'The key stays on the server and is never shown again. Liner’s server sends lyric lines to this endpoint when administrators translate.',
     fromEnv: '{model} · from the environment',
     notConfigured: 'Not set up: AI translation is off.',
+  },
+  images: {
+    title: 'Image model',
+    hint: 'Restores scans. The selected model is used by default; you can pick another each time.',
+    notConfigured: 'Not set up: scans cannot be restored with AI.',
+    endpoint: 'Endpoint (Gemini, or compatible with OpenAI’s images/edits)',
+    testOk: 'Ready to use',
+    privacy: 'The key is never shown again once saved. To restore a scan, Liner sends this endpoint the picture alone, without the album’s name or anything else. The test only asks whether the model exists and makes no picture.',
   },
   navidrome: {
     title: 'Navidrome',

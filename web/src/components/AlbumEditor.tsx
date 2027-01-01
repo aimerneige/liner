@@ -70,6 +70,7 @@ import { usePlayer } from '../store/player'
 import { firstParam, lyricsFirstOptions, pickLyricsFirst, useLyricsFirst } from '../lyrics/first'
 import { toast, useUI } from '../store/ui'
 import { confirmDialog } from './ConfirmDialog'
+import { AIMark } from './AIMark'
 import { AlbumFiles } from './AlbumFiles'
 import { CopyForm } from './OwnedCopy'
 import { CoverFinder } from './CoverFinder'
@@ -658,6 +659,7 @@ function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: 
               key={kind}
               kind={kind}
               url={asset?.url}
+              ai={asset?.ai}
               color={art.slipcase!.color}
               aspect={mm / sheet.heightMm}
               busy={busy === kind}
@@ -735,7 +737,7 @@ function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: 
       >
         {switchable ? (
           <>
-            <PanelState label="" uploaded={!!whole} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
+            <PanelState label="" uploaded={!!whole} ai={whole?.ai} onRemove={whole ? () => void removeAsset(kind, whole) : undefined} />
             {kind === 'obi' && (
               <label className="ed-check ed-obi-reversed">
                 <input
@@ -763,6 +765,7 @@ function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: 
                 onBlank={() => changePanels([id], !blank)}
                 label={t(`packaging.sheets.panels.${id}`)}
                 uploaded={!!asset}
+                ai={asset?.ai}
                 source={id === 'front' && !asset ? 'cover' : undefined}
                 onRemove={asset ? () => void removeAsset(kind, asset) : undefined}
               />
@@ -808,6 +811,7 @@ function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: 
         <PanelState
           label={t('packaging.sheets.panels.cover')}
           uploaded={!!asset}
+          ai={asset?.ai}
           fetchedFrom={asset?.source && COVER_SOURCES[asset.source]}
           source={asset ? undefined : 'library'}
           onRemove={asset ? () => void removeCover(asset) : undefined}
@@ -853,6 +857,7 @@ function ArtworkSheets({ handle, album, set, savePack, onChanged, onShowCase }: 
                 set({ blankDiscs: next.size ? [...next] : undefined })
               } : undefined}
               custom={!!asset}
+              ai={asset?.ai}
               coverFill={coverFill}
               busy={busy === key}
               onFile={(file) => void uploadDisc(no, file)}
@@ -996,6 +1001,7 @@ function SheetCard(p: {
 function SideStrip(p: {
   kind: SideKind
   url?: string
+  ai?: boolean
   color: string
   aspect: number
   busy: boolean
@@ -1011,7 +1017,7 @@ function SideStrip(p: {
   return (
     <div className="ed-slip-side" data-side={p.kind}>
       <div className="ed-slip-side-head">
-        <PanelState label={t(`packaging.sheets.panels.${p.kind === 'slipcaseTop' ? 'slipcase_top' : 'slipcase_bottom'}`)} uploaded={!!p.url} source="color" onRemove={p.onRemove} />
+        <PanelState label={t(`packaging.sheets.panels.${p.kind === 'slipcaseTop' ? 'slipcase_top' : 'slipcase_bottom'}`)} uploaded={!!p.url} ai={p.ai} source="color" onRemove={p.onRemove} />
         <PickOriginalButton disabled={p.disabled} onClick={p.onPick} />
         <button type="button" className="btn ghost sm" disabled={p.disabled} onClick={pick}>
           {p.busy ? <span className="spinner" /> : <Upload size={14} />} {t('packaging.editor.art.uploadSheet')}
@@ -1060,11 +1066,13 @@ function DeletePrint({ removed, disabled, onClick }: { removed?: boolean; disabl
   )
 }
 
-function PanelState({ label, uploaded, fetchedFrom, source, onRemove, blank, onBlank }: {
+function PanelState({ label, uploaded, ai, fetchedFrom, source, onRemove, blank, onBlank }: {
   blank?: boolean
   onBlank?: () => void
   label: string
   uploaded: boolean
+  /** cut from what an image model made of a scan */
+  ai?: boolean
   /** name of the catalogue the picture is from, when it was not uploaded */
   fetchedFrom?: string
   /** what is shown when none was uploaded: the library's picture, the album cover, or a plain colour */
@@ -1076,7 +1084,7 @@ function PanelState({ label, uploaded, fetchedFrom, source, onRemove, blank, onB
   return (
     <span className="ed-panel-state">
       {label}
-      {blank ? <span className="chip">{t('common.actions.deleted')}</span> : <span className={'chip' + (uploaded ? ' accent' : '')}>
+      {blank ? <span className="chip">{t('common.actions.deleted')}</span> : ai ? <AIMark /> : <span className={'chip' + (uploaded ? ' accent' : '')}>
         {fetchedFrom
           ? t('packaging.covers.from', { source: fetchedFrom })
           : t(
@@ -1113,6 +1121,7 @@ function DiscSlot(p: {
   onBlank?: () => void
   url: DiscArtwork
   custom: boolean
+  ai?: boolean
   coverFill: boolean
   busy: boolean
   onFile: (f: File) => void
@@ -1152,7 +1161,7 @@ function DiscSlot(p: {
         <span>{p.label}</span>
         {p.onBlank && <DeletePrint removed={p.blank} disabled={p.busy} onClick={p.onBlank} />}
         {p.blank && <span className="chip">CD-R</span>}
-        {!p.blank && p.custom && <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>}
+        {!p.blank && p.custom && (p.ai ? <AIMark /> : <span className="chip accent">{t('packaging.editor.art.uploaded')}</span>)}
         {!p.blank && p.coverFill && <span className="chip accent">{t('packaging.editor.art.usingCover')}</span>}
         {!p.blank && !p.custom && !p.coverFill && <span className="chip">{t('packaging.editor.art.autoGenerated')}</span>}
         {!p.blank && p.onRemove && (

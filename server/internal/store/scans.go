@@ -12,6 +12,26 @@ import (
 // They are kept like uploaded ones; their SourceInfo is a ScanInfo.
 const SourceCAA = "coverartarchive"
 
+// SourceAI is the Source of originals an image model made from a scan of the
+// album. They are no scans, and are marked wherever they are shown; their
+// SourceInfo is an AIInfo.
+const SourceAI = "ai"
+
+// AIInfo says how an original with SourceAI came about.
+type AIInfo struct {
+	Model string `json:"model"`
+	// From is the original it was made from, which may have been deleted since.
+	From uint `json:"from"`
+	// Upscaled: it was only enlarged, not redrawn.
+	Upscaled bool `json:"upscaled,omitempty"`
+}
+
+// Text is the info as Asset.SourceInfo has it.
+func (i AIInfo) Text() string {
+	b, _ := json.Marshal(i)
+	return string(b)
+}
+
 // ScanInfo says which scan of the Cover Art Archive an original is, as the
 // archive listed it.
 type ScanInfo struct {

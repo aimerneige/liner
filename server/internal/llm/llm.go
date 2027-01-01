@@ -1,6 +1,7 @@
 // Package llm translates and romanizes lyrics with an OpenAI Chat Completions compatible
-// model, or Google's Gemini API. Liner's server makes every call, with the one key an administrator
-// saved; browsers never see the key.
+// model, or Google's Gemini API, and restores scans with an image model (images.go).
+// Liner's server makes every call, with the one key an administrator saved;
+// browsers never see the key.
 package llm
 
 import (
@@ -108,7 +109,6 @@ func (g *gate) leave() {
 func New() *Client {
 	return &Client{
 		http: &http.Client{
-			Timeout: 3 * time.Minute,
 			// the key must not follow a redirect to another host
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
@@ -241,27 +241,12 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 		}
 	}
 	body, _ := json.Marshal(payload)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	data, err := c.send(ctx, cfg, call{
+		method: http.MethodPost, url: endpoint, gemini: gemini, mime: "application/json", body: body,
+		timeout: 3 * time.Minute, limit: 8 << 20,
+	})
 	if err != nil {
-		return "", &Error{"invalid endpoint"}
-	}
-	if gemini {
-		req.Header.Set("x-goog-api-key", cfg.Key)
-	} else {
-		req.Header.Set("Authorization", "Bearer "+cfg.Key)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := c.http.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		return "", &Error{"cannot reach the LLM endpoint"}
-	}
-	defer res.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(res.Body, 8<<20))
-	if res.StatusCode != http.StatusOK {
-		return "", &Error{fmt.Sprintf("LLM endpoint answered HTTP %d", res.StatusCode)}
+		return "", err
 	}
 	parse := chatReply
 	if gemini {
@@ -275,6 +260,62 @@ func (c *Client) Chat(ctx context.Context, cfg Config, message string) (string, 
 		return "", &Error{"the LLM reply was rejected"}
 	}
 	return reply, nil
+}
+
+// call is one request to a model's provider.
+type call struct {
+	method, url string
+	gemini      bool // how the key is sent
+	mime        string
+	body        []byte
+	timeout     time.Duration
+	limit       int64 // of the answer, in bytes
+}
+
+// errStatus is an answer other than 200.
+type errStatus struct{ status int }
+
+func (e *errStatus) Error() string { return fmt.Sprintf("LLM endpoint answered HTTP %d", e.status) }
+func (e *errStatus) Unwrap() error { return &Error{e.Error()} }
+
+// send makes a call and returns what a 200 brings.
+func (c *Client) send(ctx context.Context, cfg Config, r call) ([]byte, error) {
+	limited, cancel := context.WithTimeout(ctx, r.timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(limited, r.method, r.url, bytes.NewReader(r.body))
+	if err != nil {
+		return nil, &Error{"invalid endpoint"}
+	}
+	if r.gemini {
+		req.Header.Set("x-goog-api-key", cfg.Key)
+	} else {
+		req.Header.Set("Authorization", "Bearer "+cfg.Key)
+	}
+	if r.mime != "" {
+		req.Header.Set("Content-Type", r.mime)
+	}
+	unreachable := func() error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return &Error{"cannot reach the LLM endpoint"}
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		return nil, unreachable()
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, &errStatus{res.StatusCode}
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, r.limit+1))
+	if err != nil {
+		return nil, unreachable()
+	}
+	if int64(len(data)) > r.limit {
+		return nil, &Error{"the LLM endpoint's answer is too long"}
+	}
+	return data, nil
 }
 
 // chatReply is the text of a chat completion.

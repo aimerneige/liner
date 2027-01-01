@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm ya no concede acceso; vuelve a vincular la cuenta. Las escuchas pendientes se conservan.',
   },
   llm: {
-    group: 'Traducción con IA',
+    group: 'Modelos de IA',
     title: 'Modelo de lenguaje',
     hint: 'La traducción y la romanización usan el modelo seleccionado; al editar letras puedes cambiar temporalmente a otro.',
     default: 'Predeterminado',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'La clave se queda en el servidor y no vuelve a mostrarse. Cuando un administrador traduce, el servidor de Liner envía las líneas de la letra a este endpoint.',
     fromEnv: '{model} · del entorno',
     notConfigured: 'Sin configurar: la traducción con IA está desactivada.',
+  },
+  images: {
+    title: 'Modelo de imágenes',
+    hint: 'Sirve para restaurar escaneos. Se usa el modelo seleccionado; cada vez puedes elegir otro.',
+    notConfigured: 'Sin configurar: los escaneos no se pueden restaurar con IA.',
+    endpoint: 'Endpoint (Gemini, o compatible con images/edits de OpenAI)',
+    testOk: 'Listo para usar',
+    privacy: 'La clave no vuelve a mostrarse después de guardarla. Para restaurar un escaneo, Liner envía a este endpoint solo la imagen, sin el nombre del álbum ni nada más. La prueba solo pregunta si el modelo existe y no crea ninguna imagen.',
   },
   navidrome: {
     title: 'Navidrome',

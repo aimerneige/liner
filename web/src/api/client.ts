@@ -150,6 +150,8 @@ export interface ServerSettings {
   scanArchive: ServerSwitch
   collection: ServerSwitch
   llm: LLMSettings
+  /** the models that restore scans */
+  images: LLMSettings
 }
 
 /** The LLMs that translate lyrics. Every one has a key, which stays on the server. */
@@ -167,6 +169,8 @@ export interface LLMModel {
   env: boolean
   /** how many requests it gets at once */
   concurrency: number
+  /** an image model that can also just enlarge a scan */
+  upscale?: boolean
 }
 
 /** a song's lyric status in the lyrics manager; no lyric text */
@@ -563,9 +567,14 @@ export interface Asset {
   /** the original it is cut from, and how; unset for a picture of its own */
   original?: number
   cut?: PictureCut
+  /** that original was made by an image model; it is no scan */
+  ai?: boolean
 }
 
-/** A scan as it was uploaded or downloaded. The parts of the album are cut from one and do not change it. */
+/**
+ * A scan as it was uploaded or downloaded, or what an image model made of one.
+ * The parts of the album are cut from one and do not change it.
+ */
 export interface Original {
   id: number
   name: string
@@ -575,6 +584,12 @@ export interface Original {
   width: number
   height: number
   uses: OriginalUse[]
+  /** it is no scan: which model made it, and from which original (which may be gone) */
+  ai?: { model: string; from: number; upscaled?: boolean }
+  /** an image model works on it */
+  restoring?: boolean
+  /** why that last failed */
+  restoreError?: { error: string; code: string }
 }
 
 /** a picture beside the album's music files */
@@ -783,6 +798,8 @@ export interface BookletPage {
   imageUrl?: string
   width?: number
   height?: number
+  /** as for an Asset */
+  ai?: boolean
 }
 
 export type ExtraKind = 'photobook' | 'card' | 'ticket' | 'postcard' | 'sticker' | 'poster' | 'other'
@@ -1344,6 +1361,11 @@ export const api = {
   saveLLM: (c: { id?: string; endpoint: string; model: string; key: string; concurrency: number }) => request<ServerSettings>('PUT', '/settings/llm', c),
   setDefaultLLM: (id: string) => request<ServerSettings>('PUT', '/settings/llm/default', { id }),
   removeLLM: (id: string) => request<ServerSettings>('DELETE', '/settings/llm/' + encodeURIComponent(id)),
+  /** the models that restore scans, as above; the test only asks whether the model is there */
+  saveImageModel: (c: { id?: string; endpoint: string; model: string; key: string }) => request<ServerSettings>('PUT', '/settings/images', c),
+  setDefaultImageModel: (id: string) => request<ServerSettings>('PUT', '/settings/images/default', { id }),
+  removeImageModel: (id: string) => request<ServerSettings>('DELETE', '/settings/images/' + encodeURIComponent(id)),
+  testImageModel: (id: string) => request<{ ok: boolean }>('POST', `/settings/images/${encodeURIComponent(id)}/test`),
   testLLM: (id: string) => request<{ ok: boolean; reply: string }>('POST', `/settings/llm/${encodeURIComponent(id)}/test`),
   saveSwitch: (key: 'netease' | 'autoLyrics' | 'artistImages' | 'albumCovers' | 'musicbrainz' | 'vgmdb' | 'scanArchive' | 'collection', value: boolean | null) =>
     request<ServerSettings>('PUT', `/settings/switch/${key}`, { value }),
@@ -1530,6 +1552,12 @@ export const api = {
     f.set('file', file)
     return request<Original>('POST', `/albums/${encodeURIComponent(albumId)}/originals`, f)
   },
+  /** has an image model make a clean picture of a scan, in the background: the originals tell how it goes */
+  restoreOriginal: (albumId: string, id: number, how: { model?: string; upscale?: boolean; size: 2 | 4 }) =>
+    request<{ ok: boolean }>('POST', `/albums/${encodeURIComponent(albumId)}/originals/${id}/restore`, how),
+  /** cuts all that is cut from one original from another instead */
+  swapOriginal: (albumId: string, id: number, by: number) =>
+    request<{ count: number }>('POST', `/albums/${encodeURIComponent(albumId)}/originals/${id}/swap`, { with: by }),
   folderPictures: (albumId: string) =>
     request<{ folder: string; pictures: FolderPicture[] }>('GET', `/albums/${encodeURIComponent(albumId)}/folder-pictures`),
   /** copies one to the album's originals; the file stays as it is */

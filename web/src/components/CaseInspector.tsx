@@ -11,6 +11,7 @@ import { getCaseTypeLabel } from '../packaging/labels'
 import { discTag, isSilentDisc, shownDiscNo } from '../packaging/liner'
 import { usePlayer } from '../store/player'
 import { toast } from '../store/ui'
+import { CaseAIMark } from './AIMark'
 import { BookletReader } from './BookletReader'
 import { ExtrasViewer } from './ExtrasViewer'
 import { useCaseArt, useCloseUp } from './useCaseArt'
@@ -308,6 +309,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
           </div>
           <h2 className="ci-title">{base.name}</h2>
           <div className="ci-artist">{base.artist}</div>
+          {detail && <CaseAIMark album={detail} />}
         </div>
         <div className="ci-top-actions">
           {detail && songs.length > 0 && (

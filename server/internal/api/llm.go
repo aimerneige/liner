@@ -26,6 +26,18 @@ const (
 	setLLMEndpoint = "llmEndpoint"
 	setLLMModel    = "llmModel"
 	setLLMKey      = "llmKey"
+
+	// image models restore scans, see restore.go; saved like the LLMs
+	setImageModels  = "imageModels"
+	setImageDefault = "imageDefault"
+)
+
+// modelKind is what models are for. Each kind has its own list and default.
+type modelKind struct{ list, def string }
+
+var (
+	textModels  = modelKind{setLLMs, setLLMDefault}
+	imageModels = modelKind{setImageModels, setImageDefault}
 )
 
 const (
@@ -54,14 +66,17 @@ func (m savedLLM) config() llm.Config {
 	return llm.Config{Endpoint: m.Endpoint, Model: m.Model, Key: m.Key, Concurrency: m.concurrency()}
 }
 
-// savedLLMs are the LLMs saved in the settings.
-func (s *Server) savedLLMs() []savedLLM {
+// savedModels are the models of a kind saved in the settings.
+func (s *Server) savedModels(kind modelKind) []savedLLM {
 	var list []savedLLM
-	if v, ok := s.saved.get(setLLMs); ok {
+	if v, ok := s.saved.get(kind.list); ok {
 		if err := json.Unmarshal([]byte(v), &list); err != nil {
-			log.Printf("read the saved LLMs: %v", err)
+			log.Printf("read the saved models: %v", err)
 		}
 		return list
+	}
+	if kind != textModels {
+		return nil
 	}
 	if ep, ok := s.saved.get(setLLMEndpoint); ok {
 		model, _ := s.saved.get(setLLMModel)
@@ -71,9 +86,12 @@ func (s *Server) savedLLMs() []savedLLM {
 	return list
 }
 
-// llms are the LLMs to choose from: the saved ones, then the environment's.
-func (s *Server) llms() []savedLLM {
-	list := s.savedLLMs()
+// models are the ones to choose from: the saved ones, then the environment's LLM.
+func (s *Server) models(kind modelKind) []savedLLM {
+	list := s.savedModels(kind)
+	if kind != textModels {
+		return list
+	}
 	env := savedLLM{envLLM, s.cfg.LLMEndpoint, s.cfg.LLMModel, s.cfg.LLMKey, s.cfg.LLMConcurrency}
 	if env.config().Ready() {
 		list = append(list, env)
@@ -85,10 +103,10 @@ func findLLM(list []savedLLM, id string) int {
 	return slices.IndexFunc(list, func(m savedLLM) bool { return m.ID == id })
 }
 
-// defaultLLM is the chosen one, else the first. It has no id when there is none.
-func (s *Server) defaultLLM() savedLLM {
-	list := s.llms()
-	id, _ := s.saved.get(setLLMDefault)
+// defaultModel is the chosen one, else the first. It has no id when there is none.
+func (s *Server) defaultModel(kind modelKind) savedLLM {
+	list := s.models(kind)
+	id, _ := s.saved.get(kind.def)
 	if i := findLLM(list, id); i >= 0 {
 		return list[i]
 	}
@@ -101,10 +119,14 @@ func (s *Server) defaultLLM() savedLLM {
 // llmConfig is the LLM with this id, or the default without one. It answers
 // the request itself when the id is unknown.
 func (s *Server) llmConfig(c *gin.Context, id string) (llm.Config, bool) {
+	return s.modelConfig(c, textModels, id)
+}
+
+func (s *Server) modelConfig(c *gin.Context, kind modelKind, id string) (llm.Config, bool) {
 	if id == "" {
-		return s.defaultLLM().config(), true
+		return s.defaultModel(kind).config(), true
 	}
-	list := s.llms()
+	list := s.models(kind)
 	i := findLLM(list, id)
 	if i < 0 {
 		c.AbortWithStatusJSON(404, gin.H{"error": "this LLM is no longer there", "code": "llmUnknown"})
@@ -127,30 +149,43 @@ type llmModelView struct {
 	Env      bool   `json:"env"` // from the environment
 	// how many requests it gets at once
 	Concurrency int `json:"concurrency"`
+	// Upscale: an image model that can also just enlarge a scan
+	Upscale bool `json:"upscale,omitempty"`
 }
 
-func (s *Server) llmView() llmView {
-	def := s.defaultLLM()
+func (s *Server) modelsView(kind modelKind) llmView {
+	def := s.defaultModel(kind)
 	v := llmView{Ready: def.config().Ready(), Default: def.ID, Models: []llmModelView{}}
-	for _, m := range s.llms() {
-		v.Models = append(v.Models, llmModelView{ID: m.ID, Endpoint: m.Endpoint, Model: m.Model, Env: m.ID == envLLM, Concurrency: m.concurrency()})
+	for _, m := range s.models(kind) {
+		v.Models = append(v.Models, llmModelView{
+			ID: m.ID, Endpoint: m.Endpoint, Model: m.Model, Env: m.ID == envLLM, Concurrency: m.concurrency(),
+			Upscale: kind == imageModels && llm.CanUpscale(m.config()),
+		})
 	}
 	return v
 }
 
-func (s *Server) saveLLMs(c *gin.Context, list []savedLLM, def *string) bool {
+func (s *Server) saveModels(c *gin.Context, kind modelKind, list []savedLLM, def *string) bool {
 	data, _ := json.Marshal(list)
 	v := string(data)
-	return s.saveSettings(c, map[string]*string{
-		setLLMs: &v, setLLMDefault: def,
-		setLLMEndpoint: nil, setLLMModel: nil, setLLMKey: nil,
-	})
+	values := map[string]*string{kind.list: &v, kind.def: def}
+	if kind == textModels {
+		values[setLLMEndpoint], values[setLLMModel], values[setLLMKey] = nil, nil, nil
+	}
+	return s.saveSettings(c, values)
 }
 
-// putLLM changes the LLM with the given id, or adds one without an id. An
-// empty key takes the one saved for the same endpoint: a key is never sent to
-// another host unasked.
-func (s *Server) putLLM(c *gin.Context) {
+func (s *Server) putLLM(c *gin.Context)               { s.putModel(c, textModels) }
+func (s *Server) deleteLLM(c *gin.Context)            { s.deleteModel(c, textModels) }
+func (s *Server) putDefaultLLM(c *gin.Context)        { s.putDefaultModel(c, textModels) }
+func (s *Server) putImageModel(c *gin.Context)        { s.putModel(c, imageModels) }
+func (s *Server) deleteImageModel(c *gin.Context)     { s.deleteModel(c, imageModels) }
+func (s *Server) putDefaultImageModel(c *gin.Context) { s.putDefaultModel(c, imageModels) }
+
+// putModel changes the model with the given id, or adds one without an id. An
+// empty key takes the one saved for the same endpoint, also by a model of the
+// other kind: a key is never sent to another host unasked.
+func (s *Server) putModel(c *gin.Context, kind modelKind) {
 	var in struct {
 		ID       string `json:"id"`
 		Endpoint string `json:"endpoint"`
@@ -179,8 +214,8 @@ func (s *Server) putLLM(c *gin.Context) {
 	}
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
-	def := s.defaultLLM().ID
-	list := s.savedLLMs()
+	def := s.defaultModel(kind).ID
+	list := s.savedModels(kind)
 	at := findLLM(list, in.ID)
 	if in.ID != "" && at < 0 {
 		c.AbortWithStatusJSON(404, gin.H{"error": "this LLM is no longer there", "code": "llmUnknown"})
@@ -190,7 +225,7 @@ func (s *Server) putLLM(c *gin.Context) {
 		key = list[at].Key
 	}
 	if key == "" {
-		all := s.llms()
+		all := slices.Concat(s.models(kind), s.models(textModels), s.models(imageModels))
 		if i := slices.IndexFunc(all, func(m savedLLM) bool { return m.Endpoint == endpoint }); i >= 0 {
 			key = all[i].Key
 		}
@@ -216,30 +251,30 @@ func (s *Server) putLLM(c *gin.Context) {
 		}
 		list[at] = savedLLM{list[at].ID, endpoint, model, key, in.Concurrency}
 	}
-	if s.saveLLMs(c, list, &def) {
+	if s.saveModels(c, kind, list, &def) {
 		c.JSON(200, s.settingsBody())
 	}
 }
 
-// deleteLLM removes a saved LLM; the first one left takes over as the default.
-func (s *Server) deleteLLM(c *gin.Context) {
+// deleteModel removes a saved model; the first one left takes over as the default.
+func (s *Server) deleteModel(c *gin.Context, kind modelKind) {
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
-	list := s.savedLLMs()
+	list := s.savedModels(kind)
 	if i := findLLM(list, c.Param("id")); i >= 0 {
 		var def *string
-		if id := s.defaultLLM().ID; id != list[i].ID {
+		if id := s.defaultModel(kind).ID; id != list[i].ID {
 			def = &id
 		}
-		if !s.saveLLMs(c, slices.Delete(list, i, i+1), def) {
+		if !s.saveModels(c, kind, slices.Delete(list, i, i+1), def) {
 			return
 		}
 	}
 	c.JSON(200, s.settingsBody())
 }
 
-// putDefaultLLM chooses the LLM used unless a request names another.
-func (s *Server) putDefaultLLM(c *gin.Context) {
+// putDefaultModel chooses the model used unless a request names another.
+func (s *Server) putDefaultModel(c *gin.Context, kind modelKind) {
 	var in struct {
 		ID string `json:"id" binding:"required"`
 	}
@@ -249,10 +284,10 @@ func (s *Server) putDefaultLLM(c *gin.Context) {
 	}
 	s.settingsMu.Lock()
 	defer s.settingsMu.Unlock()
-	if _, ok := s.llmConfig(c, in.ID); !ok {
+	if _, ok := s.modelConfig(c, kind, in.ID); !ok {
 		return
 	}
-	if s.saveSettings(c, map[string]*string{setLLMDefault: &in.ID}) {
+	if s.saveSettings(c, map[string]*string{kind.def: &in.ID}) {
 		c.JSON(200, s.settingsBody())
 	}
 }
@@ -273,6 +308,19 @@ func (s *Server) testLLM(c *gin.Context) {
 		reply = reply[:40]
 	}
 	c.JSON(200, gin.H{"ok": true, "reply": reply})
+}
+
+// testImageModel only asks whether the model is there: making a picture costs money.
+func (s *Server) testImageModel(c *gin.Context) {
+	cfg, ok := s.modelConfig(c, imageModels, c.Param("id"))
+	if !ok {
+		return
+	}
+	if err := s.llmClient.CheckImageModel(c.Request.Context(), cfg); err != nil {
+		llmFailed(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"ok": true})
 }
 
 func llmFailed(c *gin.Context, err error) {

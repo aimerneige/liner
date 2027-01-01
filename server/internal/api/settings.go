@@ -198,7 +198,7 @@ func (s *Server) settingsBody() gin.H {
 	out := gin.H{"navidrome": navidromeView{
 		URL: cr.Base, Username: cr.User, Saved: savedURL || savedUser,
 		DefaultURL: s.cfg.NavidromeURL, DefaultUsername: s.cfg.NavidromeUser,
-	}, "fanart": s.fanartView(), "llm": s.llmView(), "lyricsFirst": s.lyricsFirst()}
+	}, "fanart": s.fanartView(), "llm": s.modelsView(textModels), "images": s.modelsView(imageModels), "lyricsFirst": s.lyricsFirst()}
 	for _, d := range switches {
 		_, saved := s.saved.get(d.key)
 		out[d.key] = switchView{Value: s.settingOn(d.key), Default: d.def(s.cfg), Saved: saved}

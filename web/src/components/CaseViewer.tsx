@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
+import { CaseAIMark } from './AIMark'
 import { DigitalMark } from './DigitalMark'
 import { albumCache } from '../lib/cache'
 import { shownExtras } from '../lib/extras'
@@ -565,6 +566,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
             </div>
             <h2 className="cv-title">{base.name}</h2>
             <div className="cv-artist">{base.artist}</div>
+            {detail && <CaseAIMark album={detail} />}
           </div>
           {detail?.canEdit && (
             <button className="icon-btn" onClick={() => openPage(true)} aria-label={t('common.actions.edit')} title={t('library.album.editTitle')}>

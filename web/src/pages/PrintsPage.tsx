@@ -1,14 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ChevronLeft, ChevronRight, FolderSearch, Maximize, Minimize, Pencil, Scissors, Trash2, Upload, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ChevronLeft, ChevronRight, FolderSearch, Maximize, Minimize, Pencil, Replace, Scissors, Sparkles, SquareSplitHorizontal, Trash2, Undo2, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, sized, type AlbumDetail, type Original } from '../api/client'
+import { AIMark } from '../components/AIMark'
 import { confirmDialog } from '../components/ConfirmDialog'
 import { FolderPictures } from '../components/FolderPictures'
+import { useOriginalPicker } from '../components/OriginalPicker'
 import { PickDialog } from '../components/PickDialog'
-import { useT } from '../i18n'
-import { usePartNames, withoutOriginal } from '../lib/originals'
+import { RestoreDialog } from '../components/RestoreDialog'
+import { serverErrorMessage, t, useT } from '../i18n'
+import { cacheEditedAlbum } from '../lib/discArt'
+import { sameShape, usePartNames, withoutOriginal } from '../lib/originals'
 import { filledTargets, scanTargets, type ScanTarget } from '../lib/release'
 import { getCaseSpec } from '../packaging/album'
 import { packAlbum } from '../packaging/liner'
@@ -75,7 +79,15 @@ export default function PrintsPage() {
         </button>
       </header>
       {album && originals ? (
-        <Originals album={album} originals={originals} onChanged={setOriginals} />
+        <Originals
+          album={album}
+          originals={originals}
+          onChanged={setOriginals}
+          onSwapped={(a) => {
+            setAlbum(a)
+            cacheEditedAlbum(a)
+          }}
+        />
       ) : (
         <div className="skel" style={{ height: 240, borderRadius: 16 }} />
       )}
@@ -83,7 +95,16 @@ export default function PrintsPage() {
   )
 }
 
-function Originals({ album, originals, onChanged }: { album: AlbumDetail; originals: Original[]; onChanged: (list: Original[]) => void }) {
+/** how often to ask how the image models are getting on */
+const RESTORE_POLL = 3000
+
+function Originals({ album, originals, onChanged, onSwapped }: {
+  album: AlbumDetail
+  originals: Original[]
+  onChanged: (list: Original[]) => void
+  /** parts of the album are cut from another original now */
+  onSwapped: (album: AlbumDetail) => void
+}) {
   const t = useT()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
@@ -97,6 +118,47 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
   const targets = useMemo(() => scanTargets(getCaseSpec(packAlbum(album)).hasPlasticShell, album.discs.map((d) => d.no)), [album])
   const filled = filledTargets(album)
   const old = withoutOriginal(album)
+  const [toRestore, setToRestore] = useState<Original[]>([])
+  const [pickScans, scanPicker] = useOriginalPicker(album.id, true)
+  const scans = originals.filter((o) => !o.ai && !o.restoring)
+
+  const reload = () =>
+    api.originals(album.id).then(onChanged, (e) => toast((e as Error).message, 'error'))
+  const working = originals.some((o) => o.restoring)
+  useEffect(() => {
+    if (!working) return
+    let alive = true
+    // one that fails is made up for by the next
+    const timer = setInterval(() => void api.originals(album.id).then((list) => alive && onChanged(list), () => {}), RESTORE_POLL)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [working, album.id, onChanged])
+  const before = useRef(originals)
+  useEffect(() => {
+    for (const was of before.current) {
+      const now = was.restoring && originals.find((o) => o.id === was.id)
+      if (!now || now.restoring) continue
+      if (now.restoreError) toast(`${now.name}: ${restoreError(now.restoreError)}`, 'error')
+      else toast(t('packaging.ai.done', { name: now.name }), 'success')
+    }
+    before.current = originals
+  }, [originals, t])
+
+  const swap = async (from: Original, to: Original) => {
+    setBusy({ done: 0, total: 1 })
+    try {
+      const { count } = await api.swapOriginal(album.id, from.id, to.id)
+      const [a, list] = await Promise.all([api.album(album.id), api.originals(album.id)])
+      onSwapped(a)
+      onChanged(list)
+      toast(t('packaging.ai.swapped', { count }), 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+    setBusy(null)
+  }
 
   /** adds pictures one after another; one that fails does not stop the others */
   const add = async <T extends { name: string }>(files: T[], send: (f: T) => Promise<unknown>, done: 'uploaded' | 'added') => {
@@ -150,6 +212,11 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
           <FolderSearch size={14} /> {t('packaging.prints.fromFolder')}
         </button>
       )}
+      {scans.length > 1 && (
+        <button type="button" className="btn sm" disabled={!!busy} onClick={() => void pickScans(true).then((list) => list && setToRestore(list))}>
+          <Sparkles size={14} /> {t('packaging.ai.many')}
+        </button>
+      )}
     </div>
   )
 
@@ -183,12 +250,28 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
               <article key={o.id} className="orig-card" data-original={o.id}>
                 <button type="button" className="orig-view" onClick={() => setViewing(o.id)} aria-label={t('packaging.prints.view')} title={t('packaging.prints.view')}>
                   <img src={sized(o.url, 512)} alt="" loading="lazy" />
+                  {o.ai && <AIMark />}
+                  {o.restoring && (
+                    <span className="orig-busy" role="status">
+                      <span className="spinner" /> {t('packaging.ai.running')}
+                    </span>
+                  )}
                 </button>
                 <div>
                   <div className="orig-name">{o.name}</div>
                   <div className="orig-meta faint">
                     {o.width} × {o.height} · {megabytes(o.size)}
                   </div>
+                  {o.ai && (
+                    <div className="orig-meta faint">
+                      {o.ai.model} · {t(o.ai.upscaled ? 'packaging.ai.upscale' : 'packaging.ai.redraw')}
+                    </div>
+                  )}
+                  {o.restoreError && (
+                    <div className="orig-failed" role="alert">
+                      {restoreError(o.restoreError)}
+                    </div>
+                  )}
                 </div>
                 <div className="orig-uses">
                   {o.uses.length ? (
@@ -201,10 +284,17 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
                     <span className="chip">{t('packaging.prints.unused')}</span>
                   )}
                 </div>
+                {o.ai && <SwapButtons original={o} scan={originals.find((x) => x.id === o.ai!.from)} disabled={!!busy} onSwap={(from, to) => void swap(from, to)} />}
                 <div className="orig-actions">
                   <button type="button" className="btn sm" onClick={() => setPlacing(o)}>
                     <Scissors size={14} /> {t('packaging.prints.use')}
                   </button>
+                  {!o.ai && (
+                    <button type="button" className="btn sm" disabled={o.restoring} title={t('packaging.ai.title')} onClick={() => setToRestore([o])}>
+                      <Sparkles size={14} /> {t('packaging.ai.run')}
+                    </button>
+                  )}
+                  <span className="spacer" />
                   <button
                     type="button"
                     className="icon-btn sm"
@@ -267,7 +357,32 @@ function Originals({ album, originals, onChanged }: { album: AlbumDetail; origin
           void add(list, (p) => api.addFolderPicture(album.id, p.path), 'added')
         }}
       />
+      {scanPicker}
+      <RestoreDialog albumId={album.id} scans={toRestore} onClose={() => setToRestore([])} onStarted={() => void reload()} />
       <OriginalViewer originals={originals} id={viewing} onPick={setViewing} />
+    </div>
+  )
+}
+
+/** why an image model made nothing of a scan; what its endpoint answered has no wording of its own */
+const restoreError = (e: NonNullable<Original['restoreError']>) => serverErrorMessage(e.code) ?? t('packaging.ai.failed', { error: e.error })
+
+/** Puts what an image model made in the place of its scan, and back. Their cuts only fit both when they have the same shape. */
+function SwapButtons({ original, scan, disabled, onSwap }: { original: Original; scan?: Original; disabled: boolean; onSwap: (from: Original, to: Original) => void }) {
+  const t = useT()
+  if (!scan || !sameShape(scan, original) || !(scan.uses.length || original.uses.length)) return null
+  return (
+    <div className="ed-row">
+      {scan.uses.length > 0 && (
+        <button type="button" className="btn sm" disabled={disabled} title={t('packaging.ai.replaceHint')} onClick={() => onSwap(scan, original)}>
+          <Replace size={14} /> {t('packaging.ai.replace')}
+        </button>
+      )}
+      {original.uses.length > 0 && (
+        <button type="button" className="btn sm" disabled={disabled} title={t('packaging.ai.revertHint')} onClick={() => onSwap(original, scan)}>
+          <Undo2 size={14} /> {t('packaging.ai.revert')}
+        </button>
+      )}
     </div>
   )
 }
@@ -278,8 +393,16 @@ function OriginalViewer({ originals, id, onPick }: { originals: Original[]; id: 
   const [actual, setActual] = useState(false)
   const at = originals.findIndex((o) => o.id === id)
   const shown = originals[at]
+  // the scan under what was made of it, in the same place, to find what has changed
+  const scan = shown?.ai && originals.find((o) => o.id === shown.ai!.from)
+  const [compared, setCompared] = useState(false)
+  const [scanShown, setScanShown] = useState(false)
   const [prev, next] = at >= 0 ? [originals[at - 1], originals[at + 1]] : []
-  useEffect(() => setActual(false), [id])
+  useEffect(() => {
+    setActual(false)
+    setCompared(false)
+    setScanShown(false)
+  }, [id])
   useEffect(() => {
     if (!shown) return
     const onKey = (e: KeyboardEvent) => {
@@ -307,6 +430,20 @@ function OriginalViewer({ originals, id, onPick }: { originals: Original[]; id: 
             <span className="orig-bar-title">
               {shown.name} · {shown.width} × {shown.height}
             </span>
+            {shown.ai && !scanShown && <AIMark />}
+            {scan && (
+              <button
+                type="button"
+                className="btn ghost sm"
+                aria-pressed={scanShown}
+                onClick={() => {
+                  setCompared(true)
+                  setScanShown(!scanShown)
+                }}
+              >
+                <SquareSplitHorizontal size={14} /> {t(scanShown ? 'packaging.ai.showResult' : 'packaging.ai.showScan')}
+              </button>
+            )}
             <button type="button" className="icon-btn sm" disabled={!prev} onClick={() => prev && onPick(prev.id)} aria-label={t('packaging.editor.booklet.prevPage')}>
               <ChevronLeft size={18} />
             </button>
@@ -321,7 +458,19 @@ function OriginalViewer({ originals, id, onPick }: { originals: Original[]; id: 
             </button>
           </div>
           <div className={'orig-stage' + (actual ? ' actual' : '')}>
-            <img key={shown.id} src={shown.url} alt={shown.name} onClick={() => setActual(!actual)} />
+            {scan ? (
+              <div
+                key={shown.id}
+                className={'orig-pair' + (scanShown ? ' scan' : '')}
+                style={{ '--w': `${shown.width}px`, '--ratio': shown.width / shown.height } as CSSProperties}
+                onClick={() => setActual(!actual)}
+              >
+                <img src={shown.url} alt={shown.name} />
+                {compared && <img src={scan.url} alt={scan.name} />}
+              </div>
+            ) : (
+              <img key={shown.id} src={shown.url} alt={shown.name} onClick={() => setActual(!actual)} />
+            )}
           </div>
         </motion.div>
       )}

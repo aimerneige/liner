@@ -185,9 +185,9 @@ func TestTranslateLinesAndLLMSettings(t *testing.T) {
 	if w := do(r, "PUT", "/settings/llm", `{"endpoint":"`+llmSrv.URL+`","model":"m","key":"sk-test-key"}`); w.Code != 200 || strings.Contains(w.Body.String(), "sk-test") || !strings.Contains(w.Body.String(), `"ready":true`) {
 		t.Fatalf("save: %d %s", w.Code, w.Body)
 	}
-	id := s.defaultLLM().ID
-	if w := do(r, "PUT", "/settings/llm", `{"id":"`+id+`","endpoint":"`+llmSrv.URL+`","model":"m2"}`); w.Code != 200 || s.defaultLLM().Key != "sk-test-key" || s.defaultLLM().Model != "m2" {
-		t.Fatalf("keep key: %d %+v", w.Code, s.defaultLLM())
+	id := s.defaultModel(textModels).ID
+	if w := do(r, "PUT", "/settings/llm", `{"id":"`+id+`","endpoint":"`+llmSrv.URL+`","model":"m2"}`); w.Code != 200 || s.defaultModel(textModels).Key != "sk-test-key" || s.defaultModel(textModels).Model != "m2" {
+		t.Fatalf("keep key: %d %+v", w.Code, s.defaultModel(textModels))
 	}
 	w := do(r, "POST", "/lyrics/translate", `{`+lines+`}`)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `["Hi","Bye"]`) || got != "Bearer sk-test-key" {
@@ -197,7 +197,7 @@ func TestTranslateLinesAndLLMSettings(t *testing.T) {
 		t.Fatalf("key followed a new endpoint: %d", w.Code)
 	}
 	do(r, "DELETE", "/settings/llm/"+id, "")
-	if s.defaultLLM().config().Ready() {
+	if s.defaultModel(textModels).config().Ready() {
 		t.Fatal("not cleared")
 	}
 }

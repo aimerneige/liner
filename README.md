@@ -22,7 +22,7 @@ Install it on Windows, macOS or Linux, or run it on your own server and listen f
 
 ### Your albums, as real CDs
 
-Browse the spines in a wooden cabinet, then take an album out and turn it around. Box sets, multi-disc cases, Digipaks, slipcases and OBI strips all open the way they do in your hands. Use your own scans or get them from the Cover Art Archive; Liner designs whatever is missing.
+Browse the spines in a wooden cabinet, then take an album out and turn it around. Box sets, multi-disc cases, Digipaks, slipcases and OBI strips all open the way they do in your hands. Use your own scans or get them from the Cover Art Archive; Liner designs whatever is missing. An AI image model of your choice can turn a blurry scan into a clean picture, always marked as AI.
 
 <p align="center">
   <img src="docs/images/cabinet.jpg" alt="The CD cabinet: two wooden shelves of spines in every colour, with a box set among them" width="760">

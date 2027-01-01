@@ -42,6 +42,7 @@
   background: var(--panel);
 }
 .orig-view {
+  position: relative;
   display: grid;
   place-items: center;
   height: 180px;
@@ -77,6 +78,84 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: auto;
+}
+
+.orig-failed {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+/* over the picture it is about */
+.orig-view .ai-mark,
+.orig-pick .ai-mark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+}
+.orig-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 12.5px;
+}
+
+/* what an image model is to do with a scan */
+.restore h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.restore p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.restore .restore-what {
+  margin: 2px 0 10px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.restore-options,
+.restore-ways {
+  display: grid;
+  gap: 14px;
+}
+.restore-ways label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.restore-ways input {
+  flex: none;
+  margin-top: 2px;
+}
+.restore-ways span {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+.restore-ways small,
+.restore-options > small {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.restore-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 /* one original: fitted to the window, or pixel by pixel and scrolled */
@@ -122,6 +201,33 @@
 .orig-stage.actual img {
   max-width: none;
   max-height: none;
+  cursor: zoom-out;
+}
+/* a picture and the scan it was made from, in the same place */
+.orig-pair {
+  display: grid;
+  margin: auto;
+  width: min(100%, var(--w), calc((100dvh - 60px) * var(--ratio)));
+  cursor: zoom-in;
+}
+.orig-stage .orig-pair img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  cursor: inherit;
+}
+.orig-pair > img + img,
+.orig-pair.scan > img:first-child {
+  visibility: hidden;
+}
+.orig-pair.scan > img + img {
+  visibility: visible;
+}
+.orig-stage.actual .orig-pair {
+  flex: none;
+  width: var(--w);
   cursor: zoom-out;
 }
 

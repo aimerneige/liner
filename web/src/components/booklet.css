@@ -209,9 +209,19 @@
   min-width: 64px;
   text-align: center;
 }
+/* beside the buttons rather than among them: they stay in place from page to page */
+.bk-nav > .ai-mark {
+  position: absolute;
+  left: calc(100% + 14px);
+}
 @media (max-width: 900px) {
   .bk-book {
     --page: min(90vw / var(--ratio, 1), 70vh);
+  }
+  .bk-nav > .ai-mark {
+    left: 50%;
+    top: calc(100% + 4px);
+    translate: -50% 0;
   }
 }
 

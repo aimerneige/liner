@@ -1,16 +1,18 @@
-import { Check, Images, Scissors } from 'lucide-react'
+import { Check, Images, Scissors, Sparkles } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { api, sized, type Original } from '../api/client'
 import { useT } from '../i18n'
 import { toast } from '../store/ui'
+import { AIMark } from './AIMark'
 import { PickDialog } from './PickDialog'
 import './originals.css'
 
 /**
  * Asks which of the album's originals to cut; null when none was chosen.
- * Several can be ticked for pages, in the order they are to be added.
+ * Several can be ticked for pages, in the order they are to be added, or `restore`
+ * for an image model to work on: then only the scans are there to choose from.
  */
-export function useOriginalPicker(albumId: string) {
+export function useOriginalPicker(albumId: string, restore = false) {
   const t = useT()
   const [req, setReq] = useState<{ originals: Original[]; many: boolean; resolve: (r: Original[] | null) => void } | null>(null)
   const [open, setOpen] = useState(false)
@@ -20,7 +22,7 @@ export function useOriginalPicker(albumId: string) {
     async (many = false) => {
       let originals: Original[]
       try {
-        originals = await api.originals(albumId)
+        originals = (await api.originals(albumId)).filter((o) => !restore || (!o.ai && !o.restoring))
       } catch (e) {
         toast((e as Error).message, 'error')
         return null
@@ -33,7 +35,7 @@ export function useOriginalPicker(albumId: string) {
       setOpen(true)
       return new Promise<Original[] | null>((resolve) => setReq({ originals, many, resolve }))
     },
-    [albumId, t],
+    [albumId, restore, t],
   )
   const done = (chosen: Original[] | null) => {
     req?.resolve(chosen)
@@ -44,15 +46,16 @@ export function useOriginalPicker(albumId: string) {
     <PickDialog
       open={open}
       square
-      label={t('packaging.prints.pick')}
-      title={t('packaging.prints.pick')}
-      subtitle={t(req?.many ? 'packaging.prints.pickManyHint' : 'packaging.prints.pickHint')}
+      label={t(restore ? 'packaging.ai.title' : 'packaging.prints.pick')}
+      title={t(restore ? 'packaging.ai.title' : 'packaging.prints.pick')}
+      subtitle={t(restore ? 'packaging.ai.pickHint' : req?.many ? 'packaging.prints.pickManyHint' : 'packaging.prints.pickHint')}
       onClose={() => done(null)}
       head={
         req?.many && (
           <div className="orig-pick-bar">
             <button type="button" className="btn primary sm" disabled={!ticked.length} onClick={() => done(ticked)}>
-              <Scissors size={14} /> {t('packaging.prints.cutChosen', { count: ticked.length })}
+              {restore ? <Sparkles size={14} /> : <Scissors size={14} />}{' '}
+              {t(restore ? 'packaging.ai.restoreChosen' : 'packaging.prints.cutChosen', { count: ticked.length })}
             </button>
           </div>
         )
@@ -70,6 +73,7 @@ export function useOriginalPicker(albumId: string) {
             onClick={() => (req.many ? setTicked(at >= 0 ? ticked.filter((x) => x !== o) : [...ticked, o]) : done([o]))}
           >
             <img src={sized(o.url, 256)} alt="" loading="lazy" />
+            {o.ai && <AIMark icon />}
             <span title={o.name}>{o.name}</span>
             {o.uses.length > 0 && at < 0 && (
               <i title={t('packaging.release.filled')}>

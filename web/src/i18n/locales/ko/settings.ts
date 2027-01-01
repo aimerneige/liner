@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm 권한이 더 이상 유효하지 않습니다. 다시 연결하세요. 보내지 못한 기록은 유지됩니다.',
   },
   llm: {
-    group: 'AI 번역',
+    group: 'AI 모델',
     title: '언어 모델',
     hint: '번역과 로마자 표기에는 선택한 모델을 사용합니다. 가사를 편집할 때 잠시 다른 모델로 바꿀 수도 있습니다.',
     default: '기본값',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: '키는 서버에만 저장되며 다시 표시되지 않습니다. 관리자가 번역하면 Liner 서버가 가사를 줄별로 이 엔드포인트에 보냅니다.',
     fromEnv: '{model} · 환경 변수',
     notConfigured: '설정되지 않아 AI 번역을 쓸 수 없습니다.',
+  },
+  images: {
+    title: '이미지 모델',
+    hint: '스캔을 복원하는 데 사용합니다. 기본으로 선택한 모델을 쓰며, 복원할 때 다른 모델로 바꿀 수도 있습니다.',
+    notConfigured: '설정되지 않아 AI로 스캔을 복원할 수 없습니다.',
+    endpoint: '엔드포인트 (Gemini 또는 OpenAI images/edits 호환)',
+    testOk: '사용할 수 있습니다',
+    privacy: '키는 저장 후 다시 표시되지 않습니다. 스캔을 복원할 때 Liner는 이미지만 이 엔드포인트로 보내며 앨범 이름 등은 보내지 않습니다. 테스트는 모델이 있는지만 확인하고 이미지를 만들지 않습니다.',
   },
   navidrome: {
     title: 'Navidrome',

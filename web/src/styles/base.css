@@ -608,6 +608,19 @@ img {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   color: color-mix(in srgb, var(--accent) 50%, var(--mix));
 }
+.ai-mark {
+  flex: none;
+  white-space: nowrap;
+}
+/* under whose case it is */
+.ci-artist + .ai-mark,
+.cv-artist + .ai-mark {
+  margin-top: 8px;
+  max-width: 100%;
+  height: auto;
+  min-height: 20px;
+  white-space: normal;
+}
 .muted {
   color: var(--text-2);
 }

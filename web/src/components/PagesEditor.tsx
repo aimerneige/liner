@@ -9,6 +9,7 @@ import { WHOLE_PICTURE } from '../packaging/pictureCut'
 import type { Sheet } from '../packaging/sheets'
 import type { BookletFormat, BookletOpening } from '../packaging/types'
 import { toast } from '../store/ui'
+import { AIMark } from './AIMark'
 import { confirmDialog } from './ConfirmDialog'
 import { Select } from './Select'
 import { PickOriginalButton, useOriginalPicker } from './OriginalPicker'
@@ -207,7 +208,7 @@ export function PagesEditor({ albumId, handle, initial, sheet, stacked, tracks, 
               />
             ) : (
               <div className="ed-page-meta" onClick={() => setEditing(p.id)}>
-                <div className="ed-page-title">{p.title || pageLabel?.(i) || t(p.imageUrl ? 'packaging.editor.booklet.imagePage' : 'packaging.editor.booklet.textPage')}</div>
+                <div className="ed-page-title">{p.title || pageLabel?.(i) || t(p.imageUrl ? 'packaging.editor.booklet.imagePage' : 'packaging.editor.booklet.textPage')} {p.ai && <AIMark icon />}</div>
                 <div className="faint ed-page-text">{p.text || t('packaging.editor.booklet.clickToAddText')}</div>
               </div>
             )}

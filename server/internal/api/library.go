@@ -121,6 +121,8 @@ type AssetView struct {
 	// Original it is cut from, and how; 0 for a picture of its own
 	Original uint            `json:"original,omitempty"`
 	Cut      json.RawMessage `json:"cut,omitempty"`
+	// AI: that original was made by an image model, it is no scan
+	AI bool `json:"ai,omitempty"`
 }
 
 func assetView(a store.Asset) AssetView {
@@ -136,6 +138,7 @@ type BookletPageView struct {
 	ImageURL string `json:"imageUrl,omitempty"`
 	Width    int    `json:"width,omitempty"`
 	Height   int    `json:"height,omitempty"`
+	AI       bool   `json:"ai,omitempty"` // as in AssetView
 }
 
 type DiscView struct {
@@ -440,8 +443,10 @@ func (s *Server) albumDetail(id string, a *subsonic.Album) AlbumDetail {
 	s.db.Where("album_id = ? AND kind NOT IN ?", id, []string{store.KindBooklet, store.KindPhoto, store.KindOriginal, store.KindCoverOriginal}).Order("kind, disc_no").Find(&assets)
 	discArt := map[int]string{}
 	d.Assets = make([]AssetView, 0, len(assets))
+	ai := s.madeByAI(assets)
 	for _, as := range assets {
 		v := assetView(as)
+		v.AI = ai[as.OriginalID]
 		d.Assets = append(d.Assets, v)
 		switch as.Kind {
 		case store.KindBack:
@@ -529,19 +534,21 @@ func (s *Server) pageViews(where string, args ...any) map[uint][]BookletPageView
 		}
 	}
 	dims := map[uint]store.Asset{}
+	var as []store.Asset
 	if len(ids) > 0 {
-		var as []store.Asset
-		s.db.Select("id", "width", "height").Where("id IN ?", ids).Find(&as)
+		s.db.Select("id", "width", "height", "original_id").Where("id IN ?", ids).Find(&as)
 		for _, a := range as {
 			dims[a.ID] = a
 		}
 	}
+	ai := s.madeByAI(as)
 	out := map[uint][]BookletPageView{}
 	for _, p := range pages {
 		v := BookletPageView{ID: p.ID, Position: p.Position, Title: p.Title, Text: p.Text, SongID: p.SongID}
 		if p.AssetID != nil {
 			v.ImageURL = assetURL(*p.AssetID)
-			v.Width, v.Height = dims[*p.AssetID].Width, dims[*p.AssetID].Height
+			a := dims[*p.AssetID]
+			v.Width, v.Height, v.AI = a.Width, a.Height, ai[a.OriginalID]
 		}
 		out[p.ExtraID] = append(out[p.ExtraID], v)
 	}

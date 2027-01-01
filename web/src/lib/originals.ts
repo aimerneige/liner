@@ -25,6 +25,10 @@ export async function withOriginal<T>(albumId: string, from: File | Original, fn
 /** Uploaded parts from before originals were kept: only the cut picture is there. */
 export const withoutOriginal = (album: Pick<AlbumDetail, 'assets'>) => album.assets.filter((a) => !a.original && !a.source).length
 
+/** A cut of one is the same part of the other, like the server's sameShape: models do not always keep the last few pixels. */
+export const sameShape = (a: Pick<Original, 'width' | 'height'>, b: Pick<Original, 'width' | 'height'>) =>
+  Math.abs(Math.log((a.width * b.height) / (a.height * b.width))) <= 0.03
+
 /** What the places a scan can go to are called, and the parts cut from one. */
 export function usePartNames(album: AlbumDetail) {
   const t = useT()

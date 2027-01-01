@@ -116,7 +116,7 @@ export const settings = {
     relink: 'Last.fm 的授权已失效，请重新关联。待发送的记录会保留。',
   },
   llm: {
-    group: 'AI 翻译',
+    group: 'AI 模型',
     title: '语言模型',
     hint: '翻译和注音默认使用选中的模型，也可以在编辑歌词时临时换用其他模型。',
     default: '默认',
@@ -135,6 +135,14 @@ export const settings = {
     privacy: '密钥只保存在服务器，保存后不再显示。管理员翻译时，由 Liner 服务器把歌词逐行发给这个接口。',
     fromEnv: '{model} · 来自环境变量',
     notConfigured: '未设置，AI 翻译不可用。',
+  },
+  images: {
+    title: '图片模型',
+    hint: '用来修复扫描图。默认使用选中的模型，修复时也可以临时换用其他模型。',
+    notConfigured: '未设置，不能用 AI 修复扫描图。',
+    endpoint: '接口地址（Gemini，或兼容 OpenAI 的 images/edits）',
+    testOk: '可以使用',
+    privacy: '密钥保存后不再显示。修复扫描图时，Liner 只把图片发给这个接口，不附带专辑名等信息。测试只查询模型是否存在，不生成图片。',
   },
   navidrome: {
     title: 'Navidrome',

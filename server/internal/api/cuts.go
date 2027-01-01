@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -14,6 +15,7 @@ import (
 	"math"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -283,6 +285,21 @@ type OriginalView struct {
 	Width  int           `json:"width"`
 	Height int           `json:"height"`
 	Uses   []OriginalUse `json:"uses"`
+	// AI: it is no scan but was made from one by an image model
+	AI *store.AIInfo `json:"ai,omitempty"`
+	// Restoring: an image model works on it; RestoreError: why it last failed
+	Restoring    bool          `json:"restoring,omitempty"`
+	RestoreError *restoreError `json:"restoreError,omitempty"`
+}
+
+func (s *Server) originalView(a store.Asset, uses []OriginalUse) OriginalView {
+	v := OriginalView{ID: a.ID, Name: a.Name, URL: assetURL(a.ID), Mime: a.Mime, Size: a.Size, Width: a.Width, Height: a.Height, Uses: nonNil(uses)}
+	if a.Source == store.SourceAI {
+		v.AI = &store.AIInfo{}
+		_ = json.Unmarshal([]byte(a.SourceInfo), v.AI)
+	}
+	v.Restoring, v.RestoreError = s.restoring.state(a.ID)
+	return v
 }
 
 // OriginalUse is a part of the album that is cut from an original.
@@ -324,8 +341,21 @@ func (s *Server) originalViews(albumID string) ([]OriginalView, error) {
 	}
 	out := make([]OriginalView, len(rows))
 	for i, a := range rows {
-		out[i] = OriginalView{ID: a.ID, Name: a.Name, URL: assetURL(a.ID), Mime: a.Mime, Size: a.Size, Width: a.Width, Height: a.Height, Uses: nonNil(by[a.ID])}
+		out[i] = s.originalView(a, by[a.ID])
 	}
+	// what was made from a scan comes right after it
+	place := func(o OriginalView) uint {
+		if o.AI != nil && o.AI.From != 0 {
+			return o.AI.From
+		}
+		return o.ID
+	}
+	slices.SortStableFunc(out, func(a, b OriginalView) int {
+		if c := cmp.Compare(place(b), place(a)); c != 0 {
+			return c
+		}
+		return cmp.Compare(min(1, a.ID-place(a)), min(1, b.ID-place(b)))
+	})
 	return out, nil
 }
 
@@ -401,7 +431,7 @@ func (s *Server) keepOriginal(c *gin.Context, a *store.Asset, data []byte) {
 		fail(c, err)
 		return
 	}
-	c.JSON(201, OriginalView{ID: a.ID, Name: a.Name, URL: assetURL(a.ID), Mime: a.Mime, Size: a.Size, Width: a.Width, Height: a.Height, Uses: []OriginalUse{}})
+	c.JSON(201, s.originalView(*a, nil))
 }
 
 // formPicture is the picture a form brings: a file, or a cut of one of the

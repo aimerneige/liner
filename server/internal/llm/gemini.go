@@ -48,6 +48,16 @@ func geminiBody(message string) any {
 	return map[string]any{"contents": []content{{Role: "user", Parts: []part{{Text: message}}}}}
 }
 
+// geminiRefused tells from why an answer ended that it was held back.
+func geminiRefused(finishReason string) bool {
+	switch finishReason {
+	case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII",
+		"IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION":
+		return true
+	}
+	return false
+}
+
 // geminiReply is the text of a generateContent answer, without the model's
 // thoughts. A blocked prompt or answer also comes with HTTP 200.
 func geminiReply(data []byte) (string, error) {
@@ -75,8 +85,7 @@ func geminiReply(data []byte) (string, error) {
 		return "", &Error{"the LLM endpoint gave no Gemini answer"}
 	}
 	first := out.Candidates[0]
-	switch first.FinishReason {
-	case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
+	if geminiRefused(first.FinishReason) {
 		return "", ErrRefused
 	}
 	var b strings.Builder

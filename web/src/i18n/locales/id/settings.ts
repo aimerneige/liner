@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Izin Last.fm tidak berlaku lagi; tautkan ulang. Catatan yang menunggu tetap disimpan.',
   },
   llm: {
-    group: 'Terjemahan AI',
+    group: 'Model AI',
     title: 'Model bahasa',
     hint: 'Terjemahan dan romanisasi memakai model yang dipilih; saat menyunting lirik, Anda bisa beralih sementara ke model lain.',
     default: 'Bawaan',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'Kunci tetap di server dan tidak pernah ditampilkan lagi. Server Liner mengirim baris lirik ke endpoint ini saat administrator menerjemahkan.',
     fromEnv: '{model} · dari lingkungan',
     notConfigured: 'Belum diatur: terjemahan AI mati.',
+  },
+  images: {
+    title: 'Model gambar',
+    hint: 'Untuk memulihkan pindaian. Model yang dipilih dipakai secara bawaan; setiap kali memulihkan Anda bisa memilih model lain.',
+    notConfigured: 'Belum diatur: pindaian tidak bisa dipulihkan dengan AI.',
+    endpoint: 'Endpoint (Gemini, atau yang kompatibel dengan images/edits OpenAI)',
+    testOk: 'Siap dipakai',
+    privacy: 'Kunci tidak ditampilkan lagi setelah disimpan. Saat memulihkan pindaian, Liner hanya mengirim gambarnya ke endpoint ini, tanpa nama album atau info lain. Pengujian hanya menanyakan apakah modelnya ada dan tidak membuat gambar.',
   },
   navidrome: {
     title: 'Navidrome',

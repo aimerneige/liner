@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm không còn cho phép truy cập; hãy liên kết lại. Các lượt đang chờ vẫn được giữ.',
   },
   llm: {
-    group: 'Dịch bằng AI',
+    group: 'Mô hình AI',
     title: 'Mô hình ngôn ngữ',
     hint: 'Dịch và phiên âm dùng mô hình đã chọn; khi sửa lời bài hát, bạn có thể tạm chuyển sang mô hình khác.',
     default: 'Mặc định',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: 'Khóa chỉ được lưu trên máy chủ và không hiển thị lại. Khi quản trị viên dịch, máy chủ Liner gửi từng dòng lời tới địa chỉ này.',
     fromEnv: '{model} · từ biến môi trường',
     notConfigured: 'Chưa thiết lập: không thể dịch bằng AI.',
+  },
+  images: {
+    title: 'Mô hình hình ảnh',
+    hint: 'Dùng để phục chế ảnh quét. Mặc định dùng mô hình đã chọn; mỗi lần phục chế có thể chọn mô hình khác.',
+    notConfigured: 'Chưa thiết lập: không thể phục chế ảnh quét bằng AI.',
+    endpoint: 'Địa chỉ API (Gemini, hoặc tương thích images/edits của OpenAI)',
+    testOk: 'Dùng được',
+    privacy: 'Khóa không hiển thị lại sau khi lưu. Khi phục chế, Liner chỉ gửi ảnh tới địa chỉ này, không kèm tên album hay thông tin khác. Việc kiểm tra chỉ hỏi xem mô hình có tồn tại không và không tạo ảnh.',
   },
   navidrome: {
     title: 'Navidrome',

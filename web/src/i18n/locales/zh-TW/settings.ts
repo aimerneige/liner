@@ -117,7 +117,7 @@ export const settings = {
     relink: 'Last.fm 的授權已失效，請重新連結。待傳送的記錄會保留。',
   },
   llm: {
-    group: 'AI 翻譯',
+    group: 'AI 模型',
     title: '語言模型',
     hint: '翻譯和注音預設使用選取的模型，也可以在編輯歌詞時暫時改用其他模型。',
     default: '預設',
@@ -136,6 +136,14 @@ export const settings = {
     privacy: '金鑰只保存在伺服器，儲存後不再顯示。管理員翻譯時，由 Liner 伺服器把歌詞逐行傳給這個介面。',
     fromEnv: '{model} · 來自環境變數',
     notConfigured: '未設定，AI 翻譯無法使用。',
+  },
+  images: {
+    title: '圖片模型',
+    hint: '用來修復掃描圖。預設使用選取的模型，修復時也可以暫時改用其他模型。',
+    notConfigured: '未設定，無法用 AI 修復掃描圖。',
+    endpoint: '介面位址（Gemini，或相容 OpenAI 的 images/edits）',
+    testOk: '可以使用',
+    privacy: '金鑰儲存後不再顯示。修復掃描圖時，Liner 只把圖片傳給這個介面，不附帶專輯名稱等資訊。測試只查詢模型是否存在，不產生圖片。',
   },
   navidrome: {
     title: 'Navidrome',

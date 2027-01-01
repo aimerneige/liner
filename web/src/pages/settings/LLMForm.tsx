@@ -1,6 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { api, ApiError, type LLMModel, type LLMSettings, type ServerSettings } from '../../api/client'
+import { api, ApiError, type LLMModel, type ServerSettings } from '../../api/client'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { useT } from '../../i18n'
 import { llmHost, setLLMs } from '../../lyrics/models'
@@ -15,12 +15,30 @@ export const LLM_PRESETS = [
   { name: 'Gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models', models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'] },
 ]
 
+/** models that restore scans; the first is what a new one starts with */
+export const IMAGE_PRESETS = [
+  { name: 'Gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models', models: ['gemini-nano-banana-3', 'gemini-3-pro-image', 'gemini-3.1-flash-image'] },
+  { name: 'OpenAI', endpoint: 'https://api.openai.com/v1/images/edits', models: ['gpt-image-2.6-sunburst', 'gpt-image-2.6-flare'] },
+]
+
+/**
+ * What the two kinds of models differ in. Few pictures are made at once anyway,
+ * so an image model has no limit of its own to set.
+ */
+const KINDS = {
+  llm: { presets: LLM_PRESETS, first: '', atOnce: true, save: api.saveLLM, setDefault: api.setDefaultLLM, remove: api.removeLLM },
+  images: { presets: IMAGE_PRESETS, first: IMAGE_PRESETS[0].models[0], atOnce: false, save: api.saveImageModel, setDefault: api.setDefaultImageModel, remove: api.removeImageModel },
+}
+type Kind = keyof typeof KINDS
+
 /** like the server's DefaultConcurrency and MaxConcurrency */
 const CONCURRENCY = { usual: 3, max: 20 }
 
-/** The LLMs that translate lyrics, one of them the default. Keys go to the server and never come back. */
-export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: ServerSettings) => void }) {
+/** The models of a kind, one of them the default. Keys go to the server and never come back. */
+export function LLMForm({ kind, settings, onSaved }: { kind: Kind; settings: ServerSettings; onSaved: (s: ServerSettings) => void }) {
   const t = useT()
+  const llm = settings[kind]
+  const { atOnce, setDefault, remove: drop } = KINDS[kind]
   // the one being changed, or a new one
   const [editing, setEditing] = useState<LLMModel | 'new' | null>(null)
   const [busy, setBusy] = useState('')
@@ -45,13 +63,13 @@ export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: Serve
     onSaved(s)
   }
   const test = (m: LLMModel) => void act('test ' + m.id, async () => {
-    const r = await api.testLLM(m.id)
-    setResult(`${m.model} · ${t('settings.llm.testOk', { reply: r.reply })}`)
+    const said = kind === 'llm' ? t('settings.llm.testOk', { reply: (await api.testLLM(m.id)).reply }) : (await api.testImageModel(m.id), t('settings.images.testOk'))
+    setResult(`${m.model} · ${said}`)
   })
   const remove = async (m: LLMModel) => {
     if (!(await confirmDialog(t('settings.llm.removeConfirm', { model: m.model }), { danger: true, confirmLabel: t('settings.llm.clear') }))) return
     void act('remove', async () => {
-      saved(await api.removeLLM(m.id))
+      saved(await drop(m.id))
       setEditing(null)
     })
   }
@@ -62,18 +80,18 @@ export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: Serve
   }
 
   return (
-    <div className="llm-form">
-      <Row stacked label={t('settings.llm.title')} hint={t(llm.models.length ? 'settings.llm.hint' : 'settings.llm.notConfigured')}>
+    <div className="llm-form" data-models={kind}>
+      <Row stacked label={t(`settings.${kind}.title`)} hint={t(llm.models.length ? `settings.${kind}.hint` : `settings.${kind}.notConfigured`)}>
         {llm.models.length > 0 && (
-          <div className="llm-list" role="radiogroup" aria-label={t('settings.llm.default')}>
+          <div className="llm-list" role="radiogroup" aria-label={`${t(`settings.${kind}.title`)} · ${t('settings.llm.default')}`}>
             {llm.models.map((m) => (
               <div key={m.id} className="llm-model">
                 <label>
-                  <input type="radio" name="llm-default" checked={m.id === llm.default} disabled={!!busy}
-                    onChange={() => void act('default', async () => saved(await api.setDefaultLLM(m.id)))} />
+                  <input type="radio" name={kind + '-default'} checked={m.id === llm.default} disabled={!!busy}
+                    onChange={() => void act('default', async () => saved(await setDefault(m.id)))} />
                   <span>
                     <strong>{m.env ? t('settings.llm.fromEnv', { model: m.model }) : m.model}</strong>
-                    <small>{llmHost(m)} · {t('settings.llm.concurrency')} {m.concurrency}</small>
+                    <small>{llmHost(m)}{atOnce && ` · ${t('settings.llm.concurrency')} ${m.concurrency}`}</small>
                   </span>
                   {m.id === llm.default && <span className="chip accent">{t('settings.llm.default')}</span>}
                 </label>
@@ -97,7 +115,7 @@ export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: Serve
         {error && <div className="set-error" role="alert">{error}</div>}
         {result && <div className="set-ok" role="status">{result}</div>}
         {open ? (
-          <ModelForm key={open === 'new' ? 'new' : open.id} model={open === 'new' ? undefined : open} models={llm.models}
+          <ModelForm key={open === 'new' ? 'new' : open.id} kind={kind} model={open === 'new' ? undefined : open} known={[...settings.llm.models, ...settings.images.models]}
             onCancel={llm.models.length ? () => edit(null) : undefined}
             onSaved={(s) => {
               saved(s)
@@ -110,29 +128,32 @@ export function LLMForm({ llm, onSaved }: { llm: LLMSettings; onSaved: (s: Serve
             </button>
           </div>
         )}
-        <small>{t('settings.llm.privacy')}</small>
+        <small>{t(`settings.${kind}.privacy`)}</small>
       </Row>
     </div>
   )
 }
 
-function ModelForm({ model: old, models, onSaved, onCancel }: {
+function ModelForm({ kind, model: old, known, onSaved, onCancel }: {
+  kind: Kind
   /** the one to change; a new one without it */
   model?: LLMModel
-  models: readonly LLMModel[]
+  /** the models of every kind, whose keys are there */
+  known: readonly LLMModel[]
   onSaved: (s: ServerSettings) => void
   onCancel?: () => void
 }) {
   const t = useT()
-  const [endpoint, setEndpoint] = useState(old?.endpoint ?? LLM_PRESETS[0].endpoint)
-  const [model, setModel] = useState(old?.model ?? '')
+  const { presets, first, atOnce: limited, save: send } = KINDS[kind]
+  const [endpoint, setEndpoint] = useState(old?.endpoint ?? presets[0].endpoint)
+  const [model, setModel] = useState(old?.model ?? first)
   const [key, setKey] = useState('')
   const [atOnce, setAtOnce] = useState(String(old?.concurrency ?? CONCURRENCY.usual))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const preset = LLM_PRESETS.find((p) => p.endpoint === endpoint.trim())
+  const preset = presets.find((p) => p.endpoint === endpoint.trim())
   // a saved key works for its own endpoint only
-  const keepsKey = models.some((m) => m.endpoint === endpoint.trim())
+  const keepsKey = known.some((m) => m.endpoint === endpoint.trim())
   const changed = !old || endpoint.trim() !== old.endpoint || model.trim() !== old.model || !!key.trim() || Number(atOnce) !== old.concurrency
   const concurrency = Number(atOnce)
   const allowed = Number.isInteger(concurrency) && concurrency >= 1 && concurrency <= CONCURRENCY.max
@@ -142,7 +163,7 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
     setBusy(true)
     setError('')
     try {
-      const s = await api.saveLLM({ id: old?.id, endpoint: endpoint.trim(), model: model.trim(), key: key.trim(), concurrency })
+      const s = await send({ id: old?.id, endpoint: endpoint.trim(), model: model.trim(), key: key.trim(), concurrency })
       toast(t('common.actions.saved'), 'success')
       onSaved(s)
     } catch (e) {
@@ -154,7 +175,7 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
   return (
     <form noValidate onSubmit={(e) => void save(e)} className="llm-edit">
       <div className="set-inline">
-        {LLM_PRESETS.map((p) => (
+        {presets.map((p) => (
           <button key={p.name} type="button" className="btn sm" aria-pressed={preset?.name === p.name}
             onClick={() => {
               if (endpoint.trim() === p.endpoint) return
@@ -167,7 +188,7 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
         ))}
       </div>
       <label className="field">
-        {t('settings.llm.endpoint')}
+        {t(`settings.${kind}.endpoint`)}
         <input className="input" type="url" inputMode="url" spellCheck={false} autoCapitalize="none" autoComplete="off"
           value={endpoint} onChange={(e) => setEndpoint(e.target.value)} />
       </label>
@@ -183,12 +204,14 @@ function ModelForm({ model: old, models, onSaved, onCancel }: {
             placeholder={keepsKey ? t('settings.llm.keyKept') : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
         </label>
       </div>
-      <label className="field">
-        {t('settings.llm.concurrency')}
-        <input className="input llm-at-once" type="number" min={1} max={CONCURRENCY.max} step={1} aria-invalid={!allowed}
-          value={atOnce} onChange={(e) => setAtOnce(e.target.value)} />
-        <small>{t('settings.llm.concurrencyHint', { max: CONCURRENCY.max })}</small>
-      </label>
+      {limited && (
+        <label className="field">
+          {t('settings.llm.concurrency')}
+          <input className="input llm-at-once" type="number" min={1} max={CONCURRENCY.max} step={1} aria-invalid={!allowed}
+            value={atOnce} onChange={(e) => setAtOnce(e.target.value)} />
+          <small>{t('settings.llm.concurrencyHint', { max: CONCURRENCY.max })}</small>
+        </label>
+      )}
       {error && <div className="set-error" role="alert">{error}</div>}
       <div className="set-inline">
         <button className="btn primary" disabled={busy || !changed || !allowed || !endpoint.trim() || !model.trim() || (!key.trim() && !keepsKey)}>

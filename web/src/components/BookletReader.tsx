@@ -9,6 +9,7 @@ import { useLastingLook } from './useCaseLooks'
 import { getCaseSpec } from '../packaging/album'
 import type { BookletFormat } from '../packaging/types'
 import { foldGrid, getBookletLayout, swapSpreadPairs } from '../packaging/booklet'
+import { AIMark } from './AIMark'
 import { BookletLoupe, LOUPE_DEFAULT_ZOOM, LOUPE_MAX_ZOOM, LOUPE_MIN_ZOOM } from './BookletLoupe'
 import { Foldout } from './Foldout'
 import './booklet.css'
@@ -21,6 +22,8 @@ export interface Page {
   text?: string
   songId?: string
   kind: 'cover' | 'page' | 'back' | 'blank'
+  /** the picture is no scan but an image model's work */
+  ai?: boolean
 }
 
 export function PageFace({ page, album, original = false }: { page?: Page; album: AlbumDetail; original?: boolean }) {
@@ -95,17 +98,18 @@ export function BookletReader({
   const top = (extra ? extra.opens : album.packaging?.bookletOpens) === 'top' && format !== 'sheet'
   const reduced = useReducedMotion()
   const pages = useMemo<Page[]>(() => {
-    if (extra) return extra.pages.map((p) => ({ key: 'p' + p.id, kind: 'page', image: p.imageUrl, title: p.title, text: p.text }))
-    const ps: Page[] = [{ key: 'cover', kind: 'cover', image: album.coverUrl || undefined }]
-    for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId })
+    if (extra) return extra.pages.map((p) => ({ key: 'p' + p.id, kind: 'page', image: p.imageUrl, title: p.title, text: p.text, ai: p.ai }))
+    const asset = (kind: 'cover' | 'booklet_back') => album.assets.find((a) => a.kind === kind)
+    const ps: Page[] = [{ key: 'cover', kind: 'cover', image: album.coverUrl || undefined, ai: asset('cover')?.ai }]
+    for (const b of album.booklet) ps.push({ key: 'p' + b.id, kind: 'page', image: b.imageUrl, title: b.title, text: b.text, songId: b.songId, ai: b.ai })
     if (!album.booklet.length) {
       // a generated page with liner notes / the track listing
       const lines = album.discs.flatMap((d) => d.tracks.map((t) => `${album.discs.length > 1 ? d.no + '-' : ''}${t.track}. ${t.title}`))
       ps.push({ key: 'tracks', kind: 'page', title: album.name, text: (album.notes ? album.notes + '\n\n' : '') + lines.join('\n') })
     }
     if (folded) return ps.slice(1)
-    const back = getCaseSpec(album.packaging ?? {}).hasPlasticShell ? album.assets.find((a) => a.kind === 'booklet_back')?.url : undefined
-    if (back) ps.push({ key: 'back', kind: 'back', image: back })
+    const back = getCaseSpec(album.packaging ?? {}).hasPlasticShell ? asset('booklet_back') : undefined
+    if (back) ps.push({ key: 'back', kind: 'back', image: back.url, ai: back.ai })
     return ps
   }, [album, extra, folded])
 
@@ -222,6 +226,9 @@ export function BookletReader({
           .sort((a, b) => a - b)
           .join('–')
       : String(target + 1)
+  // which of the pages in view are no scans: all of them, or these
+  const inView = (all ? pages : wide ? [P(2 * spread - 1), P(2 * spread)] : [pages[target]]).filter((p) => p?.image)
+  const made = inView.filter((p) => p!.ai).map((p) => pages.indexOf(p!) + 1).sort((a, b) => a - b)
   const closing = turn === 'prev' ? spread - 1 : turn === 'next' ? spread + 1 : spread
   const toggleLabel = t(all ? 'packaging.editor.booklet.focus' : 'packaging.editor.booklet.overview')
   const replayLabel = t('packaging.editor.booklet.replay')
@@ -358,6 +365,7 @@ export function BookletReader({
         <span className="bk-count">
           {pageNo} / {count}
         </span>
+        {made.length > 0 && <AIMark where={made.length < inView.length ? t('packaging.ai.pages', { no: made.join(', ') }) : undefined} />}
         <button
           className="icon-btn"
           onClick={() => void flip('next')}

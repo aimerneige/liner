@@ -410,6 +410,7 @@ just loadtest                      # 压力测试，适合在专用测试机上�
 | `boxset` | 套装盒：装盒、改名、重新加载后保持、从盒中取出播放、上传和重新裁切盒面图案、整盒拖动、筛选和拆开 |
 | `packaging` | 扫描图切分（背卡、歌词本、OBI、纸质外壳）、外壳上下两面的扫描图与颜色，以及外壳的开关、取下 |
 | `extras` | 附赠物料：添加写真本、卡片、抽选券，裁切与直接上传，翻页、翻面、切换、删除和手机布局 |
+| `restore` | AI 修复扫描图：添加图片模型、单张和多张修复、离开页面后继续、与扫描图对比、替换和换回、各处的 AI 标记（含只读用户）、失败提示、手机布局。使用测试内启动的模拟图片接口 |
 | `originals` | 纸品管理：上传和查看原图、上传的封面不混入、裁切使用、从原图重新裁切、使用中的原图不能删除，3D 包装不加载原图 |
 | `picture-copies` | 上传的图片默认以 WebP 副本显示，放大镜和放大 3D 包装时才加载原图 |
 | `styles` | 正在播放的十三种视觉风格 |
@@ -594,7 +595,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 
 ### AI 歌词翻译
 
-管理员在「设置 → AI 翻译」填写接口地址、模型和 API 密钥，支持兼容 OpenAI Chat Completions 的接口和 Google Gemini 官方 API，可选 OpenAI、[DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或 [Gemini](https://aistudio.google.com/docs/models) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供一个。「测试」会发一个很短的请求确认可用。
+管理员在「设置 → AI 模型」的「语言模型」填写接口地址、模型和 API 密钥，支持兼容 OpenAI Chat Completions 的接口和 Google Gemini 官方 API，可选 OpenAI、[DeepSeek](https://api-docs.deepseek.com/zh-cn/) 或 [Gemini](https://aistudio.google.com/docs/models) 预设，也可以用环境变量 `LINER_LLM_URL`、`LINER_LLM_MODEL`、`LINER_LLM_KEY` 提供一个。「测试」会发一个很短的请求确认可用。
 
 可以保存多个模型，各有自己的地址和密钥，选中的那个是默认模型，翻译和注音都用它。环境变量里的模型也在列表中，不能在这里编辑；第一次保存自己的模型时，默认会改为新保存的这个。有多个模型时，单曲编辑页会多出「模型」下拉框，可以临时换用其他模型，刷新页面或更改默认模型后恢复。专辑歌词对话框也有这个下拉框，默认是「全部模型」：批量任务由所有模型一起分担，不想用到某些模型时改选其中一个，刷新页面后恢复。
 
@@ -609,6 +610,26 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 「AI 注音」用同一个模型为歌词标注罗马音：日语用平文式罗马字，韩语用文化观光部式，中文用拼音，其他语言用通行的转写方式。已经是拉丁字母的行留空，全是拉丁字母的歌词不需要注音。同样支持「手动」复制提示词和粘贴回复。
 
 罗马音每首歌只有一份，不区分来源。整张专辑批量注音时跳过已有罗马音的歌，也不会覆盖期间改动过的歌词。单曲编辑页里可以重新注音，确认覆盖后直接保存。AI 可能读错多音汉字，建议检查一遍。
+
+### AI 修复扫描图
+
+管理员先在「设置 → AI 模型」的「图片模型」添加模型。默认预设是谷歌的 Nano Banana 3（`gemini-nano-banana-3`，接口地址 `https://generativelanguage.googleapis.com/v1beta/models`），也可以用其他能编辑图片的 Gemini 模型，或任何兼容 OpenAI [`/v1/images/edits`](https://developers.openai.com/api/reference/resources/images/methods/edit) 的接口。可以保存多个模型，默认模型、密钥的规则与语言模型相同；同一接口地址已经保存过密钥（包括语言模型的）时可以留空。这里没有环境变量。「测试」只查询模型是否存在，不生成图片，不产生费用。
+
+之后在专辑的「纸品管理」里，点扫描图下面的「AI 修复」，或点「AI 修复多张」勾选几张：
+
+- **重绘**：要求模型照原样重画一张干净的图，去掉模糊、网点、折痕、反光和压缩痕迹。适合低清晰度的扫描图。看不清的小字可能会画错，请对照扫描图检查。
+- **仅放大**：只提高分辨率，尽量不改变画面。目前只有 Nano Banana 3 支持，用其他模型时不显示这个选项。
+- **输出大小**：2K 约 400 万像素，4K 约 1600 万像素，比例与扫描图相同。兼容 OpenAI 的接口最大约 830 万像素；只接受固定尺寸的旧模型由模型自行决定大小。
+
+修复在服务器后台进行，一张可能要几分钟，可以关闭页面；同时最多处理两张，其余排队。重启 Liner 会中断正在进行的修复，需要重新开始，已经发出的请求可能仍会计费。
+
+结果另存为一张新的原图，名称带「(AI)」，排在扫描图后面，扫描图不会改动。点开结果后，「看扫描图」和「看修复结果」在同一位置切换，方便核对。「替换扫描图」把所有用到扫描图的部位改为从结果裁切，位置不变，「换回扫描图」则相反；模型改变了图片比例时不能直接替换，需要重新裁切。
+
+凡是用到 AI 结果的图片都会标明「AI 修复」：纸品管理、选择原图的窗口、编辑页的各个部位和内页、歌词本、附赠物料、唱片柜和 360° 查看，只读用户也能看到。写回音乐文件时，导出的图片文件不带这个标记。
+
+- 发送的只有图片本身和固定的提示词，不含专辑名、艺术家等信息。图片先转正、缩小到长边不超过 4096 像素（仅放大时 2048），并去掉拍摄地点等附加信息。
+- 图片由模型的提供方处理，通常按张收费，以提供方的价格为准。提供方可能因版权或安全规则拒绝处理，此时会明确提示。
+- 谷歌的模型会在生成的图片里加入看不见的 SynthID 水印，Liner 保存模型返回的原始文件，不作改动。
 
 ## API 摘要
 
@@ -656,6 +677,8 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | GET | `/api/albums/:id/titles/vgmdb/:album/:disc?no=碟号` | 管理员 | 那张碟片各语言的歌名，已对应到歌曲 ID |
 | PUT / DELETE | `/api/settings/fanart` | 管理员 | 保存密钥或恢复环境变量。PUT 中省略字段保留原值，两个字段都传空字符串则停用 |
 | GET / POST | `/api/albums/:id/originals` | 编辑者 | 列出原图及用到它的部位；POST 上传（`file`、`name`），相同文件只存一份。删除用 `DELETE /api/assets/:id`，使用中返回 `originalInUse`。上传部位图片和内页的接口除 `file` 外也接受 `original`（原图 ID）加 `cut`（`{rotation, x, y, w, h}`：顺时针旋转角度，以及在旋转后外接矩形中的比例） |
+| POST | `/api/albums/:id/originals/:original/restore` | 编辑者 | 让图片模型修复一张扫描图：`model`（留空用默认）、`size`（`2` 或 `4`，即 2K / 4K）、`upscale`（仅放大，部分模型支持）。立即返回 202，在后台进行；进度看原图列表的 `restoring` 和 `restoreError`，结果是带 `ai`（`model`、`from`、`upscaled`）的新原图 |
+| POST | `/api/albums/:id/originals/:original/swap` | 编辑者 | 把从这张原图裁切的所有部位改为从 `with` 裁切，位置不变；两张比例相差超过约 3% 时返回 `originalShape` |
 | GET / POST | `/api/albums/:id/folder-pictures` · `/api/albums/:id/folder-pictures/thumb?path=` | 编辑者 | 列出专辑文件夹里的图片，已是原图的带 `added`；`thumb` 是缩略图；POST（`path`）把一张复制为原图。只能访问列出的图片。需要 `LINER_MUSIC_DIR` |
 | GET / POST | `/api/albums/:id/release/scans` · `/api/albums/:id/release/scans/:file` | 编辑者 | GET 列出所关联发行版本的扫描图，已下载的带 `original`；POST 下载一张，保存为专辑的原图并返回，已有时直接返回 |
 | GET | `/api/fanart/artists?q=` · `/api/fanart/:scope/:mbid` | 编辑者 | 搜索 MusicBrainz 艺术家、查找 Fanart.tv 图片。scope 为 artist 或 album，后者使用发行组 ID |
@@ -697,6 +720,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | POST / DELETE | `/api/settings/library/links` · `/api/settings/library/links/:group` | 管理员 | `{"kind","from","to","replace"}` 手动关联；撤销一组关联 |
 | PUT · PUT | `/api/settings/llm` · `/api/settings/llm/default` | 管理员 | 添加或修改 AI 翻译模型（带 `id` 为修改，密钥只写不读）；选择默认模型 |
 | DELETE · POST | `/api/settings/llm/:id` · `/api/settings/llm/:id/test` | 管理员 | 移除模型；测试调用 |
+| PUT · PUT · DELETE · POST | `/api/settings/images` · `/api/settings/images/default` · `/api/settings/images/:id` · `/api/settings/images/:id/test` | 管理员 | 修复扫描图用的图片模型，规则同上；测试只查询模型是否存在，不生成图片 |
 | PUT | `/api/settings/switch/:key` | 管理员 | 开关 `netease`、`autoLyrics`、`artistImages` 等；`value: null` 恢复默认 |
 | PUT | `/api/settings/lyrics-first` | 管理员 | 优先的歌词来源：`{"source": "netease"}`、`"lrclib"`，空字符串为按匹配度 |
 | GET / POST / PATCH / DELETE | `/api/users` | 管理员 | 用户、权限与密码 |

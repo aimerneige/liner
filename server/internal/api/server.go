@@ -38,6 +38,7 @@ type Server struct {
 	lyrics    *lyrics.Service
 	llmClient *llm.Client
 	llmJobs   llmJobs
+	restoring restoring
 	artistImg *artistimg.Deezer
 	fanart    *fanart.Client
 	covers    *coverart.Finder
@@ -114,6 +115,7 @@ func New(cfg config.Config, db *gorm.DB, files *store.Files) *Server {
 		sub:          subsonic.New(cfg.NavidromeURL, cfg.NavidromeConcurrency),
 		lyrics:       lyrics.NewService(cfg.EnableNetEase),
 		llmClient:    llm.New(),
+		restoring:    newRestoring(),
 		artistImg:    artistimg.NewDeezer(),
 		fanart:       fanart.New(cfg.MaxUploadMB << 20),
 		covers:       coverart.New(),
@@ -242,6 +244,8 @@ func (s *Server) Router() *gin.Engine {
 	e.DELETE("/assets/:id", s.deleteAsset)
 	e.GET("/albums/:id/originals", s.listOriginals)
 	e.POST("/albums/:id/originals", s.uploadOriginal)
+	e.POST("/albums/:id/originals/:original/restore", s.restoreOriginal)
+	e.POST("/albums/:id/originals/:original/swap", s.swapOriginal)
 	// scans beside the music: read, never changed
 	e.GET("/albums/:id/folder-pictures", s.requireTags, s.listFolderPictures)
 	e.GET("/albums/:id/folder-pictures/thumb", s.requireTags, s.serveFolderThumb)
@@ -345,6 +349,10 @@ func (s *Server) Router() *gin.Engine {
 	adm.PUT("/settings/llm/default", s.putDefaultLLM)
 	adm.DELETE("/settings/llm/:id", s.deleteLLM)
 	adm.POST("/settings/llm/:id/test", s.testLLM)
+	adm.PUT("/settings/images", s.putImageModel)
+	adm.PUT("/settings/images/default", s.putDefaultImageModel)
+	adm.DELETE("/settings/images/:id", s.deleteImageModel)
+	adm.POST("/settings/images/:id/test", s.testImageModel)
 	if !s.cfg.Desktop {
 		adm.GET("/users", s.listUsers)
 		adm.POST("/users", s.createUser)
