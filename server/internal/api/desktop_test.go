@@ -135,7 +135,7 @@ func TestDesktopBackupRoute(t *testing.T) {
 	})
 	cfg := desktopConfig()
 	cfg.DesktopData = data
-	cfg.DesktopVersion = "2.3.4"
+	cfg.Version = "2.3.4"
 	s := New(cfg, db, testFiles(t))
 	h := s.Router()
 

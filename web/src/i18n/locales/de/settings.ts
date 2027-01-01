@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Administrator: kann Alben, Songtexte, Favoriten und alles andere bearbeiten sowie Einstellungen und Benutzer verwalten.',
     readonlyDesc: 'Nur lesen: kann stöbern, abspielen und das eigene Bild ändern. Bearbeitungselemente sind ausgeblendet.',
   },
+  about: {
+    title: 'Über',
+    versionHint: 'Bitte gib bei Fehlermeldungen diese Version an.',
+    server: 'Liner-Server {version}',
+  },
 } satisfies TranslationSchema['settings']

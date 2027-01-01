@@ -239,6 +239,8 @@ func (s *Server) meBody(sess *store.Session) gin.H {
 		"musicFolder": s.tags.ready(),
 		// connected: a Navidrome account is configured (not: reachable)
 		"connected": s.creds().User != "",
+		// version: of this server; strangers are not told
+		"version": s.cfg.Version,
 	}
 }
 

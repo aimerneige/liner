@@ -24,7 +24,6 @@ export const desktop = {
     stay: '계속 편집',
   },
   about: {
-    title: '정보',
     versionHint: '문제를 알릴 때 이 버전 번호와 로그를 함께 보내 주세요.',
     data: '데이터',
     dataHint: '커버, 가사, 스캔 이미지 등은 이 폴더에 저장되며 제거해도 남아 있습니다. 백업하려면 Liner를 종료한 뒤 폴더 전체를 복사하세요.',

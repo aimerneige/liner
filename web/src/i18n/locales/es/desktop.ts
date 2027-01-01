@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Seguir editando',
   },
   about: {
-    title: 'Acerca de',
     versionHint: 'Al informar de un problema, incluye esta versión y el registro.',
     data: 'Datos',
     dataHint: 'Las portadas, las letras, los escaneos y lo demás se guardan en esta carpeta y se conservan tras desinstalar. Para hacer una copia de seguridad, sal de Liner y copia toda la carpeta.',

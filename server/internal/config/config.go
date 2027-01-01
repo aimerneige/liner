@@ -14,12 +14,15 @@ import (
 type Config struct {
 	Addr string
 
+	// Version is what people who are signed in see as Liner's version, and what
+	// a backup says it was made by. Set by the commands, never by the environment.
+	Version string
+
 	// Desktop: this is the desktop client's own server, for the one person at
 	// this computer. There is nobody to log in, and Navidrome is part of it.
 	// Set by cmd/liner-desktop, never by the environment.
-	Desktop        bool
-	DesktopData    string
-	DesktopVersion string
+	Desktop     bool
+	DesktopData string
 
 	// Database: sqlite | postgres | mysql
 	DBDriver string

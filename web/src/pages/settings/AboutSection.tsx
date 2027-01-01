@@ -3,11 +3,27 @@ import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
 import { changeClient, useClient } from '../../lib/clientLink'
 import { client, desktopBridge, isDesktop, type Update } from '../../lib/desktop'
-import { toast } from '../../store/ui'
+import { toast, useUI } from '../../store/ui'
 import { Group, Row, Switch } from './parts'
 
-/** The desktop client: its version, and where to find what it keeps. */
+/** What to say when reporting a problem: the versions of the desktop client and of the server. */
 export function AboutSection() {
+  const t = useT()
+  const server = useUI((s) => s.me)!.version
+  return (
+    <>
+      {client && <ClientAbout />}
+      {!isDesktop && (
+        <Group>
+          <Row label={client ? t('settings.about.server', { version: server }) : `Liner ${server}`} hint={t('settings.about.versionHint')} />
+        </Group>
+      )}
+    </>
+  )
+}
+
+/** The desktop client: its version, and where to find what it keeps. */
+function ClientAbout() {
   const t = useT()
   const [version, setVersion] = useState('')
   const [update, setUpdate] = useState<Update | null>(null)

@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Administrateur : peut modifier albums, paroles, favoris et tout le reste, et gérer les réglages et les utilisateurs.',
     readonlyDesc: 'Lecture seule : peut parcourir, écouter et changer sa propre image. Les commandes de modification sont masquées.',
   },
+  about: {
+    title: 'À propos',
+    versionHint: 'Pour signaler un problème, indiquez cette version.',
+    server: 'Serveur Liner {version}',
+  },
 } satisfies TranslationSchema['settings']

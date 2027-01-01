@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Lanjut mengedit',
   },
   about: {
-    title: 'Tentang',
     versionHint: 'Saat melaporkan masalah, sertakan nomor versi ini dan log.',
     data: 'Data',
     dataHint: 'Sampul, lirik, hasil pindaian, dan lainnya disimpan di folder ini dan tetap ada setelah Liner dihapus. Untuk mencadangkan, tutup Liner lalu salin seluruh folder.',

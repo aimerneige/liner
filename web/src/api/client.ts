@@ -22,6 +22,8 @@ export interface Me {
   musicFolder?: boolean
   /** a Navidrome account is configured; without one there is no library */
   connected: boolean
+  /** of the server: 1.2.3, or dev-<commit> when it was built from the source */
+  version: string
 }
 
 export type Role = 'admin' | 'readonly'

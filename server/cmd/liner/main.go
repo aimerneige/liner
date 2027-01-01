@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -24,8 +25,12 @@ import (
 
 const usage = "usage: liner [reset-admin <username> | backup [file]]"
 
+// version is set by the Dockerfile: -ldflags "-X main.version=1.2.3"
+var version string
+
 func main() {
 	cfg := config.Load()
+	cfg.Version = versionName(version, debug.ReadBuildInfo)
 	if os.Getenv("GIN_MODE") == "" {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -40,6 +45,9 @@ func main() {
 		}
 		fmt.Println(file)
 		return
+	}
+	if len(os.Args) == 1 {
+		log.Printf("liner %s", cfg.Version) // first of all, for when it does not start
 	}
 	db, err := store.Open(cfg.DBDriver, cfg.DBDSN)
 	if err != nil {
@@ -66,6 +74,22 @@ func main() {
 	if err := app.Serve(ctx, srv, ln); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// versionName is the version set at build time. A build without one goes by
+// the commit that Go noted, when it was built in a clone: dev-1a2b3c4.
+func versionName(set string, build func() (*debug.BuildInfo, bool)) string {
+	if set != "" {
+		return set
+	}
+	if info, ok := build(); ok {
+		for _, s := range info.Settings {
+			if s.Key == "vcs.revision" && len(s.Value) >= 7 {
+				return "dev-" + s.Value[:7]
+			}
+		}
+	}
+	return "dev"
 }
 
 // backUp copies the database while Liner is running, by default into the data

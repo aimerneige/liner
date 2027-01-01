@@ -168,6 +168,21 @@ func TestSessionCookie(t *testing.T) {
 	b.want(401, "GET", "/api/auth/me", nil)
 }
 
+// The version helps whoever reports a problem; who is not signed in must not
+// learn from it which holes are still open.
+func TestVersionOnlyWhenSignedIn(t *testing.T) {
+	_, h, root := newLiner(t, openTestDB(t), config.Config{Version: "1.2.3-test"})
+	if m := root.want(200, "GET", "/api/auth/me", nil); m["version"] != "1.2.3-test" {
+		t.Errorf("me: %v", m)
+	}
+	stranger := &browser{t: t, h: h}
+	for _, path := range []string{"/api/health", "/api/auth/me", "/api/auth/setup", "/"} {
+		if body := stranger.do("GET", path, nil).Body.String(); strings.Contains(body, "1.2.3-test") {
+			t.Errorf("%s: %s", path, body)
+		}
+	}
+}
+
 // liner reset-admin deletes sessions from another process.
 func TestSessionEndedElsewhere(t *testing.T) {
 	db := openTestDB(t)

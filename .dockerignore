@@ -8,5 +8,8 @@ music
 fonts
 server/data
 server/liner
-.git
+.git/*
+!.git/HEAD
+!.git/packed-refs
+!.git/refs
 *.db

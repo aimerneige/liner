@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: '管理員：可以編輯唱片、歌詞、收藏等所有內容，並管理設定和使用者。',
     readonlyDesc: '唯讀：可以瀏覽、播放和更換自己的頭像，看不到編輯入口。',
   },
+  about: {
+    title: '關於',
+    versionHint: '回報問題時，請附上這個版本號。',
+    server: 'Liner 伺服器 {version}',
+  },
 } satisfies TranslationSchema['settings']

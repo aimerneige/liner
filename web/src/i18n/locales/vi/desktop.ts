@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Tiếp tục chỉnh sửa',
   },
   about: {
-    title: 'Giới thiệu',
     versionHint: 'Khi báo lỗi, hãy gửi kèm số phiên bản này và nhật ký.',
     data: 'Dữ liệu',
     dataHint: 'Bìa, lời bài hát, ảnh quét và các dữ liệu khác nằm trong thư mục này và vẫn được giữ sau khi gỡ cài đặt. Để sao lưu, hãy thoát Liner rồi sao chép cả thư mục.',

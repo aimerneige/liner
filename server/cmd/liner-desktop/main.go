@@ -117,7 +117,7 @@ func run(ctx context.Context, client *desktop.Client, data, music, web, navidrom
 	}
 	cfg := config.Load()
 	cfg.Desktop = true
-	cfg.DesktopData, cfg.DesktopVersion = data, version
+	cfg.DesktopData, cfg.Version = data, version
 	cfg.DBDriver, cfg.DBDSN = "sqlite", filepath.Join(liner, "liner.db")
 	cfg.DataDir, cfg.FontDir = liner, filepath.Join(liner, "fonts")
 	cfg.WebDir, cfg.MusicDir = web, music

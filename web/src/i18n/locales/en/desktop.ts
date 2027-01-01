@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Keep editing',
   },
   about: {
-    title: 'About',
     versionHint: 'When you report a problem, please include this version and the log.',
     data: 'Data',
     dataHint: 'Covers, lyrics, scans and so on are kept in this folder, also after uninstalling. To back it up, quit Liner and copy the whole folder.',

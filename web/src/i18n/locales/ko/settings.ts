@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: '관리자: 앨범, 가사, 즐겨찾기 등 모든 콘텐츠를 편집하고 설정과 사용자를 관리할 수 있습니다.',
     readonlyDesc: '읽기 전용: 감상, 탐색 및 본인 프로필 사진 변경만 가능하며 편집 메뉴는 표시되지 않습니다.',
   },
+  about: {
+    title: '정보',
+    versionHint: '문제를 알릴 때 이 버전 번호를 함께 보내 주세요.',
+    server: 'Liner 서버 {version}',
+  },
 } satisfies TranslationSchema['settings']

@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Weiter bearbeiten',
   },
   about: {
-    title: 'Über',
     versionHint: 'Bitte gib bei Fehlermeldungen diese Version an und füge das Protokoll bei.',
     data: 'Daten',
     dataHint: 'Cover, Liedtexte, Scans und mehr liegen in diesem Ordner und bleiben auch nach der Deinstallation erhalten. Zum Sichern Liner beenden und den ganzen Ordner kopieren.',

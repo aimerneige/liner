@@ -50,6 +50,14 @@ docker compose up -d
 
 更新用 `docker compose pull && docker compose up -d`；在仓库里用 `docker compose up -d --build` 则从源码构建。
 
+正在运行的版本显示在「设置 → 关于」（所有登录用户可见），启动时也写在日志的第一行，更新后可以据此确认：
+
+```bash
+docker compose logs liner | grep -E 'liner (dev|[0-9])' | tail -1    # … liner 1.2.3
+```
+
+从源码构建的没有版本号，显示 commit，例如 `dev-1a2b3c4`；想写成别的，用 `docker compose build --build-arg VERSION=…`。
+
 切换数据库只需改环境变量（见 `docker-compose.yml` 中的注释）：
 
 ```bash
@@ -615,7 +623,7 @@ iPhone 和 iPad 上（浏览器或安装后都一样），为了锁屏和切到�
 | POST | `/api/devices/:id/transfer` | | `{"from": 设备 id}`：把那个设备正在播放的内容转到这个设备，从同一位置继续；这边出声后那边才暂停 |
 | POST | `/api/mcp` | API 令牌 | MCP 服务，见「MCP」 |
 | GET / POST | `/api/auth/setup` | 公开 | 是否需要 / 创建第一个管理员；已有账号后不能再创建 |
-| GET | `/api/auth/me` | | 当前用户 |
+| GET | `/api/auth/me` | | 当前用户；`version` 是服务器的版本，不提供给未登录的访问者 |
 | PUT | `/api/auth/me/password` | | 修改自己的密码 |
 | PUT / DELETE | `/api/auth/me/avatar` | | 自己的头像 |
 | GET | `/api/albums?type=&order=&size=&offset=` · `/api/albums/:id` | | 专辑（合并 Liner 元数据）；`order` 为 `asc` 或 `desc`，默认名称与年份正序、其余逆序；`type` 除 Navidrome 的几种外还有 `byReleaseDate` 和 `byPurchase`（购入日期），带 `owned=true` 时只列有实体的专辑；`byReleaseDate` 和不带 `fromYear` 的 `byYear` 按合并后的值排序 |

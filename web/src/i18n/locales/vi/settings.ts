@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Quản trị viên: có thể chỉnh sửa album, lời bài hát, mục yêu thích và mọi nội dung khác, đồng thời quản lý cài đặt và người dùng.',
     readonlyDesc: 'Chỉ đọc: có thể duyệt, phát nhạc và đổi ảnh đại diện của mình; các nút chỉnh sửa sẽ được ẩn đi.',
   },
+  about: {
+    title: 'Giới thiệu',
+    versionHint: 'Khi báo lỗi, hãy gửi kèm số phiên bản này.',
+    server: 'Máy chủ Liner {version}',
+  },
 } satisfies TranslationSchema['settings']

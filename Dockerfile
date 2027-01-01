@@ -13,8 +13,20 @@ WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
-ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/liner ./cmd/liner
+# The version in the log and under Settings > About: VERSION, or the commit when
+# this is a clone (.dockerignore lets only the names of commits through; the
+# pattern is for copies without .git). A new commit links again, no more.
+COPY .gi[t] /git/
+ARG TARGETOS TARGETARCH VERSION
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    commit=$(cat /git/HEAD 2>/dev/null || true); \
+    case $commit in "ref: "*) \
+      ref=${commit#ref: }; \
+      commit=$(cat "/git/$ref" 2>/dev/null || awk -v ref="$ref" '$2 == ref { print $1 }' /git/packed-refs 2>/dev/null || true) ;; \
+    esac; \
+    commit=$(printf %.7s "$commit"); \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+      -ldflags="-s -w -X main.version=${VERSION:-dev${commit:+-$commit}}" -o /out/liner ./cmd/liner
 
 # --- runtime ---
 FROM alpine:3.22

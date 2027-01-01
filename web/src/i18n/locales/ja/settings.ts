@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: '管理者：アルバム、歌詞、お気に入りなどすべてを編集でき、設定とユーザーを管理できます。',
     readonlyDesc: '閲覧のみ：閲覧、再生、自分の画像の変更ができます。編集ボタンは表示されません。',
   },
+  about: {
+    title: 'Liner について',
+    versionHint: '問題を報告するときは、このバージョン番号を添えてください。',
+    server: 'Liner サーバー {version}',
+  },
 } satisfies TranslationSchema['settings']

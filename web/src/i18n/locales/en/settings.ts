@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Administrator: can edit albums, lyrics, favorites and everything else, and manage settings and users.',
     readonlyDesc: 'Read-only: can browse, play and change their own picture. Editing controls are hidden.',
   },
+  about: {
+    title: 'About',
+    versionHint: 'When you report a problem, please include this version.',
+    server: 'Liner server {version}',
+  },
 } satisfies TranslationSchema['settings']

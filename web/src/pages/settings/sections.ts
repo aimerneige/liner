@@ -24,7 +24,7 @@ import { WritebackSection } from './WritebackSection'
 export interface SettingsSection {
   /** last part of the URL: /settings/<id> */
   id: string
-  labelKey: Extract<TranslationKey, `settings.${string}.title` | 'settings.llm.group' | 'desktop.about.title' | 'desktop.client.title' | 'library.collection.title'>
+  labelKey: Extract<TranslationKey, `settings.${string}.title` | 'settings.llm.group' | 'desktop.client.title' | 'library.collection.title'>
   icon: typeof Server
   component: ComponentType
   /** shown to administrators only (the server checks again) */
@@ -76,7 +76,7 @@ const GROUPS: readonly SettingsGroup[] = [
       { id: 'writeback', labelKey: 'settings.writeback.title', icon: FolderSync, component: WritebackSection, admin: true },
     ],
   },
-  { sections: [{ id: 'about', labelKey: 'desktop.about.title', icon: Info, component: AboutSection, client: true }] },
+  { sections: [{ id: 'about', labelKey: 'settings.about.title', icon: Info, component: AboutSection }] },
 ]
 
 /** The groups with something in them for this user. */

@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Continua a modificare',
   },
   about: {
-    title: 'Informazioni',
     versionHint: 'Quando segnali un problema, indica questa versione e allega il registro.',
     data: 'Dati',
     dataHint: 'Copertine, testi, scansioni e altro sono conservati in questa cartella, anche dopo la disinstallazione. Per un backup, esci da Liner e copia l’intera cartella.',

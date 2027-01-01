@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Administrador: pode editar álbuns, letras, favoritos e tudo o mais, e gerenciar configurações e usuários.',
     readonlyDesc: 'Somente leitura: pode navegar, tocar e trocar a própria foto. Os controles de edição ficam ocultos.',
   },
+  about: {
+    title: 'Sobre',
+    versionHint: 'Ao relatar um problema, inclua esta versão.',
+    server: 'Servidor Liner {version}',
+  },
 } satisfies TranslationSchema['settings']

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -13,6 +14,27 @@ import (
 	"liner/internal/config"
 	"liner/internal/store"
 )
+
+func TestVersionName(t *testing.T) {
+	from := func(settings ...debug.BuildSetting) func() (*debug.BuildInfo, bool) {
+		return func() (*debug.BuildInfo, bool) { return &debug.BuildInfo{Settings: settings}, true }
+	}
+	commit := debug.BuildSetting{Key: "vcs.revision", Value: "1a2b3c4d5e6f"}
+	for _, x := range []struct {
+		set   string
+		build func() (*debug.BuildInfo, bool)
+		want  string
+	}{
+		{"1.2.3", from(commit), "1.2.3"},
+		{"", from(debug.BuildSetting{Key: "vcs", Value: "git"}, commit), "dev-1a2b3c4"},
+		{"", from(), "dev"},
+		{"", func() (*debug.BuildInfo, bool) { return nil, false }, "dev"},
+	} {
+		if got := versionName(x.set, x.build); got != x.want {
+			t.Errorf("%q: %q, want %q", x.set, got, x.want)
+		}
+	}
+}
 
 func TestBackUp(t *testing.T) {
 	data := t.TempDir()

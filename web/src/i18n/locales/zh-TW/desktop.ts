@@ -24,7 +24,6 @@ export const desktop = {
     stay: '繼續編輯',
   },
   about: {
-    title: '關於',
     versionHint: '回報問題時，請附上這個版本號和記錄檔。',
     data: '資料',
     dataHint: '封面、歌詞、掃描圖等都儲存在這個資料夾裡，解除安裝後仍會保留。備份時先結束 Liner，再複製整個資料夾。',

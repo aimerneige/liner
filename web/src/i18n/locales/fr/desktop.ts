@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Continuer l’édition',
   },
   about: {
-    title: 'À propos',
     versionHint: 'Pour signaler un problème, indiquez cette version et joignez le journal.',
     data: 'Données',
     dataHint: 'Les pochettes, les paroles, les scans et le reste sont conservés dans ce dossier, même après la désinstallation. Pour une sauvegarde, quittez Liner puis copiez tout le dossier.',

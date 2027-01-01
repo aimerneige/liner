@@ -8,7 +8,7 @@ import { romanizeSong, translateSong } from './translate'
 const source = { found: true, stored: true, instrumental: false, content: '[00:01.00]Hello\n[00:02.00]Again' } as LyricsPayload
 const lyrics = buildLyrics(source)!
 const translate = () => translateSong('s', source, lyrics, 'zh-CN')
-const user = (canEdit: boolean) => useUI.setState({ me: { username: 'ann', isAdmin: false, canEdit, netease: false, connected: true } })
+const user = (canEdit: boolean) => useUI.setState({ me: { username: 'ann', isAdmin: false, canEdit, netease: false, connected: true, version: '1.0.0' } })
 
 beforeEach(() => user(true))
 afterEach(() => {

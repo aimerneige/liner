@@ -13,7 +13,7 @@ describe('listening history', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.useFakeTimers()
-    useUI.setState({ me: { username: 'ann', isAdmin: false, canEdit: false, netease: false, connected: true } })
+    useUI.setState({ me: { username: 'ann', isAdmin: false, canEdit: false, netease: false, connected: true, version: '1.0.0' } })
   })
   afterEach(() => {
     endPlay('stopped')
@@ -40,7 +40,7 @@ describe('listening history', () => {
   it('sends only the logged-in account, and drops what the server took', async () => {
     heard(song('s1'), 1.5, ctx, false)
     endPlay('finished')
-    useUI.setState({ me: { username: 'bob', isAdmin: false, canEdit: false, netease: false, connected: true } })
+    useUI.setState({ me: { username: 'bob', isAdmin: false, canEdit: false, netease: false, connected: true, version: '1.0.0' } })
     recordLook({ id: 'al', name: 'Al', artist: 'A' }, 'pull', 'cabinet')
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)

@@ -335,4 +335,9 @@ export const settings = {
     adminDesc: '管理员：可以编辑唱片、歌词、收藏等所有内容，并管理设置和用户。',
     readonlyDesc: '只读：可以浏览、播放和更换自己的头像，看不到编辑入口。',
   },
+  about: {
+    title: '关于',
+    versionHint: '反馈问题时，请附上这个版本号。',
+    server: 'Liner 服务器 {version}',
+  },
 } as const

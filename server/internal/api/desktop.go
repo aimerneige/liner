@@ -102,7 +102,7 @@ func (s *Server) backup(c *gin.Context) {
 		return
 	}
 	w := &backupWriter{c: c, name: fmt.Sprintf("Liner-backup-%s.zip", time.Now().Format("2006-01-02"))}
-	err := backup.Write(work(c), w, s.cfg.DesktopData, s.cfg.DesktopVersion)
+	err := backup.Write(work(c), w, s.cfg.DesktopData, s.cfg.Version)
 	if err == nil {
 		return
 	}

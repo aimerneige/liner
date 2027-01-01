@@ -336,4 +336,9 @@ export const settings = {
     adminDesc: 'Administrator: dapat mengedit album, lirik, favorit, dan semua hal lain, serta mengelola pengaturan dan pengguna.',
     readonlyDesc: 'Hanya baca: dapat menjelajah, memutar, dan mengganti fotonya sendiri. Kontrol pengeditan disembunyikan.',
   },
+  about: {
+    title: 'Tentang',
+    versionHint: 'Saat melaporkan masalah, sertakan nomor versi ini.',
+    server: 'Server Liner {version}',
+  },
 } satisfies TranslationSchema['settings']

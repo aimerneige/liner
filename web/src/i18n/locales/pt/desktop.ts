@@ -24,7 +24,6 @@ export const desktop = {
     stay: 'Continuar editando',
   },
   about: {
-    title: 'Sobre',
     versionHint: 'Ao relatar um problema, inclua esta versão e o registro.',
     data: 'Dados',
     dataHint: 'Capas, letras, digitalizações e o resto ficam nesta pasta e continuam lá após a desinstalação. Para fazer backup, saia do Liner e copie a pasta inteira.',

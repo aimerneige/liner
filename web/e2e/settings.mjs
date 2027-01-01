@@ -170,7 +170,13 @@ await reader.waitForSelector('.empty')
 await reader.goto(`${base}/settings/server`) // not theirs: falls back to the first section
 await reader.waitForURL('**/settings/account')
 await reader.waitForSelector('.settings-nav a.on')
-assert.equal(await reader.locator('.settings-nav a').count(), 4)
+assert.equal(await reader.locator('.settings-nav a').count(), 5)
+// whoever reports a problem can say which version this is
+await reader.click('.settings-nav a:has-text("关于")')
+const { version } = await (await reader.request.get(`${base}/api/auth/me`)).json()
+assert.match(version, /^(\d+\.\d+\.\d+|dev)/)
+await reader.waitForSelector(`.settings-body .set-row:has-text("Liner ${version}")`)
+await shot(reader, 'about')
 assert.equal(await status(reader, 'PUT', `/albums/${album}/meta`, { title: 'x' }), 403)
 assert.equal(await status(reader, 'GET', '/settings'), 403)
 

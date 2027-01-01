@@ -24,7 +24,6 @@ export const desktop = {
     stay: '继续编辑',
   },
   about: {
-    title: '关于',
     versionHint: '反馈问题时，请附上这个版本号和日志。',
     data: '数据',
     dataHint: '封面、歌词、扫描图等都保存在这个文件夹里，卸载后仍会保留。备份时先退出 Liner，再复制整个文件夹。',
