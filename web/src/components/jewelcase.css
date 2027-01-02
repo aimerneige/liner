@@ -1,11 +1,31 @@
 .jc-stage {
   position: relative;
+  user-select: none;
+}
+/* zooms and moves the finished view */
+.jc-camera {
+  position: absolute;
+  inset: 0;
+}
+/* may be laid out larger and scaled back down, see useCrispness */
+.jc-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--W) * 2);
+  height: calc(var(--H) * 1.14);
+  transform-origin: 0 0;
   perspective: 2200px;
   perspective-origin: 50% 42%;
   display: flex;
   align-items: center;
   justify-content: center;
-  user-select: none;
+}
+/* zoomed in on, the case reaches beyond its stage and is dragged by any part */
+.jc-stage.interactive.is-zoomed::before {
+  content: '';
+  position: absolute;
+  inset: -100vmax;
 }
 .jc-stage.interactive {
   pointer-events: auto;

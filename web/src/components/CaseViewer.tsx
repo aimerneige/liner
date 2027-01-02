@@ -41,7 +41,7 @@ import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
-import { OriginalsToggle, useShownCase } from './CaseOriginals'
+import { OriginalsProgress, OriginalsSwitch, useShownCase } from './CaseOriginals'
 import { useCaseLooks } from './useCaseLooks'
 import './caseviewer.css'
 
@@ -92,7 +92,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const base = detail ?? album
   const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const { art, loading } = useShownCase(base, discIndex, orbit.zoom)
+  const { art, progress } = useShownCase(base, discIndex, orbit.zoom)
   const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
   /** in its paper outer case, which has to come off before the lid opens */
   const slipOn = !!art.slipcase && !slipcaseOff && !isCaseOpen
@@ -463,6 +463,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 slipcaseOff={slipcaseOff}
                 orbit={orbit}
                 autoRotate={autoRotate}
+                crisp
                 allowDragOrbit={!closing && !flight && view !== 'spine'}
                 onOrbitChange={(next, enteredFree) => {
                   if (opening.current || closing || flight) return
@@ -496,53 +497,57 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
           </div>
         </div>
 
-        <div className="cv-orbit-bar" inert={view !== 'free' || closing}>
-          <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={toggleFreeLid}>
-            {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
-            {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
-          </button>
-          {art.obi && (
-            <button
-              type="button"
-              className={'cv-orbit-btn' + (!obiOff && !obiGone && !freeOpen ? ' on' : '')}
-              disabled={freeOpen || obiGone}
-              title={obiGone ? t('packaging.caseActions.obiOnSlipcaseHint') : undefined}
-              onClick={() => setObiOff((v) => !v)}
-            >
-              <Tag size={13} />
-              {obiOff || obiGone ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
+        <div className="cv-orbit-dock">
+          <OriginalsProgress progress={closing ? undefined : progress} />
+          <div className="cv-orbit-bar" inert={view !== 'free' || closing}>
+            <button type="button" className={'cv-orbit-btn' + (freeOpen ? ' on' : '')} onClick={toggleFreeLid}>
+              {freeOpen ? <PackageOpen size={13} /> : <Package size={13} />}
+              {freeOpen ? t('packaging.caseActions.closeLid') : t('packaging.caseActions.openLid')}
             </button>
-          )}
-          {(['ccw', 'cw'] as const).map((dir) => (
+            {art.obi && (
+              <button
+                type="button"
+                className={'cv-orbit-btn' + (!obiOff && !obiGone && !freeOpen ? ' on' : '')}
+                disabled={freeOpen || obiGone}
+                title={obiGone ? t('packaging.caseActions.obiOnSlipcaseHint') : undefined}
+                onClick={() => setObiOff((v) => !v)}
+              >
+                <Tag size={13} />
+                {obiOff || obiGone ? t('packaging.caseActions.attachObi') : t('packaging.caseActions.removeObi')}
+              </button>
+            )}
+            {(['ccw', 'cw'] as const).map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                className="cv-orbit-btn"
+                onClick={() => setOrbit((o) => rollOrbit(o, dir))}
+                aria-label={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
+                title={t(dir === 'cw' ? 'packaging.caseActions.rollCwShortcut' : 'packaging.caseActions.rollCcwShortcut')}
+              >
+                {dir === 'cw' ? <RotateCw size={13} /> : <RotateCcw size={13} />}
+              </button>
+            ))}
+            <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
+              <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
+            </button>
+            <OriginalsSwitch className="cv-orbit-btn" />
             <button
-              key={dir}
               type="button"
               className="cv-orbit-btn"
-              onClick={() => setOrbit((o) => rollOrbit(o, dir))}
-              aria-label={t(dir === 'cw' ? 'packaging.caseActions.rollCw' : 'packaging.caseActions.rollCcw')}
-              title={t(dir === 'cw' ? 'packaging.caseActions.rollCwShortcut' : 'packaging.caseActions.rollCcwShortcut')}
+              onClick={() => {
+                setAutoRotate(false)
+                setOrbit(DEFAULT_ORBIT)
+              }}
+              title={t('packaging.caseActions.resetViewZoom')}
             >
-              {dir === 'cw' ? <RotateCw size={13} /> : <RotateCcw size={13} />}
+              <RefreshCcw size={13} /> {t('common.actions.reset')}
             </button>
-          ))}
-          <button type="button" className={'cv-orbit-btn' + (autoRotate ? ' on' : '')} onClick={() => setAutoRotate((v) => !v)}>
-            <Orbit size={13} /> {t('packaging.caseActions.autoRotate')}
-          </button>
-          <button
-            type="button"
-            className="cv-orbit-btn"
-            onClick={() => {
-              setAutoRotate(false)
-              setOrbit(DEFAULT_ORBIT)
-            }}
-            title={t('packaging.caseActions.resetViewZoom')}
-          >
-            <RefreshCcw size={13} /> {t('common.actions.reset')}
-          </button>
-          <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title={t('packaging.caseActions.openFullscreenInspect')}>
-            <Maximize2 size={13} /> {t('packaging.caseActions.fullscreenInspect')}
-          </button>
-          <span className="cv-orbit-hint">{t('packaging.caseActions.orbitHint', { zoom: orbit.zoom.toFixed(1) })}</span>
+            <button type="button" className="cv-orbit-btn" onClick={() => setInspector(true)} title={t('packaging.caseActions.openFullscreenInspect')}>
+              <Maximize2 size={13} /> {t('packaging.caseActions.fullscreenInspect')}
+            </button>
+            <span className="cv-orbit-hint">{t('packaging.caseActions.orbitHint', { zoom: orbit.zoom.toFixed(1) })}</span>
+          </div>
         </div>
       </div>
       <motion.aside
@@ -605,7 +610,6 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               {t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.attachSlipcase')}
             </button>
           )}
-          <OriginalsToggle className="btn ghost sm" loading={loading} />
         </div>
 
         {detail && detail.discs.length > 1 && (

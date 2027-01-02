@@ -7,6 +7,7 @@
   grid-template-rows: auto 1fr auto;
   padding: 22px 32px;
   gap: 12px;
+  overflow: clip;
 }
 .ci-scrim {
   position: absolute;
@@ -63,11 +64,12 @@
   position: relative;
   z-index: 1;
   display: grid;
-  /* the stage may be wider: it is cut evenly on both sides */
+  /* the stage may be wider: it reaches out evenly on both sides */
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 0;
-  overflow: hidden;
+  /* zoomed in on, it fills the window below the title */
+  clip-path: inset(0 -100vmax -100vmax);
 }
 .ci-dock {
   position: relative;
@@ -77,7 +79,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-width: min(980px, 100%);
+  max-width: min(1120px, 100%);
   padding: 12px 18px;
   border-radius: 16px;
   background: rgb(var(--surface) / 0.86);
@@ -128,10 +130,6 @@
   color: var(--text);
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.ci-chip .spinner {
-  width: 14px;
-  height: 14px;
 }
 .ci-zoom {
   display: flex;

@@ -8,6 +8,8 @@
   align-items: center;
   gap: 24px;
   padding: 32px 40px;
+  /* a case zoomed in on stays off the player */
+  overflow: clip;
 }
 .cv-scrim {
   position: absolute;
@@ -37,6 +39,9 @@
 .cv-case {
   pointer-events: auto;
   will-change: transform;
+}
+.cv-orbit-dock {
+  position: relative;
 }
 .cv-orbit-bar[inert] {
   visibility: hidden;
@@ -146,16 +151,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-/* in place of its icon, and as large: nothing moves while originals load */
-.cv-view-row .case-originals .spinner {
-  width: 14px;
-  height: 14px;
-}
-.cv-view-row .case-originals.on {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .cv-tracks {
   list-style: none;

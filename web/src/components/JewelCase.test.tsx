@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { caseArt } from '../packaging/caseArt'
 import { packAlbum } from '../packaging/liner'
-import { JewelCase } from './JewelCase'
+import { DEFAULT_ORBIT, JewelCase, MAX_ZOOM, zoomTo } from './JewelCase'
 
 it.each(['jewel', 'slim', 'fatbox'] as const)('folds the outer scan around a %s from the rear, keeping the inside in front view', (caseType) => {
   const album = packAlbum({
@@ -98,4 +98,13 @@ it.each([false, true])('wraps the OBI around one edge, also of an outer case (re
     const edge = slipcaseEnabled ? (obiReversed ? '.mouth' : '.spine') : obiReversed ? '.jc-right' : '.jc-left'
     expect(dom.querySelector(`${edge} > .jc-obi-spine`)).toBeTruthy()
   }
+})
+
+it('zooms towards a point, which stays where it is', () => {
+  const near = zoomTo(DEFAULT_ORBIT, 3, 100, -40)
+  expect(near).toMatchObject({ zoom: 3, x: -200, y: 80 })
+  // on from the middle, and all the way back from the same point
+  expect(zoomTo(near, 1.5)).toMatchObject({ zoom: 1.5, x: -100, y: 40 })
+  expect(zoomTo(near, 1, 100, -40)).toMatchObject({ zoom: 1, x: 0, y: 0 })
+  expect(zoomTo(near, 100).zoom).toBe(MAX_ZOOM)
 })
