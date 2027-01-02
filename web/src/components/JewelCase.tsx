@@ -12,6 +12,7 @@ import { BookletTabs } from './BookletTabs'
 import { Disc } from './Disc'
 import { FlipTray } from './FlipTray'
 import HingeSeat, { BEVEL_RUN_MM } from './HingeSeat'
+import { CloseUpContext, SharpPrint, useCloseUp, type PrintSide } from './SharpPrint'
 import { SpinePaper } from './SpinePaper'
 import { CenterHub, HubSeat, TrayRim, WellWall } from './TrayMoulding'
 import { TraySpine } from './TraySpine'
@@ -32,23 +33,9 @@ export interface OrbitState {
   /** turn of the case in the plane of its cover, clockwise seen from the front */
   roll: number
   zoom: number
-  /** how far what is zoomed in on has been moved, in px */
-  x?: number
-  y?: number
 }
 
 export const DEFAULT_ORBIT: OrbitState = { rotX: 12, rotY: -28, roll: 0, zoom: 1 }
-
-export const MIN_ZOOM = 0.65
-/** Large enough for every pixel of a 4K scan; where a finger cannot move the view, as much as fits. */
-export const MAX_ZOOM = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches ? 2.4 : 6
-
-/** Zooms, keeping the point at (x, y) px from the middle where it is. */
-export function zoomTo(o: OrbitState, to: number, x = 0, y = 0): OrbitState {
-  const zoom = Math.round(clamp(MIN_ZOOM, MAX_ZOOM, to) * 1000) / 1000
-  const by = zoom / o.zoom
-  return { ...o, zoom, x: x - (x - (o.x ?? 0)) * by, y: y - (y - (o.y ?? 0)) * by }
-}
 
 /**
  * Turn the case a quarter in its own plane, to read a cover printed sideways.
@@ -92,7 +79,7 @@ interface Props {
   autoRotate?: boolean
   /** allow pointer dragging on the stage to enter / adjust 360° orbit */
   allowDragOrbit?: boolean
-  /** drawn with all the pixels it has on screen, for a case that is looked at closely */
+  /** draws the prints with all the pixels they have on screen, to see every detail of an original */
   crisp?: boolean
   onOrbitChange?: (next: OrbitState, enteredFree?: boolean) => void
   /** a visible disc was clicked */
@@ -210,8 +197,6 @@ export function JewelCase({
     velX: number
     velY: number
     moved: boolean
-    /** moves the view rather than turning the case */
-    pan: boolean
   } | null>(null)
 
   const setOrbit = (next: OrbitState, enteredFree = false) => {
@@ -243,7 +228,7 @@ export function JewelCase({
     // Orbit around the centre of the spread, including its depth and vertical offset.
     const tilt = orbit.rotX * Math.PI / 180
     // Fit the actual vertical projection of the rotated box, not its largest
-    // possible diagonal. Zooming is relative to this framing.
+    // possible diagonal. Manual wheel zoom remains relative to this framing.
     const span = open ? 2 * (W - hingePivotOffset) : W
     const roll = (orbit.roll * Math.PI) / 180
     const [rollCos, rollSin] = [Math.cos(roll), Math.sin(roll)]
@@ -252,7 +237,7 @@ export function JewelCase({
     const depth = across * Math.abs(Math.sin(rad)) + D * Math.abs(Math.cos(rad))
     const projected = upright * Math.abs(Math.cos(tilt)) + depth * Math.abs(Math.sin(tilt))
     const fit = frameHeight / (projected * 1.1)
-    targetScale = Math.min(open ? 1 : faceZoom, fit)
+    targetScale = Math.min(open ? 1 : faceZoom, fit) * orbit.zoom
     const offset = open ? (W / 2 - hingePivotOffset) * targetScale : 0
     const [ox, oy] = [offset * rollCos, offset * rollSin]
     targetX = ox * Math.cos(rad)
@@ -268,20 +253,10 @@ export function JewelCase({
     lastYaw.current = targetRotY
   }
 
-  // Zooming brings the finished view closer, like a lens: the perspective stays
-  // as it is, and a large case cannot reach behind the viewer.
-  const camera = { zoom: 1, x: 0, y: 0 }
-  /** keeps a case that is zoomed in on from being moved out of sight */
-  const inSight = (o: OrbitState): OrbitState => {
-    const room = Math.max(0, o.zoom - 1) * 0.55 * targetScale
-    const [x, y] = [room * (open ? 2 * W : W), room * H]
-    return { ...o, x: clamp(-x, x, o.x ?? 0), y: clamp(-y, y, o.y ?? 0) }
-  }
-  if (isFree && !entering) {
-    const { zoom, x = 0, y = 0 } = inSight(orbit)
-    Object.assign(camera, { zoom, x, y })
-  }
-  const enlarge = useCrispness(crisp ? targetScale * camera.zoom : 0, dragging || (isFree && autoRotate))
+  // which prints face the viewer, and so need to be as sharp as they are large
+  const facing = Math.cos((targetRotY * Math.PI) / 180) * Math.cos((targetRotX * Math.PI) / 180)
+  const sides: PrintSide[] = facing > 0 ? (open ? ['inside', 'front'] : ['cover', 'front']) : open ? ['cover', 'back'] : ['back']
+  const closeUp = useCloseUp(crisp ? targetScale : 0, sides, dragging || (isFree && autoRotate))
 
   // Auto-rotate turntable in 360° mode when not actively dragging
   useEffect(() => {
@@ -307,8 +282,6 @@ export function JewelCase({
   }, [isFree, autoRotate])
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const inSightRef = useRef(inSight)
-  inSightRef.current = inSight
   const canInteractiveOrbit = isFree || allowDragOrbit
 
   useEffect(() => {
@@ -316,10 +289,10 @@ export function JewelCase({
     if (!el || !isFree) return
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      const cur = inSightRef.current(orbitRef.current)
-      const box = el.getBoundingClientRect()
-      const next = zoomTo(cur, cur.zoom * Math.exp(-e.deltaY * 0.0014), e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2)
-      if (next.zoom !== cur.zoom) setOrbit(inSightRef.current(next))
+      const cur = orbitRef.current
+      const factor = Math.exp(-e.deltaY * 0.0014)
+      const zoom = Math.round(clamp(0.65, 2.4, cur.zoom * factor) * 1000) / 1000
+      if (zoom !== cur.zoom) setOrbit({ ...cur, zoom })
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -327,8 +300,7 @@ export function JewelCase({
   }, [isFree])
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const pan = isFree && e.pointerType === 'mouse' && (e.button === 2 || (e.button === 0 && e.shiftKey))
-    if (!canInteractiveOrbit || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0 && !pan)) return
+    if (!canInteractiveOrbit || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
     if (inertiaRaf.current !== null) {
       cancelAnimationFrame(inertiaRaf.current)
       inertiaRaf.current = null
@@ -343,7 +315,6 @@ export function JewelCase({
       velX: 0,
       velY: 0,
       moved: false,
-      pan,
     }
   }
 
@@ -389,10 +360,6 @@ export function JewelCase({
     st.lastX = e.clientX
     st.lastY = e.clientY
     st.lastT = now
-    if (st.pan) {
-      const cur = inSight(orbitRef.current)
-      return setOrbit(inSight({ ...cur, x: (cur.x ?? 0) + dx, y: (cur.y ?? 0) + dy }))
-    }
 
     const dRotY = dx * 0.62
     const dRotX = -dy * 0.52
@@ -423,7 +390,7 @@ export function JewelCase({
     }, 40)
 
     // A deliberate pause before releasing the case should hold that angle.
-    if (e.type !== 'pointerup' || performance.now() - st.lastT > 90 || autoRotate || st.pan) return
+    if (e.type !== 'pointerup' || performance.now() - st.lastT > 90 || autoRotate) return
     // Coast gently with rotational momentum
     let vx = clamp(-420, 420, st.velX)
     let vy = clamp(-560, 560, st.velY)
@@ -588,7 +555,6 @@ export function JewelCase({
         'jc-stage' +
         (canInteractiveOrbit ? ' interactive' : '') +
         (isFree ? ' is-free' : '') +
-        (camera.zoom > 1 ? ' is-zoomed' : '') +
         (dragging ? ' is-dragging' : '')
       }
       style={{ ...vars, width: W * 2, height: H * 1.14 }}
@@ -600,7 +566,6 @@ export function JewelCase({
       }}
       onPointerUp={finishPointer}
       onPointerCancel={finishPointer}
-      onContextMenu={(e) => isFree && e.preventDefault()}
       onClickCapture={(e) => {
         if (suppressedClick.current) {
           e.stopPropagation()
@@ -608,285 +573,256 @@ export function JewelCase({
         }
       }}
     >
-      <motion.div
-        className="jc-camera"
-        initial={false}
-        animate={{ x: camera.x, y: camera.y, scale: camera.zoom }}
-        transition={dragging ? { duration: 0 } : fastSpring}
-      >
-        <div className="jc-view" style={enlarge > 1 ? { zoom: enlarge, transform: `scale(${1 / enlarge})` } : undefined}>
-          <div className={'jc-shadow' + (open ? ' open' : '')} />
-          <div ref={lift} className="jc-lift">
-            <motion.div
-              data-mesh="jewelCase"
-              data-case-type={art.caseType}
-              data-tray-type={art.trayType}
-              data-clear-lid={clearLid || undefined}
-              data-clear-back={clearBack || undefined}
-              className={'jc' + (hideObi ? ' obi-off' : '') + (art.slipcase ? ' has-slip' : '') + (hideSlipcase ? ' slip-off' : '') + (open ? ' is-open' : '')}
-              initial={false}
-              animate={body}
-              onUpdate={({ rotateX, rotateY, rotateZ }) => {
-                const style = stageRef.current?.style
-                if (!style || typeof rotateX !== 'number' || typeof rotateY !== 'number') return
-                const light = lightPose(rotateY, rotateX, typeof rotateZ === 'number' ? rotateZ : 0)
-                for (const [name, value] of Object.entries(light)) style.setProperty(name, value)
-              }}
-              transition={dragging || (isFree && autoRotate) ? { duration: 0, rotateZ: fastSpring } : isFree ? fastSpring : spring}
-              style={{ width: W, height: H }}
-            >
-              {/* back base: back inlay / printed cardboard back */}
-              <div className="jc-face jc-rear" data-mesh="backBase">
-                {art.backInlay && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
-                {art.hasPlasticShell && art.backInlay && <div className="jc-rear-creases" aria-hidden="true" />}
+      <div className={'jc-shadow' + (open ? ' open' : '')} />
+      <CloseUpContext.Provider value={closeUp}>
+      <div ref={lift} className="jc-lift">
+        <motion.div
+          data-mesh="jewelCase"
+          data-case-type={art.caseType}
+          data-tray-type={art.trayType}
+          data-clear-lid={clearLid || undefined}
+          data-clear-back={clearBack || undefined}
+          className={'jc' + (hideObi ? ' obi-off' : '') + (art.slipcase ? ' has-slip' : '') + (hideSlipcase ? ' slip-off' : '') + (open ? ' is-open' : '')}
+          initial={false}
+          animate={body}
+          onUpdate={({ rotateX, rotateY, rotateZ }) => {
+            const style = stageRef.current?.style
+            if (!style || typeof rotateX !== 'number' || typeof rotateY !== 'number') return
+            const light = lightPose(rotateY, rotateX, typeof rotateZ === 'number' ? rotateZ : 0)
+            for (const [name, value] of Object.entries(light)) style.setProperty(name, value)
+          }}
+          transition={dragging || (isFree && autoRotate) ? { duration: 0, rotateZ: fastSpring } : isFree ? fastSpring : spring}
+          style={{ width: W, height: H }}
+        >
+          {/* back base: back inlay / printed cardboard back */}
+          <div className="jc-face jc-rear" data-mesh="backBase">
+            {art.backInlay && <img className="jc-insert" data-mesh="backInlay" src={art.backInlay} alt={t('packaging.views.back')} draggable={false} />}
+            {art.backInlay && <SharpPrint src={art.backInlay} side="back" className="jc-insert" />}
+            {art.hasPlasticShell && art.backInlay && <div className="jc-rear-creases" aria-hidden="true" />}
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasHinge && <div className="jc-rear-slots" />}
+              <div className="jc-glare" />
+            </div>
+            {caseObi && <ObiStrip obi={caseObi} face="back" mm={mm} />}
+          </div>
+
+          {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge sockets & mould seam) */}
+          <div className="jc-edge jc-left">
+            <SpinePaper art={art} className="jc-spine-paper" />
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasPlasticShell && <><i className="jc-edge-seam front" /><i className="jc-edge-seam rear" /></>}
+              <div className="jc-edge-gloss" />
+            </div>
+            {caseObi && !caseObi.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
+          </div>
+          <div className="jc-edge jc-right">
+            {!isDigipak && !isSleeve && <SpinePaper art={art} side="right" className="jc-spine-paper" />}
+            {isDigipak && <div className="jc-digipak-sandwich" aria-hidden="true" />}
+            {isSleeve && <div className="jc-sleeve-mouth" aria-hidden="true" />}
+            <div className="jc-pane" aria-hidden="true">
+              {art.hasPlasticShell && (
+                <>
+                  <i className="jc-edge-seam front" />
+                  <i className="jc-edge-seam rear" />
+                  <i className="jc-thumb-notch" />
+                </>
+              )}
+              <div className="jc-edge-gloss" />
+            </div>
+            {caseObi?.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
+          </div>
+          {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
+          {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
+          {art.hasPlasticShell && art.trayType === 'clear' &&
+            (['left', 'right'] as const).map((side) => {
+              if (art.blankPanels.includes(side === 'left' ? 'spine_inside' : 'spine_right_inside')) return null
+              const src = side === 'left' ? art.spineInsideUpload : art.spineRightInsideUpload
+              return (
+                <div
+                  key={side}
+                  className={'jc-spine-inside ' + side}
+                  data-mesh="spineInsideInlay"
+                  style={src ? undefined : { background: art.color }}
+                  aria-hidden="true"
+                >
+                  {src && <img src={src} alt="" draggable={false} />}
+                </div>
+              )
+            })}
+          {(['top', 'bottom'] as const).map(edge => (
+            <div className={'jc-edge jc-' + edge} key={edge}>
+              {art.hasHinge && (
+                <>
+                  <HingeSeat width={art.widthMm} thickness={D / mm} depth={flangeMm} pivotX={hingePivotOffset / mm} />
+                  <i className="jc-socket" />
+                </>
+              )}
+              {isFatbox && <i className="jc-socket rear" />}
+            </div>
+          ))}
+
+          {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
+          {caseObi && <ObiStrip obi={caseObi} face="front" mm={mm} />}
+
+          {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
+          <div className={'jc-face jc-tray' + (flipTrayCount ? ' has-leaves' : '')} data-mesh="discTray">
+            {art.innerInlay && (art.trayType === 'clear' || isSleeve) && (
+              <>
+                <img className="jc-tray-insert" data-mesh="innerInlay" src={art.innerInlay} alt="" draggable={false} />
+                {/* a paper sleeve is flat here, for the disc to slide behind its pocket */}
+                {!isSleeve && <SharpPrint src={art.innerInlay} side="inside" className="jc-tray-insert" />}
+              </>
+            )}
+            {!isSleeve && <div className="jc-tray-floor" aria-hidden="true" />}
+            {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
+            {isSleeve && <div className="jc-sleeve-pocket" aria-hidden="true" />}
+            {art.hasPlasticShell && <div className="jc-tray-frame" aria-hidden="true" />}
+            {baseDiscIndex !== undefined && renderDiscWell(baseDiscIndex)}
+          </div>
+
+          {/* multi-disc: flip trays, a disc on each side, turned like pages */}
+          {Array.from({ length: flipTrayCount }, (_, i) => {
+            const front = 2 * i
+            const back = front + 1
+            return (
+              <FlipTray
+                key={i}
+                index={i}
+                profile={trays}
+                solid={art.trayType === 'solid'}
+                turned={i < page}
+                left={hingeWidth / mm}
+                width={art.widthMm - hingeWidth / mm}
+                height={art.heightMm - 2 * baseInsetMm}
+                play={art.hasPlasticShell ? foldInsetMm * 1.2 : 1.5}
+                // as far as the lid, so that the tray lies in it
+                angle={art.hasPlasticShell ? -178 : -172}
+                delay={turnDelay(i)}
+                front={
+                  <>
+                    {renderDiscWell(front, back)}
+                    {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
+                  </>
+                }
+                back={
+                  <>
+                    {renderDiscWell(back, front)}
+                    {i === page - 1 && prev && <Corners side="left" label={t('player.booklet.prevPage')} onTurn={prev} />}
+                  </>
+                }
+              />
+            )
+          })}
+
+          {/* The raised spine belongs to the tray. A flip tray brings its own and takes it along. */}
+          {trays.base && <TraySpine shape={trays.base} solid={art.trayType === 'solid'} />}
+          {art.hasHinge && <i className="jc-end-wall" aria-hidden="true" />}
+
+          {/* front lid / front gatefold cover */}
+          <motion.div
+            className="jc-pivot"
+            data-mesh={art.hasHinge ? 'hingePivot' : undefined}
+            initial={false}
+            animate={{ rotateY: open ? (art.hasPlasticShell ? -178 : -174) : 0 }}
+            onUpdate={({ rotateY }) => {
+              if (typeof rotateY !== 'number' || !stageRef.current) return
+              lidAngle.current = Math.abs(rotateY)
+              if (!open && !lidShut && lidAngle.current < LID_SHUT_DEG) setLidShut(true)
+              const angle = -rotateY * Math.PI / 180
+              const style = stageRef.current.style
+              style.setProperty('--lid-glint', (-48 * Math.sin(2 * angle)).toFixed(1) + '%')
+              style.setProperty('--lid-shade', Math.max(0, Math.cos(angle) * .84 + .16).toFixed(2))
+              style.setProperty('--lid-reach', (100 * Math.max(0, Math.cos(angle))).toFixed(1) + '%')
+            }}
+            // without any motion there may be no update
+            onAnimationComplete={() => !open && setLidShut(true)}
+            // an outer case or an attached OBI slides off first
+            transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: lidDelay }}
+          >
+            <div className="jc-lid" data-mesh="frontLid">
+              {art.hasPlasticShell && (
+                <>
+                  <Suspense fallback={null}>
+                    <LidFlanges
+                      width={art.widthMm}
+                      depth={flangeMm}
+                      rim={rimMm}
+                      slot={slotMm}
+                      hinge={hingeWidth / mm}
+                      pivotX={hingePivotOffset / mm}
+                    />
+                  </Suspense>
+                  {(art.frontCover || art.insideFrontCover) && (
+                    <div className="jc-booklet" aria-hidden="true">
+                      {['fold', 'fore', 'head', 'foot'].map(edge => <i className={'jc-booklet-edge ' + edge} key={edge} />)}
+                    </div>
+                  )}
+                  <BookletTabs />
+                  {/* Two short moulded stops leave the middle free to lift the booklet. */}
+                  {['top', 'bottom'].map(edge => (
+                    <div key={edge} className={'jc-booklet-stop ' + edge} data-mesh="bookletStop" aria-hidden="true">
+                      <i /><i />
+                    </div>
+                  ))}
+                  <div className="jc-lid-flange right" aria-hidden="true">
+                    <i className="jc-lid-pull" />
+                  </div>
+                  <div className="jc-lid-flange left" aria-hidden="true" />
+                </>
+              )}
+              <div
+                className="jc-face jc-lid-front"
+                onClick={onLid}
+                role={onLid ? 'button' : undefined}
+                tabIndex={onLid && !open && view !== 'back' && view !== 'spine' ? 0 : -1}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onLid?.()
+                  }
+                }}
+                aria-label={t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.toggleLid')}
+              >
+                {art.frontCover && (
+                  <div className="jc-cover" data-mesh="frontCover">
+                    <img src={art.frontCover} alt={title} draggable={false} />
+                  </div>
+                )}
+                {art.frontCover && <SharpPrint src={art.frontCover} side="cover" className="jc-cover" />}
+                {!art.hasPlasticShell && <div className="jc-cardboard-crease" aria-hidden="true" />}
                 <div className="jc-pane" aria-hidden="true">
-                  {art.hasHinge && <div className="jc-rear-slots" />}
                   <div className="jc-glare" />
                 </div>
-                {caseObi && <ObiStrip obi={caseObi} face="back" mm={mm} />}
               </div>
-
-              {/* 4 outer edges: left spine, right opening edge (with thumb notch), top & bottom (with hinge sockets & mould seam) */}
-              <div className="jc-edge jc-left">
-                <SpinePaper art={art} className="jc-spine-paper" />
+              <div className="jc-face jc-lid-in">
                 <div className="jc-pane" aria-hidden="true">
-                  {art.hasPlasticShell && <><i className="jc-edge-seam front" /><i className="jc-edge-seam rear" /></>}
-                  <div className="jc-edge-gloss" />
+                  {art.hasPlasticShell && <div className="jc-lid-rails" />}
+                  <div className="jc-glare" />
                 </div>
-                {caseObi && !caseObi.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
-              </div>
-              <div className="jc-edge jc-right">
-                {!isDigipak && !isSleeve && <SpinePaper art={art} side="right" className="jc-spine-paper" />}
-                {isDigipak && <div className="jc-digipak-sandwich" aria-hidden="true" />}
-                {isSleeve && <div className="jc-sleeve-mouth" aria-hidden="true" />}
-                <div className="jc-pane" aria-hidden="true">
-                  {art.hasPlasticShell && (
-                    <>
-                      <i className="jc-edge-seam front" />
-                      <i className="jc-edge-seam rear" />
-                      <i className="jc-thumb-notch" />
-                    </>
-                  )}
-                  <div className="jc-edge-gloss" />
-                </div>
-                {caseObi?.reversed && <ObiStrip obi={caseObi} face="spine" mm={mm} />}
-              </div>
-              {art.hasPlasticShell && <div className="jc-inner-edge" aria-hidden="true" />}
-              {/* the back insert's spines fold up along the end walls: their inside shows through a clear tray */}
-              {art.hasPlasticShell && art.trayType === 'clear' &&
-                (['left', 'right'] as const).map((side) => {
-                  if (art.blankPanels.includes(side === 'left' ? 'spine_inside' : 'spine_right_inside')) return null
-                  const src = side === 'left' ? art.spineInsideUpload : art.spineRightInsideUpload
-                  return (
-                    <div
-                      key={side}
-                      className={'jc-spine-inside ' + side}
-                      data-mesh="spineInsideInlay"
-                      style={src ? undefined : { background: art.color }}
-                      aria-hidden="true"
-                    >
-                      {src && <img src={src} alt="" draggable={false} />}
-                    </div>
-                  )
-                })}
-              {(['top', 'bottom'] as const).map(edge => (
-                <div className={'jc-edge jc-' + edge} key={edge}>
-                  {art.hasHinge && (
-                    <>
-                      <HingeSeat width={art.widthMm} thickness={D / mm} depth={flangeMm} pivotX={hingePivotOffset / mm} />
-                      <i className="jc-socket" />
-                    </>
-                  )}
-                  {isFatbox && <i className="jc-socket rear" />}
-                </div>
-              ))}
-
-              {/* front OBI strip sits outside both hinge and lid so plastic ribs never draw over the paper */}
-              {caseObi && <ObiStrip obi={caseObi} face="front" mm={mm} />}
-
-              {/* disc tray: inner inlay visible through clear tray; holds the disc (or, in a multi-disc case, the odd last one) */}
-              <div className={'jc-face jc-tray' + (flipTrayCount ? ' has-leaves' : '')} data-mesh="discTray">
-                {art.innerInlay && (art.trayType === 'clear' || isSleeve) && (
-                  <img className="jc-tray-insert" data-mesh="innerInlay" src={art.innerInlay} alt="" draggable={false} />
-                )}
-                {!isSleeve && <div className="jc-tray-floor" aria-hidden="true" />}
-                {isDigipak && <div className="jc-digipak-tray-mount" aria-hidden="true" />}
-                {isSleeve && <div className="jc-sleeve-pocket" aria-hidden="true" />}
-                {art.hasPlasticShell && <div className="jc-tray-frame" aria-hidden="true" />}
-                {baseDiscIndex !== undefined && renderDiscWell(baseDiscIndex)}
-              </div>
-
-              {/* multi-disc: flip trays, a disc on each side, turned like pages */}
-              {Array.from({ length: flipTrayCount }, (_, i) => {
-                const front = 2 * i
-                const back = front + 1
-                return (
-                  <FlipTray
-                    key={i}
-                    index={i}
-                    profile={trays}
-                    solid={art.trayType === 'solid'}
-                    turned={i < page}
-                    left={hingeWidth / mm}
-                    width={art.widthMm - hingeWidth / mm}
-                    height={art.heightMm - 2 * baseInsetMm}
-                    play={art.hasPlasticShell ? foldInsetMm * 1.2 : 1.5}
-                    // as far as the lid, so that the tray lies in it
-                    angle={art.hasPlasticShell ? -178 : -172}
-                    delay={turnDelay(i)}
-                    front={
-                      <>
-                        {renderDiscWell(front, back)}
-                        {i === page && next && <Corners side="right" label={t('player.booklet.nextPage')} onTurn={next} />}
-                      </>
-                    }
-                    back={
-                      <>
-                        {renderDiscWell(back, front)}
-                        {i === page - 1 && prev && <Corners side="left" label={t('player.booklet.prevPage')} onTurn={prev} />}
-                      </>
-                    }
-                  />
-                )
-              })}
-
-              {/* The raised spine belongs to the tray. A flip tray brings its own and takes it along. */}
-              {trays.base && <TraySpine shape={trays.base} solid={art.trayType === 'solid'} />}
-              {art.hasHinge && <i className="jc-end-wall" aria-hidden="true" />}
-
-              {/* front lid / front gatefold cover */}
-              <motion.div
-                className="jc-pivot"
-                data-mesh={art.hasHinge ? 'hingePivot' : undefined}
-                initial={false}
-                animate={{ rotateY: open ? (art.hasPlasticShell ? -178 : -174) : 0 }}
-                onUpdate={({ rotateY }) => {
-                  if (typeof rotateY !== 'number' || !stageRef.current) return
-                  lidAngle.current = Math.abs(rotateY)
-                  if (!open && !lidShut && lidAngle.current < LID_SHUT_DEG) setLidShut(true)
-                  const angle = -rotateY * Math.PI / 180
-                  const style = stageRef.current.style
-                  style.setProperty('--lid-glint', (-48 * Math.sin(2 * angle)).toFixed(1) + '%')
-                  style.setProperty('--lid-shade', Math.max(0, Math.cos(angle) * .84 + .16).toFixed(2))
-                  style.setProperty('--lid-reach', (100 * Math.max(0, Math.cos(angle))).toFixed(1) + '%')
-                }}
-                // without any motion there may be no update
-                onAnimationComplete={() => !open && setLidShut(true)}
-                // an outer case or an attached OBI slides off first
-                transition={{ type: 'spring', stiffness: 98, damping: 19, mass: 1, delay: lidDelay }}
-              >
-                <div className="jc-lid" data-mesh="frontLid">
-                  {art.hasPlasticShell && (
-                    <>
-                      <Suspense fallback={null}>
-                        <LidFlanges
-                          width={art.widthMm}
-                          depth={flangeMm}
-                          rim={rimMm}
-                          slot={slotMm}
-                          hinge={hingeWidth / mm}
-                          pivotX={hingePivotOffset / mm}
-                        />
-                      </Suspense>
-                      {(art.frontCover || art.insideFrontCover) && (
-                        <div className="jc-booklet" aria-hidden="true">
-                          {['fold', 'fore', 'head', 'foot'].map(edge => <i className={'jc-booklet-edge ' + edge} key={edge} />)}
-                        </div>
-                      )}
-                      <BookletTabs />
-                      {/* Two short moulded stops leave the middle free to lift the booklet. */}
-                      {['top', 'bottom'].map(edge => (
-                        <div key={edge} className={'jc-booklet-stop ' + edge} data-mesh="bookletStop" aria-hidden="true">
-                          <i /><i />
-                        </div>
-                      ))}
-                      <div className="jc-lid-flange right" aria-hidden="true">
-                        <i className="jc-lid-pull" />
-                      </div>
-                      <div className="jc-lid-flange left" aria-hidden="true" />
-                    </>
-                  )}
+                {art.insideFrontCover && (
                   <div
-                    className="jc-face jc-lid-front"
-                    onClick={onLid}
-                    role={onLid ? 'button' : undefined}
-                    tabIndex={onLid && !open && view !== 'back' && view !== 'spine' ? 0 : -1}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        onLid?.()
-                      }
-                    }}
-                    aria-label={t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.toggleLid')}
+                    className="jc-lid-in-paper"
+                    data-mesh="insideFrontCover"
+                    data-turn={art.insideFrontCoverTurn || undefined}
+                    style={{ '--inside-turn': art.insideFrontCoverTurn + 'deg' } as CSSProperties}
+                    inert={!open || page > 0}
                   >
-                    {art.frontCover && (
-                      <div className="jc-cover" data-mesh="frontCover">
-                        <img src={art.frontCover} alt={title} draggable={false} />
-                      </div>
-                    )}
-                    {!art.hasPlasticShell && <div className="jc-cardboard-crease" aria-hidden="true" />}
-                    <div className="jc-pane" aria-hidden="true">
-                      <div className="jc-glare" />
-                    </div>
+                    {inside}
                   </div>
-                  <div className="jc-face jc-lid-in">
-                    <div className="jc-pane" aria-hidden="true">
-                      {art.hasPlasticShell && <div className="jc-lid-rails" />}
-                      <div className="jc-glare" />
-                    </div>
-                    {art.insideFrontCover && (
-                      <div
-                        className="jc-lid-in-paper"
-                        data-mesh="insideFrontCover"
-                        data-turn={art.insideFrontCoverTurn || undefined}
-                        style={{ '--inside-turn': art.insideFrontCoverTurn + 'deg' } as CSSProperties}
-                        inert={!open || page > 0}
-                      >
-                        {inside}
-                      </div>
-                    )}
-                    {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
-                    {/* once a tray is turned it covers the lid, and its own corners turn it back */}
-                    {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}
-                  </div>
-                </div>
-              </motion.div>
+                )}
+                {isDigipak && <div className="jc-digipak-pocket" aria-hidden="true" />}
+                {/* once a tray is turned it covers the lid, and its own corners turn it back */}
+                {open && page === 0 && onLid && <Corners side="left" label={t('packaging.caseActions.closeCaseLid')} onTurn={onLid} />}
+              </div>
+            </div>
+          </motion.div>
 
-              {art.slipcase && <Slipcase art={art} mm={mm} />}
-            </motion.div>
-          </div>
-        </div>
-      </motion.div>
+          {art.slipcase && <Slipcase art={art} mm={mm} />}
+        </motion.div>
+      </div>
+      </CloseUpContext.Provider>
     </div>
   )
-}
-
-/** Whether the browser still measures things right inside an element that is laid out larger. */
-const CAN_ENLARGE = typeof Element !== 'undefined' && 'currentCSSZoom' in Element.prototype
-const ENLARGED = [1, 2, 3, 4, 6, 8]
-
-/**
- * How many times as large to lay the case out, to be scaled back down. Browsers
- * draw the parts of a 3D scene at the size they are laid out in and stretch
- * that, whatever size they end up on screen: a case zoomed in on would be
- * blurred however good its pictures are. It follows once the case rests, as all
- * of it has to be drawn anew.
- *
- * The density of the screen comes on top by itself, so it only limits this: at
- * 8 pixels for each, a case has those of a 4K scan. Parts much larger than that
- * are left out by the browser when they do not fit in its memory.
- */
-function useCrispness(scale: number, moving: boolean) {
-  const needed = CAN_ENLARGE ? scale * 1.15 : 0
-  const allowed = ENLARGED.filter((n) => n === 1 || n * (window.devicePixelRatio || 1) <= 8)
-  const wanted = allowed.find((n) => n >= needed) ?? allowed[allowed.length - 1]
-  const [enlarge, setEnlarge] = useState(wanted)
-  useEffect(() => {
-    if (wanted === enlarge || moving) return
-    const timer = setTimeout(() => setEnlarge(wanted), 220)
-    return () => clearTimeout(timer)
-  }, [wanted, enlarge, moving])
-  return enlarge
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1019,17 +955,13 @@ function ObiStrip({ obi, face, mm }: { obi: ObiArt; face: 'front' | 'spine' | 'b
   const [offset, width] =
     part === 'back' ? [0, obi.backMm] : part === 'spine' ? [obi.backMm, obi.depthMm] : [obi.backMm + obi.depthMm, obi.frontMm]
   const [from, to] = [offset / total, (offset + width) / total]
+  const className = 'jc-obi jc-obi-' + face + (obi.reversed ? ' reversed' : '')
+  const size = { width: part === 'spine' ? '100%' : width * mm, height: obi.heightMm * mm }
   return (
-    <div
-      className={'jc-obi jc-obi-' + face + (obi.reversed ? ' reversed' : '')}
-      data-part={part}
-      data-mesh="obiStrip"
-      style={{
-        width: part === 'spine' ? '100%' : width * mm,
-        height: obi.heightMm * mm,
-        ...stripBackground(obi.url, from, to, part === 'spine'),
-      }}
-    />
+    <>
+      <div className={className} data-part={part} data-mesh="obiStrip" style={{ ...size, ...stripBackground(obi.url, from, to, part === 'spine') }} />
+      {face !== 'spine' && <SharpPrint src={obi.url} side={face} part={[from, to]} fill className={className} style={size} />}
+    </>
   )
 }
 
@@ -1050,6 +982,7 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
         {!url && art.backInlay && <img src={art.backInlay} alt="" draggable={false} />}
         {strip('back')}
       </div>
+      {!art.obi && (url || art.backInlay) && <SharpPrint src={url || art.backInlay!} side="back" part={url ? [0, a] : undefined} fill={!!url} className="jc-slip-face back" />}
       <div className="jc-slip-face top">{top && <img src={top} alt="" draggable={false} />}</div>
       <div className="jc-slip-face bottom">{bottom && <img src={bottom} alt="" draggable={false} />}</div>
       <div className="jc-slip-face spine" style={url ? stripBackground(url, a, b, true) : undefined}>
@@ -1061,6 +994,7 @@ function Slipcase({ art, mm }: { art: CaseArt; mm: number }) {
         {!url && art.frontCover && <img src={art.frontCover} alt="" draggable={false} />}
         {strip('front')}
       </div>
+      {!art.obi && (url || art.frontCover) && <SharpPrint src={url || art.frontCover!} side="front" part={url ? [b, 1] : undefined} fill={!!url} className="jc-slip-face front" />}
     </div>
   )
 }

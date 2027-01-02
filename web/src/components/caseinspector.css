@@ -7,7 +7,6 @@
   grid-template-rows: auto 1fr auto;
   padding: 22px 32px;
   gap: 12px;
-  overflow: clip;
 }
 .ci-scrim {
   position: absolute;
@@ -64,12 +63,11 @@
   position: relative;
   z-index: 1;
   display: grid;
-  /* the stage may be wider: it reaches out evenly on both sides */
+  /* the stage may be wider: it is cut evenly on both sides */
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 0;
-  /* zoomed in on, it fills the window below the title */
-  clip-path: inset(0 -100vmax -100vmax);
+  overflow: hidden;
 }
 .ci-dock {
   position: relative;

@@ -17,7 +17,7 @@ const album = {
 let asked: Map<string, { send: (bytes: number) => void; end: () => void; fail: () => void; signal: AbortSignal }>
 let art: CaseArt
 function Case() {
-  const shown = useShownCase(album, 0, 1)
+  const shown = useShownCase(album, 0)
   art = shown.art
   return <><OriginalsSwitch className="" /><OriginalsProgress progress={shown.progress} /></>
 }
@@ -84,10 +84,16 @@ it('shows each original once it has loaded, and how far they are', async () => {
     flushSync(() => (button() as HTMLButtonElement).click())
     expect(art.backInlay).toBe('/api/assets/7?size=2048')
     expect(localStorage.getItem('liner.caseOriginals')).toBeNull()
-    await vi.waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2))
+    // back on: what was loaded is there at once, only what failed is asked for again
+    asked.clear()
+    flushSync(() => (button() as HTMLButtonElement).click())
+    expect(art.backInlay).toMatch(/^blob:/)
+    await vi.waitFor(() => expect([...asked.keys()]).toEqual([disc]))
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
   } finally {
     flushSync(() => root.unmount())
   }
+  expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
 })
 
 it('stops loading when the case is put away', async () => {

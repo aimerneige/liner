@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { originalOf, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
 import { t as translate, useT } from '../i18n'
-import { useCaseOriginals } from '../lib/caseOriginals'
+import { pictureBlobs, useCaseOriginals } from '../lib/caseOriginals'
 import type { CaseArt } from '../packaging/caseArt'
 import { toast } from '../store/ui'
-import { useCaseArt, useCloseUp } from './useCaseArt'
+import { useCaseArt } from './useCaseArt'
 import './caseoriginals.css'
 
 /** Applies f to the address of every picture from the server within art; generated ones are data. */
@@ -40,6 +40,11 @@ async function download(url: string, signal: AbortSignal, tell: (bytes: number, 
   }
 }
 
+function release(src: string) {
+  URL.revokeObjectURL(src)
+  pictureBlobs.delete(src)
+}
+
 /** Originals loaded at once: a browser has six connections to a server, and the music needs one. */
 const AT_ONCE = 2
 
@@ -57,10 +62,12 @@ function useLoaded(urls: string[], size: (url: string) => number) {
   sizeRef.current = size
   const key = urls.join('\n')
   useEffect(() => {
-    const list = key ? key.split('\n') : []
+    // switched off: what is there is kept until the case is put away, to switch back at once
+    if (!key) return setProgress(undefined)
+    const list = key.split('\n')
     for (const [url, { src }] of kept.current) {
       if (list.includes(url)) continue
-      URL.revokeObjectURL(src)
+      release(src)
       kept.current.delete(url)
     }
     setLoaded(Object.fromEntries([...kept.current].map(([url, { src }]) => [url, src])))
@@ -92,18 +99,19 @@ function useLoaded(urls: string[], size: (url: string) => number) {
             if (now - told > 100) tell(now)
           })
           src = URL.createObjectURL(blob)
+          pictureBlobs.set(src, blob)
           const img = new Image()
           img.src = src
           // decoded before it is shown, so that it takes the copy's place at once
           await img.decode()
           if (!abort.signal.aborted) kept.current.set(at, { src, img })
         } catch {
-          if (src) URL.revokeObjectURL(src)
+          if (src) release(src)
           src = null
           failed++
         }
         if (abort.signal.aborted) {
-          if (src) URL.revokeObjectURL(src)
+          if (src) release(src)
           return
         }
         done++
@@ -123,7 +131,7 @@ function useLoaded(urls: string[], size: (url: string) => number) {
   useEffect(() => {
     const pictures = kept.current
     return () => {
-      for (const { src } of pictures.values()) URL.revokeObjectURL(src)
+      for (const { src } of pictures.values()) release(src)
       pictures.clear()
     }
   }, [])
@@ -133,18 +141,16 @@ function useLoaded(urls: string[], size: (url: string) => number) {
 const NONE: string[] = []
 
 /**
- * A case to look at in 3D: with compressed copies of its pictures, larger ones
- * from when it is zoomed in on, or, if that is switched on, the originals. Each
- * original takes the place of its copy once it has loaded.
+ * A case to look at in 3D: with compressed copies of its pictures or, if that is
+ * switched on, the originals. Each takes the place of its copy once it has loaded.
  */
-export function useShownCase(album: Album | AlbumDetail, discIndex: number, zoom: number) {
+export function useShownCase(album: Album | AlbumDetail, discIndex: number) {
   const on = useCaseOriginals((s) => s.on)
-  const closeUp = useCloseUp(zoom)
-  const art = useCaseArt(album, discIndex, closeUp && !on)
+  const art = useCaseArt(album, discIndex)
   const cover = printedCover(album)
   const copies = useMemo<CaseArt>(
-    () => (art.frontCover ? { ...art, frontCover: (closeUp && !on ? cover : sized(cover, 1000)) || art.frontCover } : art),
-    [art, cover, closeUp, on],
+    () => (art.frontCover ? { ...art, frontCover: sized(cover, 1000) || art.frontCover } : art),
+    [art, cover],
   )
   const originals = useMemo(() => {
     if (!on) return NONE
@@ -158,7 +164,7 @@ export function useShownCase(album: Album | AlbumDetail, discIndex: number, zoom
   )
   const { loaded, progress } = useLoaded(originals, (url) => pixels.get(url) || 1_000_000)
   const shown = useMemo(() => (on ? mapPictures(copies, (url) => loaded[originalOf(url)] ?? url) : copies), [copies, loaded, on])
-  return { art: shown, progress }
+  return { art: shown, crisp: on, progress }
 }
 
 /** Switches the 3D cases of this browser between originals and compressed copies. */

@@ -92,7 +92,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const base = detail ?? album
   const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const { art, progress } = useShownCase(base, discIndex, orbit.zoom)
+  const { art, crisp, progress } = useShownCase(base, discIndex)
   const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
   /** in its paper outer case, which has to come off before the lid opens */
   const slipOn = !!art.slipcase && !slipcaseOff && !isCaseOpen
@@ -463,7 +463,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                 slipcaseOff={slipcaseOff}
                 orbit={orbit}
                 autoRotate={autoRotate}
-                crisp
+                crisp={crisp}
                 allowDragOrbit={!closing && !flight && view !== 'spine'}
                 onOrbitChange={(next, enteredFree) => {
                   if (opening.current || closing || flight) return

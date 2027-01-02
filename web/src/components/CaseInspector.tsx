@@ -18,7 +18,7 @@ import { OriginalsProgress, OriginalsSwitch, useShownCase } from './CaseOriginal
 import { useCaseLooks, useLastingLook } from './useCaseLooks'
 import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
-import { DEFAULT_ORBIT, JewelCase, MAX_ZOOM, MIN_ZOOM, rollOrbit, zoomTo, type OrbitState } from './JewelCase'
+import { DEFAULT_ORBIT, JewelCase, rollOrbit, type OrbitState } from './JewelCase'
 import './caseinspector.css'
 import { Range } from './Range'
 
@@ -41,8 +41,6 @@ const ANGLE_PRESETS = [
   { id: 'top', labelKey: 'packaging.angles.top', rotX: -72, rotY: -12 },
   { id: 'bottom', labelKey: 'packaging.angles.bottom', rotX: 72, rotY: -12 },
 ] as const
-
-const ZOOM_STEP = 1.2
 
 function nearestAngle(current: number, targetMod: number): number {
   const delta = ((((targetMod - current) % 360) + 540) % 360) - 180
@@ -112,7 +110,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
   const base = detail ?? initial
   const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const { art, progress } = useShownCase(base, discIndex, orbit.zoom)
+  const { art, crisp, progress } = useShownCase(base, discIndex)
   /** in its paper outer case: that comes off first, the lid opens on the next go */
   const slipOn = !!art.slipcase && !slipcaseOff && !lidOpen
   const toggleLid = useCallback(() => (slipOn ? setSlipcaseOff(true) : setLidOpen((v) => !v)), [slipOn])
@@ -145,10 +143,10 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
         if (!e.repeat) setOrbit((o) => rollOrbit(o, e.key.toLowerCase() === 'e' ? 'cw' : 'ccw'))
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault()
-        setOrbit((o) => zoomTo(o, o.zoom * ZOOM_STEP))
+        setOrbit((o) => ({ ...o, zoom: Math.min(2.4, Math.round((o.zoom + 0.15) * 100) / 100) }))
       } else if (e.key === '-') {
         e.preventDefault()
-        setOrbit((o) => zoomTo(o, o.zoom / ZOOM_STEP))
+        setOrbit((o) => ({ ...o, zoom: Math.max(0.65, Math.round((o.zoom - 0.15) * 100) / 100) }))
       } else if (e.key === 'o' || e.key === 'O') {
         e.preventDefault()
         if (!e.repeat) toggleLid()
@@ -360,7 +358,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
           slipcaseOff={slipcaseOff}
           orbit={orbit}
           autoRotate={autoRotate}
-          crisp
+          crisp={crisp}
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
@@ -484,25 +482,23 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
               type="button"
               className="icon-btn sm"
               aria-label={t('packaging.caseActions.zoomOut')}
-              onClick={() => setOrbit((o) => zoomTo(o, o.zoom / ZOOM_STEP))}
+              onClick={() => setOrbit((o) => ({ ...o, zoom: Math.max(0.65, Math.round((o.zoom - 0.15) * 100) / 100) }))}
             >
               <ZoomOut size={14} />
             </button>
             <Range
-              // twice as large is as far anywhere on it
-              min={Math.log2(MIN_ZOOM)}
-              max={Math.log2(MAX_ZOOM)}
+              min={0.65}
+              max={2.4}
               step={0.01}
-              value={Math.log2(orbit.zoom)}
+              value={orbit.zoom}
               aria-label={t('packaging.caseActions.zoomScale')}
-              aria-valuetext={`${orbit.zoom.toFixed(2)}×`}
-              onChange={(v) => setOrbit((o) => zoomTo(o, 2 ** v))}
+              onChange={(zoom) => setOrbit((o) => ({ ...o, zoom }))}
             />
             <button
               type="button"
               className="icon-btn sm"
               aria-label={t('packaging.caseActions.zoomIn')}
-              onClick={() => setOrbit((o) => zoomTo(o, o.zoom * ZOOM_STEP))}
+              onClick={() => setOrbit((o) => ({ ...o, zoom: Math.min(2.4, Math.round((o.zoom + 0.15) * 100) / 100) }))}
             >
               <ZoomIn size={14} />
             </button>

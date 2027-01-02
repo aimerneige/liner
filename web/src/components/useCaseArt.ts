@@ -23,13 +23,6 @@ function useCoverScreen(url: string | undefined): CoverScreen | null | undefined
   return read?.url === url ? read.screen : undefined
 }
 
-/** Whether a case has been zoomed in on: from then on its original scans are worth loading. */
-export function useCloseUp(zoom: number): boolean {
-  const [close, setClose] = useState(false)
-  if (!close && zoom > 1.2) setClose(true)
-  return close
-}
-
 /**
  * Every printed part of an album's case, in its own print style or the one set
  * for this browser. Scans are compressed copies unless the `originals` are

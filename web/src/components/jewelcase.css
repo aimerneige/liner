@@ -1,31 +1,27 @@
-.jc-stage {
-  position: relative;
-  user-select: none;
+/* over the print it sharpens and placed like it, but neither flat nor clipped: see SharpPrint.tsx */
+.jc .sharp-print {
+  overflow: visible;
+  transform-style: preserve-3d;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
 }
-/* zooms and moves the finished view */
-.jc-camera {
-  position: absolute;
-  inset: 0;
-}
-/* may be laid out larger and scaled back down, see useCrispness */
-.jc-view {
+.sharp-print canvas {
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(var(--W) * 2);
-  height: calc(var(--H) * 1.14);
   transform-origin: 0 0;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.jc-stage {
+  position: relative;
   perspective: 2200px;
   perspective-origin: 50% 42%;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-/* zoomed in on, the case reaches beyond its stage and is dragged by any part */
-.jc-stage.interactive.is-zoomed::before {
-  content: '';
-  position: absolute;
-  inset: -100vmax;
+  user-select: none;
 }
 .jc-stage.interactive {
   pointer-events: auto;
@@ -1362,6 +1358,17 @@
   background: linear-gradient(135deg, var(--case-bg), color-mix(in srgb, var(--case-bg) 30%, #000));
   color: var(--case-ink);
 }
+/* Drawn flat, a cardboard cover would shrink the sharp print over it again. It
+   covers all of what these paint themselves: see .jc-pane for why they must not. */
+.jc:is([data-case-type='digipak'], [data-case-type='sleeve']) :is(.jc-rear, .jc-lid-front):has(> .sharp-print) {
+  transform-style: preserve-3d;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.jc:is([data-case-type='digipak'], [data-case-type='sleeve']) :is(.jc-rear, .jc-lid-front) > :is(.jc-insert, .jc-cover) {
+  transform: none;
+}
 
 /* Cardboard spine fold crease along the left edge of Digipak / Paper Sleeve covers */
 .jc-cardboard-crease {
@@ -1375,6 +1382,7 @@
     rgba(0, 0, 0, 0.18) 78%,
     transparent
   );
+  backface-visibility: hidden;
 }
 
 /* Angle-reactive acrylic glare (softer satin sheen on paperboard cases) */

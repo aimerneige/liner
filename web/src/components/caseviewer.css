@@ -8,8 +8,6 @@
   align-items: center;
   gap: 24px;
   padding: 32px 40px;
-  /* a case zoomed in on stays off the player */
-  overflow: clip;
 }
 .cv-scrim {
   position: absolute;

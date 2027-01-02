@@ -1,5 +1,5 @@
 // Uploaded pictures are shown as compressed WebP copies; larger ones load only
-// under the magnifier and for a case zoomed in on, and the originals for a case
+// under the magnifier, and the originals for a case
 // when that is switched on. Edits Liner data.
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -85,8 +85,8 @@ await step('case', async () => {
   await page.waitForTimeout(900)
   assert.deepEqual(originals(), [], 'so does the inspector')
   for (let i = 0; i < 3; i++) await page.click('.ci-zoom button >> nth=-1')
-  await expect.poll(originals).toContain(backUrl)
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(1500)
+  assert.deepEqual(originals(), [], 'zoomed in on, too')
   await shot('2-zoomed-case')
 })
 
@@ -109,8 +109,10 @@ const inspect = () => page.click('.cv-orbit-bar button:is([title="打开全屏 3
 const toggle = (where) => page.locator(`${where} [role=switch]:has-text("原图")`)
 const loading = page.getByRole('progressbar', { name: '正在加载原图' })
 /** the back's card: its address and how many pixels wide it is */
-const back = (where) => page.locator(`${where} .jc-insert`).evaluate((i) => [i.src.replace(/^.*\/api/, '/api').replace(/^blob:.*/, 'blob'), i.naturalWidth])
+const back = (where) => page.locator(`${where} img.jc-insert`).evaluate((i) => [i.src.replace(/^.*\/api/, '/api').replace(/^blob:.*/, 'blob'), i.naturalWidth])
 const copy = [cutBack + '?size=2048', 1300]
+/** how many pixels the sharp bitmap over the back is wide, 0 without one */
+const sharp = (where) => page.evaluate((w) => { const e = document.querySelector(`${w} .sharp-print.jc-insert`); return e?.style.visibility === 'visible' ? e.firstChild.width : 0 }, where)
 /** as slow as asked for, in bytes a second; 0: as fast as it goes */
 const cdp = await page.context().newCDPSession(page)
 await cdp.send('Network.enable')
@@ -144,7 +146,7 @@ await step('originals in a case are off until they are asked for', async () => {
   assert.equal(loaded.get(cutBack + '?exact=1').type, 'image/png')
   const file = await (await page.request.get(base + original.url)).body()
   assert.equal(loaded.get(cutObi + '?exact=1').bytes, file.length)
-  assert.match(await page.locator('.cv .jc-obi-front').evaluate((el) => el.style.backgroundImage), /^url\("blob:/)
+  assert.match(await page.locator('.cv .jc-obi-front:not(.sharp-print)').evaluate((el) => el.style.backgroundImage), /^url\("blob:/)
   await shot('4-originals-cabinet')
 })
 
@@ -174,55 +176,32 @@ await step('an original that does not load leaves the copy', async () => {
   errors.splice(errors.findIndex((e) => e.includes('ERR_FAILED')), 1)
 })
 
-await step('zooming in', async () => {
+await step('zoomed in on, an original shows every pixel it has; a copy is as before', async () => {
   await cabinet()
   await orbit()
   await inspect()
   await page.click('.ci-angles button:has-text("背面")')
-  await page.waitForTimeout(700)
-  const card = () => page.locator('.ci .jc-insert').evaluate((i) => { const b = i.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height } })
-  const before = await card()
-  // towards the pointer: what is under it stays there
-  const at = { x: before.x + before.w * 0.8, y: before.y + before.h * 0.3 }
-  await page.mouse.move(at.x, at.y)
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -200)
-  await expect(page.locator('.ci-readout')).toHaveText('6.00×')
-  await page.waitForTimeout(1500)
-  const near = await card()
-  assert.ok(Math.abs(near.w / before.w - 6) < 0.1, `${before.w} -> ${near.w}`)
-  for (const [axis, size, part] of [['x', 'w', 0.8], ['y', 'h', 0.3]]) assert.ok(Math.abs((at[axis] - near[axis]) / near[size] - part) < 0.02, `${axis} stays under the pointer`)
-  // laid out as large as it is seen, or the browser would stretch a small drawing of it
-  assert.ok((await page.locator('.ci .jc-view').evaluate((v) => Number(getComputedStyle(v).zoom))) >= 6)
+  await expect(toggle('.ci')).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(() => back('.ci')).toEqual(['blob', 1300])
+  for (let i = 0; i < 12; i++) await page.click('.ci-zoom button >> nth=-1')
+  await expect(page.locator('.ci-readout')).toHaveText('2.40×')
+  const box = (s) => page.locator(s).evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round) })
+  const shown = await box('.ci img.jc-insert')
+  await expect.poll(() => sharp('.ci')).toBeGreaterThanOrEqual(Math.min(1250, shown[2]))
+  await page.waitForTimeout(600)
+  // exactly over the print
+  const [a, b] = [await box('.ci img.jc-insert'), await box('.ci .sharp-print.jc-insert canvas')]
+  assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= 2), `${a} / ${b}`)
   await shot('6-zoomed-in')
-  await page.mouse.down({ button: 'right' })
-  await page.mouse.move(at.x - 120, at.y + 60, { steps: 4 })
-  await page.mouse.up({ button: 'right' })
-  await page.waitForTimeout(400)
-  const moved = await card()
-  assert.ok(Math.abs(moved.x - near.x + 120) < 3 && Math.abs(moved.y - near.y - 60) < 3, `moved ${moved.x - near.x}, ${moved.y - near.y}`)
-  // outside the stage a click neither closes the view nor is lost: the case turns
-  await page.mouse.click(at.x - 500, at.y)
-  await expect(page.locator('.ci')).toBeVisible()
-  await page.keyboard.press('r')
-  await page.waitForTimeout(1200)
-  await expect(page.locator('.ci-readout')).toHaveText('1.00×')
-  const again = await page.locator('.ci .jc-view').evaluate((v) => Number(getComputedStyle(v).zoom))
-  assert.ok(again <= 2, `laid out ${again} times as large at rest`)
-})
-
-await step('zooming in on a case from the cabinet', async () => {
-  await cabinet()
-  await orbit()
-  const box = await page.locator('.cv .jc').boundingBox()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -200)
-  await expect(page.locator('.cv-orbit-hint')).toContainText('6.0×')
-  await page.waitForTimeout(1200)
-  await shot('7-zoomed-in-cabinet')
-  // beside the case and below it everything works as before
-  await page.click('.cv-views button:has-text("背面")')
-  await expect(page.locator('.cv-views button:has-text("背面")')).toHaveClass('on')
-  await expect(page.locator('.cv .jc-stage.is-zoomed')).toHaveCount(0)
+  await toggle('.ci').click()
+  await expect(page.locator('.ci .sharp-print')).toHaveCount(0)
+  assert.deepEqual(await back('.ci'), copy)
+  await shot('7-zoomed-in-copies')
+  // on again: nothing is loaded anew
+  loaded = new Map()
+  await toggle('.ci').click()
+  await expect.poll(() => sharp('.ci')).toBeGreaterThan(1000)
+  assert.deepEqual(exact(), [])
 })
 
 await step('on a phone', async () => {
