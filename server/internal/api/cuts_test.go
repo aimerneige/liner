@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -183,6 +184,19 @@ func TestPartsAreCutFromOriginals(t *testing.T) {
 	if w := do(r, "GET", o.URL[len("/api"):], ""); !bytes.Equal(w.Body.Bytes(), scan) {
 		t.Error("the original is not served as it was uploaded")
 	}
+	exact := do(r, "GET", back.URL[len("/api"):]+"?exact=1", "")
+	if h := exact.Header(); !strings.Contains(h.Get("Cache-Control"), "immutable") || h.Get("ETag") == "" || h.Get("Content-Length") != strconv.Itoa(exact.Body.Len()) {
+		t.Errorf("a lossless cut may be kept: %v", h)
+	}
+	var whole AssetView
+	w = postForm(r, "/albums/a/assets", nil, map[string]string{"kind": "obi", "original": "1", "cut": `{"x":0,"y":0,"w":1,"h":1}`})
+	if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &whole) != nil {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if w := do(r, "GET", whole.URL[len("/api"):]+"?exact=1", ""); !bytes.Equal(w.Body.Bytes(), scan) || w.Header().Get("Content-Type") != "image/png" {
+		t.Error("all of an original without loss is not the file itself")
+	}
+	do(r, "DELETE", whole.URL[len("/api"):], "")
 	if data, err := s.pictureFile(o1(t, s).SHA256, `{"x":0,"y":0,"w":0.5,"h":1}`, 100); err != nil || http.DetectContentType(data) != "image/jpeg" {
 		t.Errorf("write-back: %v", err)
 	}

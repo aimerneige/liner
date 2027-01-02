@@ -1674,8 +1674,8 @@ export const printedCover = (a: Album): string => a.caseCoverUrl ?? a.coverUrl
 /**
  * Longer side of the compressed copy that uploaded pictures are shown as when
  * they are large: on a page, a case, the whole screen. The address without a
- * size is the largest copy of a cut (4096), for a closer look; the original a
- * part was cut from is only opened on the page of the originals.
+ * size is the largest copy of a cut (4096), for a closer look. Originals are
+ * loaded on their own page, and for a 3D case when asked to (useCaseOriginals).
  */
 export const DISPLAY_COPY = 2048
 
@@ -1690,12 +1690,20 @@ export function sized(url: string | undefined, size: number): string | undefined
   // between small ones and the display copy there is little to save
   const px = own && size > 800 ? DISPLAY_COPY : size
   const [path, query] = url.split('?')
-  const kept = (query ?? '').split('&').filter((p) => p && !p.startsWith('size='))
+  const kept = (query ?? '').split('&').filter((p) => p && !p.startsWith('size=') && p !== 'exact=1')
   return `${path}?${[...kept, `size=${px}`].join('&')}`
 }
 
 /** Liner's own picture without loss and at full size, to make a new picture from. */
 export const exactCopy = (url: string) => (url.startsWith('/api/assets/') ? url.split('?')[0] + '?exact=1' : url)
+
+/** The picture as good as there is: Liner's own without loss, a Navidrome cover at its full size. */
+export function originalOf(url: string): string {
+  if (!url.startsWith('/api/cover/')) return exactCopy(url)
+  const [path, query] = url.split('?')
+  const kept = (query ?? '').split('&').filter((p) => p && !p.startsWith('size='))
+  return path + (kept.length ? '?' + kept.join('&') : '')
+}
 
 /**
  * A small copy of an uploaded scan as the cabinet shows it: only the part

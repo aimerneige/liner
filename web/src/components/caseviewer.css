@@ -147,6 +147,16 @@
   align-items: center;
   gap: 8px;
 }
+/* in place of its icon, and as large: nothing moves while originals load */
+.cv-view-row .case-originals .spinner {
+  width: 14px;
+  height: 14px;
+}
+.cv-view-row .case-originals.on {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
 .cv-tracks {
   list-style: none;
   margin: 0;

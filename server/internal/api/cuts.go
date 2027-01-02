@@ -91,6 +91,11 @@ func (c pictureCut) box(w, h int) (bw, bh float64) {
 	return cos*float64(w) + sin*float64(h), sin*float64(w) + cos*float64(h)
 }
 
+// whole: the cut is the picture as it is.
+func (c pictureCut) whole() bool {
+	return c.Rotation == 0 && c.X == 0 && c.Y == 0 && c.W == 1 && c.H == 1
+}
+
 // size is how large the cut is in a picture's own pixels.
 func (c pictureCut) size(w, h int) (int, int) {
 	bw, bh := c.box(w, h)

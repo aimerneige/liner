@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { shelfCopy, sized } from './client'
+import { originalOf, shelfCopy, sized } from './client'
+
+it('the original of a picture', () => {
+  expect(originalOf('/api/assets/3?size=2048')).toBe('/api/assets/3?exact=1')
+  expect(originalOf('/api/cover/al-1?size=600')).toBe('/api/cover/al-1')
+  expect(originalOf('/api/cover/al-1?v=2&size=600')).toBe('/api/cover/al-1?v=2')
+  // and back to the copy shown while it loads
+  expect(sized('/api/assets/3?exact=1', 2048)).toBe('/api/assets/3?size=2048')
+})
 
 describe('sized', () => {
   it('asks for smaller copies of covers and uploaded pictures', () => {

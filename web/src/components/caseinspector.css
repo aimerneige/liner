@@ -129,6 +129,10 @@
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
+.ci-chip .spinner {
+  width: 14px;
+  height: 14px;
+}
 .ci-zoom {
   display: flex;
   align-items: center;

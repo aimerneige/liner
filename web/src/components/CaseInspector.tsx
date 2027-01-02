@@ -3,7 +3,7 @@ import { BookOpen, Box, Gift, Orbit, Package, PackageOpen, Pause, Pencil, Play, 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
+import { api, type Album, type AlbumDetail } from '../api/client'
 import { useT } from '../i18n'
 import { albumCache } from '../lib/cache'
 import { shownExtras } from '../lib/extras'
@@ -14,7 +14,7 @@ import { toast } from '../store/ui'
 import { CaseAIMark } from './AIMark'
 import { BookletReader } from './BookletReader'
 import { ExtrasViewer } from './ExtrasViewer'
-import { useCaseArt, useCloseUp } from './useCaseArt'
+import { OriginalsToggle, useShownCase } from './CaseOriginals'
 import { useCaseLooks, useLastingLook } from './useCaseLooks'
 import type { LookFrom } from '../lib/history'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
@@ -110,8 +110,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
   const base = detail ?? initial
   const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const closeUp = useCloseUp(orbit.zoom)
-  const art = useCaseArt(base, discIndex, closeUp)
+  const { art, loading } = useShownCase(base, discIndex, orbit.zoom)
   /** in its paper outer case: that comes off first, the lid opens on the next go */
   const slipOn = !!art.slipcase && !slipcaseOff && !lidOpen
   const toggleLid = useCallback(() => (slipOn ? setSlipcaseOff(true) : setLidOpen((v) => !v)), [slipOn])
@@ -362,7 +361,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
           onOrbitChange={(next) => {
             setOrbit(next)
           }}
-          art={{ ...art, frontCover: art.frontCover && (closeUp ? printedCover(base) : sized(printedCover(base), 1000)) || art.frontCover }}
+          art={art}
           title={base.name}
           discIndex={discIndex}
           playing={discPlaying}
@@ -502,6 +501,7 @@ export function CaseInspector({ album: initial, initialDiscNo = 1, lookFrom, onC
             </button>
             <span className="ci-readout">{orbit.zoom.toFixed(2)}×</span>
           </div>
+          <OriginalsToggle className="ci-chip" loading={loading} />
 
           <span className="ci-hint">
             {t('packaging.caseActions.inspectorHint', { yaw: normYaw, pitch: Math.round(orbit.rotX) })}

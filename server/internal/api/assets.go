@@ -209,7 +209,7 @@ func (s *Server) sendAsset(c *gin.Context, id uint, cacheControl string) {
 		return
 	}
 	if a.Cut != "" && c.Query("exact") != "" {
-		s.serveExactCut(c, a)
+		s.serveExactCut(c, a, cacheControl)
 		return
 	}
 	from, to, cropped := queryCrop(c)
@@ -252,23 +252,45 @@ func (s *Server) sendAsset(c *gin.Context, id uint, cacheControl string) {
 }
 
 // serveExactCut serves a cut without loss and at the original's resolution, to
-// put pictures together from. It is not kept.
-func (s *Server) serveExactCut(c *gin.Context, a store.Asset) {
+// put pictures together from and for cases shown with their originals. One that
+// is all of the original is that file. Only the browser keeps it.
+func (s *Server) serveExactCut(c *gin.Context, a store.Asset, cacheControl string) {
 	cut, _, err := parseCut(a.Cut)
 	if err != nil {
 		s.failPicture(c, a, err)
 		return
 	}
-	img, err := s.renderCut(a.SHA256, cut, 0)
+	tag := `"` + a.SHA256 + "-" + cutKey(a.Cut) + `-exact"`
+	c.Header("ETag", tag)
+	c.Header("Cache-Control", cacheControl)
+	if c.GetHeader("If-None-Match") == tag {
+		c.Status(http.StatusNotModified)
+		return
+	}
+	var data []byte
+	if cut.whole() {
+		data, err = s.files.Assets.Read(a.SHA256)
+	} else {
+		data, err = s.exactCut(a.SHA256, cut)
+	}
 	if err != nil {
 		s.failPicture(c, a, err)
 		return
 	}
-	c.Header("Cache-Control", "no-store")
-	c.Header("Content-Type", "image/png")
-	if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(c.Writer, img); err != nil {
-		log.Printf("picture %d: %v", a.ID, err)
+	// the type is recognised from the data
+	http.ServeContent(c.Writer, c.Request, "", time.Time{}, bytes.NewReader(data))
+}
+
+// exactCut is a cut as PNG. It is made before any of it is sent: a slow
+// connection would hold the picture, many times as large, in memory.
+func (s *Server) exactCut(sum string, cut pictureCut) ([]byte, error) {
+	img, err := s.renderCut(sum, cut, 0)
+	if err != nil {
+		return nil, err
 	}
+	var out bytes.Buffer
+	err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&out, img)
+	return out.Bytes(), err
 }
 
 func (s *Server) failPicture(c *gin.Context, a store.Asset, err error) {

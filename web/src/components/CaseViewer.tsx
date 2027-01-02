@@ -22,7 +22,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { api, printedCover, sized, type Album, type AlbumDetail } from '../api/client'
+import { api, type Album, type AlbumDetail } from '../api/client'
 import { useI18n } from '../i18n'
 import { albumDates } from '../lib/releaseDate'
 import { CaseAIMark } from './AIMark'
@@ -41,7 +41,7 @@ import { CaseInspector } from './CaseInspector'
 import { findPlayerDiscRect, FlyingDisc, type DiscFlight } from './FlyingDisc'
 import { DEFAULT_ORBIT, JewelCase, presetPose, rollOrbit, type CaseView, type OrbitState } from './JewelCase'
 import { useCaseSize } from './CabinetControls'
-import { useCaseArt, useCloseUp } from './useCaseArt'
+import { OriginalsToggle, useShownCase } from './CaseOriginals'
 import { useCaseLooks } from './useCaseLooks'
 import './caseviewer.css'
 
@@ -92,8 +92,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
   const base = detail ?? album
   const discNo = shownDiscNo(detail?.discs, pickedDisc)
   const discIndex = Math.max(0, detail?.discs.findIndex((d) => d.no === discNo) ?? 0)
-  const closeUp = useCloseUp(orbit.zoom)
-  const art = useCaseArt(base, discIndex, closeUp)
+  const { art, loading } = useShownCase(base, discIndex, orbit.zoom)
   const isCaseOpen = view === 'open' || (view === 'free' && freeOpen)
   /** in its paper outer case, which has to come off before the lid opens */
   const slipOn = !!art.slipcase && !slipcaseOff && !isCaseOpen
@@ -474,7 +473,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
                     setView('free')
                   }
                 }}
-                art={{ ...art, frontCover: art.frontCover && (closeUp ? printedCover(base) : sized(printedCover(base), 900)) || art.frontCover }}
+                art={art}
                 title={base.name}
                 discIndex={discIndex}
                 onTurn={(i) => detail?.discs[i] && setDiscNo(detail.discs[i].no)}
@@ -606,6 +605,7 @@ export function CaseViewer({ album, from, findSlot, onClosed }: Props) {
               {t(slipOn ? 'packaging.caseActions.removeSlipcase' : 'packaging.caseActions.attachSlipcase')}
             </button>
           )}
+          <OriginalsToggle className="btn ghost sm" loading={loading} />
         </div>
 
         {detail && detail.discs.length > 1 && (
